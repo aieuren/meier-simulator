@@ -172,9 +172,23 @@ class Decision:
     action: str
     claim: int | None = None
     reason: str = ""
+    #: De alternativ policyn vägde, med sitt förväntade livsöverskott. ``value``
+    #: är det brusade värdet som faktiskt avgjorde valet, ``base`` samma värde
+    #: utan brus. Skillnaden dem emellan är vad oförutsägbarheten kostade.
+    options: list[dict] = field(default_factory=list)
+    #: Värdet för det valda draget (brusat), och tron ``q`` som låg bakom.
+    value: float | None = None
+    belief: float | None = None
 
     def to_dict(self) -> dict:
-        return {"action": self.action, "claim": self.claim, "reason": self.reason}
+        return {
+            "action": self.action,
+            "claim": self.claim,
+            "reason": self.reason,
+            "options": self.options,
+            "value": self.value,
+            "belief": self.belief,
+        }
 
 
 #: Den typiska bluff-frekvensen i populationen, mätt på **avslöjade** påstående
@@ -363,20 +377,55 @@ class BasePolicy:
 
         hold_ev = self._hold_value(claim)
 
-        options: list[tuple[str, float, str]] = [
-            ("syna", call_ev + inertia + noise, f"EV={call_ev:+.3f} liv (tröskel −{inertia:.3f})"),
-            ("skicka", hold_ev - noise, f"hållarvärde={hold_ev:+.3f} liv"),
+        options: list[tuple[str, int | None, float, float, str]] = [
+            (
+                "syna",
+                None,
+                call_ev + inertia,
+                call_ev + inertia + noise,
+                f"EV={call_ev:+.3f} liv (tröskel −{inertia:.3f})",
+            ),
+            (
+                "skicka",
+                claim,
+                hold_ev,
+                hold_ev - noise,
+                f"hållarvärde={hold_ev:+.3f} liv",
+            ),
         ]
 
         shake = self.decide_raise(claim)
         if shake.action == "slå" and shake.claim is not None:
             shake_ev = self._hold_value(shake.claim)
             options.append(
-                ("slå", shake_ev + noise, f"slå till {rules.name(shake.claim)}: {shake_ev:+.3f} liv")
+                (
+                    "slå",
+                    shake.claim,
+                    shake_ev,
+                    shake_ev + noise,
+                    f"slå till {rules.name(shake.claim)}: {shake_ev:+.3f} liv",
+                )
             )
 
-        action, _, why = max(options, key=lambda opt: opt[1])
-        return Decision(action, claim=None, reason=why)
+        action, _, _, value, why = max(options, key=lambda opt: opt[3])
+        return Decision(
+            action,
+            # Påståendet vid ett slag sätts av ``decide_raise``/``announce_shake``
+            # efteråt; det ligger i alternativen, inte i beslutet.
+            claim=None,
+            reason=why,
+            options=[
+                {
+                    "action": name,
+                    "claim": option_claim,
+                    "base": round(base, 4),
+                    "value": round(noisy, 4),
+                }
+                for name, option_claim, base, noisy, _ in options
+            ],
+            value=round(value, 4),
+            belief=round(q, 4),
+        )
 
     def _hold_value(self, claim: int) -> float:
         """Mitt förväntade livsöverskott av att bära påståendet ``claim``.

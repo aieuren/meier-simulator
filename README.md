@@ -260,26 +260,44 @@ spelarnas grundtaktik och statistik, utan anrop och utan kvotförbrukning, vilke
 går fort och blir reproducerbart. Kryssa i rutan när du vill att agenterna ska
 motivera sina drag med språkmodellen; det kostar ungefär 80 anrop per match.
 
-Protokollet är byggt för efteranalys. Varje match innehåller:
+Protokollet är byggt för efteranalys, och formatet beskrivs i
+`meier/protocol.py`. Varje match är ett JSON-objekt med `schema` och `version`:
 
-- spelarna med roll och namn, spelordningen och vem som började,
-- vinnaren, antalet rundor, kvarvarande liv och utslagsordningen,
-- `events`: varje åtgärd med spelare, roll, tärningsutfall, påstående, om spelaren hade
-  tittat på tärningarna (och om påståendet då var sant eller en bluff), tidigare påstående,
-  livsställning och rundnummer,
-- `player_stats`: per spelare antal påståenden, slag utan att titta (det valda
-  undantaget), bluffar, sanningar, synar,
-  höjningar, förlorade liv och om spelaren slogs ut,
-- `reads`: vad spelarna trodde om varandra när matchen var slut. En rad per
-  läsande spelare, med en profil per motståndare: benägenhet att syna och
-  bluffa, förutsägbarhet, kort etikett, säkerhet och om bilden kom från
-  språkmodellen eller från statistik. Bilder utan underlag sparas inte, och
-  spelare som inte läser motståndare (Axel) får ingen rad. Klartexten byggs ur
-  talen när matchen visas, så loggen bär bara siffrorna.
+- `mode`: `policy`, `llm` eller `mixed` – vem som fattade besluten,
+- spelarna med roll, namn och förmågor, spelordningen och vem som började,
+- vinnaren, antalet rundor (`rounds`), kvarvarande liv och utslagsordningen,
+- `round_rows`: en rad per runda med tärningarna vid start och slut, antal slag,
+  åtgärder, synar, förlorade liv, första och sista påståendet och hur rundan tog
+  slut (`syna`, `omkast`, `varv` eller `slut`),
+- `events`: varje åtgärd med spelare, roll, tärningsutfall, påstående, om
+  spelaren hade tittat (och om påståendet var sant eller en bluff), tidigare
+  påstående, livsställning och rundnummer. Regelspelare får dessutom
+  `options`: de drag den vägde, med väntevärde utan brus (`base`) och med
+  (`value`), samt `belief`, `best_action`, `best_value` och `noise_cost` – vad
+  oförutsägbarheten kostade i väntevärde,
+- `player_stats`: per spelare antal påståenden, slag utan att titta, bluffar,
+  sanningar, synar, höjningar, förlorade liv och om spelaren slogs ut,
+- `reads`: vad spelarna trodde om varandra när matchen var slut, en rad per
+  läsande spelare med en profil per motståndare (syn- och bluffbenägenhet,
+  förutsägbarhet, etikett, säkerhet, källa) **och** `evidence`: sekreterarens
+  råa räkning (synliga påståenden, avslöjanden, beslut). Utan den går det inte
+  att skilja "bedömde fel" från "hade knappt sett något",
+- `read_snapshots`: samma bild tagen vid varje rundbyte, så att det går att se
+  om bilden skärps under matchen. Det är den enda större nyheten i formatet.
 
-Med ett fast basfrö blir en serie reproducerbar. JSONL-formatet (en match per rad)
-gör att stora serier kan läsas och analyseras rad för rad utan att allt hålls i
-minnet.
+Fält som betyder "inget" skrivs inte alls. Det halverar filstorleken, och en
+läsare ska tolka en saknad nyckel som just "inget". `False` och `0` behålls,
+eftersom de är påståenden om världen.
+
+JSONL är valt med flit: en post per rad går att skriva medan serien pågår, går
+att läsa med ögat och diffa i git, och kan läsas direkt av SQLite, DuckDB eller
+pandas utan konvertering. Loggen är **källan**; analystabellerna byggs ur den.
+
+Protokollversionen höjs när formen ändras, och äldre poster läses inte alls.
+Loggen är arbetsmaterial, inte en historik som måste tolkas i all evighet: en
+tyst feltolkning skulle ge trovärdiga men felaktiga siffror. En logg från en
+äldre version visas därför som 0 matcher i listan och hoppas över när den läses
+in.
 
 ### Spara loggen automatiskt till GitHub
 
@@ -332,26 +350,69 @@ att ångra. En lokal serie (som aldrig kom in i loggrepet) raderas bara från
 disk. Serien som fliken Matchserie pekar på släpps samtidigt, så att fliken inte
 letar efter en fil som är borta.
 
-Därefter ställer du frågor i fritext under Ställ frågor. Svaret
-bygger på en kompakt sammanställning av materialet – aggregerade mått per roll,
-fördelningar över påstående och tärningsutfall, och en matchlista. Du kan också be om
-ett diagram: stapel, linje eller tabell. Diagrammen ritas som ren SVG i
-webbläsaren, utan externa bibliotek. Resultatet visas under Resultat.
+Därefter ställer du frågor i fritext under Ställ frågor. Svaret byggs inte ur
+en handskriven sammanställning utan ur **frågor mot materialets tabeller**. Du
+kan också be om ett diagram: stapel, linje eller tabell. Diagrammen ritas som
+ren SVG i webbläsaren, utan externa bibliotek.
 
-Tre saker är värda att veta:
+Så går det till:
 
-- Hela händelseloggarna ryms inte i modellens kontext. Därför skickas en
-  sammanställning i stället för rådata. Du kan se exakt vad modellen får
-  under Visa sammanställningen som skickas till modellen.
-- Modellen får inte hitta på siffror; den ska räkna på det som finns. Ändå bör
-  du behandla svaren som vägledning, inte som facit – särskilt vid litet
+1. Protokollen viks ut till fem tabeller (se nedan). Det görs en gång per
+   inläst material.
+2. Modellen får datamodellen – tabeller, kolumner och vad de betyder – och
+   föreslår vilka frågor som behövs för att svara.
+3. Frågorna körs här, på hela materialet. Modellen räknar aldrig själv.
+4. Modellen får resultaten och skriver svaret. Gick en fråga inte att köra får
+   den en omgång till med feltexten framför sig, så att den kan rätta
+   kolumnnamnet i stället för att gissa.
+
+Under svaret ligger **Frågor mot materialet**: varje fråga som kördes, med
+resultatet. Siffrorna går alltså att räkna om för hand. Hela datamodellen står
+under Datamodellen – vad du kan fråga om.
+
+### Tabellerna
+
+| Tabell | En rad per | Exempel på kolumner |
+|---|---|---|
+| `match` | match | `mode`, `rounds`, `winner`, `starter_won`, `calls`, `caller_wins`, `bluffs`, `tokens` |
+| `player_match` | spelare och match | `role`, `position`, `caution`/`statistics`/`unpredictability`/`reading`, `bluff_rate`, `call_rate`, `call_success_rate` |
+| `action` | spelåtgärd | `round`, `round_seq`, `action`, `claim`, `claim_steps`, `shown`, `claim_true`, `lie`, `actor_lives`, `belief`, `ev_syna`, `ev_skicka`, `ev_sla`, `noise_cost` |
+| `round` | runda | `start_shown`, `end_shown`, `rolls`, `claims`, `calls`, `lives_lost`, `ended_by` |
+| `read` | läsare, motståndare och tidpunkt | `stage`, `round`, `predictability`, `confidence`, `true_predictability`, `predictability_error`, `decisions_seen` |
+
+Två kolumner är värda att peka på: `read.predictability_error` (skattning minus
+sanning, alltså hur rätt spelarna bedömer varandra) och `action.noise_cost` (vad
+oförutsägbarheten kostade i väntevärde). De fanns inte förut eftersom
+underlaget inte fanns i loggen.
+
+Frågorna är grupperingar, filter och mått mot de tabellerna, så en ny frågetyp
+kräver ingen ny kod. Exempel på frågor som nu går att ställa:
+
+- Bedömer spelarna varandra rätt? (`read` grupperat på `target`, med
+  `mean(predictability_error)`)
+- Lönar bluffar sig? (`player_match` grupperat på `role`, `mean(bluff_rate)`
+  mot `mean(won)`)
+- Synar man oftare tidigt i matchen? (`action` grupperat på `round`,
+  `share(action == "syna")`)
+- Hänger försiktighet ihop med synfrekvens? (`player_match`,
+  `correlate(caution, call_rate)`)
+- Vilket drag hade högst väntevärde när spelaren valde något annat?
+  (`action`, `best_action` mot `action`)
+
+Fyra saker är värda att veta:
+
+- Modellen hittar inte på siffror: den föreslår frågor, och svaren räknas fram
+  ur tabellerna. Behandla ändå slutsatserna som vägledning, särskilt vid litet
   underlag.
 - Frågorna besvaras av samma LLM-uppkoppling som agenterna använder (se
-  LLM-konfiguration). Varje fråga är alltså ett modellanrop.
-- Om en fråga kräver detaljer som inte finns i sammanställningen (t.ex. enskilda
-  tärningsslag eller rundsekvenser) visas en röd notis i resultatet: *Underlaget
-  räcker inte*. Notisen säger vilken detalj som saknas, så att det går att avgöra
-  om sammanställningen behöver byggas ut.
+  LLM-konfiguration). En fråga är två till tre modellanrop.
+- Saknar tabellerna det frågan kräver visas en röd notis: *Underlaget räcker
+  inte*, med vilken uppgift som fattas. Det är den signalen som säger vad
+  loggen borde innehålla härnäst.
+- Vill du analysera i ett riktigt verktyg går tabellerna att exportera:
+  `python -m meier.export meier-logs/*.jsonl --sqlite meier-logs.sqlite` (eller
+  `--csv katalog`). Samma schema som appen använder, så en fråga som fungerar
+  här fungerar där.
 
 ## API
 
@@ -373,11 +434,11 @@ Tre saker är värda att veta:
 | GET | `/api/matches/summary` | Statistik för den senaste matchserien |
 | GET | `/api/matches/download` | Ladda ner protokollet (JSONL) |
 | GET | `/api/matches/logrepo` | Om loggrepet är redo för automatisk incheckning |
-| GET | `/api/analysis/data` | Inläst material: antal matcher, källor och sammanställning |
+| GET | `/api/analysis/data` | Inläst material: antal matcher, källor, tabellrader och datamodell |
 | GET | `/api/analysis/logs` | Lista loggar i loggrepet (med `games` och `loaded`) |
 | POST | `/api/analysis/select` | Sätt inlästa loggar: valda läses in, övriga tas ur analysen (`names`) |
 | POST | `/api/analysis/delete` | Ta bort loggar helt: ur loggrepet (commit + push) och från disk (`names`) |
-| POST | `/api/analysis/ask` | Ställ en fråga mot materialet (svar + ev. diagram) |
+| POST | `/api/analysis/ask` | Ställ en fråga mot materialet (svar, diagram och frågorna som kördes) |
 
 En match är hundratals LLM-anrop och tar minuter, så en serie körs i en
 bakgrundstråd. `POST /api/matches/run` svarar direkt, och klienten följer
@@ -490,7 +551,11 @@ meier/
   game.py             Spelmotor för flera oberoende agenter
   session.py          Interaktiv session: fullt flöde och logg
   match.py            Batchkörning av många matcher + statistik (JSONL)
-  analysis.py         Analys: digest av protokoll + LLM-frågor med diagram
+  protocol.py         Protokollformatet: schema, version, kompaktering, rundrader
+  tables.py           Analystabeller ur protokollen + SQLite/CSV-export
+  query.py            Frågespråket: filter, grupperingar och mått mot tabellerna
+  export.py           Kommando: protokoll → SQLite eller CSV
+  analysis.py         Analys: datamodell + LLM som ställer frågor och svarar
   cli.py              Kommandoradsgränssnitt
   opponents.py        Motståndarprofilen: statistik och klartext
   legality.py         Reglerna: vilka påståenden och svar som är lagliga

@@ -1,9 +1,21 @@
 """Analys av insamlade matchprotokoll.
 
-Modulen läser en eller flera JSONL-filer med matchprotokoll, bygger en kompakt
-sammanställning (en *digest*) och låter en LLM svara på frågor om materialet.
-Digesten hålls liten med flit: hela händelseloggar får inte plats i
-modellkontexten, så den innehåller aggregerade mått och fördelningar i stället.
+Modulen läser JSONL-filer med matchprotokoll, viker ut dem till analystabeller
+(:mod:`meier.tables`) och låter en LLM svara på frågor om materialet **genom att
+ställa frågor mot tabellerna** i stället för att få en färdig sammanställning.
+
+Det är skillnaden mot den gamla analysen: i stället för ett tiotal
+handskrivna aggregat får modellen datamodellen och ett litet frågespråk
+(:mod:`meier.query`). Varje fråga körs här, på hela materialet, så siffrorna i
+svaret går att lita på – och varje ny frågetyp fungerar utan ny kod.
+
+Flödet är två steg:
+
+1. Modellen föreslår frågor (tabell, filter, gruppering, mått) utifrån
+   datamodellen och en kort överblick.
+2. Frågorna körs. Modellen får resultaten och skriver svaret, med siffrorna
+   framför sig. Gick en fråga inte att köra får den en omgång till med felet
+   framför sig, så att den kan rätta kolumnnamnet i stället för att gissa.
 """
 
 from __future__ import annotations
@@ -14,51 +26,25 @@ from collections import Counter
 from pathlib import Path
 from typing import Any
 
-from .legacy import upgrade_record
+from . import protocol
+from . import query
+from . import tables as tables_module
 from .llm import LLMClient, LLMConfig, LLMError, parse_json_object
-from .match import PROTOCOL_FORMAT, summarize
+from .match import summarize
 
-#: Fält som måste finnas i en post för att den ska räknas som ett protokoll.
-#: ``format`` står inte här: poster skrivna före protokollversionen saknar det
-#: men är fullt läsbara i övrigt. De läses in och flaggas i stället för att
-#: kastas, så att äldre serier fortfarande går att analysera.
-_REQUIRED = ("players", "events", "player_stats", "winner_role")
+#: Hur många frågor modellen får ställa per omgång.
+MAX_QUERIES = 8
 
-#: Protokollversioner vi känner igen. 2 är den nuvarande. Poster utan ``format``
-#: skrevs före versioneringen och saknar spelarnas förmågor.
-_KNOWN_FORMATS = (2,)
-
-#: Hur många av de vanligaste värdena som tas med per fördelning.
-_TOP_N = 12
-
-#: Hur många matcher som listas radvis (för tidslinjediagram).
-_MAX_SERIES = 100
-
-
-def normalize_record(obj: Any) -> dict[str, Any] | None:
-    """Returnera posten om den ser ut som ett matchprotokoll, annars None.
-
-    En post utan ``format`` är en äldre logg. Den saknar spelarnas förmågor,
-    men händelserna och statistiken finns, så den går att analysera. Den
-    behålls och får ``format`` 0, vilket sammanställningen flaggar.
-    """
-    if not isinstance(obj, dict):
-        return None
-    if not all(key in obj for key in _REQUIRED):
-        return None
-    if record_format(obj) is None:
-        obj = {**obj, "format": 0}
-    return obj
-
-
-def record_format(obj: dict[str, Any]) -> int | None:
-    """Protokollversionen som ett tal, eller None om fältet saknas."""
-    value = obj.get("format")
-    return value if isinstance(value, int) else None
+#: Hur många omgångar frågor som får köras innan svaret skrivs.
+MAX_ROUNDS = 2
 
 
 def parse_jsonl_text(text: str) -> tuple[list[dict[str, Any]], int]:
-    """Tolka JSONL-text till protokoll. Returnerar (protokoll, antal överhoppade)."""
+    """Läs JSONL-text och returnera (protokoll, antal överhoppade rader).
+
+    Rader som inte är protokoll i en version vi känner igen hoppas över och
+    räknas. Det gör att en gammal logg i listan inte ser ut som en tom logg.
+    """
     records: list[dict[str, Any]] = []
     skipped = 0
     for line in text.splitlines():
@@ -67,257 +53,153 @@ def parse_jsonl_text(text: str) -> tuple[list[dict[str, Any]], int]:
             continue
         try:
             obj = json.loads(line)
-        except json.JSONDecodeError:
+        except ValueError:
             skipped += 1
             continue
-        # Filerna skrivs aldrig om; äldre nyckelnamn översätts vid inläsning.
-        rec = normalize_record(upgrade_record(obj))
-        if rec is None:
+        if not protocol.is_supported(obj):
             skipped += 1
             continue
-        records.append(rec)
+        records.append(obj)
     return records, skipped
 
 
-def _top(counter: Counter, n: int = _TOP_N) -> dict[str, int]:
-    return {str(k): v for k, v in counter.most_common(n)}
+# -- Överblick och datamodell ----------------------------------------------
 
 
-def build_digest(records: list[dict[str, Any]]) -> dict[str, Any]:
-    """Bygg en kompakt sammanställning av en eller flera matchers protokoll."""
+def build_digest(sources: dict[str, list[dict[str, Any]]]) -> dict[str, Any]:
+    """Bygg översikten som modellen får tillsammans med datamodellen."""
+    records = [rec for recs in sources.values() for rec in recs]
+    played = [rec for rec in records if not rec.get("failed")]
     summary = summarize(records) if records else {"games": 0, "roles": {}}
-
-    actions: Counter = Counter()
-    claims: Counter = Counter()
-    outcomes: Counter = Counter()
-    unseen_claims = 0
-    total_events = 0
-    calls = {"caller_wins": 0, "caller_loses": 0}
-    series: list[dict[str, Any]] = []
-
-    for i, rec in enumerate(records, start=1):
-        for e in rec.get("events", []):
-            total_events += 1
-            if e.get("kind") == "game_over":
-                # Vinnarraden är inte en spelåtgärd – räkna den inte i statistiken.
-                continue
-            action = e.get("action")
-            if action:
-                actions[str(action)] += 1
-            if action in ("påstå", "slå", "höja") and e.get("claim_name"):
-                claims[str(e["claim_name"])] += 1
-            if e.get("shown_name"):
-                outcomes[str(e["shown_name"])] += 1
-            if e.get("unseen"):
-                unseen_claims += 1
-            if action == "syna":
-                calls["caller_loses" if e.get("caller_loses") else "caller_wins"] += 1
-
-        series.append(
-            {
-                "game": rec.get("game", i),
-                "rounds": rec.get("rounds"),
-                "winner_role": rec.get("winner_role"),
-                "starter": rec.get("starter"),
-                "starter_won": rec.get("starter") == rec.get("winner"),
-            }
-        )
-
-    formats = Counter(record_format(r) for r in records)
-    legacy = formats.get(0, 0)
-    unknown = sum(n for f, n in formats.items() if f not in _KNOWN_FORMATS and f != 0)
-
+    table_data = tables_module.build_many(sources)
+    modes = Counter(rec.get("mode") or "okänt" for rec in played)
     return {
-        "games": len(records),
-        "formats": dict(formats),
-        "legacy_games": legacy,
-        "unknown_format_games": unknown,
+        "games": len(played),
+        "attempted": len(records),
+        "failed": len(records) - len(played),
+        "sources": sorted(sources),
+        "modes": dict(modes),
         "avg_rounds": summary.get("avg_rounds", 0.0),
         "starter_win_rate": summary.get("starter_win_rate", 0.0),
+        "call_outcomes": summary.get("call_outcomes", {}),
         "roles": summary.get("roles", {}),
-        "tactics": summary.get("tactics", {}),
-        "tactics_by_outcome": summary.get("tactics_by_outcome", {}),
-        "abilities": summary.get("abilities", {}),
         "setup": summary.get("setup", {}),
-        "call_outcomes": calls,
-        "actions": _top(actions),
-        "claims": _top(claims),
-        "outcomes": _top(outcomes),
-        "unseen_claims": unseen_claims,
-        "events_total": total_events,
-        "games_series": series[:_MAX_SERIES],
-        "games_series_truncated": len(series) > _MAX_SERIES,
+        "tokens": summary.get("tokens", {}),
+        "table_rows": tables_module.counts(table_data),
+        "schema": tables_module.table_schema(),
     }
 
 
 def render_digest_text(digest: dict[str, Any]) -> str:
-    """Gör digesten läsbar för modellen (och för en människa i loggen)."""
+    """Översikten och datamodellen som text för modellen (och för en människa)."""
     lines: list[str] = []
-    lines.append(f"Antal matcher: {digest.get('games', 0)}")
+    lines.append("MATERIAL")
+    lines.append(
+        f"{digest.get('games', 0)} spelade matcher"
+        + (
+            f" ({digest['failed']} misslyckade räknas separat)"
+            if digest.get("failed")
+            else ""
+        )
+        + f", källor: {', '.join(digest.get('sources') or []) or 'inga'}"
+    )
+    if digest.get("modes"):
+        lines.append("Läge: " + ", ".join(f"{k} {v}" for k, v in digest["modes"].items()))
+    rows = digest.get("table_rows") or {}
+    lines.append(
+        "Tabeller: " + ", ".join(f"{name} {count} rader" for name, count in rows.items())
+    )
     lines.append(f"Snitt antal rundor per match: {digest.get('avg_rounds', 0)}")
     lines.append(
         f"Startspelaren vinner: {digest.get('starter_win_rate', 0)} av matcherna"
     )
-    lines.append(f"Påståenden utan att titta totalt: {digest.get('unseen_claims', 0)}")
 
-    lines.append("")
-    lines.append("PER ROLL")
     roles = digest.get("roles", {})
-    for role, b in roles.items():
-        lines.append(
-            "- {name} ({role}): {games} matcher, {wins} vinster "
-            "(vinst% {win_rate}), påståenden {claims}, bluff {bluffs} (bluff% {bluff_rate}), "
-            "utan att titta {unseen} (andel {unseen_rate}), höjningar {raises}, "
-            "skicka {passes}, synar {calls} (syn% {call_rate}), "
-            "syn lyckas {calls_won}/{calls} ({call_success_rate}), "
-            "snitt liv förlorade {avg_lives_lost}, utslagen {eliminated} ({elimination_rate})".format(
-                role=role, **b
-            )
-        )
-
-    lines.append("")
-    co = digest.get("call_outcomes", {})
-    lines.append(
-        f"SYNAR: synaren vann {co.get('caller_wins', 0)}, "
-        f"synaren förlorade {co.get('caller_loses', 0)}"
-    )
-
-    for label, key in (("ÅTGÄRDER", "actions"), ("PÅSTÅENDEN (vanligast)", "claims"),
-                       ("TÄRNINGSUTFALL (vanligast)", "outcomes")):
-        dist = digest.get(key, {})
-        if dist:
-            lines.append("")
-            lines.append(label)
-            lines.append(", ".join(f"{k}: {v}" for k, v in dist.items()))
-
-    series = digest.get("games_series", [])
-    if series:
+    if roles:
         lines.append("")
-        lines.append("MATCHER I ORDNING (game, rundor, vinnarroll, startspelare vann)")
-        for row in series:
+        lines.append("PER ROLL (hela materialet)")
+        for role, b in roles.items():
             lines.append(
-                f"- {row['game']}: {row['rounds']} rundor, {row['winner_role']}, "
-                f"startspelare vann: {'ja' if row['starter_won'] else 'nej'}"
+                f"- {b.get('name')} ({role}): {b.get('games')} matcher, "
+                f"{b.get('wins')} vinster (vinst% {b.get('win_rate')}), "
+                f"bluff% {b.get('bluff_rate')}, syn% {b.get('call_rate')}, "
+                f"syn lyckas {b.get('call_success_rate')}"
             )
-        if digest.get("games_series_truncated"):
-            lines.append(f"(endast de första {_MAX_SERIES} matcherna visas)")
 
-    if digest.get("legacy_games"):
+    co = digest.get("call_outcomes") or {}
+    if co:
         lines.append("")
         lines.append(
-            f"OBS: {digest['legacy_games']} av {digest['games']} matcher skrevs före "
-            "protokollversionen och saknar spelarnas förmågor. Deras händelser och "
-            "statistik räknas som vanligt, men FÖRMÅGA MOT UTFALL bygger bara på de "
-            "matcher som har profiler."
-        )
-    if digest.get("unknown_format_games"):
-        lines.append("")
-        lines.append(
-            f"OBS: {digest['unknown_format_games']} matcher har en protokollversion "
-            "den här koden inte känner igen. De läses ändå, men fält kan saknas."
+            f"SYNAR: synaren vann {co.get('caller_wins', 0)}, "
+            f"synaren förlorade {co.get('caller_loses', 0)}"
         )
 
     lines.append("")
-    lines.append("SPELSÄTT PER ROLL (mätt ur händelserna)")
-    tactics = digest.get("tactics", {})
-    for role, t in tactics.items():
-        lines.append(
-            "- {role}: {claims} påståenden. Kliv över förra budet {raise_steps} steg "
-            "i snitt, {raise_min_share} av höjningarna var minsta möjliga kliv. "
-            "Bluffar låg {bluff_margin} steg över tärningarna i snitt. "
-            "Sa svagare än tärningarna i {understate_share} av påståendena "
-            "({understate_margin} steg under). Mejer {meier_share} av påståendena. "
-            "{calls} synar, i snitt {call_height} steg ner i ordningen, "
-            "träffade {call_precision}. Av {claims_challenged} synade påståenden "
-            "fälldes {lies_revealed} som lögn.".format(role=role, **t)
-        )
+    lines.append("DATAMODELL")
+    lines.append(tables_module.render_schema())
 
     lines.append("")
-    lines.append("SPELSÄTT: VANN MOT FÖRLORADE (samma mått, delat på matchutfall)")
-    for key, t in (digest.get("tactics_by_outcome") or {}).items():
-        lines.append(
-            "- {key}: {claims} påståenden, kliv {raise_steps} steg, "
-            "bluffmarginal {bluff_margin} steg, svagare än tärningarna {understate_share}, "
-            "Mejer {meier_share}, {calls} synar på höjd {call_height} "
-            "(träff {call_precision}), påståenden som höll vid syn {claims_upheld}".format(
-                key=key, **t
-            )
-        )
-
-    lines.append("FÖRMÅGA MOT UTFALL (vinstfrekvens per nivå)")
-    abilities = digest.get("abilities", {})
-    if not abilities:
-        lines.append(
-            "  (tomt: matcherna saknar spelarnas förmågor, så nivåerna kan inte "
-            "räknas. Kör en ny serie med nuvarande version för att få dem.)"
-        )
-    for key, levels in abilities.items():
-        for level, b in levels.items():
-            lines.append(
-                f"- {key} {level}: {b['games']} matcher, vinst {b['win_rate']}, "
-                f"snitt liv förlorade {b['avg_lives_lost']}, bluff {b['bluff_rate']}, "
-                f"syn {b['call_rate']} (träff {b['call_success_rate']}), "
-                f"spelare: {', '.join(b['players'])}"
-            )
-
-    setup = digest.get("setup") or {}
-    if setup:
-        lines.append("")
-        lines.append(f"Uppsättning: {setup.get('player_count')} spelare, "
-                     f"{', '.join(setup.get('roles') or [])}")
-        lives = setup.get("lives_per_player") or []
-        if lives:
-            lines.append(f"Liv per spelare: {lives}")
-        else:
-            lines.append("Liv per spelare: okänt (loggen skrevs före protokollversionen)")
-        lines.append(
-            "Profiler oförändrade i serien: "
-            f"{'ja' if setup.get('stable') else 'nej'}"
-        )
-
-    lines.append("")
-    lines.append("VAD SAMMANSTÄLLNINGEN INTE INNEHÅLLER")
-    events = digest.get("events_total", 0)
+    lines.append("VAD SOM INTE FINNS I TABELLERNA")
     lines.append(
-        f"Den bygger på {digest.get('games', 0)} matcher och {events} spelhändelser, "
-        "men visar bara aggregat och den korta matchlistan ovan."
+        "- Inga motiveringar från agenterna. De finns i råloggen, inte i tabellerna."
     )
     lines.append(
-        "- Inga enskilda tärningsslag eller rundsekvenser. Frågor som "
-        "'vad slogs i runda 3' går inte att besvara härifrån."
+        "- Inga händelser utan åtgärd (tärningsslag och livsrader) som egna rader; "
+        "tärningarna finns per åtgärd i action.shown."
     )
     lines.append(
-        "- Inga enskilda påståenden per spelare och tillfälle, bara fördelningar."
+        "- Läsbilderna (read) finns per runda och vid matchens slut, inte vid varje beslut."
     )
-    lines.append(
-        "- Ingen information om vem som mötte vem i en viss runda, utöver "
-        "matchlistans startspelare och vinnare."
-    )
-    lines.append(
-        "- Inga motiveringar från agenterna bakom sina beslut."
-    )
-    lines.append(
-        "- Bara de vanligaste värdena per fördelning, och bara de första "
-        f"{_MAX_SERIES} matcherna i matchlistan."
-    )
-
     return "\n".join(lines)
 
 
-_SYSTEM_PROMPT = """\
-Du är dataanalytiker för tärningsspelet Meier (bluffspel med två tärningar). Du
-får en sammanställning av spelade matcher och en fråga om materialet.
+# -- Frågeplanering och svar ------------------------------------------------
+
+_PLAN_PROMPT = """\
+Du är dataanalytiker för tärningsspelet Meier (bluffspel med två tärningar).
+Du får en datamodell med tabeller och kolumner, och en fråga från användaren.
+
+Din uppgift NU är att välja vilka frågor som behövs för att besvara frågan.
+Du räknar inte själv: du beskriver frågor som körs mot tabellerna.
+
+Svara ALLTID med ett JSON-objekt och inget annat:
+{"queries": [<fråga>, ...], "cannot": <null eller kort mening>}
+
+En fråga är ett objekt:
+{"table": "<tabell>", "where": [{"col": "<kolumn>", "op": "==", "value": <värde>}],
+ "group": ["<kolumn>", ...], "metrics": [{"fn": "mean", "col": "<kolumn>"}], "limit": 25}
+
+- "table" måste vara en av tabellerna i datamodellen.
+- "where" kan utelämnas. Operatorer: ==, !=, <, <=, >, >=, in, not_in.
+- "group" är 0–2 kolumner. Utan group blir det en rad för hela urvalet.
+- "metrics" är 1–4 mått: count, share, mean, median, sum, min, max, std,
+  nunique, correlate (correlate kräver "col" och "col2").
+- "share" räknar andelen rader där kolumnen är sann, eller lika med "value".
+- "order": {"by": "<kolumn eller måttnamn>", "dir": "asc"|"desc"}.
+
+Regler:
+- Ställ frågor som svarar på frågan, inte hela datamodellen. Ofta räcker 1–3.
+- Gruppera på det du vill jämföra, och räkna mått i stället för att lista råa rader.
+- Behöver du jämföra en skattning med sanningen: read-tabellen har både
+  predictability och true_predictability, och predictability_error som är
+  skillnaden. player_match har spelarnas sanna förmågor.
+- Fältet "cannot": sätt det bara om datamodellen saknar det som behövs. Skriv
+  då vilken kolumn eller tabell som fattas, och lämna "queries" tom.
+- Ställ högst 8 frågor."""
+
+_ANSWER_PROMPT = """\
+Du är dataanalytiker för tärningsspelet Meier (bluffspel med två tärningar).
+Du får en datamodell, resultatet av de frågor som kördes mot materialet, och
+användarens fråga.
 
 Svara ALLTID med ett JSON-objekt och inget annat:
 {"answer": "<ditt svar i markdown>", "chart": <diagram eller null>, "followups": ["<fråga>", "<fråga>"], "cannot_answer": <null eller text>}
 
 Fältet "cannot_answer":
-- Sätt det till null när du kan besvara frågan med sammanställningen.
-- Sätt det annars till en kort mening (på svenska) om vilken detalj som
-  saknas, t.ex. "Frågan kräver enskilda tärningsslag, som inte finns i
-  sammanställningen". Skriv då också i "answer" vad som ändå går att säga.
-- Sätt det INTE för att frågan är svår eller för att underlaget är litet. Det
-  gäller bara när själva detaljtypen saknas i sammanställningen.
+- Sätt det till null när resultatet räcker för att svara.
+- Sätt det annars till en kort mening om vilken uppgift som fattas, t.ex.
+  "Frågan kräver att läsbilderna finns per beslut, men de finns bara per runda".
+  Skriv då också i "answer" vad som ändå går att säga.
 
 Diagrammet ska vara null om inget diagram passar. Annars något av:
 - stapel: {"type": "bar", "title": "...", "labels": ["a", "b"], "values": [1, 2]}
@@ -325,10 +207,10 @@ Diagrammet ska vara null om inget diagram passar. Annars något av:
 - tabell: {"type": "table", "title": "...", "columns": ["A", "B"], "rows": [["1", "2"]]}
 
 Regler:
-- Använd bara siffror som finns i sammanställningen. Hitta inte på data.
-- Räkna gärna om till procent eller andelar när det gör svaret tydligare, och visa talen.
-- Är underlaget för litet för en säker slutsats: säg det rakt ut.
+- Använd bara siffror som finns i resultatet. Hitta inte på data. Räknar du om
+  till procent, säg det.
 - Skriv kort och konkret på svenska. Ingen inledning, inga ursäkter.
+- Säg rakt ut när underlaget är för litet för en säker slutsats.
 - Föreslå 2-3 lämpliga följdfrågor i "followups"."""
 
 
@@ -355,30 +237,120 @@ def _clean_chart(chart: Any) -> dict[str, Any] | None:
     return chart
 
 
+def plan_queries(
+    digest_text: str, question: str, *, llm: LLMClient, seen: str = ""
+) -> dict[str, Any]:
+    """Låt modellen föreslå frågor. Returnerar ``{"queries": [...], "cannot": ...}``."""
+    user = f"DATAMODELL\n{digest_text}\n\nFRÅGA\n{question}"
+    if seen:
+        user += (
+            "\n\nREDAN KÖRDA FRÅGOR OCH RESULTAT\n"
+            f"{seen}\n\nBehöver du fler frågor? Svara med dem, annars en tom lista."
+        )
+    raw = llm.complete(_PLAN_PROMPT, user, json_mode=True)
+    try:
+        data = parse_json_object(raw)
+    except LLMError:
+        return {"queries": [], "cannot": None}
+    specs = data.get("queries")
+    if not isinstance(specs, list):
+        specs = []
+    cannot = data.get("cannot")
+    return {
+        "queries": [spec for spec in specs if isinstance(spec, dict)][:MAX_QUERIES],
+        "cannot": str(cannot).strip() if cannot else None,
+    }
+
+
+def run_queries(
+    table_data: dict[str, list[dict[str, Any]]], specs: list[dict[str, Any]]
+) -> list[dict[str, Any]]:
+    """Kör frågorna. Ett fel blir ett resultat med feltext, inte ett avbrott."""
+    results = []
+    for spec in specs:
+        try:
+            result = query.run(table_data, spec)
+        except query.QueryError as exc:
+            results.append({"spec": spec, "error": str(exc)})
+            continue
+        results.append(
+            {
+                "spec": spec,
+                "table": result["table"],
+                "columns": result["columns"],
+                "rows": result["rows"],
+                "matched_rows": result["matched_rows"],
+                "group_count": result["group_count"],
+                "truncated": result["truncated"],
+                "text": query.render(result),
+            }
+        )
+    return results
+
+
+def _results_text(results: list[dict[str, Any]]) -> str:
+    blocks = []
+    for i, result in enumerate(results, start=1):
+        spec = json.dumps(result.get("spec") or {}, ensure_ascii=False)
+        if result.get("error"):
+            blocks.append(f"FRÅGA {i}: {spec}\nFEL: {result['error']}")
+            continue
+        blocks.append(f"FRÅGA {i}: {spec}\n{result.get('text', '')}")
+    return "\n\n".join(blocks)
+
+
 def ask(
+    table_data: dict[str, list[dict[str, Any]]],
     digest: dict[str, Any],
     question: str,
     *,
     client: LLMClient | None = None,
+    max_rounds: int = MAX_ROUNDS,
 ) -> dict[str, Any]:
-    """Låt en LLM svara på en fråga om det sammanställda materialet."""
+    """Låt en LLM svara på en fråga genom att ställa frågor mot tabellerna."""
     question = (question or "").strip()
     if not question:
         raise ValueError("Frågan är tom")
 
-    user = f"DATA\n{render_digest_text(digest)}\n\nFRÅGA\n{question}"
     llm = client or _client()
-    raw = llm.complete(_SYSTEM_PROMPT, user, json_mode=True)
+    digest_text = render_digest_text(digest)
+    results: list[dict[str, Any]] = []
+    cannot = None
+
+    for round_no in range(max(1, max_rounds)):
+        plan = plan_queries(
+            digest_text,
+            question,
+            llm=llm,
+            seen=_results_text(results) if results else "",
+        )
+        cannot = plan.get("cannot") or cannot
+        specs = plan.get("queries") or []
+        if not specs:
+            break
+        batch = run_queries(table_data, specs)
+        results.extend(batch)
+        # En fråga som inte gick att köra (fel kolumnnamn, fel operator) är det
+        # enda som är värt en omgång till: då får modellen se felet och rätta.
+        if not any(result.get("error") for result in batch):
+            break
+
+    user = (
+        f"DATAMODELL\n{digest_text}\n\n"
+        f"RESULTAT AV FRÅGORNA\n{_results_text(results) or '(inga frågor kunde köras)'}\n\n"
+        f"FRÅGA\n{question}"
+    )
+    raw = llm.complete(_ANSWER_PROMPT, user, json_mode=True)
 
     try:
         data = parse_json_object(raw)
     except LLMError:
-        # Modellen svarade utan giltig JSON: visa texten som den är.
         return {
             "answer": raw,
             "chart": None,
             "followups": [],
             "cannot_answer": None,
+            "queries": results,
             "usage": llm.last_usage,
         }
 
@@ -387,29 +359,30 @@ def ask(
         followups = []
     followups = [str(f) for f in followups if str(f).strip()][:4]
 
-    cannot = data.get("cannot_answer")
-    cannot = str(cannot).strip() if cannot else ""
-    cannot = cannot or None
-
+    answer_cannot = data.get("cannot_answer")
+    answer_cannot = str(answer_cannot).strip() if answer_cannot else ""
     return {
         "answer": str(data.get("answer") or "").strip(),
         "chart": _clean_chart(data.get("chart")),
         "followups": followups,
-        "cannot_answer": cannot,
+        "cannot_answer": answer_cannot or cannot or None,
+        "queries": results,
         "usage": llm.last_usage,
     }
 
 
 class AnalysisStore:
-    """Håller de inlästa matchprotokollen och deras sammanställning.
+    """Håller de inlästa matchprotokollen, tabellerna och översikten.
 
-    Protokollen grupperas per källfil, så att en enskild fil kan tas bort
-    igen när användaren avmarkerar den.
+    Protokollen grupperas per källfil, så att en enskild fil kan tas bort igen
+    när användaren avmarkerar den. Tabellerna byggs om när materialet ändras.
     """
 
     def __init__(self) -> None:
         self._sources: dict[str, list[dict[str, Any]]] = {}
         self._skipped: dict[str, int] = {}
+        self._tables: dict[str, list[dict[str, Any]]] | None = None
+        self._digest: dict[str, Any] | None = None
         self.lock = threading.Lock()
 
     def add_text(self, name: str, text: str) -> int:
@@ -418,6 +391,7 @@ class AnalysisStore:
         with self.lock:
             self._sources[name] = records
             self._skipped[name] = skipped
+            self._invalidate()
         return len(records)
 
     def add_file(self, path: str | Path) -> int:
@@ -428,7 +402,9 @@ class AnalysisStore:
         """Ta bort en inläst källa. Returnerar True om den fanns."""
         with self.lock:
             self._skipped.pop(name, None)
-            return self._sources.pop(name, None) is not None
+            found = self._sources.pop(name, None) is not None
+            self._invalidate()
+            return found
 
     def sources(self) -> list[str]:
         with self.lock:
@@ -438,6 +414,7 @@ class AnalysisStore:
         with self.lock:
             self._sources = {}
             self._skipped = {}
+            self._invalidate()
 
     def snapshot(self) -> list[dict[str, Any]]:
         with self.lock:
@@ -452,8 +429,18 @@ class AnalysisStore:
         with self.lock:
             return list(self._sources.get(name, []))
 
+    def tables(self) -> dict[str, list[dict[str, Any]]]:
+        """Analystabellerna, byggda en gång per material."""
+        with self.lock:
+            if self._tables is None:
+                self._tables = tables_module.build_many(self._sources)
+            return self._tables
+
     def digest(self) -> dict[str, Any]:
-        return build_digest(self.snapshot())
+        with self.lock:
+            if self._digest is None:
+                self._digest = build_digest(self._sources)
+            return self._digest
 
     def info(self) -> dict[str, Any]:
         with self.lock:
@@ -462,3 +449,7 @@ class AnalysisStore:
                 "sources": list(self._sources),
                 "skipped": sum(self._skipped.values()),
             }
+
+    def _invalidate(self) -> None:
+        self._tables = None
+        self._digest = None

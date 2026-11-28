@@ -1084,11 +1084,10 @@ function eventDetail(event) {
   });
 
   // Lögnflaggan hör till budet. Bara den som själv sa budet kan kallas lögnare.
+  // "Lögn: falskt" läses som "lögnen är falsk", alltså tvärtom: skriv ja/nej.
   if (event.claim_name && event.claim_truth != null) {
-    add(
-      ownClaim ? (event.claim_truth ? "Sant" : "Lögn") : "Budet mot tärningarna",
-      event.claim_truth ? "sant" : "falskt"
-    );
+    if (ownClaim) add("Lögn", event.claim_truth ? "nej" : "ja");
+    else add("Budet mot tärningarna", event.claim_truth ? "sant" : "falskt");
   }
   if (event.unseen === true) add("Sagd utan att titta", "ja");
   if (event.corrected === true) {
@@ -1922,6 +1921,8 @@ async function refreshAnalysisData() {
     return;
   }
   $("analysisDigest").textContent = data.digest_text || "";
+  const schema = $("analysisSchema");
+  if (schema) schema.textContent = data.schema_text || "";
 }
 
 async function askAnalysis() {
@@ -1937,6 +1938,8 @@ async function askAnalysis() {
   $("analysisChart").innerHTML = "";
   $("analysisFollowups").innerHTML = "";
   $("analysisUsage").textContent = "";
+  $("analysisQueries").innerHTML = "";
+  $("analysisQueriesBox").hidden = true;
 
   try {
     const res = await fetch("/api/analysis/ask", {
@@ -1986,6 +1989,58 @@ function renderAnalysisResult(data) {
   $("analysisUsage").textContent = u.total_tokens
     ? `Modellanrop: ${u.total_tokens} tokens.`
     : "";
+
+  renderAnalysisQueries(data.queries || []);
+}
+
+// Frågorna som faktiskt kördes mot materialet, med resultatet. De gör svaret
+// kontrollerbart: siffrorna går att räkna om för hand ur tabellerna.
+function renderAnalysisQueries(queries) {
+  const box = $("analysisQueries");
+  const wrap = $("analysisQueriesBox");
+  box.innerHTML = "";
+  if (!queries.length) {
+    wrap.hidden = true;
+    return;
+  }
+  wrap.hidden = false;
+  $("analysisQueriesSummary").textContent =
+    `Frågor mot materialet (${queries.length}) – klicka för att se dem`;
+
+  queries.forEach((q, i) => {
+    const item = document.createElement("div");
+    item.className = "analysis-query";
+    const spec = document.createElement("pre");
+    spec.className = "analysis-query-spec";
+    spec.textContent = `${i + 1}. ${JSON.stringify(q.spec || {})}`;
+    item.appendChild(spec);
+
+    if (q.error) {
+      const err = document.createElement("p");
+      err.className = "analysis-query-error";
+      err.textContent = `Frågan kunde inte köras: ${q.error}`;
+      item.appendChild(err);
+    } else {
+      const table = document.createElement("div");
+      table.className = "analysis-table";
+      table.innerHTML = renderMdTable([
+        `| ${(q.columns || []).join(" | ")} |`,
+        `| ${(q.columns || []).map(() => "---").join(" | ")} |`,
+        ...(q.rows || []).map(
+          (row) => `| ${row.map((v) => (v === null ? "" : String(v))).join(" | ")} |`
+        ),
+      ]);
+      item.appendChild(table);
+      const note = document.createElement("p");
+      note.className = "hint";
+      const shown = (q.rows || []).length;
+      note.textContent =
+        `${q.matched_rows ?? 0} rader matchade` +
+        (q.truncated ? `, visar de första ${shown}` : "");
+      item.appendChild(note);
+    }
+    box.appendChild(item);
+  });
 }
 
 // Minimal markdown: fetstil, kursiv, radbrytningar, punktlistor och tabeller.

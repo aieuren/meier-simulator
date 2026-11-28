@@ -76,6 +76,12 @@ class LogEntry:
     winner_name: str | None = None  # vid game_over: vinnarens namn
     winner_role: str | None = None  # vid game_over: vinnarens rollnyckel
     standings: list[dict] | None = None  # livsställning direkt efter en syn (life)
+    # -- Beslutsunderlag (regelspelare) --------------------------------------
+    options: list[dict] | None = None  # alternativen med sitt väntevärde
+    belief: float | None = None  # tron på att synen vinner, som låg bakom
+    best_value: float | None = None  # högsta väntevärdet bland alternativen
+    best_action: str | None = None  # draget med högst väntevärde
+    noise_cost: float | None = None  # vad oförutsägbarheten kostade i väntevärde
 
     def to_dict(self) -> dict:
         return {
@@ -115,6 +121,11 @@ class LogEntry:
             "winner_name": self.winner_name,
             "winner_role": self.winner_role,
             "standings": self.standings,
+            "options": self.options,
+            "belief": self.belief,
+            "best_value": self.best_value,
+            "best_action": self.best_action,
+            "noise_cost": self.noise_cost,
         }
 
 
@@ -150,7 +161,49 @@ class CallResult:
         }
 
 
-def opponent_views(players: list, *, with_text: bool = False) -> list[dict]:
+def decision_fields(decision) -> dict:
+    """Beslutsunderlaget som loggpostens fält, ur ett beslut.
+
+    Regelspelaren väger alternativen mot varandra och väljer det högsta. Då är
+    ``best_value`` och det valda dragets värde samma sak, och skillnaden blir
+    noll. Fältet som betyder något är i stället ``noise_cost``: hur mycket
+    oförutsägbarheten (bruset) flyttade väntevärdet bort från det renodlat
+    bästa draget. Är ``best_action`` något annat än det valda draget kan det
+    också bero på att reglerna inte tillät det bästa draget.
+    """
+    options = [
+        dict(o) for o in (getattr(decision, "options", None) or []) if isinstance(o, dict)
+    ]
+    if not options:
+        return {}
+    fields: dict = {"options": options}
+    belief = getattr(decision, "belief", None)
+    if isinstance(belief, (int, float)):
+        fields["belief"] = round(float(belief), 4)
+    bases = [
+        (o["action"], o["base"])
+        for o in options
+        if isinstance(o.get("base"), (int, float))
+    ]
+    if bases:
+        best_action, best = max(bases, key=lambda pair: pair[1])
+        fields["best_value"] = round(float(best), 4)
+        fields["best_action"] = best_action
+        chosen = next(
+            (b for a, b in bases if a == getattr(decision, "action", None)), None
+        )
+        if chosen is not None:
+            fields["noise_cost"] = round(float(best) - float(chosen), 4)
+    return fields
+
+
+def opponent_views(
+    players: list,
+    *,
+    with_text: bool = False,
+    with_evidence: bool = False,
+    slim: bool = False,
+) -> list[dict]:
     """Vad varje spelare tror om de andra, i den ordning spelarna står.
 
     En agent har en ``profiles``-mapp (motståndarnamn → profil). Den fylls när
@@ -161,6 +214,11 @@ def opponent_views(players: list, *, with_text: bool = False) -> list[dict]:
     säger inget om motståndaren och skulle bara skräpa i listan. ``with_text``
     lägger till profilens klartext, för vyerna i webbappen. Matchningsprotokollet
     sparar bara talen — texten går att räkna fram ur dem.
+
+    ``with_evidence`` lägger till sekreterarens råa räkning per motståndare
+    (antal synliga påståenden, avslöjanden, beslut). Utan den går det inte att
+    skilja "bedömde fel" från "hade knappt sett något", vilket är hela poängen
+    med att mäta läsning i efterhand.
     """
     views: list[dict] = []
     for player in players:
@@ -172,11 +230,28 @@ def opponent_views(players: list, *, with_text: bool = False) -> list[dict]:
         ]
         if not shown:
             continue
+        tracker = getattr(player, "tracker", None)
         rows = []
         for opp, prof in shown:
             row = {"opponent": opp, "profile": prof.to_dict()}
+            if slim:
+                # Lägesbilden per runda sparas i tusental (en per läsare,
+                # motståndare och runda). Etiketten och källan upprepas i
+                # slutbilden och talen räcker för att följa utvecklingen.
+                row["profile"] = {
+                    key: row["profile"][key]
+                    for key in ("call_tendency", "bluff_tendency", "predictability", "confidence")
+                    if key in row["profile"]
+                }
             if with_text:
                 row["text"] = prof.describe()
+            if with_evidence and tracker is not None:
+                evidence = tracker.evidence(opp)
+                row["evidence"] = (
+                    {"decisions": evidence.get("decisions", 0), "revealed": evidence.get("revealed", 0)}
+                    if slim
+                    else evidence
+                )
             rows.append(row)
         views.append(
             {
@@ -525,6 +600,7 @@ class Session:
                 actor_idx=self.actor,
                 choice_line=ann.choice_line,
                 choice_reasoning=ann.choice_reasoning,
+                decision=decision,
             )
             self.pending_dice = dice
             self.pending_claim = ann.claim
@@ -559,6 +635,7 @@ class Session:
             accepted_claim=claim,
             actor_lives=self.lives[self.actor],
             active_players=len(self._active_indices()),
+            **decision_fields(decision),
         )
         self.log.append(entry)
         self.holder = self.actor
@@ -664,6 +741,7 @@ class Session:
             active_players=len(self._active_indices()),
             caller_loses=result.caller_loses,
             holder_name=self.name_of(holder_idx),
+            **decision_fields(decision),
         )
         self.log.append(entry)
 
@@ -739,6 +817,7 @@ class Session:
         actor_idx: int | None = None,
         choice_line: str = "",
         choice_reasoning: str = "",
+        decision=None,
     ) -> LogEntry:
         entry = LogEntry(
             kind="action",
@@ -761,6 +840,7 @@ class Session:
             choice_reasoning=choice_reasoning,
             actor_lives=self.lives[actor_idx] if actor_idx is not None else None,
             active_players=len(self._active_indices()),
+            **decision_fields(decision),
         )
         self.log.append(entry)
         return entry

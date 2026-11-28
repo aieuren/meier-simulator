@@ -217,8 +217,11 @@
     <section class="card">
       <h2>Ställ frågor</h2>
       <p class="hint">
-        Frågan besvaras utifrån en sammanställning av det inlästa materialet.
-        Du kan också be om ett diagram.
+        Frågan besvaras genom att modellen ställer frågor mot materialets
+        analystabeller (matcher, spelare, åtgärder, rundor och läsbilder).
+        Siffrorna räknas alltid fram ur hela materialet – modellen hittar inte på
+        dem – och du ser vilka frågor som kördes under svaret. Du kan också be om
+        ett diagram.
       </p>
       <div class="analysis-ask">
         <textarea id="analysisQuestion" rows="3"
@@ -234,10 +237,24 @@
       <div id="analysisChart" class="analysis-chart"></div>
       <div id="analysisFollowups" class="analysis-followups"></div>
       <div id="analysisUsage" class="analysis-usage"></div>
+      <details id="analysisQueriesBox" class="analysis-queries" hidden>
+        <summary id="analysisQueriesSummary">Frågor mot materialet</summary>
+        <div id="analysisQueries"></div>
+      </details>
     </section>
 
     <details class="card advanced">
-      <summary>Visa sammanställningen som skickas till modellen</summary>
+      <summary>Datamodellen – vad du kan fråga om</summary>
+      <p class="hint">
+        Tabellerna byggs ur matchprotokollen. Varje fråga i analysen är en
+        gruppering, ett filter och några mått mot de här kolumnerna, så nya
+        frågetyper behöver ingen ny kod.
+      </p>
+      <pre id="analysisSchema" class="analysis-digest"></pre>
+    </details>
+
+    <details class="card advanced">
+      <summary>Översikt och datamodell som skickas till modellen</summary>
       <pre id="analysisDigest" class="analysis-digest"></pre>
     </details>
   </div>

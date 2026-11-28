@@ -19,9 +19,10 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
+from . import protocol
 from .agents.roster import make_players
-from .legacy import upgrade_record
 from .llm import LLMClient
+from . import rules
 from .rules import MEIER, is_true_claim, rank, read_dice
 from .session import LogEntry, Session, opponent_views
 from .significance import win_difference
@@ -31,10 +32,36 @@ CLAIM_ACTIONS = ("påstå", "slå", "höja")
 #: Åtgärder där spelaren svarar på någon annans påstående.
 DECISION_ACTIONS = ("slå", "skicka", "syna")
 
-#: Protokollversion. Höjs när postens form ändras på ett sätt som gör att en
-#: äldre post inte längre kan läsas som en ny. Läsaren kräver ``format``, så en
-#: post utan fältet avvisas i stället för att tolkas tyst och fel.
-PROTOCOL_FORMAT = 2
+#: Händelsefält som bara är regelnamn för ett tal, alltså ``rules.name(talet)``.
+#: De sparas inte i loggen utan läggs tillbaka av :func:`event_names` när en
+#: match visas, så att loggen inte bär samma uppgift två gånger.
+NAME_FIELDS = ("shown_name", "claim_name", "previous_claim_name", "accepted_claim_name")
+
+#: Tal-fältet bakom varje namn.
+NAME_SOURCES = {
+    "shown_name": "shown",
+    "claim_name": "claim",
+    "previous_claim_name": "previous_claim",
+    "accepted_claim_name": "accepted_claim",
+}
+
+
+def event_names(event: dict[str, Any]) -> dict[str, Any]:
+    """Lägg tillbaka regelnamnen på en händelse (för visning)."""
+    names = {}
+    for name, source in NAME_SOURCES.items():
+        value = event.get(source)
+        if value is not None:
+            try:
+                names[name] = rules.name(value)
+            except ValueError:
+                continue
+    return {**event, **names}
+
+#: Protokollversionen. Formen beskrivs i :mod:`meier.protocol`; äldre poster
+#: läses inte längre, eftersom loggen är ett arbetsmaterial och inte en
+#: historik som måste kunna tolkas i all evighet.
+PROTOCOL_FORMAT = protocol.VERSION
 
 
 def _new_agents(role_keys: Iterable[str]):
@@ -161,34 +188,53 @@ class GameRecord:
     player_stats: dict[str, dict[str, Any]]
     usage: dict[str, Any] = field(default_factory=dict)
     #: Vad spelarna trodde om varandra när matchen var slut: en rad per läsande
-    #: spelare med en profil per motståndare (eller tomt för en äldre logg).
+    #: spelare med en profil per motståndare.
     reads: list[dict[str, Any]] = field(default_factory=list)
+    #: Samma bild, tagen vid varje rundbyte: en rad per runda och läsare. Gör
+    #: det möjligt att mäta om bilden skärps under matchens gång.
+    read_snapshots: list[dict[str, Any]] = field(default_factory=list)
     started_at: float = field(default_factory=time.time)
     finished_at: float | None = None
     lives_per_player: int = 0
 
     def to_dict(self) -> dict[str, Any]:
-        return {
-            "format": PROTOCOL_FORMAT,
-            "game": self.game,
-            "started_at": self.started_at,
-            "finished_at": self.finished_at,
-            "provider": self.provider,
-            "model": self.model,
-            "players": self.players,
-            "order": self.order,
-            "starter": self.starter,
-            "winner": self.winner,
-            "winner_role": self.winner_role,
-            "rounds": self.rounds,
-            "lives": self.lives,
-            "lives_per_player": self.lives_per_player,
-            "elimination_order": self.elimination_order,
-            "player_stats": self.player_stats,
-            "usage": self.usage,
-            "reads": self.reads,
-            "events": self.events,
-        }
+        return protocol.compact(
+            {
+                "schema": protocol.SCHEMA,
+                "version": protocol.VERSION,
+                "game": self.game,
+                "mode": protocol.mode_of(self.players),
+                "started_at": self.started_at,
+                "finished_at": self.finished_at,
+                "provider": self.provider,
+                "model": self.model,
+                "players_count": len(self.players),
+                "lives_per_player": self.lives_per_player,
+                "rounds": self.rounds,
+                "winner": self.winner,
+                "winner_role": self.winner_role,
+                "starter": self.starter,
+                "order": self.order,
+                "elimination_order": self.elimination_order,
+                "lives": self.lives,
+                "players": self.players,
+                "player_stats": self.player_stats,
+                # Rundraderna sparas: de är få, och de gör loggen redo att
+                # läsas in i en databas utan att någon behöver räkna om dem.
+                # Nyckeln heter round_rows; "rounds" är antalet rundor.
+                "round_rows": protocol.round_rows(self.events),
+                "usage": self.usage,
+                "reads": self.reads,
+                "read_snapshots": self.read_snapshots,
+                # Regelnamnen (``shown_name`` m.fl.) är tal ur ``rules.name``
+                # och sparar vi inte: de kostade ~4 kB per match och går att
+                # räkna fram. ``event_names`` lägger tillbaka dem vid visning.
+                "events": [
+                    {key: value for key, value in event.items() if key not in NAME_FIELDS}
+                    for event in self.events
+                ],
+            }
+        )
 
 
 def play_match(
@@ -217,9 +263,26 @@ def play_match(
     tracker = _attach_tracker(agents)
     session = Session.new(agents, lives=lives)
     session.tracker = tracker
-    if on_progress is not None:
-        on_progress(session.round, len(session._active_indices()))
-    session.play_to_end(on_round=on_progress)
+    ordered = lambda: [agents[i] for i in session.order]  # noqa: E731
+    snapshots: list[dict[str, Any]] = []
+
+    def on_round(round_no: int, active: int) -> None:
+        # En ny runda tar vid: spara bilden som gäller efter den förra.
+        if round_no > 1:
+            for view in opponent_views(ordered(), with_evidence=True, slim=True):
+                snapshots.append(
+                    {
+                        "round": round_no - 1,
+                        "agent": view["agent"],
+                        "role": view["role"],
+                        "profiles": view["profiles"],
+                    }
+                )
+        if on_progress is not None:
+            on_progress(round_no, active)
+
+    on_round(session.round, len(session._active_indices()))
+    session.play_to_end(on_round=on_round)
 
     names = [a.name for a in agents]
     remaining = {session.name_of(i): session.lives[i] for i in range(len(agents))}
@@ -252,7 +315,8 @@ def play_match(
         player_stats=_player_stats(session.log, names),
         # Bilderna läses av när matchen är slut, så att protokollet visar vad
         # spelarna trodde om varandra efter allt de sett — inte mitt i.
-        reads=opponent_views([agents[i] for i in session.order]),
+        reads=opponent_views(ordered(), with_evidence=True),
+        read_snapshots=snapshots,
         usage=_match_usage(agents),
         lives_per_player=lives,
         finished_at=time.time(),
@@ -339,6 +403,8 @@ class FailedMatch:
 
     def to_dict(self) -> dict[str, Any]:
         return {
+            "schema": protocol.SCHEMA,
+            "version": protocol.VERSION,
             "game": self.game,
             "failed": True,
             "kind": self.kind,
@@ -445,16 +511,15 @@ def write_jsonl(records: Iterable[GameRecord | FailedMatch], path: str | Path) -
 def read_jsonl(path: str | Path) -> list[dict[str, Any]]:
     """Läs tillbaka en JSONL-fil med matchprotokoll.
 
-    Filen läses som den är, men äldre nyckelnamn översätts vid inläsning, så
-    att en logg från före namnbytet går att läsa som en ny. Filerna skrivs
-    aldrig om: de är historik.
+    Raderna läses som de är. Poster från en äldre protokollversion rensas inte
+    bort här – den som bryr sig om versionen frågar :mod:`meier.protocol`.
     """
     records: list[dict[str, Any]] = []
     with open(path, encoding="utf-8") as fh:
         for line in fh:
             line = line.strip()
             if line:
-                records.append(upgrade_record(json.loads(line)))
+                records.append(json.loads(line))
     return records
 
 
@@ -472,7 +537,6 @@ def match_brief(index: int, rec: dict[str, Any]) -> dict[str, Any]:
         "starter": rec.get("starter"),
         "order": list(rec.get("order") or []),
         "events": len(rec.get("events") or []),
-        "legacy": not rec.get("format"),
         "players": [
             {
                 "name": p.get("name"),
@@ -547,7 +611,8 @@ def match_detail(rec: dict[str, Any]) -> dict[str, Any]:
     events = [
         # ``claim_truth`` räknar budet mot tärningarna och gäller alla rader som
         # bär ett bud – även syn och skicka. Loggens egen ``truth`` gör inte det.
-        {**e, "claim_truth": claim_truth(e)}
+        # Namnen räknas fram här, eftersom loggen bara bär talen.
+        {**event_names(e), "claim_truth": claim_truth(e)}
         for e in rec.get("events") or []
     ]
     brief = match_brief(rec.get("game") or 1, rec)
@@ -652,7 +717,8 @@ def summarize(records: list[dict[str, Any]]) -> dict[str, Any]:
 
     for rec in played:
         total_rounds += rec.get("rounds", 0)
-        winner_counts[rec["winner_role"]] = winner_counts.get(rec["winner_role"], 0) + 1
+        winner_role = rec.get("winner_role") or "okänd"
+        winner_counts[winner_role] = winner_counts.get(winner_role, 0) + 1
         if rec.get("starter") == rec.get("winner"):
             starter_wins += 1
         if rec.get("lives_per_player"):
@@ -665,7 +731,7 @@ def summarize(records: list[dict[str, Any]]) -> dict[str, Any]:
         for model, n in (usage.get("models") or {}).items():
             model_calls[model] = model_calls.get(model, 0) + int(n)
 
-        for p in rec["players"]:
+        for p in rec.get("players") or []:
             bucket = per_role.setdefault(
                 p["role"],
                 {
@@ -695,8 +761,13 @@ def summarize(records: list[dict[str, Any]]) -> dict[str, Any]:
                 bucket.setdefault("params", params)
                 bucket.setdefault("uses_llm", p.get("uses_llm"))
 
-        for name, s in rec["player_stats"].items():
-            role = next(p["role"] for p in rec["players"] if p["name"] == name)
+        for name, s in (rec.get("player_stats") or {}).items():
+            role = next(
+                (p["role"] for p in rec.get("players") or [] if p["name"] == name),
+                None,
+            )
+            if role not in per_role:
+                continue
             bucket = per_role[role]
             bucket["wins"] += 1 if name == rec["winner"] else 0
             bucket["eliminated"] += 1 if s["eliminated"] else 0
@@ -715,7 +786,7 @@ def summarize(records: list[dict[str, Any]]) -> dict[str, Any]:
             ):
                 bucket[key] += s[key]
 
-        for event in rec["events"]:
+        for event in rec.get("events") or []:
             if event.get("action") == "syna":
                 if event.get("caller_loses"):
                     call_outcomes["caller_loses"] += 1

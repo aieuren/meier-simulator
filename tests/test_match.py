@@ -335,19 +335,19 @@ def test_an_unexpected_error_is_not_mistaken_for_an_llm_error(monkeypatch):
     assert "ZeroDivisionError" in recs[0].error
 
 
-# -- Gamla loggar (skrivna före namnbytet bid -> claim) ----------------------
+# -- Protokollversionen ------------------------------------------------------
 
 
-def test_logg_utan_format_lases_som_aldre_logg(tmp_path):
-    """En post utan ``format`` är en äldre logg och ska läsas in, inte kastas.
+def test_post_fran_aldre_version_hoppas_over(tmp_path):
+    """En post i en äldre protokollversion läses inte och räknas som överhoppad.
 
-    Filerna på disk skrivs inte om: de är historik. Händelserna och statistiken
-    i en äldre post är fullt läsbara, så posten behålls med ``format`` 0.
-    Flaggan gör att en blandad serie syns i sammanställningen i stället för att
-    gamla matcher tyst försvinner ur underlaget.
+    Loggen är arbetsmaterial, inte en historik som måste tolkas i all evighet.
+    Att hoppa över den är bättre än att gissa: en tyst feltolkning skulle ge
+    trovärdiga men felaktiga siffror. Filen på disk rörs inte.
     """
     path = tmp_path / "gammal.jsonl"
     post = {
+        "format": 2,
         "players": [{"index": 0, "role": "axel", "name": "A"}],
         "winner_role": "axel",
         "events": [],
@@ -355,20 +355,72 @@ def test_logg_utan_format_lases_som_aldre_logg(tmp_path):
     }
     path.write_text(json.dumps(post, ensure_ascii=False) + "\n", encoding="utf-8")
 
-    raw = match.read_jsonl(path)
-    assert "format" not in raw[0]
-
     text = path.read_text(encoding="utf-8")
     records, skipped = analysis.parse_jsonl_text(text)
+    assert records == []
+    assert skipped == 1
+    assert json.loads(text.splitlines()[0])["format"] == 2
+
+
+def test_post_med_ratt_version_lases(tmp_path):
+    """En post i rätt version läses, med schema och version i klartext."""
+    rec = match.play_match(["axel", "berit"], with_llm=False, lives=1).to_dict()
+    path = tmp_path / "ny.jsonl"
+    path.write_text(json.dumps(rec, ensure_ascii=False) + "\n", encoding="utf-8")
+
+    records, skipped = analysis.parse_jsonl_text(path.read_text(encoding="utf-8"))
     assert skipped == 0
     assert len(records) == 1
-    assert records[0]["format"] == 0
+    assert records[0]["schema"] == match.protocol.SCHEMA
+    assert records[0]["version"] == match.PROTOCOL_FORMAT
 
-    digest = analysis.build_digest(records)
-    assert digest["legacy_games"] == 1
-    assert digest["formats"] == {0: 1}
-    # Originalposten på disk ska vara orörd.
-    assert "format" not in json.loads(text.splitlines()[0])
+
+# -- Det som går att räkna fram sparas inte ---------------------------------
+
+
+def test_loggen_saknar_regelnamn_men_vyn_har_dem():
+    """Regelnamnen (``shown_name`` m.fl.) sparas inte, men visas i detaljvyn.
+
+    De är ``rules.name(talet)`` och kostade ~4 kB per match. Loggen bär talen;
+    ``match_detail`` räknar fram namnen igen, så att gränssnittet ser samma sak
+    som förut.
+    """
+    rec = match.play_match(["axel", "berit", "cecilia"], with_llm=False, lives=2)
+    raw = rec.to_dict()
+    for event in raw["events"]:
+        assert "shown_name" not in event
+        assert "claim_name" not in event
+        assert "previous_claim_name" not in event
+        assert "accepted_claim_name" not in event
+
+    detail = match.match_detail(raw)
+    events = [e for bucket in detail["rounds_list"] for e in bucket["events"]]
+    assert events, "matchen ska ha händelser"
+    assert all("shown_name" in e for e in events)
+    # Namnet ska vara regelnamnet för talet, inte något som råkat sparas.
+    for event in events:
+        assert event["shown_name"] == match.rules.name(event["shown"])
+
+
+def test_lagesbilden_per_runda_ar_slimmad():
+    """Snapshots sparas i tusental, så de bär bara talen och bevisräkningen."""
+    rec = match.play_match(["axel", "berit", "cecilia", "david"], with_llm=False)
+    raw = rec.to_dict()
+    assert raw["read_snapshots"], "minst en runda ska ha en bild"
+    for snapshot in raw["read_snapshots"]:
+        assert snapshot["round"] >= 1
+        for row in snapshot["profiles"]:
+            assert set(row["profile"]) <= {
+                "call_tendency",
+                "bluff_tendency",
+                "predictability",
+                "confidence",
+            }
+            assert set(row["evidence"]) == {"decisions", "revealed"}
+    # Slutbilden är komplett: den bär etikett och källa.
+    finals = [row for v in raw["reads"] for row in v["profiles"]]
+    assert finals
+    assert all({"kind", "source"} <= set(row["profile"]) for row in finals)
 
 
 # -- Protokollet bär spelarnas förmågor -------------------------------------
@@ -379,7 +431,8 @@ def test_record_carries_player_params(monkeypatch):
     monkeypatch.setattr(match, "_new_agents", lambda keys: match._new_agents_no_llm(keys))
     d = match.play_match(["axel", "berit"], game=1).to_dict()
 
-    assert d["format"] == match.PROTOCOL_FORMAT
+    assert d["schema"] == match.protocol.SCHEMA
+    assert d["version"] == match.PROTOCOL_FORMAT
     assert d["lives_per_player"] == 3
     for p in d["players"]:
         assert set(p["params"]) == {
@@ -406,7 +459,8 @@ def test_record_marks_rule_player_without_llm(monkeypatch):
 def _rec(events, winner_role="a", players=(("a", "A"), ("b", "B"))):
     """En minimal matchpost med givna händelser."""
     return {
-        "format": match.PROTOCOL_FORMAT,
+        "schema": match.protocol.SCHEMA,
+        "version": match.PROTOCOL_FORMAT,
         "game": 1,
         "winner_role": winner_role,
         "winner": "A" if winner_role == "a" else "B",
@@ -566,7 +620,15 @@ def test_record_carries_what_the_players_thought_of_each_other():
         assert view["profiles"]
         for row in view["profiles"]:
             assert row["opponent"] in names and row["opponent"] != view["agent"]
-            assert set(row["profile"]) == fields
+            # Tomma fält skrivs inte alls, så ``predictability`` kan saknas –
+            # det betyder "inte bedömd", inte "medel".
+            assert set(row["profile"]) <= fields
+            assert {"call_tendency", "bluff_tendency", "kind", "source"} <= set(
+                row["profile"]
+            )
+            # Bevisräkningen ligger bredvid profilen, inte inuti den.
+            assert "text" not in row.get("evidence", {})
+            assert row["evidence"]["decisions"] >= 0
             # Bilder utan underlag sparas inte: de säger inget om motståndaren.
             assert row["profile"]["source"] != "population"
             # Klartexten är härledd ur talen och sparas därför inte i loggen.

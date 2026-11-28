@@ -7,7 +7,7 @@ import os
 
 from fastapi.testclient import TestClient
 
-from meier import analysis, match
+from meier import analysis, match, query, tables
 from meier.web import app as web_app
 from tests.test_match import make_agents
 
@@ -15,6 +15,14 @@ from tests.test_match import make_agents
 def _records(n: int = 3) -> list[dict]:
     match._new_agents = make_agents
     return [match.play_match(["a", "b"], game=g + 1).to_dict() for g in range(n)]
+
+
+def _sources(n: int = 3, name: str = "test.jsonl") -> dict[str, list[dict]]:
+    return {name: _records(n)}
+
+
+def _tables(n: int = 3) -> dict[str, list[dict]]:
+    return tables.build(_records(n), source="test.jsonl")
 
 
 # -- analysis.py ------------------------------------------------------------
@@ -29,20 +37,44 @@ def test_parse_jsonl_skips_invalid_lines():
 
 
 def test_build_digest_has_expected_keys():
-    digest = analysis.build_digest(_records(3))
+    """Översikten ska bära materialet, tabellerna och hela datamodellen."""
+    digest = analysis.build_digest(_sources(3))
     assert digest["games"] == 3
-    for key in ("roles", "actions", "claims", "outcomes", "call_outcomes"):
+    for key in ("roles", "modes", "table_rows", "schema", "call_outcomes"):
         assert key in digest
-    assert isinstance(digest["games_series"], list)
+    # Datamodellen är det modellen frågar mot, så den ska följa med.
+    assert set(digest["schema"]) == {"match", "player_match", "action", "round", "read"}
+    assert digest["table_rows"]["action"] > 0
+    assert set(digest["table_rows"]) == set(digest["schema"])
 
 
-def test_digest_text_mentions_roles():
-    digest = analysis.build_digest(_records(2))
+def test_digest_text_has_overview_and_datamodel():
+    digest = analysis.build_digest(_sources(2))
     text = analysis.render_digest_text(digest)
-    assert "Antal matcher: 2" in text
+    assert "MATERIAL" in text
+    assert "2 spelade matcher" in text
     assert "PER ROLL" in text
-    assert "VAD SAMMANSTÄLLNINGEN INTE INNEHÅLLER" in text
-    assert digest["events_total"] > 0
+    assert "DATAMODELL" in text
+    # Varje tabell och kolumn ska gå att läsa sig till i texten.
+    assert "read – en rad per läsare" in text
+    assert "predictability_error" in text
+    assert "VAD SOM INTE FINNS I TABELLERNA" in text
+
+
+def test_digest_counts_failed_matches_separately():
+    good = _records(1)[0]
+    failed = {
+        "schema": "meier-match",
+        "version": 3,
+        "game": 2,
+        "failed": True,
+        "kind": "llm",
+        "error": "503",
+    }
+    digest = analysis.build_digest({"x.jsonl": [good, failed]})
+    assert digest["games"] == 1
+    assert digest["attempted"] == 2
+    assert digest["failed"] == 1
 
 
 def test_store_accumulates_and_removes():
@@ -61,20 +93,37 @@ def test_store_accumulates_and_removes():
 
 
 class _StubLLM:
+    """Svarar med de meddelanden den får, i tur och ordning.
+
+    Analysen frågar modellen två gånger: först vilka frågor som ska köras,
+    sedan svaret utifrån resultaten. Stubben gör det möjligt att pröva hela
+    flödet utan nätverk.
+    """
+
     last_usage = {"total_tokens": 7}
 
-    def __init__(self, payload: str):
-        self.payload = payload
-        self.last_user = ""
+    def __init__(self, *payloads: str):
+        self.payloads = list(payloads)
+        self.users: list[str] = []
 
     def complete(self, system, user, *, json_mode=False):
-        self.last_user = user
-        return self.payload
+        self.users.append(user)
+        if not self.payloads:
+            return "{}"
+        return self.payloads.pop(0)
+
+
+def _ask(question: str, *payloads: str, n: int = 2):
+    return analysis.ask(
+        _tables(n),
+        analysis.build_digest(_sources(n)),
+        question,
+        client=_StubLLM(*payloads),
+    )
 
 
 def test_ask_parses_answer_and_chart():
-    digest = analysis.build_digest(_records(2))
-    payload = json.dumps(
+    answer = json.dumps(
         {
             "answer": "Svar",
             "chart": {"type": "bar", "labels": ["a"], "values": [1]},
@@ -82,39 +131,112 @@ def test_ask_parses_answer_and_chart():
             "cannot_answer": "Enskilda tärningsslag saknas.",
         }
     )
-    result = analysis.ask(digest, "Vem bluffar mest?", client=_StubLLM(payload))
+    result = _ask("Vem bluffar mest?", json.dumps({"queries": []}), answer)
     assert result["answer"] == "Svar"
     assert result["chart"]["type"] == "bar"
     assert result["followups"] == ["F1", "F2"]
     assert result["cannot_answer"] == "Enskilda tärningsslag saknas."
 
 
+def test_ask_runs_the_queries_the_model_asks_for():
+    """Siffrorna ska komma från frågorna mot tabellerna, inte från modellen."""
+    spec = {
+        "table": "action",
+        "group": ["action"],
+        "metrics": [{"fn": "count"}],
+    }
+    answer = json.dumps({"answer": "Synar vanligast.", "chart": None, "followups": []})
+    result = _ask(
+        "Vilket drag är vanligast?",
+        json.dumps({"queries": [spec]}),
+        answer,
+        n=2,
+    )
+    assert len(result["queries"]) == 1
+    executed = result["queries"][0]
+    assert executed["columns"] == ["action", "count"]
+    assert executed["rows"], "frågan ska ge rader"
+    assert sum(value for _, value in executed["rows"]) == executed["matched_rows"]
+
+
+def test_ask_retries_once_when_a_query_fails():
+    """Ett fel kolumnnamn ska rättas i en andra omgång, inte bli ett tomt svar."""
+    bad = {"table": "action", "group": ["finns_inte"], "metrics": [{"fn": "count"}]}
+    good = {"table": "action", "group": ["action"], "metrics": [{"fn": "count"}]}
+    answer = json.dumps({"answer": "ok", "chart": None, "followups": []})
+    llm = _StubLLM(
+        json.dumps({"queries": [bad]}),
+        json.dumps({"queries": [good]}),
+        answer,
+    )
+    result = analysis.ask(
+        _tables(1), analysis.build_digest(_sources(1)), "?", client=llm
+    )
+    assert [q.get("error") is not None for q in result["queries"]] == [True, False]
+    # Felet ska ha visats för modellen i den andra omgången.
+    assert "finns_inte" in llm.users[1]
+    assert result["answer"] == "ok"
+
+
+def test_ask_passes_the_error_text_to_the_model():
+    bad = {"table": "action", "where": [{"col": "nope", "op": "==", "value": 1}]}
+    answer = json.dumps({"answer": "x"})
+    result = _ask("?", json.dumps({"queries": [bad]}), json.dumps({"queries": []}), answer, n=1)
+    error = result["queries"][0]["error"]
+    assert "nope" in error
+    # Felmeddelandet ska peka på vad som går att använda i stället.
+    assert "action" in error
+
+
 def test_ask_cannot_answer_defaults_to_none():
-    digest = analysis.build_digest(_records(1))
-    payload = json.dumps({"answer": "x", "chart": None, "followups": []})
-    assert analysis.ask(digest, "?", client=_StubLLM(payload))["cannot_answer"] is None
+    assert (
+        _ask("?", json.dumps({"queries": []}), json.dumps({"answer": "x"}), n=1)[
+            "cannot_answer"
+        ]
+        is None
+    )
     blank = json.dumps({"answer": "x", "cannot_answer": "   "})
-    assert analysis.ask(digest, "?", client=_StubLLM(blank))["cannot_answer"] is None
+    assert (
+        _ask("?", json.dumps({"queries": []}), blank, n=1)["cannot_answer"] is None
+    )
+
+
+def test_ask_reports_what_the_tables_cannot_answer():
+    """Saknar materialet en uppgift ska modellen få säga det, med skälet kvar."""
+    plan = json.dumps(
+        {"queries": [], "cannot": "Tabellerna saknar modellernas motiveringar."}
+    )
+    assert (
+        _ask("Varför synade Berit?", plan, json.dumps({"answer": "x"}), n=1)[
+            "cannot_answer"
+        ]
+        == "Tabellerna saknar modellernas motiveringar."
+    )
 
 
 def test_ask_filters_bad_chart_and_non_json():
-    digest = analysis.build_digest(_records(1))
     bad = json.dumps({"answer": "x", "chart": {"type": "pie"}, "followups": "nej"})
-    result = analysis.ask(digest, "?", client=_StubLLM(bad))
+    result = _ask("?", json.dumps({"queries": []}), bad, n=1)
     assert result["chart"] is None
     assert result["followups"] == []
 
-    raw = analysis.ask(digest, "?", client=_StubLLM("inte json alls"))
+    raw = _ask("?", json.dumps({"queries": []}), "inte json alls", n=1)
     assert raw["answer"] == "inte json alls"
     assert raw["chart"] is None
+
+
+def test_ask_survives_a_plan_that_is_not_json():
+    answer = json.dumps({"answer": "utan frågor", "chart": None})
+    result = _ask("?", "inte json", answer, n=1)
+    assert result["queries"] == []
+    assert result["answer"] == "utan frågor"
 
 
 def test_ask_rejects_empty_question():
     import pytest
 
-    digest = analysis.build_digest(_records(1))
     with pytest.raises(ValueError):
-        analysis.ask(digest, "   ", client=_StubLLM("{}"))
+        _ask("   ", "{}", n=1)
 
 
 # -- Web-API ----------------------------------------------------------------
@@ -246,7 +368,8 @@ def test_analysis_ask_uses_llm(monkeypatch):
     web_app._store.add_text("x.jsonl", json.dumps(_records(1)[0]) + "\n")
 
     payload = json.dumps({"answer": "42", "chart": None, "followups": []})
-    monkeypatch.setattr(analysis, "_client", lambda: _StubLLM(payload))
+    plan = json.dumps({"queries": []})
+    monkeypatch.setattr(analysis, "_client", lambda: _StubLLM(plan, payload))
 
     res = client.post("/api/analysis/ask", json={"question": "Vem vinner?"})
     assert res.status_code == 200
@@ -338,7 +461,6 @@ def test_match_brief_merges_player_stats():
     rec = _records(1)[0]
     brief = match.match_brief(rec["game"], rec)
     assert brief["events"] == len(rec["events"])
-    assert brief["legacy"] is False
     by_name = {p["name"]: p for p in brief["players"]}
     for entry in rec["players"]:
         assert by_name[entry["name"]]["role"] == entry["role"]
@@ -402,23 +524,31 @@ def test_analysis_detail_reads_disk_when_not_loaded(monkeypatch, tmp_path):
     assert res.json()["games"] == 2
 
 
-def test_analysis_detail_reads_record_without_format(monkeypatch, tmp_path):
-    """En logg från före format 2 saknar format-fältet men ska gå att öppna."""
+def test_analysis_skips_logs_from_an_older_protocol(monkeypatch, tmp_path):
+    """En logg i en äldre protokollversion visas inte som läsbar någonstans.
+
+    Den listas med 0 matcher, går inte att öppna i detaljvyn och läses inte in
+    i analysen. Det är bättre än att visa halva matcher som ser kompletta ut.
+    """
     name = _log_repo(monkeypatch, tmp_path, games=2)
     # Servern läser klonen, inte arbetskatalogen.
     path = tmp_path / "clone" / name
     lines = []
     for line in path.read_text(encoding="utf-8").splitlines():
         rec = json.loads(line)
-        rec.pop("format", None)
+        rec["version"] = 2
         lines.append(json.dumps(rec))
     path.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
+    monkeypatch.setenv("MEIER_LOCAL_LOG_DIR", str(tmp_path / "lokalt"))
     client = TestClient(web_app.app)
     web_app._store.clear()
-    data = client.get("/api/analysis/matches", params={"source": name}).json()
-    assert data["games"] == 2
-    assert all(m["legacy"] for m in data["matches"])
+
+    listing = client.get("/api/analysis/logs").json()["logs"]
+    assert [e["games"] for e in listing if e["name"] == name] == [0]
+    res = client.get("/api/analysis/matches", params={"source": name})
+    assert res.status_code == 404
+    assert client.post("/api/analysis/select", json={"names": [name]}).json()["games"] == 0
 
 
 def test_analysis_delete_removes_the_log_from_the_repo(monkeypatch, tmp_path):
