@@ -485,6 +485,11 @@ class OpponentTracker:
         svarat på påstående. Motståndarprofilen byggs ur detta — men tolkningen görs
         av LLM:en, inte här. Alla tal är sådana en åskådare vid bordet hade
         kunnat räkna upp; inga dolda tärningar ingår.
+
+        ``bluff_rate`` är rå: alla avslöjade påståenden väger lika. Läsaren får i
+        stället ``bluff_rate_weighted``, där ett påstående utan att titta väger
+        hälften (samma vikt som :meth:`bluff_estimate` använder), annars dömde
+        LLM-spåret och aritmetiken samma historik olika.
         """
         bucket = self.stats.get(player)
         if bucket is None:
@@ -492,28 +497,40 @@ class OpponentTracker:
                 "visible_claims": 0,
                 "revealed": 0,
                 "revealed_bluffs": 0,
+                "revealed_unseen": 0,
+                "revealed_unseen_bluffs": 0,
                 "decisions": 0,
                 "passes": 0,
                 "raises": 0,
                 "calls": 0,
                 "calls_won": 0,
                 "bluff_rate": None,
+                "bluff_rate_weighted": None,
                 "pass_rate": None,
                 "call_rate": None,
                 "decision_variety": None,
             }
         revealed = bucket.revealed + bucket.revealed_unseen
         bluffs = bucket.revealed_bluffs + bucket.revealed_unseen_bluffs
+        weighted_revealed = bucket.revealed + UNSEEN_WEIGHT * bucket.revealed_unseen
+        weighted_bluffs = (
+            bucket.revealed_bluffs + UNSEEN_WEIGHT * bucket.revealed_unseen_bluffs
+        )
         return {
             "visible_claims": bucket.visible_claims,
             "revealed": revealed,
             "revealed_bluffs": bluffs,
+            "revealed_unseen": bucket.revealed_unseen,
+            "revealed_unseen_bluffs": bucket.revealed_unseen_bluffs,
             "decisions": bucket.decisions,
             "passes": bucket.passes,
             "raises": bucket.raises,
             "calls": bucket.calls,
             "calls_won": bucket.calls_won,
             "bluff_rate": (bluffs / revealed) if revealed else None,
+            "bluff_rate_weighted": (
+                weighted_bluffs / weighted_revealed if weighted_revealed else None
+            ),
             "pass_rate": (bucket.passes / bucket.decisions) if bucket.decisions else None,
             "call_rate": (bucket.calls / bucket.decisions) if bucket.decisions else None,
             "decision_variety": self.decision_variety(player),
