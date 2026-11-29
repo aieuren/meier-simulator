@@ -270,19 +270,41 @@ säger hur spelaren brukar göra, inte vilket drag som är bäst i läget.
 
 ### Spelaren läser sina motståndare
 
-Här kommer språkmodellen in. Arbetet är delat i två roller:
+Arbetet är delat i två roller.
 
 Sekreteraren bokför vad som hänt vid bordet. Rena siffror, ingen tolkning:
 hur ofta motståndaren bluffat, hur ofta hen synat, hur ofta hen höjt.
 
-Läsaren är språkmodellen. Den tolkar siffrorna och sätter en
-motståndarprofil: en gissning om hur ofta motståndaren synar och hur ofta hen
-bluffar, hur förutsägbar hen är, plus en kort motståndartyp som
-"bluffbenägen", "försiktig" eller "oförutsägbar", och ett mått på hur säker
-gissningen är.
+Läsaren tolkar siffrorna och sätter en motståndarprofil: en gissning om hur
+ofta motståndaren synar och hur ofta hen bluffar, hur förutsägbar hen är, plus
+en kort motståndartyp som "bluffbenägen", "försiktig" eller "oförutsägbar", och
+ett mått på hur säker gissningen är.
 
-En sak är viktig här: modellen får aldrig se dolda tärningar. Den får bara det
+Med en språkmodell vid bordet är modellen läsare. Spelas matchen utan
+språkmodell, som i utvärderingsläget, gör en fast formel samma tolkning ur
+samma siffror. Läsningen finns alltså kvar även när ingen modell är med, det är
+bara sättet den görs på som skiljer.
+
+En sak är viktig här: läsaren får aldrig se dolda tärningar. Den får bara det
 som varit offentligt. Annars skulle läsförmågan vara fusk.
+
+### Bilden byggs om under matchen
+
+Sekreteraren räknar hela tiden. Läsaren arbetar när det finns något nytt att
+tolka, och bara när spelaren själv står inför ett beslut. Har inget hänt sedan
+förra gången återanvänds bilden spelaren redan har. Den räknas alltså inte om
+varje runda och inte en gång per match, utan när motståndaren gjort något nytt
+som spelaren har sett.
+
+Det får två följder. En spelare som aldrig behöver fatta beslut bildar sig
+heller ingen uppfattning. Och allt börjar om vid varje ny match: ingen bär med
+sig vad den lärt sig i en tidigare match i serien.
+
+Alla som läser får samma siffror, för sekreteraren är en för hela bordet. Men
+var och en bygger sin egen bild av dem. Utan språkmodell blir bilden identisk
+för alla som tittar på samma motståndare, eftersom formeln är densamma. Med
+språkmodell frågar varje spelare modellen själv, och då kan två spelare landa i
+lite olika tolkningar av samma underlag.
 
 ### Förutsägbarhet är en egen storhet
 
