@@ -498,6 +498,11 @@ offentligt beteende. Det är inte bara en konvention: sammanställningen byggs a
 Utan LLM (utvärderingsläget) faller läsaren tillbaka på sekreterarens aritmetik,
 så en match kan alltid spelas klart utan nätverk.
 
+Båda spåren väger underlaget lika: ett avslöjat påstående som gjordes utan att
+titta väger hälften, i den aritmetiska profilen och i de siffror modellen får.
+Annars dömde de samma historik olika, och en spelare med många påståenden utan
+titt såg ut som en värre bluffare för modellen än för regelspelaren.
+
 ### 6.03 Konfidensen mäts i facit, inte i självförtroende
 
 Agenterna får dra snabba slutsatser om varandra — det är meningen. Men de

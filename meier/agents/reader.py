@@ -79,8 +79,10 @@ def _summarise(player: str, ev: dict, *, table_reveals: int, strength: float) ->
         f"Motståndare: {player}",
         f"Synliga (frivilliga) påståenden: {ev['visible_claims']}",
         f"Avslöjade påståenden (efter syn): {ev['revealed']}",
+        f"  därav utan att titta: {ev['revealed_unseen']} (väger hälften)",
         f"Därav lögner: {ev['revealed_bluffs']}",
-        f"Bluff-frekvens bland avslöjade: {_fmt_rate(ev['bluff_rate'])}",
+        f"Bluff-frekvens bland avslöjade (utan att titta halvviktat): "
+        f"{_fmt_rate(ev['bluff_rate_weighted'])}",
         f"Svar på påståenden: {ev['decisions']} totalt",
         f"  skickade vidare: {ev['passes']} (frekvens {_fmt_rate(ev['pass_rate'])})",
         f"  slog högre: {ev['raises']}",

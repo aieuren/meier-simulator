@@ -81,6 +81,32 @@ def test_profile_survives_garbage_from_the_model():
 
 # -- Sekreterarens underlag -------------------------------------------------
 
+def test_summary_weighs_claims_without_a_look_half():
+    """Samma historik ska dömas lika i båda spåren.
+
+    Ett påstående utan att titta är ett svagare löfte. Aritmetiken väger det
+    hälften, och då måste sammanställningen till modellen göra detsamma —
+    annars ser modellen en hårdare bluffrekvens än regelspelaren räknar fram ur
+    samma historik.
+    """
+    tracker = OpponentTracker()
+    tracker.observe_claim("blandad", unseen=False)
+    tracker.reveal("blandad", was_bluff=True)
+    tracker.observe_claim("blandad", unseen=True)
+    tracker.reveal("blandad", was_bluff=False, unseen=True)
+
+    ev = tracker.evidence("blandad")
+    assert ev["revealed"] == 2
+    assert ev["revealed_unseen"] == 1
+    assert ev["bluff_rate"] == pytest.approx(0.5)
+    assert ev["bluff_rate_weighted"] == pytest.approx(2 / 3)
+
+    llm = FakeLLM()
+    OpponentReader(llm=llm).profile(tracker, "blandad")
+    assert "därav utan att titta: 1" in llm.last_user
+    assert "0.67" in llm.last_user
+
+
 def test_evidence_is_public_only():
     tracker = _tracker_with_bluffer()
     ev = tracker.evidence("bluffare")
