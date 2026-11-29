@@ -1485,3 +1485,11 @@ python3 -m meier.cli match axel berit cecilia david --count 200 \
 Baseline (400 matches, four players, chance 25 %): Axel 31 %, Berit 28 %,
 Cecilia 22 %, David 19 %. David is weakest despite (or because of) the highest
 `statistics`; the flat-prior baseline reads the claim level less.
+
+## Miljön: containern startar om ibland
+
+`/tmp` töms, pip-paketen försvinner och webappen stannar. Repot och
+`/workspace/meier-secrets/` överlever. Tecknen är `No module named 'httpx'`,
+`No module named 'pytest'` och `could not read Password` (försvunnen
+`/tmp/askpush.sh`). Återställ med `pip install -q -r requirements.txt pytest`,
+återskapa askpass-hjälparen och kör `./run.sh --background`.
