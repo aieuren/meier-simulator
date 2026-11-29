@@ -33,6 +33,38 @@ alltså en PR som mergas, inte en push.
 Loggrepet är undantaget: där checkar appen in serier direkt på `main`, det är
 hela dess syfte (`meier/logrepo.py`).
 
+### Incheckning: gör så här
+
+Två tokens i `/workspace/meier-secrets/`: `github.token` för `meier-simulator`
+och `logs.token` för `meier-simulator-logs` (den senare läses av
+`meier/logrepo.py`, inget att göra manuellt).
+
+Plattformens `GITHUB_TOKEN` är läs-only, och den förinställda
+credential-helpern (`~/.openhands/git-credential-helper`) hämtar just den.
+Helpern vinner över det du skickar i kommandoraden, så felet
+
+```
+remote: Permission to aieuren/meier-simulator.git denied to aieuren.
+```
+
+betyder att helpern vann, inte att rätten saknas.
+
+```bash
+printf '#!/bin/sh\ncase "$1" in *sername*) echo aieuren ;; *) tr -d "\\r\\n" < /workspace/meier-secrets/github.token ;; esac\n' > /tmp/askpush.sh && chmod +x /tmp/askpush.sh
+
+GIT_ASKPASS=/tmp/askpush.sh GIT_TERMINAL_PROMPT=0 \
+  git -c credential.helper= push -u origin <branch>
+
+T=$(tr -d '\r\n' < /workspace/meier-secrets/github.token)
+R=https://api.github.com/repos/aieuren/meier-simulator
+curl -s -X POST   -H "Authorization: Bearer $T" $R/pulls -d @pr.json
+curl -s -X PUT    -H "Authorization: Bearer $T" $R/pulls/<n>/merge -d '{"merge_method":"squash"}'
+curl -s -X DELETE -H "Authorization: Bearer $T" $R/git/refs/heads/<branch>
+```
+
+`create_pr`-verktyget använder plattformstoken och får 403 – använd curl.
+Efter merge: kontrollera att sviten är grön på den nya `main`.
+
 ## LLM-provider: Gemini only (beslut, läs detta först)
 
 **Gemini är den enda LLM-leverantören. Anthropic/Claude används inte.**
@@ -670,6 +702,72 @@ med en profil per motståndare (`call_tendency`, `bluff_tendency`,
 * Utan språkmodell sätter sekreteraren `kind = "okänd"`; etiketten är alltså
   bara en tolkning när LLM-läsaren svarar. Siffrorna och `source` finns i båda
   fallen.
+
+## Protokoll v3 och analysmaskineriet (2026-11-28)
+
+Loggen och analysen gjordes om från grunden. Bakåtkompatibilitet släpptes med
+flit: loggen är arbetsmaterial, inte en historik. Läs det här innan du ändrar
+något i `protocol.py`, `tables.py`, `query.py` eller `analysis.py`.
+
+### Formatet (`meier/protocol.py`)
+
+* Varje match är ett JSON-objekt med `schema: "meier-match"` och `version: 3`.
+  Fältet `format` finns inte längre, och `meier/legacy.py` är borttagen.
+* Poster i en annan version hoppas över när de läses (`parse_jsonl_text`) och
+  räknas som överhoppade. Detaljvyn gör samma sak (`_supported_records`), och
+  `_count_lines` räknar bara igenkända poster — en gammal logg visas som
+  0 matcher i listan i stället för att se läsbar ut.
+* `compact()` tar bort `None` och tomma strängar i hela trädet, men behåller
+  `False` och `0`. Det halverade filstorleken (76 → 48 MB för 1000 matcher) och
+  gav plats åt de nya fälten. Läsare måste använda `.get()` överallt: en saknad
+  nyckel betyder "inget".
+* Nytt i posten: `mode` (`policy`/`llm`/`mixed`), `players_count`,
+  `round_rows` (en rad per runda, `rounds` är fortfarande antalet),
+  `read_snapshots` (bilden vid varje rundbyte), `evidence` per läsning, samt
+  beslutsunderlaget per regelspelardrag: `options` (`base` utan brus, `value`
+  med), `belief`, `best_action`, `best_value`, `noise_cost`.
+* Rundraderna **sparas** (de är få och gör loggen redo för en databas), medan
+  åtgärdsraderna **härleds** ur händelserna i `tables.py`. Dubbla inte dem i
+  loggen; filen växer snabbt (en serie på 1000 matcher är redan ~67 MB).
+* Kontrollera storleken innan du lägger till något som växer per beslut:
+  GitHub-gränsen är 100 MB per fil i loggrepet.
+
+### Analystabellerna (`meier/tables.py`)
+
+* Fem tabeller, en rad per sak: `match`, `player_match`, `action`, `round`,
+  `read`. `TABLES` är både schemat, SQLite-ddl:en och datamodellen som
+  analysmodellen får se — ändrar du en kolumn ändras allt tre på en gång.
+  `tests/test_tables.py::test_columns_match_the_declared_schema` kräver att
+  raderna har kolumnerna i deklarerad ordning (därför byggs runda rader
+  explicit i stället för med en dict-comprehension).
+* `read` bär både skattningen och sanningen (`true_*`, `predictability_error`),
+  annars går "bedömer spelarna varandra rätt" inte att svara på.
+* `action` bär `ev_syna`/`ev_skicka`/`ev_sla` utvikta ur `options`. Det är den
+  enda platsen där beslutsunderlaget blir frågebart.
+* `write_sqlite` skriver om filen från grunden varje gång: exporten är en
+  avbild, inte en källa. `python -m meier.export ... --sqlite fil` använder
+  samma tabeller.
+
+### Frågespråket (`meier/query.py`)
+
+* En fråga är `{table, where, group, metrics, order, limit}`. Modellen skriver
+  den, `run()` kör den. Inga mått räknas av modellen, och `QueryError` listar
+  giltiga kolumner så att modellen kan rätta sig.
+* `correlate` kräver `col` och `col2`. `share` räknar andelen sanna (eller lika
+  med `value`). Tomma värden sorteras sist oavsett riktning.
+* Håll kvar principen: en ny frågetyp ska vara en gruppering, inte en ny
+  funktion i `analysis.py`.
+
+### Analysflödet (`meier/analysis.py`)
+
+* Steg 1: modellen får datamodellen + överblick och föreslår frågor. Steg 2:
+  frågorna körs, resultaten skickas tillbaka, modellen svarar.
+* En andra planeringsomgång körs **bara** när en fråga inte gick att köra, så
+  att modellen kan rätta kolumnnamnet. Normalfallet är två modellanrop.
+* Svaret bär `queries` med spec och resultat; gränssnittet visar dem under
+  "Frågor mot materialet". Det är det som gör siffrorna kontrollerbara.
+* `AnalysisStore` cachar tabellerna och översikten och invaliderar vid
+  inläsning/borttagning. Bygg inte om tabellerna per fråga.
 
 ## Kvotraden i Matchserie (meier/quota.py)
 

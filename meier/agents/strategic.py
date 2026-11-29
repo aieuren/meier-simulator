@@ -565,6 +565,8 @@ class StrategicAgent(Agent):
                 claim, lives=lives, opponent_q=self._opponent_prior(claim, opponent)
             )
             action, reason = decision.action, decision.reason
+            options = list(decision.options)
+            belief = decision.belief
             if action not in choices:
                 # Policyn kan vilja slå mot Meier. Det går inte, så ta det bästa
                 # av de val som återstår i stället för att kasta.
@@ -582,6 +584,7 @@ class StrategicAgent(Agent):
                 lambda d: self._parse_response(d, choices),
                 decision="svar på påstående",
             )
+            options, belief = [], None
 
         return ActionDecision(
             action=action,
@@ -589,6 +592,8 @@ class StrategicAgent(Agent):
             line=self._say_action(action, claim),
             reasoning=reason,
             role=self.role.key,
+            options=options,
+            belief=belief,
         )
 
     def _say_action(self, action: str, claim: int) -> str:

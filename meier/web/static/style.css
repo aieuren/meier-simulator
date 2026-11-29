@@ -780,4 +780,18 @@ footer { text-align: center; color: var(--muted); font-size: 0.82rem; padding: 1
 .chart-legend-item { display: inline-flex; align-items: center; gap: 0.35rem; font-size: 0.82rem; color: var(--muted); }
 .chart-legend-item i { width: 0.7rem; height: 0.7rem; border-radius: 2px; display: inline-block; }
 .analysis-table { margin: 0.6rem 0; }
+.analysis-queries { margin-top: 1rem; }
+.analysis-queries summary { cursor: pointer; color: var(--muted); font-size: 0.85rem; }
+.analysis-query { margin-top: 0.7rem; }
+.analysis-query-spec {
+  font-family: var(--mono, monospace);
+  font-size: 0.74rem;
+  color: var(--muted);
+  background: var(--panel-2);
+  border-radius: 6px;
+  padding: 0.4rem 0.5rem;
+  white-space: pre-wrap;
+  margin: 0 0 0.35rem;
+}
+.analysis-query-error { color: var(--bad); font-size: 0.82rem; }
 .analysis-answer p:first-child { margin-top: 0; }

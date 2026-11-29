@@ -69,6 +69,11 @@ class ActionDecision:
     line: str
     reasoning: str
     role: str
+    #: Regelspelarens vägning: varje alternativ med sitt förväntade
+    #: livsöverskott (``base`` utan brus, ``value`` med). En LLM-spelare har
+    #: ingen sådan värdering och lämnar listan tom.
+    options: list[dict] | None = None
+    belief: float | None = None
 
     def to_dict(self) -> dict:
         return {
@@ -78,6 +83,8 @@ class ActionDecision:
             "line": self.line,
             "reasoning": self.reasoning,
             "role": self.role,
+            "options": self.options or [],
+            "belief": self.belief,
         }
 
 

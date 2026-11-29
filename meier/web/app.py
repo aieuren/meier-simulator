@@ -31,7 +31,7 @@ from ..match import (
 )
 from ..opponents import OpponentTracker, describe_params
 from ..session import Session
-from .. import analysis, logrepo, quota
+from .. import analysis, logrepo, quota, tables
 
 STATIC_DIR = Path(__file__).parent / "static"
 RULES_PDF = Path(__file__).resolve().parents[2] / "docs" / "regler" / "meier-regler.pdf"
@@ -936,9 +936,13 @@ _store = analysis.AnalysisStore()
 def _count_lines(path: Path) -> int:
     """Antal spelade matcher i en JSONL-fil.
 
-    Rader som markerats som misslyckade räknas inte: en serie där alla matcher
-    föll på ett LLM-fel ska inte se ut som en spelad match i listan.
+    Bara protokoll i en version vi känner igen räknas. En logg från en äldre
+    protokollversion visas därför som 0 matcher i listan i stället för att se
+    ut som en serie som går att analysera men ger tomma svar. Rader som
+    markerats som misslyckade räknas inte heller.
     """
+    from ..protocol import is_supported
+
     ok = 0
     try:
         with open(path, encoding="utf-8") as fh:
@@ -947,10 +951,11 @@ def _count_lines(path: Path) -> int:
                 if not line:
                     continue
                 try:
-                    if not json.loads(line).get("failed"):
-                        ok += 1
+                    rec = json.loads(line)
                 except ValueError:
                     continue
+                if is_supported(rec) and not rec.get("failed"):
+                    ok += 1
     except OSError:
         return 0
     return ok
@@ -958,7 +963,7 @@ def _count_lines(path: Path) -> int:
 
 @app.get("/api/analysis/data")
 def analysis_data() -> dict:
-    """Vad som finns inläst: antal matcher, källor och sammanställningen."""
+    """Vad som finns inläst: antal matcher, källor, tabeller och datamodellen."""
     info = _store.info()
     digest = _store.digest()
     return {
@@ -967,6 +972,9 @@ def analysis_data() -> dict:
         "source_times": {s: logrepo.series_epoch(s) for s in info["sources"]},
         "digest": digest,
         "digest_text": analysis.render_digest_text(digest),
+        "schema": digest.get("schema") or {},
+        "schema_text": tables.render_schema(),
+        "table_rows": digest.get("table_rows") or {},
     }
 
 
@@ -998,18 +1006,26 @@ def _source_records(source: str) -> list[dict]:
 
     Detaljvyn ska fungera även för en serie som inte är inläst i analysen, och
     efter en omstart då butiken är tom. Filen läses då direkt, med samma
-    översättning av äldre nyckelnamn som analysen använder.
+    versionskontroll som analysen använder: en post i en äldre version visas
+    inte alls, i stället för att visas halvt.
     """
     records = _store.records_for(source)
     if records:
         return records
     for entry in _local_log_files():
         if entry["name"] == source:
-            return read_jsonl(_local_log_dir() / source)
+            return _supported_records(_local_log_dir() / source)
     try:
-        return read_jsonl(logrepo.LogRepo().log_path(source))
+        return _supported_records(logrepo.LogRepo().log_path(source))
     except (logrepo.LogRepoError, FileNotFoundError, ValueError):
         return []
+
+
+def _supported_records(path: Path) -> list[dict]:
+    """Bara poster i en protokollversion vi kan läsa."""
+    from ..protocol import is_supported
+
+    return [rec for rec in read_jsonl(path) if is_supported(rec)]
 
 
 @app.get("/api/analysis/matches")
@@ -1177,7 +1193,7 @@ def analysis_ask(req: AnalysisAskRequest) -> dict:
     if not _store.snapshot():
         raise HTTPException(status_code=400, detail="Inget material inläst ännu.")
     try:
-        result = analysis.ask(_store.digest(), req.question)
+        result = analysis.ask(_store.tables(), _store.digest(), req.question)
     except LLMError as exc:
         raise HTTPException(status_code=502, detail=f"LLM-fel: {exc}") from exc
     except ValueError as exc:
