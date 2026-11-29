@@ -29,3 +29,21 @@ att skicka vidare inte finns som alternativ.
 
 Namnet bör beskriva situationen i stället för känslan av tvång, till exempel
 full runda utan syn. Koden, loggen och dokumentationen använder samma ord.
+
+## 3. Ensa termerna — bordet är utgångsordet
+
+Samma sak heter olika saker i kod och dokumentation: "global", "population",
+"bordet". Utgångsordet ska vara bordet.
+
+Termerna behöver också skilja på två saker som i dag låter likadana:
+
+- bordets summa: antal gånger något hänt i den här matchen, räknat live
+- bordets snitt: ett fryst standardvärde, mätt på många tidigare matcher
+
+Snittet mäts alltså inte vid det här bordet. Bluffnivån, synfrekvensen och
+svarsvariationen är konstanter i koden, och de ändras aldrig under en match.
+Bara summan räknas live.
+
+Namnen ska säga det, så att ingen tror att snittet är bordets eget. Ett bord där
+alla synar ovanligt ofta bedöms ändå mot standardvärdet, och då ser alla ut som
+helt vanliga.
