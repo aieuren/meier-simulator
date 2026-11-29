@@ -47,3 +47,35 @@ Bara summan räknas live.
 Namnen ska säga det, så att ingen tror att snittet är bordets eget. Ett bord där
 alla synar ovanligt ofta bedöms ändå mot standardvärdet, och då ser alla ut som
 helt vanliga.
+
+## 4. Minne per serie
+
+I dag är motståndarbilden per match och slängs när matchen tar slut. Den ska i
+stället höra till serien: spelarna sitter kvar vid bordet och lär känna varandra
+över flera matcher.
+
+Det som krävs:
+
+- serien äger minnet, inte matchen
+- minnet sitter per motståndare
+- taket blir kumulativt, alltså hur många gånger har jag sett just dig avslöjad
+
+Följden är att matcherna i en serie inte längre är oberoende. Jämförelser ska
+göras mellan serier, inte mellan enskilda matcher.
+
+## 5. Två LLM-brytare per serie
+
+Bedömningen av andra och spelarens egna drag ska kunna slås på och av var för
+sig, och valet gäller en hel serie.
+
+| drag | bedömning | vad det är |
+|---|---|---|
+| mekaniska | mekanisk | helt utan språkmodell, som utvärderingsläget i dag |
+| mekaniska | LLM | regler som spelar, språkmodell som läser motståndarna |
+| LLM | mekanisk | modellen väljer dragen, bilden räknas |
+| LLM | LLM | som i dag |
+
+Det finns alltså inget särskilt utvärderingsläge. Det är en serie med båda
+brytarna av. Med bedömning en gång per match och spelare blir det fyra anrop per
+match. Valet ska stå i loggen per serie, så att resultaten går att skilja åt
+efteråt.
