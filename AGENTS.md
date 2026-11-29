@@ -33,31 +33,61 @@ alltså en PR som mergas, inte en push.
 Loggrepet är undantaget: där checkar appen in serier direkt på `main`, det är
 hela dess syfte (`meier/logrepo.py`).
 
-### Incheckning: vilken token som gäller
+### Incheckning: gör så här, varje gång
 
-Det finns **två** tokens, en per repo, i `/workspace/meier-secrets/`:
-`github.token` för `meier-simulator` och `logs.token` för
-`meier-simulator-logs` (den senare läses av `meier/logrepo.py`).
+Det finns två tokens i `/workspace/meier-secrets/`: `github.token` för
+`meier-simulator` och `logs.token` för `meier-simulator-logs` (den senare läses
+av `meier/logrepo.py`, inget att göra manuellt).
 
-Plattformens `GITHUB_TOKEN` är **läs-only**: git push svarar
-`403 Permission ... denied` och API-skrivningar `Resource not accessible by
-integration`, trots att reposvarat visar `admin: true`. Läs det inte som att
-skrivrätt finns.
+Plattformens `GITHUB_TOKEN` är läs-only, och den förinställda
+credential-helpern (`~/.openhands/git-credential-helper`) hämtar just den.
+Helpern vinner över allt som skickas i kommandoraden, så felet
 
-Push med repots token fungerar, men bara om den förinställda
-credential-helpern stängs av – annars vinner dess läs-only-token och pushen
-avvisas trots att rätt token finns i kommandot:
-
-```bash
-printf '#!/bin/sh\ncase "$1" in *sername*) echo aieuren ;; *) tr -d "\\r\\n" < /workspace/meier-secrets/github.token ;; esac\n' > /tmp/askpush.sh
-chmod +x /tmp/askpush.sh
-GIT_ASKPASS=/tmp/askpush.sh GIT_TERMINAL_PROMPT=0 \
-  git -c credential.helper= push -u origin <branch>
+```
+remote: Permission to aieuren/meier-simulator.git denied to aieuren.
 ```
 
-Samma token fungerar för att öppna PR:en via API:t (`POST /repos/.../pulls`).
-Repots `create_pr`-verktyg använder plattformstoken och får 403 – använd
-`curl` med filens token i stället.
+betyder nästan alltid att helpern vann – inte att rätten saknas. Reposvaret
+visar `admin: true` ändå, och det säger inget om token.
+
+En gång per session:
+
+```bash
+cat > /tmp/askpush.sh <<'EOF'
+#!/bin/sh
+case "$1" in
+  *sername*) echo aieuren ;;
+  *) tr -d '\r\n' < /workspace/meier-secrets/github.token ;;
+esac
+EOF
+chmod +x /tmp/askpush.sh
+```
+
+Sedan i tur och ordning – notera `-c credential.helper=` som stänger av helpern:
+
+```bash
+# 1. pusha arbetsbranchen
+GIT_ASKPASS=/tmp/askpush.sh GIT_TERMINAL_PROMPT=0 \
+  git -c credential.helper= push -u origin <branch>
+
+# 2. öppna PR (create_pr-verktyget använder plattformstoken och får 403)
+T=$(tr -d '\r\n' < /workspace/meier-secrets/github.token)
+curl -s -X POST -H "Authorization: Bearer $T" \
+  -H "Accept: application/vnd.github+json" \
+  https://api.github.com/repos/aieuren/meier-simulator/pulls -d @pr.json
+
+# 3. merga när testerna är gröna (squash, som resten av historiken)
+curl -s -X PUT -H "Authorization: Bearer $T" \
+  https://api.github.com/repos/aieuren/meier-simulator/pulls/<nummer>/merge \
+  -d '{"merge_method":"squash"}'
+
+# 4. ta bort fjärrgrenen efter merge
+curl -s -X DELETE -H "Authorization: Bearer $T" \
+  https://api.github.com/repos/aieuren/meier-simulator/git/refs/heads/<branch>
+```
+
+Kontrollera efteråt att `main` innehåller commiten och att sviten är grön på
+den nya `main`, inte bara på branchen.
 
 ## LLM-provider: Gemini only (beslut, läs detta först)
 
