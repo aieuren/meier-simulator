@@ -408,6 +408,12 @@ wrong after the LLM took ownership of the move. When you change who decides
 what, update this file in the same commit. `test_om_meier_says_the_model_makes_the_move`
 guards the specific claim.
 
+One exception, decided by the user: the assessment chapter (from "Det som bedöms
+är speltyp" to "Två brytare") describes the design in `docs/att-gora.md`, not the
+code, so the user could read and approve it before implementation. Its first
+paragraph says so. Delete that paragraph when the changes are built, and keep the
+chapter otherwise as it stands.
+
 ## The `line` is built locally, never written by the model
 
 The model only produces the move (`claim`, `action`, `unseen`). The spoken `line`
