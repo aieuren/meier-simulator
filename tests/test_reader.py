@@ -54,7 +54,7 @@ class BrokenLLM:
 def _tracker_with_bluffer() -> OpponentTracker:
     tracker = OpponentTracker()
     for _ in range(6):
-        tracker.observe_claim("bluffare", unseen=False)
+        tracker.observe_claim("bluffare", kind="looked")
         tracker.reveal("bluffare", was_bluff=True)
     for _ in range(6):
         tracker.observe_decision("bluffare", "syna")
@@ -90,9 +90,9 @@ def test_summary_weighs_claims_without_a_look_half():
     samma historik.
     """
     tracker = OpponentTracker()
-    tracker.observe_claim("blandad", unseen=False)
+    tracker.observe_claim("blandad", kind="looked")
     tracker.reveal("blandad", was_bluff=True)
-    tracker.observe_claim("blandad", unseen=True)
+    tracker.observe_claim("blandad", kind="unlooked")
     tracker.reveal("blandad", was_bluff=False, unseen=True)
 
     ev = tracker.evidence("blandad")
@@ -146,7 +146,7 @@ def test_reader_uses_the_llm_when_available():
 def test_confidence_is_capped_by_the_evidence_at_the_table():
     """En bild byggd på en enda syn får inte räknas som säker."""
     tracker = OpponentTracker()
-    tracker.observe_claim("bluffare", unseen=False)
+    tracker.observe_claim("bluffare", kind="looked")
     tracker.reveal("bluffare", was_bluff=True)
     reader = OpponentReader(llm=FakeLLM(confidence=1.0))
     profile = reader.profile(tracker, "bluffare")
@@ -159,7 +159,7 @@ def test_confidence_grows_as_more_calls_are_revealed():
     for reveals in (1, 3, 9):
         tracker = OpponentTracker()
         for _ in range(reveals):
-            tracker.observe_claim("bluffare", unseen=False)
+            tracker.observe_claim("bluffare", kind="looked")
             tracker.reveal("bluffare", was_bluff=True)
         reader = OpponentReader(llm=FakeLLM(confidence=1.0))
         seen.append(reader.profile(tracker, "bluffare").confidence)
@@ -186,7 +186,7 @@ def test_reader_caches_until_new_evidence_arrives():
     assert llm.calls == 1, "profilen ska cachas mellan beslut"
 
     # Ny syn → nytt bevis → profilen räknas om.
-    tracker.observe_claim("bluffare", unseen=False)
+    tracker.observe_claim("bluffare", kind="looked")
     tracker.reveal("bluffare", was_bluff=False)
     reader.profile(tracker, "bluffare")
     assert llm.calls == 2
@@ -302,11 +302,11 @@ def test_call_ratio_is_relative_to_the_population():
     n = 100
     normal_calls = round(n * POPULATION_CALL_RATE)
     for _ in range(n):
-        tracker.observe_claim("normal", unseen=False)
+        tracker.observe_claim("normal", kind="looked")
     for i in range(n):
         tracker.observe_decision("normal", "syna" if i < normal_calls else "skicka")
     for _ in range(n):
-        tracker.observe_claim("synare", unseen=False)
+        tracker.observe_claim("synare", kind="looked")
     for i in range(n):
         tracker.observe_decision("synare", "syna" if i < 60 else "skicka")
     normal = tracker.call_ratio("normal")
@@ -329,7 +329,7 @@ def test_read_bluff_tendency_reaches_the_response():
     def agent_for(bluff_was_true: bool, reading: float = 1.0) -> StrategicAgent:
         tracker = OpponentTracker()
         for _ in range(40):
-            tracker.observe_claim("X", unseen=False)
+            tracker.observe_claim("X", kind="looked")
             tracker.reveal("X", was_bluff=not bluff_was_true)
         role = Role(key="t", name="Test", description="", style="")
         return StrategicAgent(
