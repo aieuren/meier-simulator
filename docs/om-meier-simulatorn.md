@@ -384,8 +384,8 @@ Alla påståenden räknas, men hålls isär efter hur de kom till:
 
 - efter att spelaren slagit själv och tittat
 - efter att spelaren slagit själv utan att titta
-- buret vidare: spelaren fick bägaren och skickade den vidare utan att titta
-- efter en full runda, när spelaren måste höja
+- skickat vidare: spelaren fick bägaren och skickade den vidare utan att titta
+- efter ett fullt varv, när spelaren måste höja
 
 De fyra är lika mycket påståenden speltekniskt. Den som skickar vidare bär till
 och med risken, för det är hållaren som förlorar livet när ett påstående fälls.
@@ -395,10 +395,9 @@ mycket varje sort väger är en tolkning, och den hör till läsaren.
 
 ### Full runda utan syn
 
-När bägaren gått ett helt varv utan syn måste hållaren höja. Det kallades
-tidigare tvingad höjning, vilket är missvisande: spelaren har samma val som
-annars, att titta eller inte och hur högt hen hoppar. Det enda som saknas är att
-skicka vidare.
+När bägaren gått ett helt varv utan syn måste hållaren höja. Situationen ser
+farligare ut än den är: spelaren har samma val som annars, att titta eller inte
+och hur högt hen hoppar. Det enda som saknas är att skicka vidare.
 
 ### Simulera med eller utan språkmodell
 

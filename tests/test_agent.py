@@ -59,7 +59,7 @@ def test_prompts_do_not_ask_for_line():
     for context in (
         agent._announce_context((2, 5), 52, None, []),
         agent._unseen_announce_context(52, [54, 53]),
-        agent._forced_choice_context(52, [54, 53]),
+        agent._full_lap_choice_context(52, [54, 53]),
         agent._decide_context(52, [54, 53], 3),
     ):
         assert "\"line\"" not in context

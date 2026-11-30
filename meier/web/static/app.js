@@ -764,7 +764,7 @@ function renderLog(entries, result) {
     const unseenTag = e.unseen
       ? `<span class="log-unseen">påstod utan att titta – spelaren valde bort titten</span>`
       : "";
-    // Vid tvingad höjning valde spelaren att titta eller påstå utan att titta; visa varför.
+    // Vid fullt varv utan syn valde spelaren att titta eller påstå utan att titta; visa varför.
     const choiceTag = e.choice_reasoning
       ? `<span class="log-choice">Val: ${e.unseen ? "tittade inte" : "tittade"} – ${escapeHtml(e.choice_reasoning)}</span>`
       : "";

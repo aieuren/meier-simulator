@@ -32,7 +32,7 @@ UNSEEN_WEIGHT = 0.5
 
 #: Sätten ett påstående kan komma till. Sekreteraren räknar dem var för sig och
 #: lägger ingen vikt vid dem; hur tungt ett slag väger är läsarens sak.
-CLAIM_KINDS = ("looked", "unlooked", "carried", "full_round")
+CLAIM_KINDS = ("looked", "unlooked", "sent_on", "full_lap")
 
 #: Neutral bluffbenägenhet i motståndarprofilen. Profilens tal är **relativa**
 #: mot detta: ``bluff_tendency = 0,5`` betyder "bluffar som folk gör mest".
@@ -280,8 +280,8 @@ class OpponentStats:
 
     ``claims_looked``      – påståenden efter egen titt.
     ``claims_unlooked``    – påståenden efter eget slag utan titt.
-    ``claims_carried``     – påståenden burna vidare utan titt.
-    ``claims_full_round``  – påståenden efter en full runda, när höjning krävs.
+    ``claims_sent_on``     – påståenden skickade vidare utan titt.
+    ``claims_full_lap``  – påståenden efter ett fullt varv, när höjning krävs.
     ``revealed``           – hur många frivilliga påståenden som avslöjats genom en syn.
     ``revealed_bluffs``    – hur många av de avslöjade som var lögner.
     ``decisions``          – antal svar mot ett påstående (slå/skicka/syna).
@@ -293,8 +293,8 @@ class OpponentStats:
 
     claims_looked: int = 0
     claims_unlooked: int = 0
-    claims_carried: int = 0
-    claims_full_round: int = 0
+    claims_sent_on: int = 0
+    claims_full_lap: int = 0
     revealed: int = 0
     revealed_bluffs: int = 0
     revealed_unseen: int = 0
@@ -309,8 +309,8 @@ class OpponentStats:
         return {
             "claims_looked": self.claims_looked,
             "claims_unlooked": self.claims_unlooked,
-            "claims_carried": self.claims_carried,
-            "claims_full_round": self.claims_full_round,
+            "claims_sent_on": self.claims_sent_on,
+            "claims_full_lap": self.claims_full_lap,
             "revealed": self.revealed,
             "revealed_bluffs": self.revealed_bluffs,
             "revealed_unseen": self.revealed_unseen,
@@ -376,7 +376,7 @@ class OpponentTracker:
         Attribueras till den som *sa* påståendet (den som synen gällde), inte till den
         som eventuellt skickade vidare.
 
-        En **tvingad höjning** (``forced``) räknas aldrig: den som påstod måste höja
+        En **fullt varv utan syn** (``forced``) räknas aldrig: den som påstod måste höja
         vad tärningarna än visar, så den säger inget om personen. Utan detta blev
         varje spelares profil en spegel av de ~78 % tvingade påståenden *alla* tvingas
         till — och en försiktig spelare såg ut som en värre bluffare än en riktig
@@ -501,8 +501,8 @@ class OpponentTracker:
             return {
                 "claims_looked": 0,
                 "claims_unlooked": 0,
-                "claims_carried": 0,
-                "claims_full_round": 0,
+                "claims_sent_on": 0,
+                "claims_full_lap": 0,
                 "revealed": 0,
                 "revealed_bluffs": 0,
                 "revealed_unseen": 0,
@@ -527,8 +527,8 @@ class OpponentTracker:
         return {
             "claims_looked": bucket.claims_looked,
             "claims_unlooked": bucket.claims_unlooked,
-            "claims_carried": bucket.claims_carried,
-            "claims_full_round": bucket.claims_full_round,
+            "claims_sent_on": bucket.claims_sent_on,
+            "claims_full_lap": bucket.claims_full_lap,
             "revealed": revealed,
             "revealed_bluffs": bluffs,
             "revealed_unseen": bucket.revealed_unseen,

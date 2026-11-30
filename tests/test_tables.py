@@ -124,8 +124,8 @@ def _record(game: int = 1, **overrides) -> dict:
                         "evidence": {
                             "claims_looked": 1,
                             "claims_unlooked": 0,
-                            "claims_carried": 0,
-                            "claims_full_round": 0,
+                            "claims_sent_on": 0,
+                            "claims_full_lap": 0,
                             "revealed": 1,
                             "revealed_bluffs": 0,
                             "decisions": 0,

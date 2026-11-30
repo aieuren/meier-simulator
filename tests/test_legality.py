@@ -66,14 +66,14 @@ def test_claims_above_a_previous_claim_are_strictly_higher():
 def test_meier_has_no_higher_claim():
     assert legality.legal_claims(shown=31, previous_claim=rules.MEIER) == []
     assert legality.unseen_claims(previous_claim=rules.MEIER) == []
-    assert legality.forced_choices(previous_claim=rules.MEIER) == []
+    assert legality.full_lap_choices(previous_claim=rules.MEIER) == []
 
 
 def test_forced_choice_exists_for_every_non_meier_claim():
     for claim in rules.RANKING:
         if rules.is_meier(claim):
             continue
-        assert legality.forced_choices(previous_claim=claim) == ["titta", "unseen"]
+        assert legality.full_lap_choices(previous_claim=claim) == ["titta", "unseen"]
 
 
 def test_illegal_claims_are_rejected():
@@ -150,7 +150,7 @@ def test_unknown_action_aborts_the_match():
 def test_llm_can_choose_unseen_at_forced_raise():
     # Två beslut: först titta/inte titta, sedan själva påståendet.
     agent = agent_with(['{"unseen": true, "reasoning": "döljer"}', '{"claim": 61}'])
-    ann = agent.announce_forced((3, 3), previous_claim=54)
+    ann = agent.announce_full_lap((3, 3), previous_claim=54)
     assert ann.unseen is True
     assert rules.is_higher(ann.claim, 54)
 
@@ -159,7 +159,7 @@ def test_forced_raise_over_meier_is_not_a_choice():
     # Meier är högst: motorn slår om i stället, så det finns inget val att göra.
     agent = agent_with(['{"unseen": true}'])
     with pytest.raises(ValueError):
-        agent.announce_forced((3, 3), previous_claim=rules.MEIER)
+        agent.announce_full_lap((3, 3), previous_claim=rules.MEIER)
 
 
 # -- Ett anrop per beslut --------------------------------------------------

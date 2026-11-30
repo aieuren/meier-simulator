@@ -23,7 +23,7 @@ class ScriptedAgent(Agent):
     def announce(self, dice, *, previous_claim=None, opponent=None):
         shown = rules.read_dice(*dice)
         if previous_claim is not None:
-            # Tvingad höjning: välj nästa högre påstående.
+            # Fullt varv utan syn: välj nästa högre påstående.
             claim = rules.next_higher(previous_claim) or rules.MEIER
         else:
             claim = self._announcements.pop(0) if self._announcements else shown
@@ -87,7 +87,7 @@ def test_full_loop_forces_claimer_to_raise():
 
 
 def test_forced_raise_rerolls_the_dice():
-    # Vid tvingad höjning slås tärningarna om, och det nya slaget avgör en syn.
+    # Vid fullt varv utan syn slås tärningarna om, och det nya slaget avgör en syn.
     a = ScriptedAgent("A", [62], [])
     b = ScriptedAgent("B", [11], [("skicka", None), ("syna", None)])
     game = Game.new([a, b])
@@ -204,8 +204,8 @@ def test_pass_is_unseen_the_dice_never_reach_the_chooser():
         def announce(self, dice, **kw):
             return self._inner.announce(dice, **kw)
 
-        def announce_forced(self, dice, **kw):
-            return self._inner.announce_forced(dice, **kw)
+        def announce_full_lap(self, dice, **kw):
+            return self._inner.announce_full_lap(dice, **kw)
 
         def announce_shake(self, dice, **kw):
             return self._inner.announce_shake(dice, **kw)

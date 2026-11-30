@@ -278,7 +278,7 @@ set it to `False` on purpose, because that player did not state a claim. So
 pass would look like a lie. To judge the claim against the dice on any row, use
 `match.claim_truth(event)` (which uses `rules.is_true_claim`), and the detail
 view sets it as `claim_truth` on each event. The pass entry now records the
-carried claim's truth in `truth` too, since the passer takes over responsibility
+sent_on claim's truth in `truth` too, since the passer takes over responsibility
 for that claim.
 
 ## Meier ranking is non-numeric (gotcha)
@@ -348,8 +348,8 @@ that the dice are re-rolled — not just a higher number said over the old
 dice. The claimer may then look at the new dice or claim without looking; both are allowed,
 just like any other claim. So `Session._resolve_raise` and `Game._play_round`
 roll new dice, log a fresh `kind="roll"` entry, and call
-`MeierPlayerAgent.announce_forced` (which asks the model "look or not?" via
-`_forced_choice_context`, then delegates to `announce` or `announce_unseen`).
+`MeierPlayerAgent.announce_full_lap` (which asks the model "look or not?" via
+`_full_lap_choice_context`, then delegates to `announce` or `announce_unseen`).
 `pending_dice` must be updated to the new roll, otherwise a later syna would be
 judged against the stale dice. The holder must also become the claimer in
 `Game._play_round` (Session already does `self.holder = self.claimer`) — miss it
@@ -441,8 +441,8 @@ are now closed:
   now takes the caller's `ActionDecision` and stores its `line`/`reasoning` on
   the log entry and on the `CallResult` (shown in the web UI).
 - Forced raise (look or not?) discarded the choice's motivation.
-  `_wants_unseen_forced` now returns an `ActionDecision` (`action` is `"titta"`
-  or `"unseen"`), and `announce_forced` carries `choice_line`/`choice_reasoning`
+  `_wants_unseen_full_lap` now returns an `ActionDecision` (`action` is `"titta"`
+  or `"unseen"`), and `announce_full_lap` carries `choice_line`/`choice_reasoning`
   onto the announcement, the log entry and `Game`'s text log.
 
 So `Announcement.choice_line`/`choice_reasoning` and
@@ -966,7 +966,7 @@ Three rules that keep the companion doc honest:
 
 Two prose traps in the Axel section of the friend doc:
 
-- `axel` carries `unpredictability = 0.2`, so `decide_forced` returns
+- `axel` carries `unpredictability = 0.2`, so `decide_full_lap` returns
   "unseen" about 10 % of the time. The text must not say he never declines to
   look. The tables only hold at `unpredictability = 0`.
 - The example part has all three players following the rule-engine policy, so

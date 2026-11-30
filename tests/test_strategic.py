@@ -221,7 +221,7 @@ def test_no_prompt_asks_the_model_for_a_reply():
     agent.llm = llm
     agent.announce((5, 2))
     agent.decide(52)
-    agent.announce_forced((5, 2), previous_claim=52)
+    agent.announce_full_lap((5, 2), previous_claim=52)
     assert llm.prompts
     for prompt in llm.prompts:
         assert '"line"' not in prompt
@@ -231,7 +231,7 @@ def test_forced_choice_line_is_local_but_reasoning_is_kept():
     llm = _TalkingLLM({"claim": 54, "unseen": True, "reasoning": "kör på känsla"})
     agent = make("cecilia", ROSTER["cecilia"].params, OpponentTracker())
     agent.llm = llm
-    ann = agent.announce_forced((5, 2), previous_claim=52)
+    ann = agent.announce_full_lap((5, 2), previous_claim=52)
     assert ann.choice_line == "Jag påstår utan att titta."
     assert ann.choice_reasoning == "kör på känsla"
 
