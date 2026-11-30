@@ -288,14 +288,11 @@ class Session:
     holder: int = 0  # spelarindex för den som ansvarar för påståendet (kan ha skickat vidare)
     actor: int = 0  # spelarindex som ska agera
     #: Spelarindex för den som senast *annonserade* ett påstående (påstående/höja/slå). Det är
-    #: den spelaren ett avslöjande attribueras till. Ett påstående utan att titta är ett svagare
-    #: löfte, så ``claim_was_unseen`` styr hur tungt avslöjandet väger.
+    #: den spelaren ett avslöjande attribueras till.
     last_announcer: int = 0
-    claim_was_unseen: bool = False
-    #: Sant om det stående påståendet kom från en **tvingad** höjning (bägaren har gått
-    #: ett helt varv). En sådan är mekanisk — den som påstod måste höja vad tärningarna
-    #: än visar — och får aldrig räknas in i motståndarprofilen.
-    claim_was_full_lap: bool = False
+    #: Hur det stående påståendet kom till, ett av ``CLAIM_KINDS``. Följer med
+    #: påståendet även när det skickas vidare, så facit hamnar rätt.
+    claim_kind: str = "looked"
 
     @classmethod
     def new(
@@ -401,17 +398,11 @@ class Session:
         if self.tracker is not None:
             self.tracker.observe_decision(player_name, action)
 
-    def _notify_reveal(
-        self, announcer_idx: int, *, unseen: bool, forced: bool, was_bluff: bool
-    ) -> None:
-        """Facit efter en syn. Tvingade höjningar är mekaniska och hoppas över —
-        de säger inget om spelarens benägenhet (se :class:`OpponentTracker`)."""
+    def _notify_reveal(self, bearer_idx: int, *, kind: str, was_bluff: bool) -> None:
+        """Facit efter en syn, attribuerat till den som bar påståendet."""
         if self.tracker is not None:
             self.tracker.reveal(
-                self.name_of(announcer_idx),
-                was_bluff=was_bluff,
-                unseen=unseen,
-                forced=forced,
+                self.name_of(bearer_idx), was_bluff=was_bluff, kind=kind
             )
 
     def _ask_decide(self, player, claim: int):
@@ -562,8 +553,7 @@ class Session:
         self.claimer = self.actor
         self.holder = self.actor
         self.last_announcer = self.actor
-        self.claim_was_unseen = False
-        self.claim_was_full_lap = False
+        self.claim_kind = "looked"
         self._prepare_action(actor=self._next_actor(self.actor))
         return entry
 
@@ -607,8 +597,7 @@ class Session:
             self.claimer = self.actor
             self.holder = self.actor
             self.last_announcer = self.actor
-            self.claim_was_unseen = ann.unseen
-            self.claim_was_full_lap = False
+            self.claim_kind = "unlooked" if ann.unseen else "looked"
             self._after_claim(actor=self.actor)
             return entry
 
@@ -642,6 +631,7 @@ class Session:
         )
         self.log.append(entry)
         self.holder = self.actor
+        self.claim_kind = "sent_on"
         self._after_claim(actor=self.actor)
         return entry
 
@@ -675,8 +665,7 @@ class Session:
         self.pending_claim = ann.claim
         self.holder = self.claimer
         self.last_announcer = self.claimer
-        self.claim_was_unseen = ann.unseen
-        self.claim_was_full_lap = True
+        self.claim_kind = "full_lap"
         self._after_claim(actor=self.claimer)
         return entry
 
@@ -768,10 +757,7 @@ class Session:
         # motståndarmodellen veta om det senaste påståendet var en bluff. Ett påstående utan att titta
         # är inget löfte och avslöjas aldrig (se ``_notify_reveal``).
         self._notify_reveal(
-            self.last_announcer,
-            unseen=self.claim_was_unseen,
-            forced=self.claim_was_full_lap,
-            was_bluff=(claim != shown),
+            self.holder, kind=self.claim_kind, was_bluff=(claim != shown)
         )
         if self.tracker is not None:
             self.tracker.record_call_outcome(

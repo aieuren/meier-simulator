@@ -8,18 +8,7 @@ ett ändrat loggformat är fritt fram.
 Ordlistan är satt så långt: skickat vidare och fullt varv, och runda betyder
 spel fram till en syn.
 
-## 1. Påståendetyperna: facit per sort
-
-Räkningen är införd. Sekreteraren räknar fyra sorter: efter titt, utan titt,
-skickat vidare och fullt varv.
-
-Kvar är facit. I dag delar avslöjade påståenden bara upp sig i efter titt och
-utan titt, och ett påstående som skickats vidare räknas inte alls när det fälls.
-
-Ändringen: facit räknas per sort, och vikten flyttas från sekreteraren till
-läsaren. Sekreteraren räknar, läsaren dömer.
-
-## 2. Ensa termerna — bordet är utgångsordet
+## 1. Ensa termerna — bordet är utgångsordet
 
 Samma sak heter olika saker i kod och dokumentation: "global", "population",
 "bordet". Utgångsordet ska vara bordet.
@@ -32,9 +21,9 @@ Basnivåerna behöver dessutom skilja på tre saker som i dag låter likadana:
 
 I dag är det bara summan som räknas live. Bluffnivån, synfrekvensen och
 svarsvariationen är konstanter i koden, och de ändras aldrig under en match.
-Punkt 5 ändrar på det; namnen ska säga skillnaden redan nu.
+Punkt 4 ändrar på det; namnen ska säga skillnaden redan nu.
 
-## 3. Minne per serie
+## 2. Minne per serie
 
 I dag är motståndarbilden per match och slängs när matchen tar slut. Den ska i
 stället höra till serien: spelarna sitter kvar vid bordet och lär känna varandra
@@ -49,7 +38,7 @@ Det som krävs:
 Följden är att matcherna i en serie inte längre är oberoende. Jämförelser ska
 göras mellan serier, inte mellan enskilda matcher.
 
-## 4. Två LLM-brytare per serie
+## 3. Två LLM-brytare per serie
 
 Bedömningen av andra och spelarens egna drag ska kunna slås på och av var för
 sig, och valet gäller en hel serie.
@@ -66,7 +55,7 @@ brytarna av. Med bedömning en gång per match och spelare blir det fyra anrop p
 match. Valet ska stå i loggen per serie, så att resultaten går att skilja åt
 efteråt.
 
-## 5. Utgångsvärden: form från tärningarna, nivå ansatt
+## 4. Utgångsvärden: form från tärningarna, nivå ansatt
 
 Innan någon avslöjats behöver spelaren en tro på hur ofta ett påstående är
 sant. I dag kommer den ur en tabell som mättes på tidigare matcher, och ur

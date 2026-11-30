@@ -487,8 +487,9 @@ vidare är också ett påstående: spelaren tar över ansvaret för det utan att
 tittat, och det är hållaren som förlorar livet när påståendet fälls. Sekreteraren
 lägger ingen vikt vid någon sort; vikten hör till läsaren.
 
-Än så länge delar facit bara upp avslöjade påståenden i tittat och utan titt.
-Burnas vidare räknas i påståendesumman men inte i facit — det är nästa steg.
+Facit räknas på samma sätt per sort: `revealed_<sort>` och `bluffs_<sort>`.
+Attribueringen följer påståendet, inte annonseringen, så den som skickat vidare
+får facit för det den bar.
 - Läsaren (`OpponentReader`) tolkar siffrorna och sätter profilen. Här är
   LLM:en den som dömer — den avgör helt själv vad beteendet betyder
   ("bluffbenägen", "försiktig", "oförutsägbar").
@@ -508,10 +509,18 @@ offentligt beteende. Det är inte bara en konvention: sammanställningen byggs a
 Utan LLM (utvärderingsläget) faller läsaren tillbaka på sekreterarens aritmetik,
 så en match kan alltid spelas klart utan nätverk.
 
-Båda spåren väger underlaget lika: ett avslöjat påstående som gjordes utan att
-titta väger hälften, i den aritmetiska profilen och i de siffror modellen får.
-Annars dömde de samma historik olika, och en spelare med många påståenden utan
-titt såg ut som en värre bluffare för modellen än för regelspelaren.
+Vikterna ligger i `meier/reading.py`, inte i räkningen, eftersom de är en
+tolkning och inte ett faktum:
+
+| sort | vikt |
+|---|---:|
+| efter titt | 1,0 |
+| utan titt | 0,5 |
+| skickat vidare | 0,5 |
+| fullt varv | 0,0 |
+
+Båda spåren använder samma tabell, den aritmetiska profilen och siffrorna
+modellen får. Annars dömde de samma historik olika.
 
 ### 6.03 Konfidensen mäts i facit, inte i självförtroende
 

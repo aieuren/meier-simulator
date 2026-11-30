@@ -23,6 +23,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any
 
+from .. import reading
 from ..llm import LLMClient, parse_json_object
 from ..opponents import (
     POPULATION_CALL_RATE,
@@ -81,10 +82,12 @@ def _summarise(player: str, ev: dict, *, table_reveals: int, strength: float) ->
         f"titt, {ev['claims_sent_on']} skickade vidare, {ev['claims_full_lap']} efter "
         f"fullt varv",
         f"Avslöjade påståenden (efter syn): {ev['revealed']}",
-        f"  därav utan att titta: {ev['revealed_unseen']} (väger hälften)",
+        f"  efter titt: {ev['revealed_looked']}, utan titt: {ev['revealed_unlooked']}, "
+        f"skickade vidare: {ev['revealed_sent_on']}, fullt varv: "
+        f"{ev['revealed_full_lap']}",
         f"Därav lögner: {ev['revealed_bluffs']}",
-        f"Bluff-frekvens bland avslöjade (utan att titta halvviktat): "
-        f"{_fmt_rate(ev['bluff_rate_weighted'])}",
+        f"Bluff-frekvens bland avslöjade (viktad per sort): "
+        f"{_fmt_rate(reading.bluff_rate(ev))}",
         f"Svar på påståenden: {ev['decisions']} totalt",
         f"  skickade vidare: {ev['passes']} (frekvens {_fmt_rate(ev['pass_rate'])})",
         f"  slog högre: {ev['raises']}",
