@@ -40,7 +40,7 @@ def test_bluff_estimate_uses_only_revealed_claims():
     # Fyra synliga påståenden, men bara ett avslöjat — och det var en bluff.
     for _ in range(4):
         tracker.observe_claim("a", kind="looked")
-    tracker.reveal("a", was_bluff=True, kind="looked")
+    tracker.reveal("a", was_bluff=True, kind="looked", claim=41)
     # Ett avslöjat påstående som var en bluff höjer tron över förhandstron:
     # (1 + 4*DEFAULT_Q) / (1 + 4) > DEFAULT_Q för alla DEFAULT_Q > 0.
     assert tracker.bluff_estimate("a") > tracker.global_q
@@ -49,7 +49,7 @@ def test_bluff_estimate_uses_only_revealed_claims():
 
 def test_reveal_of_truth_lowers_estimate():
     tracker = OpponentTracker()
-    tracker.reveal("a", was_bluff=False, kind="looked")
+    tracker.reveal("a", was_bluff=False, kind="looked", claim=41)
     assert tracker.bluff_estimate("a") < tracker.global_q
 
 
@@ -61,7 +61,7 @@ def test_bluff_ratio_is_one_without_data():
 def test_bluff_ratio_tracks_a_serial_bluffer():
     tracker = OpponentTracker()
     for _ in range(10):
-        tracker.reveal("a", was_bluff=True, kind="looked")
+        tracker.reveal("a", was_bluff=True, kind="looked", claim=41)
     assert tracker.bluff_ratio("a") > 1.0
 
 
@@ -70,7 +70,7 @@ def test_effective_prior_keeps_the_claim_profile_at_reading_zero():
 
     tracker = OpponentTracker()
     for _ in range(10):
-        tracker.reveal("a", was_bluff=True, kind="looked")
+        tracker.reveal("a", was_bluff=True, kind="looked", claim=41)
     # reading = 0 ska ge exakt den frysta tabellen, oavsett motståndare.
     for claim in CALL_PRIOR:
         assert tracker.effective_prior(claim, "a", reading=0.0) == CALL_PRIOR[claim]
@@ -81,7 +81,7 @@ def test_effective_prior_scales_relative_not_absolute():
 
     tracker = OpponentTracker()
     for _ in range(10):
-        tracker.reveal("a", was_bluff=True, kind="looked")
+        tracker.reveal("a", was_bluff=True, kind="looked", claim=41)
     # Lågt påstående: den absoluta bluff-frekvensen är hög, men tron ska fortfarande
     # vara låg — annars synar agenten påståenden som nästan alltid är sanna.
     low = tracker.effective_prior(41, "a", reading=1.0)
@@ -111,7 +111,7 @@ def test_call_outcome_is_attributed_to_the_caller():
 def test_sent_on_claims_get_facit_and_weigh_half():
     tracker = OpponentTracker()
     tracker.observe_claim("a", kind="sent_on")
-    tracker.reveal("a", was_bluff=True, kind="sent_on")
+    tracker.reveal("a", was_bluff=True, kind="sent_on", claim=41)
 
     ev = tracker.evidence("a")
     assert ev["claims_sent_on"] == 1
@@ -123,10 +123,23 @@ def test_sent_on_claims_get_facit_and_weigh_half():
 def test_full_lap_facit_is_counted_but_weighs_nothing():
     tracker = OpponentTracker()
     tracker.observe_claim("a", kind="full_lap")
-    tracker.reveal("a", was_bluff=True, kind="full_lap")
+    tracker.reveal("a", was_bluff=True, kind="full_lap", claim=41)
 
     ev = tracker.evidence("a")
     assert ev["revealed_full_lap"] == 1
     assert ev["bluffs_full_lap"] == 1
     assert reading.bluff_rate(ev) is None
     assert tracker.bluff_estimate("a") == tracker.global_q
+
+
+def test_facit_is_also_counted_per_claim_level():
+    tracker = OpponentTracker()
+    tracker.reveal("a", was_bluff=True, kind="looked", claim=41)
+    tracker.reveal("a", was_bluff=False, kind="looked", claim=41)
+    tracker.reveal("a", was_bluff=True, kind="sent_on", claim=64)
+
+    ev = tracker.evidence("a")
+    assert ev["revealed_by_level"][41] == {"looked": 2}
+    assert ev["bluffs_by_level"][41] == {"looked": 1}
+    assert ev["revealed_by_level"][64] == {"sent_on": 1}
+    assert ev["bluffs_by_level"][64] == {"sent_on": 1}

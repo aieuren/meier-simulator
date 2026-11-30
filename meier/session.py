@@ -398,11 +398,13 @@ class Session:
         if self.tracker is not None:
             self.tracker.observe_decision(player_name, action)
 
-    def _notify_reveal(self, bearer_idx: int, *, kind: str, was_bluff: bool) -> None:
+    def _notify_reveal(
+        self, bearer_idx: int, *, kind: str, was_bluff: bool, claim: int
+    ) -> None:
         """Facit efter en syn, attribuerat till den som bar påståendet."""
         if self.tracker is not None:
             self.tracker.reveal(
-                self.name_of(bearer_idx), was_bluff=was_bluff, kind=kind
+                self.name_of(bearer_idx), was_bluff=was_bluff, kind=kind, claim=claim
             )
 
     def _ask_decide(self, player, claim: int):
@@ -757,7 +759,7 @@ class Session:
         # motståndarmodellen veta om det senaste påståendet var en bluff. Ett påstående utan att titta
         # är inget löfte och avslöjas aldrig (se ``_notify_reveal``).
         self._notify_reveal(
-            self.holder, kind=self.claim_kind, was_bluff=(claim != shown)
+            self.holder, kind=self.claim_kind, was_bluff=(claim != shown), claim=claim
         )
         if self.tracker is not None:
             self.tracker.record_call_outcome(
