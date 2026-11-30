@@ -96,6 +96,14 @@ Ersättningen:
 Det behövs inget defaultvärde för bilden av motståndarna. I den grova designen
 finns ingen bild förrän underlaget finns, och okänd är inget tal.
 
+Utgångsvärdet ska hålla emot en del, så att bordets egen nivå tar över gradvis.
+Blir startvärdena konstiga syns det i seriens första match, och då tittar vi på
+dem igen.
+
+Samma behandling gäller alla tre basnivåerna: bluffnivå, synfrekvens och
+svarsvariation. Den sista har ingen form att hämta ur reglerna, så för den
+behövs inget utgångsvärde alls om bilden inte finns förrän underlaget finns.
+
 Defaulten prövas beteendemässigt: spela några serier med båda LLM-brytarna av
 och se om spelet ser ut som Meier, alltså synfrekvens, bluffrekvens, rundlängd
 och matchlängd. Att välja ett tal så att spelet blir rimligt är inte samma sak
@@ -106,3 +114,12 @@ minnet vid matchstart gör det synligt i loggen.
 
 En detalj som styrker bytet: i den uppmätta tabellen står påstående 31 som
 0,000 sant, alltså aldrig sant. Det ser ut som en mätlucka som blev en siffra.
+
+## Inte nu
+
+Punkter som vi medvetet skjuter upp.
+
+F. Ordningen i historiken. Läsaren ser summor, inte i vilken ordning sakerna
+hände, så en motståndare som bluffade tidigt och skärpte sig sent ser likadan ut
+som en som gjorde tvärtom. Att väga in ändrat beteende över tid är för svårt
+just nu.
