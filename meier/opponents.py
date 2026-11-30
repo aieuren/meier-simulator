@@ -19,6 +19,7 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass, field
 
+from . import reading
 from .policy import DEFAULT_Q
 
 #: Styrka på förhandstron. Med ``alpha`` "låtsas" vi ha sett ``alpha`` påstående som
@@ -28,8 +29,6 @@ PRIOR_STRENGTH = 4.0
 #: Hur mycket ett avslöjat påstående **utan att titta** väger mot ett avslöjat frivilligt påstående.
 #: Ett slag är ett svagare löfte (spelaren såg inte tärningarna), men det är
 #: fortfarande en lögn motståndarna ser, så det väger mer än noll.
-UNSEEN_WEIGHT = 0.5
-
 #: Sätten ett påstående kan komma till. Sekreteraren räknar dem var för sig och
 #: lägger ingen vikt vid dem; hur tungt ett slag väger är läsarens sak.
 CLAIM_KINDS = ("looked", "unlooked", "sent_on", "full_lap")
@@ -282,8 +281,8 @@ class OpponentStats:
     ``claims_unlooked``    – påståenden efter eget slag utan titt.
     ``claims_sent_on``     – påståenden skickade vidare utan titt.
     ``claims_full_lap``  – påståenden efter ett fullt varv, när höjning krävs.
-    ``revealed``           – hur många frivilliga påståenden som avslöjats genom en syn.
-    ``revealed_bluffs``    – hur många av de avslöjade som var lögner.
+    ``revealed_<sort>``    – hur många påståenden av sorten som avslöjats genom en syn.
+    ``bluffs_<sort>``      – hur många av dem som var lögner.
     ``decisions``          – antal svar mot ett påstående (slå/skicka/syna).
     ``passes``             – hur ofta spelaren skickade vidare (ger upp under press).
     ``raises``             – hur ofta spelaren slog (pressade tillbaka).
@@ -295,15 +294,33 @@ class OpponentStats:
     claims_unlooked: int = 0
     claims_sent_on: int = 0
     claims_full_lap: int = 0
-    revealed: int = 0
-    revealed_bluffs: int = 0
-    revealed_unseen: int = 0
-    revealed_unseen_bluffs: int = 0
+    revealed_looked: int = 0
+    revealed_unlooked: int = 0
+    revealed_sent_on: int = 0
+    revealed_full_lap: int = 0
+    bluffs_looked: int = 0
+    bluffs_unlooked: int = 0
+    bluffs_sent_on: int = 0
+    bluffs_full_lap: int = 0
     decisions: int = 0
     passes: int = 0
     raises: int = 0
     calls: int = 0
     calls_won: int = 0
+
+    def revealed_by_kind(self) -> dict[str, int]:
+        return {kind: getattr(self, f"revealed_{kind}") for kind in CLAIM_KINDS}
+
+    def bluffs_by_kind(self) -> dict[str, int]:
+        return {kind: getattr(self, f"bluffs_{kind}") for kind in CLAIM_KINDS}
+
+    @property
+    def revealed_total(self) -> int:
+        return sum(self.revealed_by_kind().values())
+
+    @property
+    def bluffs_total(self) -> int:
+        return sum(self.bluffs_by_kind().values())
 
     def to_dict(self) -> dict:
         return {
@@ -311,10 +328,14 @@ class OpponentStats:
             "claims_unlooked": self.claims_unlooked,
             "claims_sent_on": self.claims_sent_on,
             "claims_full_lap": self.claims_full_lap,
-            "revealed": self.revealed,
-            "revealed_bluffs": self.revealed_bluffs,
-            "revealed_unseen": self.revealed_unseen,
-            "revealed_unseen_bluffs": self.revealed_unseen_bluffs,
+            "revealed_looked": self.revealed_looked,
+            "revealed_unlooked": self.revealed_unlooked,
+            "revealed_sent_on": self.revealed_sent_on,
+            "revealed_full_lap": self.revealed_full_lap,
+            "bluffs_looked": self.bluffs_looked,
+            "bluffs_unlooked": self.bluffs_unlooked,
+            "bluffs_sent_on": self.bluffs_sent_on,
+            "bluffs_full_lap": self.bluffs_full_lap,
             "decisions": self.decisions,
             "passes": self.passes,
             "raises": self.raises,
@@ -367,35 +388,24 @@ class OpponentTracker:
         elif action == "syna":
             bucket.calls += 1
 
-    def reveal(
-        self, player: str, *, was_bluff: bool, unseen: bool = False, forced: bool = False
-    ) -> None:
+    def reveal(self, player: str, *, was_bluff: bool, kind: str) -> None:
         """Facit efter en syn: var spelarens påstående en bluff?
 
         Anropas **bara** när tärningarna redan är avslöjade och rundan är avgjord.
-        Attribueras till den som *sa* påståendet (den som synen gällde), inte till den
-        som eventuellt skickade vidare.
+        Attribueras till den som *bar* påståendet, alltså den som förlorar livet om
+        det fälls — även när påståendet skickats vidare.
 
-        En **fullt varv utan syn** (``forced``) räknas aldrig: den som påstod måste höja
-        vad tärningarna än visar, så den säger inget om personen. Utan detta blev
-        varje spelares profil en spegel av de ~78 % tvingade påståenden *alla* tvingas
-        till — och en försiktig spelare såg ut som en värre bluffare än en riktig
-        bluffare.
-
-        Ett påstående **utan att titta** (ett slag) räknas, men väger hälften: spelaren lovade
-        inget den kunde se, men lögnen syns för motståndarna.
+        Alla sorter räknas. Hur tungt varje sort väger är läsarens sak, se
+        :data:`meier.reading.REVEAL_WEIGHTS`.
         """
-        if forced:
-            return
+        if kind not in CLAIM_KINDS:
+            raise ValueError(f"okänd påståendetyp: {kind}")
         bucket = self._bucket(player)
-        if unseen:
-            bucket.revealed_unseen += 1
-            if was_bluff:
-                bucket.revealed_unseen_bluffs += 1
-        else:
-            bucket.revealed += 1
-            if was_bluff:
-                bucket.revealed_bluffs += 1
+        field = f"revealed_{kind}"
+        setattr(bucket, field, getattr(bucket, field) + 1)
+        if was_bluff:
+            bluff_field = f"bluffs_{kind}"
+            setattr(bucket, bluff_field, getattr(bucket, bluff_field) + 1)
 
     def record_call_outcome(self, caller: str, *, won: bool) -> None:
         """Facit för en syn: vann den som synade? Attribueras till synaren."""
@@ -412,17 +422,9 @@ class OpponentTracker:
         mycket, eftersom spelaren då inte lovade något den kunde se. Finns inga
         avslöjade påståenden är svaret den globala frekvensen — agenten vet inget än.
         """
-        bucket = self.stats.get(player)
-        if bucket is None:
-            return self.global_q
-        n = bucket.revealed + UNSEEN_WEIGHT * bucket.revealed_unseen + self.prior_strength
-        if n <= self.prior_strength:
-            return self.global_q
-        hits = (
-            bucket.revealed_bluffs
-            + UNSEEN_WEIGHT * bucket.revealed_unseen_bluffs
-            + self.prior_strength * self.global_q
-        )
+        weighted = reading.weighted_reveals(self.evidence(player))
+        n = weighted.count + self.prior_strength
+        hits = weighted.bluffs + self.prior_strength * self.global_q
         return hits / n
 
     def bluff_ratio(self, player: str) -> float:
@@ -491,10 +493,10 @@ class OpponentTracker:
         av LLM:en, inte här. Alla tal är sådana en åskådare vid bordet hade
         kunnat räkna upp; inga dolda tärningar ingår.
 
-        ``bluff_rate`` är rå: alla avslöjade påståenden väger lika. Läsaren får i
-        stället ``bluff_rate_weighted``, där ett påstående utan att titta väger
-        hälften (samma vikt som :meth:`bluff_estimate` använder), annars dömde
-        LLM-spåret och aritmetiken samma historik olika.
+        ``bluff_rate`` är rå: alla avslöjade påståenden väger lika. Den viktade
+        frekvensen räknas av läsaren ur samma räkning
+        (:func:`meier.reading.bluff_rate`), så att LLM-spåret och aritmetiken
+        dömer samma historik lika.
         """
         bucket = self.stats.get(player)
         if bucket is None:
@@ -503,45 +505,49 @@ class OpponentTracker:
                 "claims_unlooked": 0,
                 "claims_sent_on": 0,
                 "claims_full_lap": 0,
+                "revealed_looked": 0,
+                "revealed_unlooked": 0,
+                "revealed_sent_on": 0,
+                "revealed_full_lap": 0,
+                "bluffs_looked": 0,
+                "bluffs_unlooked": 0,
+                "bluffs_sent_on": 0,
+                "bluffs_full_lap": 0,
                 "revealed": 0,
                 "revealed_bluffs": 0,
-                "revealed_unseen": 0,
-                "revealed_unseen_bluffs": 0,
                 "decisions": 0,
                 "passes": 0,
                 "raises": 0,
                 "calls": 0,
                 "calls_won": 0,
                 "bluff_rate": None,
-                "bluff_rate_weighted": None,
                 "pass_rate": None,
                 "call_rate": None,
                 "decision_variety": None,
             }
-        revealed = bucket.revealed + bucket.revealed_unseen
-        bluffs = bucket.revealed_bluffs + bucket.revealed_unseen_bluffs
-        weighted_revealed = bucket.revealed + UNSEEN_WEIGHT * bucket.revealed_unseen
-        weighted_bluffs = (
-            bucket.revealed_bluffs + UNSEEN_WEIGHT * bucket.revealed_unseen_bluffs
-        )
+        revealed = bucket.revealed_total
+        bluffs = bucket.bluffs_total
         return {
             "claims_looked": bucket.claims_looked,
             "claims_unlooked": bucket.claims_unlooked,
             "claims_sent_on": bucket.claims_sent_on,
             "claims_full_lap": bucket.claims_full_lap,
+            "revealed_looked": bucket.revealed_looked,
+            "revealed_unlooked": bucket.revealed_unlooked,
+            "revealed_sent_on": bucket.revealed_sent_on,
+            "revealed_full_lap": bucket.revealed_full_lap,
+            "bluffs_looked": bucket.bluffs_looked,
+            "bluffs_unlooked": bucket.bluffs_unlooked,
+            "bluffs_sent_on": bucket.bluffs_sent_on,
+            "bluffs_full_lap": bucket.bluffs_full_lap,
             "revealed": revealed,
             "revealed_bluffs": bluffs,
-            "revealed_unseen": bucket.revealed_unseen,
-            "revealed_unseen_bluffs": bucket.revealed_unseen_bluffs,
             "decisions": bucket.decisions,
             "passes": bucket.passes,
             "raises": bucket.raises,
             "calls": bucket.calls,
             "calls_won": bucket.calls_won,
             "bluff_rate": (bluffs / revealed) if revealed else None,
-            "bluff_rate_weighted": (
-                weighted_bluffs / weighted_revealed if weighted_revealed else None
-            ),
             "pass_rate": (bucket.passes / bucket.decisions) if bucket.decisions else None,
             "call_rate": (bucket.calls / bucket.decisions) if bucket.decisions else None,
             "decision_variety": self.decision_variety(player),
@@ -552,7 +558,7 @@ class OpponentTracker:
         bucket = self.stats.get(player)
         if bucket is None:
             return False
-        return (bucket.revealed + bucket.revealed_unseen) > 0 or bucket.decisions > 0
+        return bucket.revealed_total > 0 or bucket.decisions > 0
 
     def statistical_profile(self, player: str) -> OpponentProfile:
         """Deterministisk fallback-profil ur sekreterarens siffror.
@@ -707,7 +713,7 @@ class OpponentTracker:
 
     def reveal_count(self) -> int:
         """Antal synar som avgjorts vid bordet hittills, alla spelare räknade."""
-        return sum(s.revealed + s.revealed_unseen for s in self.stats.values())
+        return sum(s.revealed_total for s in self.stats.values())
 
     def evidence_strength(self) -> float:
         """Hur starkt underlaget är **över hela bordet**, 0–1.
