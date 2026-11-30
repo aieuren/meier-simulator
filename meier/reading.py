@@ -47,3 +47,17 @@ def bluff_rate(evidence: dict) -> float | None:
     if weighted.count <= 0.0:
         return None
     return weighted.bluffs / weighted.count
+
+
+def weighted_level_counts(
+    revealed_by_level: dict, bluffs_by_level: dict, level: int
+) -> Weighted:
+    """Vägt facit för en påståendenivå, ur sekreterarens nivåtabeller."""
+    revealed = revealed_by_level.get(level) or {}
+    bluffs = bluffs_by_level.get(level) or {}
+    count = 0.0
+    hits = 0.0
+    for kind, weight in REVEAL_WEIGHTS.items():
+        count += weight * (revealed.get(kind) or 0)
+        hits += weight * (bluffs.get(kind) or 0)
+    return Weighted(count, hits)

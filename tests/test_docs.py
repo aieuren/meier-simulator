@@ -635,9 +635,9 @@ def test_axel_section_tables_match_the_policy():
         )
 
     # Svaren: tabellen delar in påståendena i syna / skicka / slå.
-    for claim in (21, 11, 22, 33, 44, 55, 66, 65, 64):
+    for claim in (21, 22, 33, 44, 55, 66, 65):
         assert axel.decide_response(claim).action == "syna", f"koden synar inte {rules.name(claim)}"
-    for claim in (63, 62, 61, 54, 53, 52, 51, 43, 42):
+    for claim in (11, 64, 63, 62, 61, 54, 53, 52, 51, 43, 42):
         assert axel.decide_response(claim).action == "skicka", f"koden skickar inte {rules.name(claim)}"
     for claim in (41, 32, 31):
         assert axel.decide_response(claim).action == "slå", f"koden slår inte på {rules.name(claim)}"
@@ -800,24 +800,22 @@ def test_axel_section_says_calls_get_easier_on_higher_claims():
     assert "Han synar helst de låga påståendena" not in flat
 
 
-def test_axel_section_says_63_is_a_coin_flip():
-    """63 ska beskrivas som i praktiken jämnt mellan syna och skicka."""
+def test_axel_section_puts_the_boundary_where_the_policy_puts_it():
+    """Dokumentet ska säga var gränsen går, inte var den råkade hamna i en mätning."""
     from meier import policy, rules
 
-    text = _om()
-    flat = " ".join(text.split())
+    flat = " ".join(_om().split())
 
     axel = policy.BasePolicy(
         policy.AgentParams(caution=0.5, statistics=0.5, unpredictability=0.0, reading=0.0)
     )
-    ev_call = policy.CALL_ODDS[63].ev_call(axel.belief(63)) + axel.inertia()
-    hold = axel._hold_value(63)
-    assert abs(ev_call - hold) < 0.002, (
-        f"63 är inte längre ett gränsfall: syna {ev_call:+.4f} mot håll {hold:+.4f}"
-    )
-    assert "63 är i praktiken ett myntkast" in flat
-    assert axel.decide_response(63).action == "skicka"
-    assert rules.name(63) == "63"
+    assert axel.decide_response(65).action == "syna"
+    assert axel.decide_response(64).action == "skicka"
+    assert "Därför går gränsen mellan 65 och 64" in flat
+    # Undantaget på 11 ska förklaras, inte döljas.
+    assert axel.decide_response(11).action == "skicka"
+    assert "På 11 vinner synen nästan alltid" in flat
+    assert rules.name(11) == "11"
 
 
 def test_axel_section_marks_the_example_part_as_constructed():
@@ -852,12 +850,11 @@ def test_axel_section_example_part_moves_match_the_policy():
         policy.AgentParams(caution=0.5, statistics=0.5, unpredictability=0.0, reading=0.0)
     )
     assert axel.decide_response(31).action == "slå"
-    assert axel.decide_response(64).action == "syna"
-    assert axel.decide_response(63).action == "skicka"
-    assert axel.decide_claim(31, previous_claim=63).claim == 64
-    # Runda 1: lika -> synaren förlorar. Runda 2: lägre -> påståendet förlorar.
-    assert not rules.is_higher(64, 64)
-    assert rules.is_higher(64, 31)
+    assert axel.decide_response(64).action == "skicka"
+    assert axel.decide_response(65).action == "syna"
+    assert axel.decide_claim(31, previous_claim=64).claim == 65
+    # Runda 1: påståendet 65 mot tärningarna 31 -> påståendet förlorar.
+    assert rules.is_higher(65, 31)
 
 
 # -- Leverantörsbeslutet ----------------------------------------------------

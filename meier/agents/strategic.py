@@ -169,12 +169,12 @@ class StrategicAgent(Agent):
         Används bara av regelspelaren (``llm is None``). LLM:en får motståndaren
         i ord i stället.
         """
-        from ..policy import CALL_PRIOR
-
+        if self.tracker is None or self.params.reading <= 0.0:
+            return None
+        base = self.tracker.level_bluff_rate(claim)
         profile = self.opponent_profile(opponent)
         if profile is None:
-            return None
-        base = CALL_PRIOR[claim]
+            return base
         factor = self.tracker.bluff_factor(profile)
         # Hur mycket bilden får styra beror både på hur duktig spelaren är på
         # att läsa (``reading``) och på hur läsbar motståndaren bedöms vara

@@ -375,61 +375,50 @@ påståenden, de skickar vidare eller slår över i stället. De nivåer som fak
 synas är därför få, och en mätning på dem säger mer om *vem som valde att syna*
 än om tärningarna. Tabellen härleds därför ur `FACE_WEIGHTS`, inte ur en serie.
 
-Att bara ha en global `q` (ett enda tal) är därför för grovt: det gör att
-BASE synar låga påståenden (där en syn nästan alltid förlorar) och skickar vidare höga
-(där en syn nästan går jämnt upp). BASE har därför en fryst tabell `CALL_PRIOR`
-per påståendenivå:
+Tron behöver därför en form per nivå: en syn på 64 är något annat än en syn på
+31. Men formen får inte mätas i förväg. En mätning på våra egna agenter säger
+mer om vem som valde att syna än om tärningarna, och den fryser fast ett
+beteende som sedan ändras.
 
-```
-CALL_PRIOR[B] = P(synaren vinner | påstående = B)
-```
+Därför är tron platt från början och lär sig formen vid bordet:
 
-- Tabellen är global — samma för alla motståndare (uppfyller "icke-läsande").
-- Den kalibreras mot färsk data och fryses sedan under experimenten.
-- Den används i beslut 3 som `P(vinst | B)`. Vid en läsning justeras den
-  relativt (se avsnitt 6), aldrig genom att bytas ut mot ett absolut tal.
+- Utgångsvärdet är `BLUFF_LEVEL = 0,4`: fyra av tio påståenden är bluffar, och
+  samma tal gäller alla nivåer. Att låta höga påståenden se mer misstänkta ut
+  kräver ett antagande om hur den som bluffar väljer nivå, och det antagandet är
+  beteende, inte regelverk.
+- Bordets facit per nivå flyttar tron. `level_bluff_rate(B)` blandar
+  utgångsvärdet med `revealed_by_level` och `bluffs_by_level`, med läsarens
+  vikter per sort, och `PRIOR_STRENGTH` (fyra) avslöjanden som motvikt.
+- Formen blir därmed en erfarenhet i stället för en tabell. Första matchen i en
+  serie har ingen form, och det syns: där behandlas 31 och 64 lika.
 
-### 5.1 Kalibrering och frysning
+Att höga påståenden ändå syns oftare kommer ur tärningarna, i `CALL_ODDS`.
+`p_win` är sannolikheten att en syn vinner mot ett påstående på den nivån, och
+den är ett faktum om reglerna. Tron säger hur ofta påståendet är bluff. Oddset
+säger vad synen är värd.
 
-`CALL_PRIOR[B]` är en **halvvägs-sammandragning** mellan två tal: den
-riskjusterade försiktiga nivån och tärningarnas sanna `P(shown < B)`. Den första
-fångar att en förlorad syn kostar mer än en vunnen syn ger; den andra fångar
-formen. Sammandragningen gör tabellen försiktigare än rå sannolikhet utan att
-tappa kurvan.
+### 5.1 Varför ingenting mäts i förväg
 
-Tabellen byggdes när tärningarna följde areamodellen. När `FACE_WEIGHTS` byttes
-till rymdvinkelmodellen räknades den om med samma recept: areamodellens andel
-bakas ut ur de gamla värdena, och rymdvinkelns sanna sannolikhet sätts in i
-stället. Ändringen är liten (störst 0,009 på nivå 65) eftersom de två modellerna
-ligger nära varandra, men den ska göras — annars bär tabellen kvar en
-tärningsmodell som koden inte längre använder.
+Den tidigare modellen hade en fryst tabell, `CALL_PRIOR`, byggd av en mätning på
+spelade serier. Den hade två fel. Mätningen sa mer om vilka nivåer som synades
+än om tärningarna, och tabellen låste fast ett beteende som sedan ändrades utan
+att tabellen följde med.
 
-Två tal hör dit:
+En tabell som är mätt kan dessutom smyga in ett antagande som ser ut som
+aritmetik. Ett exempel: att en bluff alltid ligger ett steg över handen. Det
+antagandet ger en snygg kurva, men kurvan kommer ur antagandet och inte ur
+tärningarna.
 
-- `DEFAULT_Q = 0,715` — populationens bluff-frekvens bland **avslöjade**
-  påståenden (frivilliga väger fullt, sådana som görs utan att titta halvt). Höjningar efter ett fullt varv räknas
-  aldrig, eftersom de är mekaniska för alla. Används som förhandstro innan en
-  spelare avslöjats, och som nämnare när en motståndares benägenhet mäts relativt
-  populationen. Observera att `bluff_ratio` delar med samma tal, så det absoluta
-  värdet till stor del förkortas bort — det som spelar roll är förhållandet
-  mellan spelaren och populationen.
-- `CALL_PRIOR` — den påståendespecifika tabellen ovan.
+Nu finns tre tal, alla ansatta och alla redovisade som val:
 
-`DEFAULT_Q` rördes inte av tärningarna: samma mätning ger 0,048 med areamodellen
-och 0,040 med rymdvinkeln. Talet är alltså inte en tärningsrest, och det lämnas
-fryst.
+| tal | värde | vad det är |
+|---|---:|---|
+| `BLUFF_LEVEL` | 0,40 | hur ofta ett påstående är bluff, innan bordet vet något |
+| `START_CALL_RATE` | 0,25 | hur ofta en spelare synar, innan bordet vet något |
+| `START_VARIETY` | 0,75 | hur jämnt en spelare fördelar sina svar |
 
-Ett närbesläktat tal är andelen påståenden över tärningarna bland **alla** synliga påståenden
-(omkring 0,52). Det är större än `DEFAULT_Q` därför att det räknar in de tvingade
-höjningarna, som ligger över tärningarna för alla. Används det som nämnare får varje normal
-spelare ratio över 1,0, och en läsande agent synar i onödan.
-
-Frysningen är ett krav, inte en detalj. Om `CALL_PRIOR` (eller BASE i övrigt)
-förbättras medan AI-experimenten pågår, rör sig jämförelsepunkten, och "A3 blev
-bättre över tid" kan lika gärna betyda att BASE blev sämre. BASE:s taktik och
-tabellen låses därför innan profilerna mäts, och ändras inte under en serie.
-Ett byte av tärningsmodell är ett undantag: då ändras förutsättningen för hela
-spelet, och tabellen måste följa med.
+De prövas beteendemässigt, inte mot en mätning. Ändras spelet när de ändras är
+det en upptäckt, inte ett fel.
 
 ### 5.2 Meier — ett dyrt påstående, inte ett påtvingat
 
@@ -579,13 +568,13 @@ Rutan växer fram när agenterna får underlag och kan ändras när matchen fort
 ### 6.0 Hur profilen får användas: relativt, aldrig absolut
 
 Detta är den subtilaste punkten i hela modellen. En läsande agent får inte
-byta ut den påståendespecifika tron `CALL_PRIOR[B]` mot motståndarens *absoluta*
-bluff-frekvens. Skälet:
+byta ut bordets nivåtro `nivå(B)` mot motståndarens *absoluta* bluff-frekvens.
+Skälet:
 
-- `CALL_PRIOR[41] ≈ 0,28`. Nästan ingen bluffar till ett lågt påstående.
-- En motståndare som bluffar dubbelt så ofta som normalt har frekvens ≈ 1,2 —
-  men det säger inget om påståendenivån. Sätter man in 1,2 (eller ens 0,4) som
-  `P(vinst | 41)` synar agenten påståenden som nästan alltid är sanna, och förlorar.
+- `nivå(41)` är låg. Nästan ingen bluffar till ett lågt påstående.
+- En motståndare som bluffar dubbelt så ofta som bordet har frekvens 0,8 —
+  men det säger inget om påståendenivån. Sätter man in 0,8 som `P(vinst | 41)`
+  synar agenten påståenden som nästan alltid är sanna, och förlorar.
 
 Rätt konstruktion är en relativ justering: profilens benägenhet skalas in i
 tabellen som en faktor kring 1,0. Faktorn är centrerad kring
@@ -596,10 +585,10 @@ inte slår över populationstron.
 raw    = 1 + (profil.bluff_tendency − 0,5) / (1 − 0,5)   # 0,5 → 1,0; 0,9 → 1,8
 faktor = 1 + profil.confidence · (raw − 1)               # osäker gissning → 1,0
 signal = 1 + reading · (faktor − 1)                      # agentens egen ovilja
-P(vinst | B, spelare) = CALL_PRIOR[B] · signal
+P(vinst | B, spelare) = nivå(B) · signal
 ```
 
-- `reading = 0` ger exakt `CALL_PRIOR[B]` (ingen läsning, oavsett motståndare).
+- `reading = 0` ger exakt `nivå(B)` (ingen läsning, oavsett motståndare).
 - `reading = 1` ger motståndarens benägenhet fullt ut.
 - Resultatet klipps vid 0,95 så ett litet urval inte kan slå över.
 
@@ -616,7 +605,7 @@ agenten ska bluffa mindre mot henne.
 ```
 raw    = 1 + (profil.call_tendency − 0,5) / (1 − 0,5)    # 0,5 → 1,0; 0,9 → 1,8
 faktor = 1 + profil.confidence · (raw − 1)
-P(syn | påstående) = min(1, CALL_PRIOR_syn · faktor)
+P(syn | påstående) = min(1, START_CALL_RATE · faktor)
 ```
 
 `call_factor` räknas fortfarande ut, men den styr inte längre påståendet. Den
@@ -628,13 +617,12 @@ ofta motståndaren synar.
 Läsningen lever kvar i en annan väg. `bluff_tendency` justerar tron på att ett
 visst påstående är sant (`_opponent_prior`), och den tron går in i
 `decide_response` som `opponent_q`. Möter agenten en känd bluffare stiger tron,
-och då blir 61–63 värda att syna i stället för att skickas vidare.
+och då flyttas gränsen nedåt: nivåer som annars skickas vidare blir värda att syna.
 
-Skalan måste vara relativ, inte absolut. Den råa synfrekvensen ligger kring
-26 % för alla roller. Sätter man in den rakt på 0–1-skalan (där 0,5 är neutral)
-ser *varje* motståndare extremt försiktig ut. Därför finns
-`POPULATION_CALL_RATE = 0,265` och `OpponentTracker.call_ratio()`: ratio 1,0
-betyder "synar som folk mest".
+Skalan måste vara relativ, inte absolut. Sätter man in en rå synfrekvens rakt på
+0–1-skalan (där 0,5 är neutral) ser *varje* motståndare extremt försiktig ut.
+Därför finns `START_CALL_RATE = 0,25` och `OpponentTracker.call_ratio()`: ratio
+1,0 betyder "synar som folk mest".
 
 ### 6.1 Den läckagefria regeln (obligatorisk)
 
@@ -670,8 +658,7 @@ information in. Testet är en del av fas 1.
 BASE är en stark, fryst, motståndaroberoende referens. Den:
 
 - maximerar förväntad överlevnad/slutplacering (avsnitt 2), inte poäng per steg,
-- har en fast påståendespecifik tro `CALL_PRIOR` (avsnitt 5) och läser inte enskilda
-  motståndare,
+- har bordets nivåtro (avsnitt 5) och läser inte enskilda motståndare,
 - deltar i matcherna och är samtidigt jämförelsenivå för AI-agenterna.
 
 Att BASE deltar (inte bara räknar offline) ger interaktionseffekter: vi kan se om
@@ -687,16 +674,15 @@ gång vore för lätt att läsa.
 ### 7.1 Kalibrering: härled, validera
 
 BASE:s *sannolikhetsmodell* härleds analytiskt ur `FACE_WEIGHTS` (avsnitt 3) — den
-är exakt och behöver ingen data. Det som kalibreras mot data är den påståendespecifika
-tron `CALL_PRIOR` och `DEFAULT_Q`. Ordningen är:
+är exakt och behöver ingen data. Ordningen är:
 
 1. Härled den exakta sannolikhetsmodellen (görs i kod, en gång).
-2. Skatta `CALL_PRIOR[B]` per påståendenivå, utjämnad mot tärningarnas egen
-   sannolikhet — så att tabellen följer den tärningsmodell koden använder.
-3. Frys `CALL_PRIOR`, `DEFAULT_Q` och BASE:s taktik.
+2. Sätt utgångsvärdena `BLUFF_LEVEL`, `START_CALL_RATE` och `START_VARIETY`
+   (avsnitt 5.1). De är val, inte mätningar.
+3. Låt bordet lära sig formen per nivå. Ingenting fryses, för ingenting är mätt.
 4. Validera att BASE vinner över de fyra befintliga rollerna. Gör den inte det
    har vi hittat ett fel i härledningen — vilket är precis vad en kontrollgrupp
-   ska avslöja. (Efter kalibreringen vinner BASE ca 32 % mot 25 % baslinje.)
+   ska avslöja.
 
 Varför färsk data och inte de gamla loggarna: de 18 befintliga matcherna
 spelades av LLM-personas, som bluffar mer (Meier 0,44–0,53) än de strategiska
@@ -714,7 +700,7 @@ konkret exempel på varför frysning + färsk kalibrering är ett krav.
 - Ingen höjning finns (påståendet är Meier): `slå` är omöjligt. Policyn väljer
   `syna` eller `skicka` — och synar alltid (avsnitt 5.2).
 - Saknad motståndardata: med för få observationer faller den läsande agenten
-  tillbaka på `CALL_PRIOR`. `reading` skalar hur snabbt profilen får genomslag.
+  tillbaka på bordets nivåtro. `reading` skalar hur snabbt profilen får genomslag.
 - Tom historik (första rundan): alla agenter spelar som BASE tills data finns.
 - LLM otillgänglig: matchen **avbryts**. En LLM-spelare får tre försök per
   beslut. Ger modellen inget användbart svar, eller faller anropet, höjs
@@ -736,19 +722,19 @@ av spelets mekanik, och den gör terminering till en garanterad egenskap. Testet
 ### 8.2 Fall: läsande agent blev för passiv
 
 Symptom: en agent med hög `reading` skickade vidare allt och synade aldrig.
-Orsak: `effective_q` kollapsade den påståendespecifika tron till ett enda tal. Mot en
+Orsak: `effective_q` kollapsade nivåtron till ett enda tal. Mot en
 motståndare som bedömdes "ärlig" (låg absolut frekvens) blev `P(vinst)` djupt
 negativ för alla påstående — även höga, där en syn i själva verket går jämnt upp.
 
 Åtgärd: relativ justering (avsnitt 6.0). Motståndarens benägenhet skalas in i
-tabellen i stället för att ersätta den. Testet `test_a_reading_agent_still_calls`
+nivåtron i stället för att ersätta den. Testet `test_a_reading_agent_still_calls`
 låser den.
 
 ### 8.3 Fall: kvarglömd absolut läsning
 
 Symptom: `cecilia` och `david` (hög `reading` + synbenägen motståndarbild) förlorade nästan alltid.
-Orsak: samma absoluta läsning som 8.2 gjorde att de synade låga påstående, där
-`CALL_PRIOR ≈ 0,05` och en syn nästan alltid förlorar.
+Orsak: samma absoluta läsning som 8.2 gjorde att de synade låga påståenden, där
+nivåns bluff-frekvens är låg och en syn nästan alltid förlorar.
 
 Åtgärd: samma som 8.2 (relativ justering). Efter fixen ligger spelarna
 balanserat i självspelning: se tabellen i avsnitt 9.

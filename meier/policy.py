@@ -191,49 +191,18 @@ class Decision:
         }
 
 
-#: Den typiska bluff-frekvensen i populationen, mätt på **avslöjade** påstående
-#: (frivilliga väger fullt, de som görs utan att titta halvt). Används som nämnare när en motståndares
-#: benägenhet mäts relativt populationen, och som förhandstro innan en spelare
-#: avslöjats.
+#: Utgångsvärdet för hur ofta ett påstående är en bluff, innan bordet visat
+#: något alls. Ansatt, inte mätt: fyra av tio.
 #:
-#: Notera att detta **inte** är samma tal som andelen påståenden över tärningarna
-#: bland alla synliga påståenden (~0,52). Skillnaden är de tvingade
-#: höjningarna: de ligger mekaniskt över tärningarna för alla och räknas därför
-#: bort ur profilen. Använder man 0,52 som
-#: nämnare får varje normal spelare ratio > 1,0 och en läsande agent synar i
-#: onödan.
+#: Talet är platt över alla påståendenivåer, med flit. Att låta höga påståenden
+#: se mer misstänkta ut än låga kräver ett antagande om hur den som bluffar
+#: väljer nivå, och ett sådant antagande är beteende, inte regelverk. Formen över
+#: nivåerna lärs i stället vid bordet, ur facit per nivå (se
+#: :meth:`meier.opponents.OpponentTracker.level_bluff_rate`).
 #:
-#: Värdet är fryst. Det påverkas inte av tärningarnas form: samma mätning ger
-#: 0,048 med areamodellen och 0,040 med rymdvinkelmodellen. Eftersom
-#: ``bluff_ratio`` delar med detta tal förkortas det till stor del bort — det som
-#: styr läsningen är förhållandet mellan spelaren och populationen.
-DEFAULT_Q = 0.715
-
-#: Kalibrerad, fryst, **riskjusterad** tro på ``P(synaren vinner | påståendenivå)``.
-#:
-#: Detta är kärnan i ``q``-modellen, men **per påståendenivå**. Ett enda globalt tal
-#: räcker inte: sannolikheten att en syn vinner varierar kraftigt med påståendet,
-#: därför att motståndare påstår över sina tärningar när de är svaga.
-#:
-#: Tabellen är **inte** den råa sannolikheten ``P(shown < claim)``. Den är medvetet
-#: *mer försiktig* än så, och det av två skäl som hänger ihop:
-#:
-#: 1. **Livsförlusten är asymmetrisk.** Att syna ett lågt påstående som 33 vinner ofta
-#:    (P ≈ 0,73), men när det går fel kostar det mycket. En rå sannolikhet skulle
-#:    därför locka agenten att syna påstående som har negativt *livs*överskott.
-#: 2. **Synfrekvensen styr inlärningen.** Synar ingen frivilligt blir de enda
-#:    avslöjade påståendena höjningar efter fullt varv — och då finns ingen data att läsa. En
-#:    alltför försiktig tabell gör därför *läsningen* värdelös (se avsnitt 6).
-#:
-#: Tabellen är kalibrerad som en **halvvägs-sammandragning** mellan den
-#: riskjusterade försiktiga nivån och den uppmätta sanna sannolikheten (se
-#: ``docs/agent-model.md``, avsnitt 5.1). Den punkten ger samtidigt en stark
-#: BASE, en stark läsande baslinje och ett **positivt** värde av läsning.
-CALL_PRIOR: dict[int, float] = {
-    21: 0.549, 11: 0.627, 22: 0.627, 33: 0.507, 44: 0.481, 55: 0.478, 66: 0.485,
-    65: 0.534, 64: 0.482, 63: 0.416, 62: 0.433, 61: 0.428, 54: 0.316, 53: 0.274,
-    52: 0.319, 51: 0.399, 43: 0.240, 42: 0.287, 41: 0.273, 32: 0.331, 31: 0.000,
-}
+#: Talet används också som nämnare när en motståndares benägenhet mäts relativt
+#: bordet, och som förhandstro innan en spelare avslöjats.
+BLUFF_LEVEL = 0.4
 
 #: Tröghetströskel för synen, i liv:
 #: ``inertia = CALL_INERTIA_BASE + CALL_INERTIA_CAUTION * (0.5 - caution)``.
@@ -244,11 +213,6 @@ CALL_PRIOR: dict[int, float] = {
 #: exakt ``CALL_INERTIA_BASE``, så baslinjen spelar som förut.
 CALL_INERTIA_BASE = 0.13
 CALL_INERTIA_CAUTION = 0.10
-
-#: Den platta tron på ``P(synaren vinner | påstående)`` som en agent med
-#: ``statistics = 0`` använder. Medelvärdet av ``CALL_PRIOR``: agenten bortser från
-#: påståendenivån och tror samma sak oavsett vad som står.
-FLAT_Q = 0.45
 
 #: Hur stort bruset från ``unpredictability`` är, i liv, vid värdet 1,0.
 #:
@@ -275,21 +239,21 @@ class BasePolicy:
     """
 
     params: AgentParams = field(default_factory=AgentParams)
-    q: float = DEFAULT_Q
+    q: float = BLUFF_LEVEL
     rng: random.Random = field(default_factory=random.Random)
 
     # -- Trons beroende av påståendenivån ----------------------------------
     def belief(self, claim: int, opponent_q: float | None = None) -> float:
         """Tron på att en syn vinner, vägd enligt ``statistics``.
 
-        ``statistics = 1`` ger fullt ut den påståendespecifika tabellen
-        (eller motståndarens skattning, om en sådan finns). ``statistics = 0``
-        ger en enda platt tro: agenten struntar i vilket påstående som står och
-        tror samma sak varje gång. Däremellan blandas de två linjärt.
+        ``statistics = 1`` ger fullt ut den påståendespecifika tron (bordets
+        inlärda nivå, eller motståndarens skattning om en sådan finns).
+        ``statistics = 0`` ger utgångsvärdet: agenten struntar i vilket påstående
+        som står och tror samma sak varje gång. Däremellan blandas de linjärt.
         """
-        specific = CALL_PRIOR[claim] if opponent_q is None else opponent_q
+        specific = BLUFF_LEVEL if opponent_q is None else opponent_q
         weight = self.params.statistics
-        return weight * specific + (1.0 - weight) * FLAT_Q
+        return weight * specific + (1.0 - weight) * BLUFF_LEVEL
 
     def inertia(self) -> float:
         """Försprånget en syn får. ``caution`` minskar det, alltså synas mindre."""
@@ -315,8 +279,8 @@ class BasePolicy:
         """Ska agenten syna påståendet ``claim``? Agenten ser inte sina tärningar här.
 
         ``opponent_q`` är en motståndarspecifik bluffskattning (för läsande
-        agenter). Utan den används den **påståendespecifika** tron ``CALL_PRIOR[claim]``,
-        blandad med den platta tron enligt ``statistics``.
+        agenter). Utan den används bordets inlärda nivå, blandad med
+        utgångsvärdet enligt ``statistics``.
 
         Synen avgörs av det förväntade livsöverskottet, med en liten
         tröghetströskel: att skicka vidare ger noll chans att vinna rundan, så

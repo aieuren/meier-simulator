@@ -55,41 +55,6 @@ brytarna av. Med bedömning en gång per match och spelare blir det fyra anrop p
 match. Valet ska stå i loggen per serie, så att resultaten går att skilja åt
 efteråt.
 
-## 4. Utgångsvärden: form från tärningarna, nivå ansatt
-
-Innan någon avslöjats behöver spelaren en tro på hur ofta ett påstående är
-sant. I dag kommer den ur en tabell som mättes på tidigare matcher, och ur
-bluffnivån 0,715. Båda är mätningar av hur våra egna agenter råkade spela.
-
-Ersättningen:
-
-- formen kommer från tärningarna: ett lågt påstående är ofta sant, ett högt
-  sällan. Det är ett faktum om reglerna.
-- nivån, alltså hur mycket folk bluffar utöver det, är ett beteende och kan inte
-  härledas. Den ansätts som ett defaultvärde.
-
-Det behövs inget defaultvärde för bilden av motståndarna. I den grova designen
-finns ingen bild förrän underlaget finns, och okänd är inget tal.
-
-Utgångsvärdet ska hålla emot en del, så att bordets nivå tar över gradvis.
-Blir startvärdena konstiga syns det i seriens första match, och då tittar vi på
-dem igen.
-
-Samma behandling gäller alla tre basnivåerna: bluffnivå, synfrekvens och
-svarsvariation. Den sista har ingen form att hämta ur reglerna, så för den
-behövs inget utgångsvärde alls om bilden inte finns förrän underlaget finns.
-
-Defaulten prövas beteendemässigt: spela några serier med båda LLM-brytarna av
-och se om spelet ser ut som Meier, alltså synfrekvens, bluffrekvens, rundlängd
-och matchlängd. Att välja ett tal så att spelet blir rimligt är inte samma sak
-som att baka in en mätning.
-
-Risken är begränsad: defaulten spelar bara roll i seriens första match, och
-minnet vid matchstart gör det synligt i loggen.
-
-En detalj som styrker bytet: i den uppmätta tabellen står påstående 31 som
-0,000 sant, alltså aldrig sant. Det ser ut som en mätlucka som blev en siffra.
-
 ## Inte nu
 
 Punkter som vi medvetet skjuter upp.

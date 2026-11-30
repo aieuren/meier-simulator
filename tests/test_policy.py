@@ -18,7 +18,6 @@ from meier import rules
 from meier.agents.roster import ROSTER
 from meier.policy import (
     CALL_ODDS,
-    CALL_PRIOR,
     AgentParams,
     BasePolicy,
 )
@@ -112,12 +111,19 @@ def test_raise_at_meier_has_no_option_but_call(base):
 
 # -- Syn (beslut 3) --------------------------------------------------------
 
-def test_meier_call_ev_never_forbids_calling(base):
-    # Meier är det dyraste påståendet att bära, så synen är alltid värd att ta i
-    # tvåvägsvalet. Det är en egenskap hos EV-kurvan, inte en påtvingad regel:
-    # spelaren får skicka vidare (se test_response_meier_can_be_passed_on).
-    decision = base.decide_call(rules.MEIER)
-    assert decision.action == "syna"
+def test_meier_becomes_worth_calling_once_the_table_has_learned(base):
+    # Utgångsvärdet är platt, så en Meier-syn är inte värd sin risk förrän bordet
+    # sett facit på nivån. Det är inlärningen som gör synen lönsam, inte regeln.
+    from meier.opponents import OpponentTracker
+
+    assert base.decide_call(rules.MEIER).action == "skicka"
+
+    tracker = OpponentTracker()
+    for _ in range(6):
+        tracker.reveal("x", was_bluff=True, kind="looked", claim=rules.MEIER)
+    learned = tracker.level_bluff_rate(rules.MEIER)
+    assert learned > base.belief(rules.MEIER)
+    assert base.decide_call(rules.MEIER, opponent_q=learned).action == "syna"
 
 
 def test_call_never_invents_a_claim(base):
@@ -221,14 +227,22 @@ def test_forced_choice_follows_unpredictability():
 
 # -- Den påståendespecifika tron -------------------------------------------
 
-def test_call_prior_covers_every_claim_level():
-    assert set(CALL_PRIOR) == set(rules.RANKING)
-    assert all(0.0 <= p <= 1.0 for p in CALL_PRIOR.values())
+def test_bluff_level_is_a_sane_chosen_value():
+    from meier.policy import BLUFF_LEVEL
+
+    assert 0.0 < BLUFF_LEVEL < 1.0
 
 
-def test_meier_is_the_hardest_claim_to_call_profitably():
-    # Meier är högst men svårast att syna: P(vinst) ska vara lägst av alla höga påståenden.
-    assert CALL_PRIOR[rules.MEIER] < CALL_PRIOR[11]
+def test_belief_is_flat_before_any_evidence():
+    # Utan motståndarskattning finns ingen form: alla nivåer tror samma sak.
+    policy = BasePolicy(AgentParams())
+    beliefs = {policy.belief(claim) for claim in rules.RANKING}
+    assert len(beliefs) == 1
+
+
+def test_a_high_claim_is_more_often_a_bluff_than_a_low_one():
+    # Formen kommer ur tärningarna: en syn vinner oftare mot ett högt påstående.
+    assert CALL_ODDS[31].p_win < CALL_ODDS[64].p_win < CALL_ODDS[rules.MEIER].p_win
 
 
 def test_call_odds_break_even_is_sane():

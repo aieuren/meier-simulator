@@ -20,22 +20,19 @@ import math
 from dataclasses import dataclass, field
 
 from . import reading
-from .policy import DEFAULT_Q
+from .policy import BLUFF_LEVEL
 
 #: Styrka på förhandstron. Med ``alpha`` "låtsas" vi ha sett ``alpha`` påstående som
 #: betett sig som den globala tron. Högre värde = trögare inlärning.
 PRIOR_STRENGTH = 4.0
 
-#: Hur mycket ett avslöjat påstående **utan att titta** väger mot ett avslöjat frivilligt påstående.
-#: Ett slag är ett svagare löfte (spelaren såg inte tärningarna), men det är
-#: fortfarande en bluff motståndarna ser, så det väger mer än noll.
 #: Sätten ett påstående kan komma till. Sekreteraren räknar dem var för sig och
 #: lägger ingen vikt vid dem; hur tungt ett slag väger är läsarens sak.
 CLAIM_KINDS = ("looked", "unlooked", "sent_on", "full_lap")
 
 #: Neutral bluffbenägenhet i motståndarprofilen. Profilens tal är **relativa**
 #: mot detta: ``bluff_tendency = 0,5`` betyder "bluffar som folk gör mest".
-#: Talet är medvetet inte samma som ``DEFAULT_Q`` — ``DEFAULT_Q`` är en uppmätt
+#: Talet är medvetet inte samma som ``BLUFF_LEVEL`` — det är en
 #: *bluff-frekvens*, medan profilens tal är en *benägenhet* på en neutral skala
 #: där 0,5 är mitten. Översättningen sker i
 #: :meth:`OpponentTracker.bluff_factor`.
@@ -48,25 +45,17 @@ NEUTRAL_CALL = 0.5
 #: Med färre blir entropin ren slump och skulle se ut som en bedömning.
 VARIETY_MIN_DECISIONS = 4
 
-#: Typisk synfrekvens vid bordet, uppmätt över 500 matcher utan LLM (alla fyra
-#: rollerna låg på 26–27 %). Används av :meth:`OpponentTracker.call_ratio` för att
-#: skala en spelares synfrekvens **relativt** populationen — inte som ett absolut
-#: mått på den 0–1-skala där 0,5 är neutral.
-#:
-#: Talet drevs av regelbytet i 9057290, då spelaren fick svara "slå" i stället
-#: för att tvingas syna: andelen synar gick från 17,9 % till 25,6 %. Tärningarnas
-#: form spelar liten roll (25,6 % med areamodellen mot 26,3 % med rymdvinkeln),
-#: men mät om talet när spelets svar ändras, inte när ``FACE_WEIGHTS`` gör det.
-POPULATION_CALL_RATE = 0.265
+#: Utgångsvärdet för hur ofta en spelare synar, innan bordet visat något.
+#: Ansatt, inte mätt: en av fyra svar. Används av
+#: :meth:`OpponentTracker.call_ratio` som nämnare när en spelares synfrekvens
+#: mäts relativt bordet.
+START_CALL_RATE = 0.25
 
-#: Typisk variation i svaren vid bordet, uppmätt över 60 matcher utan LLM
-#: (median 0,82, medel 0,76 på den normerade entropin). Används av
-#: :meth:`OpponentTracker.predictability_from_variety` som **mittpunkt**:
-#: en spelare på den här nivån ska bedömas som varken lätt eller svår att läsa.
-#: Utan mittpunkten hamnade varje normal spelare på "svår att läsa", eftersom
-#: entropin nästan alltid ligger högt — då vore måttet en konstant, inte en
-#: iakttagelse. Mät om talet när spelets svarsval ändras.
-POPULATION_VARIETY = 0.82
+#: Utgångsvärdet för hur jämnt en spelare fördelar sina svar, innan bordet visat
+#: något. Ansatt, inte mätt: tre fjärdedelar av den normerade entropin. Används av
+#: :meth:`OpponentTracker.predictability_from_variety` som mittpunkt: en spelare
+#: på den nivån är varken lätt eller svår att läsa.
+START_VARIETY = 0.75
 
 #: Hur många synar (facit) bordet behöver innan underlaget räknas som starkt.
 #: Används av :meth:`OpponentTracker.evidence_strength`, som dämpar LLM:ens
@@ -363,7 +352,7 @@ class OpponentTracker:
     Ingen metod tar emot dolda tärningar eller framtida drag.
     """
 
-    global_q: float = DEFAULT_Q
+    global_q: float = BLUFF_LEVEL
     prior_strength: float = PRIOR_STRENGTH
     stats: dict[str, OpponentStats] = field(default_factory=dict)
 
@@ -443,12 +432,30 @@ class OpponentTracker:
         hits = weighted.bluffs + self.prior_strength * self.global_q
         return hits / n
 
+    def level_bluff_rate(self, claim: int) -> float:
+        """Bordets bluff-frekvens på en påståendenivå.
+
+        ``BLUFF_LEVEL`` väger som ``prior_strength`` avslöjanden, och bordets egna
+        facit på nivån tar över gradvis. Det är så formen över nivåerna lärs: ingen
+        tabell mäts i förväg, och innan något avslöjats är tron platt.
+        """
+        count = 0.0
+        hits = 0.0
+        for bucket in self.stats.values():
+            weighted = reading.weighted_level_counts(
+                bucket.revealed_by_level, bucket.bluffs_by_level, claim
+            )
+            count += weighted.count
+            hits += weighted.bluffs
+        n = count + self.prior_strength
+        return (hits + self.prior_strength * BLUFF_LEVEL) / n
+
     def bluff_ratio(self, player: str) -> float:
         """Spelarens bluffbenägenhet **relativt** populationen, kring 1,0.
 
         Detta är nyckeln till läsningen. Att byta ut den påståendespecifika tron mot
         spelarens *absoluta* bluff-frekvens vore ett fel: ett lågt påstående (där
-        nästan ingen bluffar, ``CALL_PRIOR[claim] ≈ 0,05``) skulle då plötsligt
+        nästan ingen bluffar, nivåns bluff-frekvens är nära noll) skulle då plötsligt
         bedömas med t.ex. 0,4 och agenten skulle syna påståenden som nästan alltid är
         sanna. I stället skalas tron **relativt** populationens nivå: en spelare
         som bluffar dubbelt så ofta som normalt får ratio 2,0, och då dubblas
@@ -461,13 +468,11 @@ class OpponentTracker:
     def effective_prior(self, claim: int, player: str, *, reading: float) -> float:
         """Påståendespecifik tro på att en syn vinner, justerad för spelaren.
 
-        ``reading = 0`` ger den frysta populationstabellen (ingen läsning).
+        ``reading = 0`` ger bordets inlärda nivå (ingen läsning av spelaren).
         ``reading = 1`` ger spelarens relativa benägenhet fullt ut. Resultatet
         hålls inom rimliga gränser så en liten urvalsstorlek inte kan slå över.
         """
-        from .policy import CALL_PRIOR
-
-        base = CALL_PRIOR[claim]
+        base = self.level_bluff_rate(claim)
         ratio = self.bluff_ratio(player) ** reading
         return min(0.95, base * ratio)
 
@@ -489,15 +494,15 @@ class OpponentTracker:
         """Spelarens synbenägenhet **relativt** populationen, kring 1,0.
 
         Samma konstruktion som :meth:`bluff_ratio`, och av samma skäl: den råa
-        synfrekvensen ligger kring ``POPULATION_CALL_RATE`` för alla, så att sätta
+        synfrekvensen ligger kring ``START_CALL_RATE`` för alla, så att sätta
         in den rakt på den 0–1-skala där 0,5 är neutral skulle få **varje**
         motståndare att se extremt försiktig ut. En spelare som synar dubbelt så
         ofta som normalt får i stället ratio 2,0.
         """
         rate = self.call_rate(player)
-        if rate is None or POPULATION_CALL_RATE <= 0.0:
+        if rate is None or START_CALL_RATE <= 0.0:
             return 1.0
-        return rate / POPULATION_CALL_RATE
+        return rate / START_CALL_RATE
 
     # -- Sekreterarens sammanställning ----------------------------------
     def evidence(self, player: str) -> dict:
@@ -603,7 +608,7 @@ class OpponentTracker:
             else NEUTRAL_BLUFF
         )
         # Synbenägenheten skalas **relativt** populationen, av samma skäl: den
-        # råa synfrekvensen ligger kring ``POPULATION_CALL_RATE`` för alla, så att
+        # råa synfrekvensen ligger kring ``START_CALL_RATE`` för alla, så att
         # sätta in den rakt på 0–1-skalan (där 0,5 är neutral) skulle få varje
         # motståndare att se extremt försiktig ut. Ratio 1,0 = synar som folk mest.
         call_tendency = (
@@ -679,7 +684,7 @@ class OpponentTracker:
     def predictability_from_variety(self, player: str) -> float | None:
         """Förutsägbarhet ur :meth:`decision_variety`, centrerad mot bordets normal.
 
-        ``variety`` mäts mot ``POPULATION_VARIETY``: en spelare som varierar som
+        ``variety`` mäts mot ``START_VARIETY``: en spelare som varierar som
         folk mest får **0,5**, en som alltid gör samma sak får **1,0** och en som
         varierar mer än normalt får ned mot **0,0**. Skalan är den samma som
         LLM:ens ``estimated_predictability``, så de två kan jämföras.
@@ -693,11 +698,11 @@ class OpponentTracker:
         # 0,5, den som alltid gör samma sak 1,0 och den som varierar mer än
         # normalt går mot 0,0. Normalvariationen ligger nära taket, så de två
         # sidorna har olika långt att gå och delas var för sig.
-        if variety <= POPULATION_VARIETY:
-            span = max(1e-9, POPULATION_VARIETY)
-            return _clamp01(0.5 + 0.5 * (POPULATION_VARIETY - variety) / span)
-        span = max(1e-9, 1.0 - POPULATION_VARIETY)
-        return _clamp01(0.5 - 0.5 * (variety - POPULATION_VARIETY) / span)
+        if variety <= START_VARIETY:
+            span = max(1e-9, START_VARIETY)
+            return _clamp01(0.5 + 0.5 * (START_VARIETY - variety) / span)
+        span = max(1e-9, 1.0 - START_VARIETY)
+        return _clamp01(0.5 - 0.5 * (variety - START_VARIETY) / span)
 
     def bluff_factor(self, profile: OpponentProfile) -> float:
         """Översätt en motståndarprofils ``bluff_tendency`` till en **relativ** faktor.

@@ -344,14 +344,23 @@ Eftersom matcherna hänger ihop jämförs serier, inte enskilda matcher.
 
 ### Utgångsvärdet
 
-Innan någon avslöjats behöver spelaren en tro på hur ofta ett påstående är sant.
+Innan någon avslöjats behöver spelaren en tro på hur ofta ett påstående är
+bluff.
 
-Formen kommer från tärningarna: ett lågt påstående är ofta sant, ett högt
-sällan. Det är ett faktum om reglerna.
+Tärningarna ger en sak: hur ofta en hand når upp till en nivå. En hand når 31
+nästan alltid och 64 nästan aldrig. Det är ett faktum om reglerna, men det säger
+inte hur ofta ett påstående är sant, för den som säger 64 har oftast tärningarna
+för det.
 
-Nivån, alltså hur mycket folk bluffar utöver det, är ett beteende och går inte att
-räkna fram. Den är ett valt startvärde, och den håller emot en del så att bordets
-egna erfarenheter tar över gradvis.
+Hur ofta folk bluffar är ett beteende och går inte att räkna fram. Därför är
+startvärdet ett valt tal, fyra av tio, och det är platt över alla nivåer. Att
+låta höga påståenden se mer misstänkta ut än låga kräver ett antagande om hur
+den som bluffar väljer nivå, och ett sådant antagande är beteende, inte
+regelverk.
+
+Formen över nivåerna lärs i stället vid bordet. Varje syn som avslöjar ett
+påstående bokförs på sin nivå, och startvärdet väger som fyra avslöjanden.
+Efterhand tar bordets egna erfarenheter över, nivå för nivå.
 
 ### Talen är absoluta och syns
 
@@ -451,8 +460,8 @@ väger han tre svar mot varandra och tar det som är värt mest i liv:
 
 | Påståendet han får | Han gör |
 |---|---|
-| 21, 11, 22, 33, 44, 55, 66, 65, 64 | **syna** |
-| 63, 62, 61, 54, 53, 52, 51, 43, 42 | **skicka vidare** |
+| 21, 22, 33, 44, 55, 66, 65 | **syna** |
+| 11, 64, 63, 62, 61, 54, 53, 52, 51, 43, 42 | **skicka vidare** |
 | 41, 32, 31 | **slå** |
 
 Han synar helst de **höga** påståendena, för nästan varje slag ligger under
@@ -463,13 +472,13 @@ Vid 64 vinner synen fortfarande i 65 fall av 100. Vid 63 vinner den i 58.
 Chansen stiger alltså ju högre påståendet är, för då är det allt mindre
 sannolikt att tärningarna når upp till det.
 
-Men sannolikheten att vinna är inte hela kalkylen. Han räknar i liv, och en
-syn som slår fel kan kosta mer än ett liv: visar tärningarna Meier kostar den
-två. Han synar bara när synen är värd mer i liv än att låta påståendet stå
-kvar.
+Men sannolikheten att vinna är inte hela kalkylen. Han räknar i liv, och en syn
+som slår fel kan kosta mer än ett liv: visar tärningarna Meier kostar den två.
+Han synar bara när synen är värd mer i liv än att låta påståendet stå kvar, och
+innan bordet lärt honom något tror han att fyra av tio påståenden är bluffar.
 
-Gränsen hamnar vid 63. Där skiljer det bara en halv tusendels liv mellan de två
-vägarna, så 63 är i praktiken ett myntkast för honom.
+Därför går gränsen mellan 65 och 64. På 11 vinner synen nästan alltid, men en
+förlorad syn där kostar mer än ett liv, och då räcker inte fyra av tio till.
 
 **När han slår** skakar han bägaren på nytt och lyfter på locket. Räcker det han
 ser över det förra påståendet säger han det. Räcker det inte säger han nästa
@@ -498,22 +507,19 @@ det är vad tärningarna visar. Ingen bluff.
 **Berit får 31.** Tabellen säger **slå** på 31, så hon skakar om bägaren. Hon
 lyfter på locket och ser 64. Det räcker gott över 31, så hon säger **64**.
 
-**Cecilia får 64.** Tabellen säger **syna** på 64, så hon lyfter på locket.
-Tärningarna visar 64 och påståendet var 64. Värdet är alltså inte lägre än
-påståendet, och då förlorar den som synade: **Cecilia förlorar ett liv**.
-
-Nästa runda börjar hos spelaren före Cecilia, alltså Berit.
-
-**Runda 2.** Berit öppnar. Hon skakar bägaren, ser 63 och säger **63**. Cecilia får 63 och
-**skickar vidare**. Axel får 63 och **skickar vidare**. Nu har påståendet gått
-ett helt varv och är tillbaka hos Berit, som måste höja.
+**Cecilia får 64.** Tabellen säger **skicka vidare** på 64, så hon skjuter
+bägaren vidare. Axel får 64 och skickar han också. Nu har påståendet gått ett
+helt varv och är tillbaka hos Berit, som måste höja.
 
 Hon slår om bägaren och tittar. Nu visar tärningarna 31 – långt under det hon
 måste höja över. Men regeln säger att den som slår måste säga högre, så hon
-säger **64**. Här är hon tvingad att bluffa.
+säger **65**. Här är hon tvingad att bluffa.
 
-Cecilia får 64 och **synar**. Tärningarna visar 31 mot påståendet 64, och
+Cecilia får 65 och **synar**. Tärningarna visar 31 mot påståendet 65, och
 **Berit förlorar ett liv**.
+
+Så gick ett helt varv: ingen ville betala för en syn på 64, och då var Berit
+tvungen att höja över sina egna tärningar.
 
 Lägg märke till tre saker. Axel bluffade aldrig i det här partiet – han sa 31
 när han hade 31. Berit bluffade, men bara när regeln tvingade henne att höja. Och
@@ -526,10 +532,10 @@ utan att läsa tabellerna ovan. Reglerna gäller exakt när oförutsägbarheten 
 noll; med 0,2 tar han ibland ett annat, nästan lika bra drag.
 
 1. **Öppnar du rundan: säg vad tärningarna visar.** Alltid. Ingen bluff.
-2. **Får du ett påstående på 21, 11, 22, 33, 44, 55, 66, 65 eller 64, syna.**
-   Där ligger nästan varje slag under påståendet, så synen vinner.
-3. **Får du 63, 62, 61, 54, 53, 52, 51, 43 eller 42, skicka vidare.** Ta över
-   påståendet i stället för att betala för en syn.
+2. **Får du ett påstående på 21, 22, 33, 44, 55, 66 eller 65, syna.** Där
+   ligger nästan varje slag under påståendet, så synen vinner.
+3. **Får du 11, 64, 63, 62, 61, 54, 53, 52, 51, 43 eller 42, skicka vidare.**
+   Ta över påståendet i stället för att betala för en syn.
 4. **Får du 41, 32 eller 31, slå.** Där finns inget att förlora på att skaka
    om bägaren.
 5. **Bluffade du? Då var du tvingad.** Den som måste höja över ett påstående som
