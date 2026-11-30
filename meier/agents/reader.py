@@ -77,7 +77,9 @@ def _summarise(player: str, ev: dict, *, table_reveals: int, strength: float) ->
     )
     lines = [
         f"Motståndare: {player}",
-        f"Synliga (frivilliga) påståenden: {ev['visible_claims']}",
+        f"Påståenden: {ev['claims_looked']} efter titt, {ev['claims_unlooked']} utan "
+        f"titt, {ev['claims_carried']} burna vidare, {ev['claims_full_round']} efter "
+        f"full runda",
         f"Avslöjade påståenden (efter syn): {ev['revealed']}",
         f"  därav utan att titta: {ev['revealed_unseen']} (väger hälften)",
         f"Därav lögner: {ev['revealed_bluffs']}",

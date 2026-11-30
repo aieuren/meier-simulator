@@ -122,7 +122,10 @@ def _record(game: int = 1, **overrides) -> dict:
                             "source": "statistik",
                         },
                         "evidence": {
-                            "visible_claims": 1,
+                            "claims_looked": 1,
+                            "claims_unlooked": 0,
+                            "claims_carried": 0,
+                            "claims_full_round": 0,
                             "revealed": 1,
                             "revealed_bluffs": 0,
                             "decisions": 0,

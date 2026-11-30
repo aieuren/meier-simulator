@@ -133,9 +133,9 @@ def test_reading_changes_the_prior():
     # annorlunda än en känd ärlig spelare, givet samma historik.
     tracker = OpponentTracker()
     for _ in range(20):
-        tracker.observe_claim("bluffare", unseen=False)
+        tracker.observe_claim("bluffare", kind="looked")
         tracker.reveal("bluffare", was_bluff=True)
-        tracker.observe_claim("ärlig", unseen=False)
+        tracker.observe_claim("ärlig", kind="looked")
         tracker.reveal("ärlig", was_bluff=False)
 
     reader = make("reader", AgentParams(reading=1.0), tracker)
@@ -167,7 +167,7 @@ def test_reader_profile_is_used_when_answering_a_claim():
     # låta den styra synbeslutet — utan LLM via sekreterarens aritmetik.
     tracker = OpponentTracker()
     for _ in range(8):
-        tracker.observe_claim("bluffare", unseen=False)
+        tracker.observe_claim("bluffare", kind="looked")
         tracker.reveal("bluffare", was_bluff=True)
     reader = make("cecilia", ROSTER["cecilia"].params, tracker)
     decision = reader.decide(61, opponent="bluffare")

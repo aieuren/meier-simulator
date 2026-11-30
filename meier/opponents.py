@@ -30,6 +30,10 @@ PRIOR_STRENGTH = 4.0
 #: fortfarande en lögn motståndarna ser, så det väger mer än noll.
 UNSEEN_WEIGHT = 0.5
 
+#: Sätten ett påstående kan komma till. Sekreteraren räknar dem var för sig och
+#: lägger ingen vikt vid dem; hur tungt ett slag väger är läsarens sak.
+CLAIM_KINDS = ("looked", "unlooked", "carried", "full_round")
+
 #: Neutral bluffbenägenhet i motståndarprofilen. Profilens tal är **relativa**
 #: mot detta: ``bluff_tendency = 0,5`` betyder "bluffar som folk gör mest".
 #: Talet är medvetet inte samma som ``DEFAULT_Q`` — ``DEFAULT_Q`` är en uppmätt
@@ -274,8 +278,10 @@ def _clamp01(value: float) -> float:
 class OpponentStats:
     """Vad vi vet om en motståndare, allt ur offentlig information.
 
-    ``visible_claims``       – antal där spelaren tittat *frivilliga* påståenden (första påståendet) vi sett.
-    ``forced_claims``        – antal tvingade höjningar (mekaniska, säger inget om personen).
+    ``claims_looked``      – påståenden efter egen titt.
+    ``claims_unlooked``    – påståenden efter eget slag utan titt.
+    ``claims_carried``     – påståenden burna vidare utan titt.
+    ``claims_full_round``  – påståenden efter en full runda, när höjning krävs.
     ``revealed``           – hur många frivilliga påståenden som avslöjats genom en syn.
     ``revealed_bluffs``    – hur många av de avslöjade som var lögner.
     ``decisions``          – antal svar mot ett påstående (slå/skicka/syna).
@@ -285,8 +291,10 @@ class OpponentStats:
     ``calls_won``          – hur ofta synen gick hem.
     """
 
-    visible_claims: int = 0
-    forced_claims: int = 0
+    claims_looked: int = 0
+    claims_unlooked: int = 0
+    claims_carried: int = 0
+    claims_full_round: int = 0
     revealed: int = 0
     revealed_bluffs: int = 0
     revealed_unseen: int = 0
@@ -299,8 +307,10 @@ class OpponentStats:
 
     def to_dict(self) -> dict:
         return {
-            "visible_claims": self.visible_claims,
-            "forced_claims": self.forced_claims,
+            "claims_looked": self.claims_looked,
+            "claims_unlooked": self.claims_unlooked,
+            "claims_carried": self.claims_carried,
+            "claims_full_round": self.claims_full_round,
             "revealed": self.revealed,
             "revealed_bluffs": self.revealed_bluffs,
             "revealed_unseen": self.revealed_unseen,
@@ -334,22 +344,17 @@ class OpponentTracker:
         return self.stats.setdefault(player, OpponentStats())
 
     # -- Offentliga observationer ---------------------------------------
-    def observe_claim(self, player: str, *, unseen: bool, forced: bool = False) -> None:
-        """En spelare säger ett påstående. Påståenden utan att titta är inga löften — räknas inte.
+    def observe_claim(self, player: str, *, kind: str) -> None:
+        """En spelare säger ett påstående. Alla räknas, var för sig.
 
-        ``forced`` markerar en **tvingad höjning** (bägaren har gått ett helt
-        varv). En sådan är mekanisk: den som påstod måste höja vad tärningarna än
-        visar, så den säger inget om personen. Räknas separat och används aldrig
-        i bluffprofilen — annars dränks varje spelares profil av de ~78 %
-        tvingade påståenden som *alla* tvingas till, och en försiktig spelare ser ut som
-        en värre bluffare än en riktig bluffare.
+        ``kind`` är ett av :data:`CLAIM_KINDS`. Sekreteraren räknar sorterna och
+        lägger ingen vikt vid dem; vad ett slag väger är läsarens tolkning.
         """
-        if forced:
-            self._bucket(player).forced_claims += 1
-        elif not unseen:
-            self._bucket(player).visible_claims += 1
-        # Ett påstående utan att titta skapar ingen profil: det är inget löfte, och en spelare
-        # som bara har slagit ska fortfarande ligga på den globala förhandstron.
+        if kind not in CLAIM_KINDS:
+            raise ValueError(f"okänd påståendetyp: {kind}")
+        bucket = self._bucket(player)
+        field = f"claims_{kind}"
+        setattr(bucket, field, getattr(bucket, field) + 1)
 
     def observe_decision(self, player: str, action: str) -> None:
         """En spelare svarar på ett påstående: ``slå``, ``skicka`` eller ``syna``."""
@@ -480,9 +485,9 @@ class OpponentTracker:
     def evidence(self, player: str) -> dict:
         """Rå, **offentlig** sammanställning om ``player``. Ingen tolkning.
 
-        Detta är vad sekreteraren har skrivit i protokollet: antal synliga påståenden,
-        hur många som avslöjats, hur många av dem som var lögner, hur spelaren
-        svarat på påstående. Motståndarprofilen byggs ur detta — men tolkningen görs
+        Detta är vad sekreteraren har skrivit i protokollet: antal påståenden av
+        varje sort, hur många som avslöjats, hur många av dem som var lögner, hur
+        spelaren svarat på påståenden. Motståndarprofilen byggs ur detta — men tolkningen görs
         av LLM:en, inte här. Alla tal är sådana en åskådare vid bordet hade
         kunnat räkna upp; inga dolda tärningar ingår.
 
@@ -494,7 +499,10 @@ class OpponentTracker:
         bucket = self.stats.get(player)
         if bucket is None:
             return {
-                "visible_claims": 0,
+                "claims_looked": 0,
+                "claims_unlooked": 0,
+                "claims_carried": 0,
+                "claims_full_round": 0,
                 "revealed": 0,
                 "revealed_bluffs": 0,
                 "revealed_unseen": 0,
@@ -517,7 +525,10 @@ class OpponentTracker:
             bucket.revealed_bluffs + UNSEEN_WEIGHT * bucket.revealed_unseen_bluffs
         )
         return {
-            "visible_claims": bucket.visible_claims,
+            "claims_looked": bucket.claims_looked,
+            "claims_unlooked": bucket.claims_unlooked,
+            "claims_carried": bucket.claims_carried,
+            "claims_full_round": bucket.claims_full_round,
             "revealed": revealed,
             "revealed_bluffs": bluffs,
             "revealed_unseen": bucket.revealed_unseen,

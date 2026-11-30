@@ -393,9 +393,9 @@ class Session:
         return [i for i in self.order if self.lives[i] > 0]
 
     # -- Motståndarmodell: mata spåraren när något blir offentligt ----------
-    def _notify_claim(self, player_name: str, *, unseen: bool, forced: bool = False) -> None:
+    def _notify_claim(self, player_name: str, *, kind: str) -> None:
         if self.tracker is not None:
-            self.tracker.observe_claim(player_name, unseen=unseen, forced=forced)
+            self.tracker.observe_claim(player_name, kind=kind)
 
     def _notify_decision(self, player_name: str, action: str) -> None:
         if self.tracker is not None:
@@ -554,7 +554,7 @@ class Session:
         player = self.players[self.actor]
         # Den som sitter näst efter är den som först får svara på påståendet.
         ann = player.announce(dice, opponent=self.name_of(self._next_actor(self.actor)))
-        self._notify_claim(player.name, unseen=False)
+        self._notify_claim(player.name, kind="looked")
         entry = self._log_entry(
             player, dice, ann, action="påstå", previous_claim=None, unseen=False, actor_idx=self.actor
         )
@@ -588,7 +588,7 @@ class Session:
                 dice, previous_claim=claim, opponent=self.name_of(self._next_actor(self.actor))
             )
             ann = self._enforce_claim(ann, previous_claim=claim)
-            self._notify_claim(player.name, unseen=ann.unseen)
+            self._notify_claim(player.name, kind="unlooked" if ann.unseen else "looked")
             entry = self._log_entry(
                 player,
                 dice,
@@ -614,6 +614,9 @@ class Session:
 
         # Skicka vidare: samma påstående går vidare. Spelaren tar över ansvaret för påståendet.
         self._notify_decision(player.name, "skicka")
+        # Att skicka vidare är också ett påstående: spelaren tar över ansvaret
+        # för det utan att ha tittat.
+        self._notify_claim(player.name, kind="carried")
         entry = LogEntry(
             kind="action",
             round=self.round,
@@ -655,8 +658,8 @@ class Session:
             dice, previous_claim=claim, opponent=self.name_of(self._next_actor(self.claimer))
         )
         ann = self._enforce_claim(ann, previous_claim=claim)
-        # Tvingad höjning: mekanisk, räknas separat i motståndarprofilen.
-        self._notify_claim(player.name, unseen=ann.unseen, forced=True)
+        # Full runda utan syn: höjningen är påtvingad, så den räknas som egen sort.
+        self._notify_claim(player.name, kind="full_round")
         entry = self._log_entry(
             player,
             dice,

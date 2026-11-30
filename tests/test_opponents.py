@@ -10,18 +10,25 @@ de faktiska tärningarna för varje påstående, och bygger man profilen ur hela
 from meier.opponents import OpponentTracker
 
 
-def test_unseen_claims_are_not_promises():
+def test_every_claim_is_counted_with_its_kind():
     tracker = OpponentTracker()
-    tracker.observe_claim("a", unseen=True)
-    # Ett påstående utan att titta är inget löfte: ingen profil skapas alls för det.
-    assert "a" not in tracker.stats
-    tracker.observe_claim("a", unseen=False)
-    assert tracker.stats["a"].visible_claims == 1
+    tracker.observe_claim("a", kind="looked")
+    tracker.observe_claim("a", kind="unlooked")
+    tracker.observe_claim("a", kind="carried")
+    tracker.observe_claim("a", kind="full_round")
+
+    bucket = tracker.stats["a"]
+    assert bucket.claims_looked == 1
+    assert bucket.claims_unlooked == 1
+    assert bucket.claims_carried == 1
+    assert bucket.claims_full_round == 1
+    ev = tracker.evidence("a")
+    assert ev["claims_carried"] == 1
 
 
 def test_bluff_estimate_defaults_to_global_before_any_reveal():
     tracker = OpponentTracker()
-    tracker.observe_claim("a", unseen=False)
+    tracker.observe_claim("a", kind="looked")
     assert tracker.bluff_estimate("a") == tracker.global_q
 
 
@@ -29,7 +36,7 @@ def test_bluff_estimate_uses_only_revealed_claims():
     tracker = OpponentTracker()
     # Fyra synliga påståenden, men bara ett avslöjat — och det var en bluff.
     for _ in range(4):
-        tracker.observe_claim("a", unseen=False)
+        tracker.observe_claim("a", kind="looked")
     tracker.reveal("a", was_bluff=True)
     # Ett avslöjat påstående som var en bluff höjer tron över förhandstron:
     # (1 + 4*DEFAULT_Q) / (1 + 4) > DEFAULT_Q för alla DEFAULT_Q > 0.

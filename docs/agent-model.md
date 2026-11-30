@@ -479,6 +479,16 @@ beslut. Arbetet är delat i två roller med skarp gräns:
 - Sekreteraren (`OpponentTracker`) bokför vad som hänt vid bordet: antal påståenden,
   hur många som avslöjats genom en syn, hur många av dem som var lögner, hur
   spelaren svarat. Rena siffror, ingen tolkning.
+
+Påståendena räknas i fyra sorter, enligt `CLAIM_KINDS`: efter egen titt
+(`looked`), efter eget slag utan titt (`unlooked`), buret vidare utan titt
+(`carried`) och efter en full runda när höjning krävs (`full_round`). Att skicka
+vidare är också ett påstående: spelaren tar över ansvaret för det utan att ha
+tittat, och det är hållaren som förlorar livet när påståendet fälls. Sekreteraren
+lägger ingen vikt vid någon sort; vikten hör till läsaren.
+
+Än så länge delar facit bara upp avslöjade påståenden i tittat och utan titt.
+Burnas vidare räknas i påståendesumman men inte i facit — det är nästa steg.
 - Läsaren (`OpponentReader`) tolkar siffrorna och sätter profilen. Här är
   LLM:en den som dömer — den avgör helt själv vad beteendet betyder
   ("bluffbenägen", "försiktig", "oförutsägbar").
