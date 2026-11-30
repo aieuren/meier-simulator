@@ -17,7 +17,7 @@ import pytest
 from meier import rules
 from meier.agents.reader import OpponentReader
 from meier import reading
-from meier.opponents import NEUTRAL_BLUFF, OpponentProfile, OpponentTracker
+from meier.opponents import START_BLUFF_LEVEL, OpponentProfile, OpponentTracker
 
 
 @dataclass
@@ -66,18 +66,21 @@ def _tracker_with_bluffer() -> OpponentTracker:
 
 def test_profile_clamps_out_of_range_values():
     # En LLM kan svara vad som helst; profilen får aldrig sprida skräp vidare.
-    p = OpponentProfile(call_tendency=1.7, bluff_tendency=-0.4, predictability=2.0, confidence=9.0)
-    assert p.call_tendency == 1.0
-    assert p.bluff_tendency == 0.0
+    p = OpponentProfile(call_rate=1.7, bluff_rate=-0.4, predictability=2.0, confidence=9.0)
+    assert p.call_rate == 1.0
+    assert p.bluff_rate == 0.0
     assert p.predictability == 1.0
     assert p.confidence == 1.0
 
 
 def test_profile_survives_garbage_from_the_model():
-    p = OpponentProfile(call_tendency="mycket", bluff_tendency=None, confidence=float("nan"))
-    assert 0.0 <= p.call_tendency <= 1.0
-    assert 0.0 <= p.bluff_tendency <= 1.0
+    # Skräp blir okänt, inte en påhittad siffra. Bara riktiga tal klipps.
+    p = OpponentProfile(call_rate="mycket", bluff_rate=None, confidence=float("nan"))
+    assert p.call_rate is None
+    assert p.bluff_rate is None
     assert p.confidence == 0.5
+    q = OpponentProfile(call_rate=1.7, bluff_rate=-0.4)
+    assert q.call_rate == 1.0 and q.bluff_rate == 0.0
 
 
 # -- Sekreterarens underlag -------------------------------------------------
@@ -115,9 +118,9 @@ def test_evidence_is_public_only():
     assert ev["revealed_bluffs"] == 6
     assert ev["bluff_rate"] == 1.0
     assert ev["call_rate"] == 1.0
-    # Inga fält läcker motståndarens interna parametrar.
+    # Inga fält läcker motståndarens interna parametrar eller läsarens omdöme.
     assert not {"caution", "statistics", "unpredictability", "reading"} & set(ev)
-    assert not {"call_tendency", "bluff_tendency", "predictability"} & set(ev)
+    assert not {"kind", "confidence", "predictability"} & set(ev)
 
 
 def test_evidence_is_empty_for_unknown_player():
@@ -138,7 +141,7 @@ def test_reader_uses_the_llm_when_available():
     assert llm.calls == 1
     assert profile.source == "llm"
     assert profile.kind == "bluffbenägen"
-    assert profile.bluff_tendency == 0.9
+    assert profile.bluff_rate == 0.9
     # Sex synar har avgjorts vid bordet: 6/(6+3) = 0,667. Modellen bad om 0,8,
     # men underlaget sätter taket — en bild får inte vara säkrare än facit medger.
     assert profile.confidence == pytest.approx(6 / 9)
@@ -200,7 +203,7 @@ def test_reader_asks_nothing_before_there_is_evidence():
     profile = reader.profile(tracker, "okänd")
     assert llm.calls == 0, "inget att tolka: inget anrop"
     assert profile.source == "bordet"
-    assert profile.bluff_tendency == NEUTRAL_BLUFF
+    assert profile.bluff_rate is None, "utan underlag är talet okänt, inte fyra av tio"
 
 
 # -- Fallback ---------------------------------------------------------------
@@ -210,7 +213,7 @@ def test_reader_falls_back_to_statistics_without_llm():
     reader = OpponentReader(llm=None)
     profile = reader.profile(tracker, "bluffare")
     assert profile.source == "statistik"
-    assert profile.bluff_tendency > NEUTRAL_BLUFF, "en känd bluffare ska bedömas högre"
+    assert profile.bluff_rate > START_BLUFF_LEVEL, "en känd bluffare ska bedömas högre"
     assert profile.confidence > 0.0
 
 
@@ -224,11 +227,13 @@ def test_reader_survives_a_broken_llm():
     assert profile.source == "statistik"
 
 
-def test_statistical_profile_is_the_table_without_data():
+def test_statistical_profile_is_unknown_without_data():
+    # Okänt är inte fyra av tio. Utan underlag sägs ingenting.
     tracker = OpponentTracker()
     profile = tracker.statistical_profile("okänd")
     assert profile.source == "bordet"
-    assert profile.bluff_tendency == NEUTRAL_BLUFF
+    assert profile.bluff_rate is None
+    assert profile.call_rate is None
 
 
 # -- Översättningen till beslut ---------------------------------------------
@@ -240,16 +245,16 @@ def test_bluff_factor_is_one_for_a_neutral_profile():
 
 def test_bluff_factor_grows_with_tendency_and_confidence():
     tracker = OpponentTracker()
-    low = tracker.bluff_factor(OpponentProfile(bluff_tendency=0.9, confidence=0.2))
-    high = tracker.bluff_factor(OpponentProfile(bluff_tendency=0.9, confidence=1.0))
+    low = tracker.bluff_factor(OpponentProfile(bluff_rate=0.9, confidence=0.2))
+    high = tracker.bluff_factor(OpponentProfile(bluff_rate=0.9, confidence=1.0))
     assert 1.0 < low < high, "högre konfidens ska ge starkare genomslag"
 
 
 def test_bluff_factor_is_damped_by_confidence():
     tracker = OpponentTracker()
     # Samma benägenhet, olika konfidens: en osäker gissning får inte slå över tron.
-    unsure = tracker.bluff_factor(OpponentProfile(bluff_tendency=0.9, confidence=0.0))
-    sure = tracker.bluff_factor(OpponentProfile(bluff_tendency=0.9, confidence=1.0))
+    unsure = tracker.bluff_factor(OpponentProfile(bluff_rate=0.9, confidence=0.0))
+    sure = tracker.bluff_factor(OpponentProfile(bluff_rate=0.9, confidence=1.0))
     assert unsure == 1.0
     assert sure > unsure
 
@@ -264,18 +269,18 @@ def test_call_factor_is_one_for_a_neutral_profile():
 def test_call_factor_tracks_calls_not_bluffs():
     """Synbenägenhet handlar om att syna, bluffbenägenhet om att bluffa.
 
-    De får inte blandas: ``call_factor`` ska bara läsa ``call_tendency``.
+    De får inte blandas: ``call_factor`` ska bara läsa ``call_rate``.
     """
     tracker = OpponentTracker()
-    synbenägen = tracker.call_factor(OpponentProfile(call_tendency=0.9, bluff_tendency=0.1, confidence=1.0))
-    bluffig = tracker.call_factor(OpponentProfile(call_tendency=0.1, bluff_tendency=0.9, confidence=1.0))
+    synbenägen = tracker.call_factor(OpponentProfile(call_rate=0.9, bluff_rate=0.1, confidence=1.0))
+    bluffig = tracker.call_factor(OpponentProfile(call_rate=0.1, bluff_rate=0.9, confidence=1.0))
     assert synbenägen > 1.0 > bluffig
 
 
 def test_call_factor_is_damped_by_confidence():
     tracker = OpponentTracker()
-    unsure = tracker.call_factor(OpponentProfile(call_tendency=0.9, confidence=0.0))
-    sure = tracker.call_factor(OpponentProfile(call_tendency=0.9, confidence=1.0))
+    unsure = tracker.call_factor(OpponentProfile(call_rate=0.9, confidence=0.0))
+    sure = tracker.call_factor(OpponentProfile(call_rate=0.9, confidence=1.0))
     assert unsure == 1.0
     assert sure > unsure
 
@@ -310,9 +315,12 @@ def test_call_ratio_is_relative_to_the_table():
         tracker.observe_claim("synare", kind="looked")
     for i in range(n):
         tracker.observe_decision("synare", "syna" if i < 60 else "skicka")
+    table = tracker.table_call_rate()
     normal = tracker.call_ratio("normal")
     synare = tracker.call_ratio("synare")
-    assert normal == pytest.approx(1.0, abs=0.05), "typisk synfrekvens ska ge ratio ~1"
+    assert table == pytest.approx(85 / 200), "bordets nivå är bordets egna svar"
+    assert normal == pytest.approx(0.25 / table)
+    assert synare == pytest.approx(0.60 / table)
     assert synare > normal
 
 
@@ -328,10 +336,13 @@ def test_read_bluff_tendency_reaches_the_response():
     from meier.policy import AgentParams
 
     def agent_for(bluff_was_true: bool, reading: float = 1.0) -> StrategicAgent:
+        # X och Y ger bordet en motvikt: utan den är X själv bordets nivå, och
+        # då finns ingen skillnad att läsa.
         tracker = OpponentTracker()
-        for _ in range(40):
-            tracker.observe_claim("X", kind="looked")
-            tracker.reveal("X", was_bluff=not bluff_was_true, kind="looked", claim=41)
+        for name, is_bluff in (("X", not bluff_was_true), ("Y", bluff_was_true)):
+            for _ in range(40):
+                tracker.observe_claim(name, kind="looked")
+                tracker.reveal(name, was_bluff=is_bluff, kind="looked", claim=41)
         role = Role(key="t", name="Test", description="", style="")
         return StrategicAgent(
             role,
@@ -387,7 +398,7 @@ def test_an_unmeasured_predictability_leaves_the_old_behaviour_alone():
     from meier.policy import START_BLUFF_LEVEL
 
     tracker = OpponentTracker()
-    profile = OpponentProfile(bluff_tendency=0.9, predictability=None, confidence=0.8, source="llm")
+    profile = OpponentProfile(bluff_rate=0.9, predictability=None, confidence=0.8, source="llm")
     factor = tracker.bluff_factor(profile)
 
     for reading in (0.2, 0.5, 0.9):
@@ -411,7 +422,7 @@ def test_a_readable_opponent_moves_the_belief_more_than_an_unreadable_one():
 
         def profile(self, tracker, player):
             return OpponentProfile(
-                bluff_tendency=0.95,
+                bluff_rate=0.95,
                 predictability=self.predictability,
                 confidence=1.0,
                 kind="bluffbenägen",
@@ -501,7 +512,8 @@ def test_summary_gives_the_model_a_reference_point():
     reader.profile(tracker, "bluffare")
     # Referenspunkten ska komma ur konstanten, inte ur en siffra skriven i prompten.
     assert f"{START_CALL_RATE:.0%}" in llm.last_user
-    assert "RELATIVT" in llm.last_user.upper()
+    # Och modellen ska svara med andelen själv, inte med en avvikelse från den.
+    assert "avvikelse" in llm.last_user.lower()
 
 
 # -- Klartext för människan --------------------------------------------------
@@ -510,7 +522,7 @@ def test_profile_describe_has_words_and_numbers():
     from meier.opponents import OpponentProfile
 
     p = OpponentProfile(
-        kind="bluffbenägen", call_tendency=0.7, bluff_tendency=0.9, confidence=0.7, source="llm"
+        kind="bluffbenägen", call_rate=0.7, bluff_rate=0.9, confidence=0.7, source="llm"
     )
     text = p.describe()
     assert "bluffbenägen" in text.lower()
@@ -535,8 +547,8 @@ def test_an_unmeasured_predictability_is_not_reported_as_a_trait():
     from meier.opponents import OpponentProfile
 
     p = OpponentProfile(
-        call_tendency=0.3,
-        bluff_tendency=0.5,
+        call_rate=0.3,
+        bluff_rate=0.5,
         kind="okänd",
         confidence=0.15,
         source="statistik",
@@ -553,8 +565,8 @@ def test_a_measured_predictability_still_reads_as_a_trait():
 
     p = OpponentProfile(
         kind="försiktig",
-        call_tendency=0.7,
-        bluff_tendency=0.2,
+        call_rate=0.7,
+        bluff_rate=0.2,
         predictability=0.8,
         confidence=0.7,
         source="llm",

@@ -150,8 +150,8 @@ class StrategicAgent(Agent):
             return ""
         text = personality.describe_opponent(
             kind=profile.kind,
-            call_tendency=profile.call_tendency,
-            bluff_tendency=profile.bluff_tendency,
+            call_rate=profile.call_rate,
+            bluff_rate=profile.bluff_rate,
             confidence=profile.confidence,
             predictability=profile.predictability,
         )
@@ -573,10 +573,13 @@ class StrategicAgent(Agent):
                 action = "skicka"
             profile = self.opponent_profile(opponent)
             if profile is not None:
+                bluff_text = (
+                    "okänd" if profile.bluff_rate is None
+                    else f"{profile.bluff_rate:.2f}"
+                )
                 reason = (
                     f"{reason} | bild av {opponent}: {profile.kind} "
-                    f"(bluff {profile.bluff_tendency:.2f}, "
-                    f"konf {profile.confidence:.2f})"
+                    f"(bluff {bluff_text}, konf {profile.confidence:.2f})"
                 )
         else:
             action, reason = self._ask(

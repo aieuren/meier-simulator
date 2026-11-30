@@ -305,7 +305,7 @@ async function doAnnounce() {
 function renderAnnounce(data) {
   const a = data.announcement;
   const v = $("verdict");
-  v.className = "verdict " + (a.truth ? "truth" : "lie");
+  v.className = "verdict " + (a.truth ? "truth" : "bluff");
   v.textContent = a.truth ? "Sanning" : "Bluff";
 
   $("say").textContent = a.line ? `“${a.line}”` : "";
@@ -313,7 +313,7 @@ function renderAnnounce(data) {
   const facts = $("facts");
   facts.innerHTML = "";
   if (data.previous_claim) {
-    v.className = "verdict " + (a.unseen ? "lie" : "truth");
+    v.className = "verdict " + (a.unseen ? "bluff" : "truth");
     v.textContent = a.unseen
       ? "Slag utan att titta"
       : "Slag med titt";
@@ -324,7 +324,7 @@ function renderAnnounce(data) {
     rows.push(["Spelaren valde", a.unseen ? "att inte titta" : "att titta"]);
   }
   rows.push(["Spelaren säger", a.claim_name]);
-  if (!a.unseen) rows.push(["Bluff?", a.lie ? "Ja" : "Nej"]);
+  if (!a.unseen) rows.push(["Bluff?", a.bluff ? "Ja" : "Nej"]);
   if (data.previous_claim) rows.push(["Tidigare påstående", data.previous_claim]);
   rows.forEach(([k, val]) => {
     const dt = document.createElement("dt");
@@ -759,7 +759,7 @@ function renderLog(entries, result) {
     const showsTruth =
       (e.action === "påstå" || e.action === "höja") && !e.unseen;
     const truthTag = showsTruth
-      ? `<span class="log-claim ${e.lie ? "lie" : "truth"}">${e.lie ? "bluff" : "sant"}</span>`
+      ? `<span class="log-claim ${e.bluff ? "bluff" : "truth"}">${e.bluff ? "bluff" : "sant"}</span>`
       : "";
     const unseenTag = e.unseen
       ? `<span class="log-unseen">påstod utan att titta – spelaren valde bort titten</span>`
@@ -1032,7 +1032,7 @@ function eventRow(event, source, game, roundNo, index) {
   const bits = [];
   if (event.shown_name && event.kind !== "roll") bits.push(`tärningar ${event.shown_name}`);
   // claim_truth är räknat mot tärningarna på servern och gäller alla rader med
-  // bud. Loggens lie/truth gör inte det på syn och skicka.
+  // bud. Loggens bluff/truth gör inte det på syn och skicka.
   if (event.claim_name) {
     if (event.claim_truth === false) bits.push(ownClaim ? "bluff" : "budet falskt");
     else if (event.claim_truth === true) bits.push(ownClaim ? "sant" : "budet sant");

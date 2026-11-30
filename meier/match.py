@@ -990,7 +990,7 @@ def _tactic_rates(acc: dict[str, Any]) -> dict[str, Any]:
         "call_height": round(acc["call_rank_total"] / (call_rows or 1), 2),
         "call_precision": _rate(acc["call_correct"], call_rows),
         "claims_challenged": challenged,
-        "lies_revealed": acc["bluffs_called"],
+        "bluffs_revealed": acc["bluffs_called"],
         "claims_upheld": _rate(acc["claims_upheld"], challenged),
     }
 

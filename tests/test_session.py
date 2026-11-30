@@ -362,7 +362,7 @@ def test_slag_after_a_look_is_a_truth_or_bluff_claim():
     assert entry.unseen is False
     # Spelaren såg tärningarna, så påståendet är ett medvetet löfte: antingen
     # sant eller en bluff, aldrig "unseen".
-    assert entry.to_dict()["lie"] is (not entry.truth)
+    assert entry.to_dict()["bluff"] is (not entry.truth)
 
     stats = match._player_stats(session.log, [p.name for p in players])
     slagger = stats[entry.player_name]

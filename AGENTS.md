@@ -693,7 +693,7 @@ incheckade och lokala serier blandas i en enda tidsordning med nyaste överst.
 
 Läsningen fanns bara i sessionens vy (`Session._views`), så efter en serie fanns
 ingen bild kvar. Nu sparas `reads` i varje matchpost: en rad per läsande spelare
-med en profil per motståndare (`call_tendency`, `bluff_tendency`,
+med en profil per motståndare (`call_rate`, `bluff_rate`,
 `predictability`, `kind`, `confidence`, `source`).
 
 * Byggaren ligger i `opponent_views` i `meier/session.py` och används av både
@@ -999,9 +999,9 @@ fallback to `BasePolicy` is gone.
 
 The old names `risk` and `press` are gone. Current fields on `AgentParams` are
 `caution`, `statistics`, `unpredictability`, `reading`. On `OpponentProfile`
-the pair is `call_tendency` (was `risk`) and `bluff_tendency` (was `press`),
+the pair is `call_rate` (was `risk`) and `bluff_rate` (was `press`),
 and the factor helpers are `call_factor` / `bluff_factor` with
-`NEUTRAL_CALL` / `NEUTRAL_BLUFF` (was `NEUTRAL_RISK` / `NEUTRAL_PRESS`).
+`START_CALL_RATE` / `START_BLUFF_LEVEL` (was `NEUTRAL_RISK` / `NEUTRAL_PRESS`).
 Bluffing is **not** a parameter at all, and `BasePolicy` never bluffs on
 purpose: it claims `shown`. Lying only happens when the rules force a raise the
 dice cannot cover.
@@ -1416,10 +1416,13 @@ gone — replaced by four neutral-named players in `meier/agents/roster.py`:
   alone what the numbers mean. The reader is fed only
   `tracker.evidence(player)` — never the session log — so it cannot see hidden
   dice. Ask "who judges?" and the answer is: the LLM. The secretary only writes.
-- `OpponentProfile` has `call_tendency`, `bluff_tendency`, `predictability`,
+- `OpponentProfile` has `call_rate`, `bluff_rate`, `predictability`,
   `kind`, `confidence`, `source`. `source` is `"llm"`, `"statistik"` (fallback
-  without LLM) or `"bordet"` (no data). Values are clamped to 0–1 so a
-  garbled LLM reply cannot leak junk into decisions.
+  without LLM) or `"bordet"` (no data). `call_rate` and `bluff_rate` are
+  **absolute**: the player's own share of calls and of revealed bluffs. Unknown is
+  `None` (dropped from the log), never 0 and never 0.5 — a missing value must not
+  look like an observation. Numbers are clamped to 0–1; junk becomes `None`
+  (`_optional_clamp`), except `confidence`, which falls back to 0.5.
 - `confidence` is capped by evidence at the table, not by the LLM's self-report.
   `OpponentTracker.evidence_strength()` = `reveals / (reveals + 3)` over the whole
   match (every player's settled calls), and `reader.profile()` takes
@@ -1438,27 +1441,25 @@ gone — replaced by four neutral-named players in `meier/agents/roster.py`:
 - The profile is cached per opponent and recomputed only when new evidence
   becomes public (a reveal). So a match makes a handful of reader calls per
   opponent, not one per decision.
-- Relative scaling, never absolute. `bluff_factor` maps `bluff_tendency` to a
-  factor around 1.0 centred on `NEUTRAL_BLUFF = 0.5`, damped by `confidence`; the
-  agent's own `reading` then scales how much of that signal it wants. This
-  preserves the `reading = 0 → exact bordets nivåtro` invariant. Absolute bluff rates
-  here are ~0.72 for everyone, so feeding them in raw inflates every opponent —
-  the factor must stay relative.
-- `call_tendency` no longer reaches the claim. `call_factor` still maps it to a
-  factor around 1.0 centred on `NEUTRAL_CALL = 0.5`, but the only consumer was
+- Absolute in the picture, relative in the decision. The profile stores the
+  player's own rate; `bluff_factor` divides it by `table_bluff_rate()` (the table's
+  own revealed claims, prior-blended) and damps with `confidence`, so the factor
+  stays around 1.0. The agent's own `reading` scales how much of the signal it
+  wants. This preserves the `reading = 0 → exact bordets nivåtro` invariant.
+  Feeding an absolute rate straight into `P(win | claim)` would make the agent
+  call claims that are almost always true — that trap is why the ratio exists.
+- `call_rate` no longer reaches the claim. `call_factor` still maps it to a
+  factor around 1.0 (now divided by `table_call_rate()`), but the only consumer was
   the removed bluff branch. `opponent_factor` is gone from `decide_claim`, and
   `_call_factor` is gone from `StrategicAgent`. If you wire it back in, the claim
   must stop being a pure "say the dice" rule — decide that on purpose.
-  `bluff_tendency` adjusts belief about a claim (`_opponent_prior`),
-  `call_tendency` adjusts the chance of being called (`_p_called`) — different
+  `bluff_rate` adjusts belief about a claim (`_opponent_prior`),
+  `call_rate` adjusts the chance of being called (`_p_called`) — different
   terms, both live.
-- The same absolute-scale trap hits `call_tendency`. Raw call rate is ~0.265 for
-  every role, so feeding it straight onto the 0–1 scale makes every opponent look
-  timid and the agent bluffs wildly against all of them.
-  `START_CALL_RATE = 0.25` plus `OpponentTracker.call_ratio()` keep it
-  relative: ratio 1.0 = "calls as much as people usually do". The LLM summary
-  states this reference point too, so the model does not read 26 % as "never
-  calls".
+- `call_ratio()` divides the player's call rate by `table_call_rate()` (the
+  table's own calls / decisions, `START_CALL_RATE` before any decision), so ratio
+  1.0 = "calls as much as this table does". The LLM summary states the reference
+  point, so the model does not read 25 % as "never calls".
 - Evaluation runs without LLM. `play_match(..., with_llm=False)` and
   `cli match --no-llm` give a deterministic match: the reader falls back to the
   secretary's arithmetic. Fast (milliseconds vs minutes). Use `--no-llm` for

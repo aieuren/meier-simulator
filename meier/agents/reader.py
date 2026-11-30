@@ -51,8 +51,10 @@ _SYSTEM = (
     "Du ser bara offentliga händelser — aldrig motståndarens tärningar eller "
     "dess interna inställningar. Gissa utifrån beteendet.\n"
     "Bedöm på en skala 0–1:\n"
-    "  estimated_call: hur ofta motståndaren synar, jämfört med bordet.\n"
-    "  estimated_bluff: hur ofta motståndaren bluffar, jämfört med bordet.\n"
+    "  estimated_call: hur ofta motståndaren synar, i andel av sina svar (0–1),\n"
+    "    eller null om underlaget inte räcker.\n"
+    "  estimated_bluff: hur ofta motståndaren bluffar, i andel av avslöjade\n"
+    "    påståenden (0–1), eller null om underlaget inte räcker.\n"
     "  estimated_predictability: hur förutsägbar motståndaren är — alltså hur "
     "väl hennes drag går att förutsäga ur det du sett. Sätt null om underlaget "
     "inte räcker för att säga något; gissa hellre inget än fel.\n"
@@ -60,9 +62,19 @@ _SYSTEM = (
     "ger låg confidence.\n"
     "  type: en kort etikett på svenska, t.ex. 'bluffbenägen', 'försiktig', "
     "'oförutsägbar' eller 'okänd'.\n"
-    'Svara med JSON: {"estimated_call": 0.5, "estimated_bluff": 0.5, '
+    'Svara med JSON: {"estimated_call": 0.25, "estimated_bluff": 0.4, '
     '"estimated_predictability": 0.5, "type": "...", "confidence": 0.0}'
 )
+
+
+def _optional_rate(value: Any) -> float | None:
+    """En andel 0–1, eller ``None`` när modellen inte ville gissa."""
+    if value is None:
+        return None
+    try:
+        return _clamp01(float(value))
+    except (TypeError, ValueError):
+        return None
 
 
 def _fmt_rate(value: Any) -> str:
@@ -98,8 +110,9 @@ def _summarise(player: str, ev: dict, *, table_reveals: int, strength: float) ->
         "",
         f"JÄMFÖRELSE: en vanlig Meier-spelare synar ungefär "
         f"{START_CALL_RATE:.0%} av gångerna och bluffar i ungefär "
-        f"{START_BLUFF_LEVEL:.0%} av de avslöjade påståendena. Bedöm motståndaren "
-        "RELATIVT det — inte som om 0 vore normalt.",
+        f"{START_BLUFF_LEVEL:.0%} av de avslöjade påståendena. Talen är till för "
+        "att du ska veta vad som är vanligt, inte för att du ska räkna om dem. "
+        "Svara med själva andelen (0,7 = sju av tio), inte med en avvikelse.",
         "",
         f"Synar som avgjorts vid bordet hittills (alla spelare): {table_reveals}",
         f"Underlagets styrka: {strength:.2f} av 1,00 "
@@ -178,8 +191,8 @@ class OpponentReader:
         asked = _clamp01(data.get("confidence", 0.0))
         estimated = data.get("estimated_predictability")
         return OpponentProfile(
-            call_tendency=_clamp01(data.get("estimated_call", 0.5)),
-            bluff_tendency=_clamp01(data.get("estimated_bluff", 0.5)),
+            call_rate=_optional_rate(data.get("estimated_call")),
+            bluff_rate=_optional_rate(data.get("estimated_bluff")),
             # Saknar modellen åsikt om förutsägbarheten lämnas fältet tomt.
             # Ett påhittat 0,5 skulle läsas som "ganska förutsägbar".
             predictability=None if estimated is None else _clamp01(estimated),

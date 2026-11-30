@@ -85,7 +85,7 @@ def test_lower_claim_under_the_dice_counts_as_true():
     assert ann.shown == 52
     assert ann.claim == 31
     assert ann.truth is True
-    assert ann.to_dict()["lie"] is False
+    assert ann.to_dict()["bluff"] is False
 
 
 def test_announce_falls_back_to_truth_on_invalid_claim():

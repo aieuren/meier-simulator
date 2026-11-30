@@ -411,8 +411,8 @@ def test_lagesbilden_per_runda_ar_slimmad():
         assert snapshot["round"] >= 1
         for row in snapshot["profiles"]:
             assert set(row["profile"]) <= {
-                "call_tendency",
-                "bluff_tendency",
+                "call_rate",
+                "bluff_rate",
                 "predictability",
                 "confidence",
             }
@@ -507,7 +507,7 @@ def test_tactics_counts_understated_claims():
 
 def test_call_precision_uses_dice_not_truth_flag():
     """En synrad har alltid truth=False, så bluffen måste räknas ur tärningarna."""
-    lie = _rec(
+    bluff = _rec(
         [
             {"action": "påstå", "player_name": "A", "claim": 52,
              "shown": 31, "truth": False},
@@ -524,10 +524,10 @@ def test_call_precision_uses_dice_not_truth_flag():
         ]
     )
 
-    t_lie = match.summarize([lie])["tactics"]
-    assert t_lie["b"]["call_precision"] == 1.0
-    assert t_lie["a"]["lies_revealed"] == 1
-    assert t_lie["a"]["claims_upheld"] == 0.0
+    t_bluff = match.summarize([bluff])["tactics"]
+    assert t_bluff["b"]["call_precision"] == 1.0
+    assert t_bluff["a"]["bluffs_revealed"] == 1
+    assert t_bluff["a"]["claims_upheld"] == 0.0
 
     t_honest = match.summarize([honest])["tactics"]
     assert t_honest["b"]["call_precision"] == 0.0
@@ -611,7 +611,7 @@ def test_record_carries_what_the_players_thought_of_each_other():
     assert all(v["agent"] != "Axel" for v in d["reads"])
     names = {p["name"] for p in d["players"]}
     fields = {
-        "call_tendency", "bluff_tendency", "predictability",
+        "call_rate", "bluff_rate", "predictability",
         "kind", "confidence", "source",
     }
     for view in d["reads"]:
@@ -623,9 +623,11 @@ def test_record_carries_what_the_players_thought_of_each_other():
             # Tomma fält skrivs inte alls, så ``predictability`` kan saknas –
             # det betyder "inte bedömd", inte "medel".
             assert set(row["profile"]) <= fields
-            assert {"call_tendency", "bluff_tendency", "kind", "source"} <= set(
-                row["profile"]
-            )
+            # Okända tal skrivs inte alls, liksom ``predictability``.
+            assert {"kind", "source"} <= set(row["profile"])
+            for key in ("call_rate", "bluff_rate"):
+                if key in row["profile"]:
+                    assert 0.0 <= row["profile"][key] <= 1.0
             # Bevisräkningen ligger bredvid profilen, inte inuti den.
             assert "text" not in row.get("evidence", {})
             assert row["evidence"]["decisions"] >= 0

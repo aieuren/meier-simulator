@@ -32,7 +32,7 @@ def test_every_claim_is_counted_with_its_kind():
 def test_bluff_estimate_defaults_to_global_before_any_reveal():
     tracker = OpponentTracker()
     tracker.observe_claim("a", kind="looked")
-    assert tracker.bluff_estimate("a") == tracker.global_q
+    assert tracker.bluff_estimate("a") == tracker.prior_q
 
 
 def test_bluff_estimate_uses_only_revealed_claims():
@@ -43,14 +43,14 @@ def test_bluff_estimate_uses_only_revealed_claims():
     tracker.reveal("a", was_bluff=True, kind="looked", claim=41)
     # Ett avslöjat påstående som var en bluff höjer tron över förhandstron:
     # (1 + 4*START_BLUFF_LEVEL) / (1 + 4) > START_BLUFF_LEVEL för alla START_BLUFF_LEVEL > 0.
-    assert tracker.bluff_estimate("a") > tracker.global_q
+    assert tracker.bluff_estimate("a") > tracker.prior_q
     assert tracker.stats["a"].revealed_total == 1
 
 
 def test_reveal_of_truth_lowers_estimate():
     tracker = OpponentTracker()
     tracker.reveal("a", was_bluff=False, kind="looked", claim=41)
-    assert tracker.bluff_estimate("a") < tracker.global_q
+    assert tracker.bluff_estimate("a") < tracker.prior_q
 
 
 def test_bluff_ratio_is_one_without_data():
@@ -59,7 +59,10 @@ def test_bluff_ratio_is_one_without_data():
 
 
 def test_bluff_ratio_tracks_a_serial_bluffer():
+    # Bordet behöver en motvikt, annars är den ende spelaren själva bordets nivå.
     tracker = OpponentTracker()
+    for _ in range(10):
+        tracker.reveal("b", was_bluff=False, kind="looked", claim=41)
     for _ in range(10):
         tracker.reveal("a", was_bluff=True, kind="looked", claim=41)
     assert tracker.bluff_ratio("a") > 1.0
@@ -80,15 +83,20 @@ def test_effective_prior_is_flat_at_reading_zero_without_facit():
 
 def test_effective_prior_scales_relative_not_absolute():
     tracker = OpponentTracker()
+    # "b" ger bordet en motvikt. Annars är "a" själv bordets nivå, och då finns
+    # ingen skillnad att skala.
+    for _ in range(10):
+        tracker.reveal("b", was_bluff=False, kind="looked", claim=41)
     for _ in range(10):
         tracker.reveal("a", was_bluff=True, kind="looked", claim=41)
     # Skalan är relativ: en spelare utan facit får bordets nivå, en känd bluffare
     # får mer, och taket håller emot även när urvalet är litet.
     ärlig = tracker.effective_prior(41, "b", reading=1.0)
     bluffare = tracker.effective_prior(41, "a", reading=1.0)
-    assert ärlig == pytest.approx(tracker.level_bluff_rate(41))
     assert bluffare > ärlig
     assert bluffare <= 0.95
+    utan = tracker.effective_prior(41, "okänd", reading=1.0)
+    assert utan == pytest.approx(tracker.level_bluff_rate(41))
 
 
 def test_give_up_rate_counts_passes():
@@ -132,7 +140,7 @@ def test_full_lap_facit_is_counted_but_weighs_nothing():
     assert ev["revealed_full_lap"] == 1
     assert ev["bluffs_full_lap"] == 1
     assert reading.bluff_rate(ev) is None
-    assert tracker.bluff_estimate("a") == tracker.global_q
+    assert tracker.bluff_estimate("a") == tracker.prior_q
 
 
 def test_facit_is_also_counted_per_claim_level():

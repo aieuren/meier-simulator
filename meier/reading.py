@@ -61,3 +61,15 @@ def weighted_level_counts(
         count += weight * (revealed.get(kind) or 0)
         hits += weight * (bluffs.get(kind) or 0)
     return Weighted(count, hits)
+
+
+def weighted_totals(
+    revealed: dict, bluffs: dict
+) -> Weighted:
+    """Vägt facit över alla nivåer, ur sekreterarens summor per sort."""
+    count = 0.0
+    hits = 0.0
+    for kind, weight in REVEAL_WEIGHTS.items():
+        count += weight * (revealed.get(kind) or 0)
+        hits += weight * (bluffs.get(kind) or 0)
+    return Weighted(count, hits)

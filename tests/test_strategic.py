@@ -172,7 +172,7 @@ def test_reader_profile_is_used_when_answering_a_claim():
     reader = make("cecilia", ROSTER["cecilia"].params, tracker)
     decision = reader.decide(61, opponent="bluffare")
     assert "bluffare" in reader.profiles
-    assert reader.profiles["bluffare"].bluff_tendency > 0.5
+    assert reader.profiles["bluffare"].bluff_rate > 0.5
     assert "bild av bluffare" in decision.reasoning
 
 

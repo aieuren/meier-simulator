@@ -96,7 +96,7 @@ class LogEntry:
             "claim": self.claim,
             "claim_name": rules.name(self.claim) if self.claim is not None else None,
             "truth": self.truth,
-            "lie": (not self.truth) if self.claim is not None else None,
+            "bluff": (not self.truth) if self.claim is not None else None,
             "line": self.line,
             "reasoning": self.reasoning,
             "previous_claim": self.previous_claim,
@@ -240,7 +240,7 @@ def opponent_views(
                 # slutbilden och talen räcker för att följa utvecklingen.
                 row["profile"] = {
                     key: row["profile"][key]
-                    for key in ("call_tendency", "bluff_tendency", "predictability", "confidence")
+                    for key in ("call_rate", "bluff_rate", "predictability", "confidence")
                     if key in row["profile"]
                 }
             if with_text:
