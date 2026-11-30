@@ -71,14 +71,14 @@ def test_series_can_run_without_llm(monkeypatch):
 
     monkeypatch.setattr(match, "_new_agents_no_llm", counting)
     start = client.post(
-        "/api/matches/run", json={"count": 1, "check_in": False, "with_llm": False}
+        "/api/matches/run", json={"count": 1, "check_in": False, "decide_with_llm": False, "read_with_llm": False}
     )
     assert start.status_code == 200
 
     data = _wait_done(client)
     assert data["error"] is None
     assert data["done"] == 1
-    assert calls, "den LLM-fria fabriken ska ha använts"
+    assert calls, "den mekaniska fabriken ska ha använts"
     assert data["summary"]["games"] == 1
 
 
@@ -121,7 +121,7 @@ def test_a_failing_match_does_not_stop_the_web_series(monkeypatch):
     """
     from meier.llm import LLMError
 
-    def flaky_agents(role_keys):
+    def flaky_agents(role_keys, **kwargs):
         agents = make_agents(role_keys)
         counter = {"n": 0}
         for a in agents:
@@ -158,7 +158,7 @@ def test_a_failing_match_does_not_stop_the_web_series(monkeypatch):
 
 def test_second_series_while_running_conflicts(monkeypatch):
     # Långsam agent så att den första serien hinner vara igång.
-    def slow_agents(role_keys):
+    def slow_agents(role_keys, **kwargs):
         agents = make_agents(role_keys)
         for a in agents:
             original = a.llm.complete
@@ -603,7 +603,7 @@ def test_live_lists_only_matches_that_are_playing(monkeypatch, tmp_path):
     played: list[int] = []
     lock = threading.Lock()
 
-    def instant(role_keys, *, game=1, lives=3, with_llm=True, on_progress=None):
+    def instant(role_keys, *, game=1, lives=3, decide_with_llm=True, read_with_llm=True, on_progress=None, **kwargs):
         if on_progress is not None:
             on_progress(1, len(role_keys))
         with lock:
@@ -627,7 +627,11 @@ def test_live_lists_only_matches_that_are_playing(monkeypatch, tmp_path):
         lambda self: (tmp_path / "serie.jsonl", SlowRepo()),
     )
 
-    job = web_app._MatchJob(["axel", "berit"], 4, 3, 2, with_llm=False)
+    # Utan minne får matcherna spelas samtidigt; testet handlar om skrivloopen.
+    job = web_app._MatchJob(
+        ["axel", "berit"], 4, 3, 2,
+        decide_with_llm=False, read_with_llm=False, memory=False,
+    )
     job.thread.start()
     try:
         deadline = time.time() + 5
@@ -653,7 +657,7 @@ def test_status_can_leave_out_the_match_list(monkeypatch):
     utfälld.
     """
     client = _client(monkeypatch)
-    client.post("/api/matches/run", json={"count": 2, "with_llm": False})
+    client.post("/api/matches/run", json={"count": 2, "decide_with_llm": False, "read_with_llm": False})
     _wait_done(client)
 
     light = client.get("/api/matches/status?records=0").json()
@@ -668,7 +672,7 @@ def test_status_can_leave_out_the_match_list(monkeypatch):
 def test_match_list_has_rows_without_events(monkeypatch):
     """Matchlistan ska räcka för att rita raderna, utan händelserna."""
     client = _client(monkeypatch)
-    client.post("/api/matches/run", json={"count": 3, "with_llm": False})
+    client.post("/api/matches/run", json={"count": 3, "decide_with_llm": False, "read_with_llm": False})
     _wait_done(client)
 
     data = client.get("/api/matches/list").json()
@@ -687,7 +691,7 @@ def test_series_accepts_a_thousand_matches(monkeypatch):
 
     # 1000 ska gå igenom valideringen. Serien avbryts direkt: vi prövar taket,
     # inte speltiden.
-    job = web_app._MatchJob(["axel", "berit"], 1000, 3, with_llm=False)
+    job = web_app._MatchJob(["axel", "berit"], 1000, 3, decide_with_llm=False, read_with_llm=False)
     assert job.count == 1000
     assert web_app.MatchRequest(count=1000).count == 1000
 
@@ -705,7 +709,7 @@ def test_long_series_pushes_only_every_nth_match(monkeypatch, tmp_path):
             pushed.append(True)
             return "Incheckat och pushat."
 
-    def instant(role_keys, *, game=1, lives=3, with_llm=True, on_progress=None):
+    def instant(role_keys, *, game=1, lives=3, decide_with_llm=True, read_with_llm=True, on_progress=None, **kwargs):
         return _empty_record(game)
 
     monkeypatch.setattr(match, "play_match", instant)
@@ -716,7 +720,7 @@ def test_long_series_pushes_only_every_nth_match(monkeypatch, tmp_path):
     )
 
     count = web_app.PUSH_EVERY + 2
-    job = web_app._MatchJob(["axel", "berit"], count, 3, with_llm=False)
+    job = web_app._MatchJob(["axel", "berit"], count, 3, decide_with_llm=False, read_with_llm=False)
     job.thread.start()
     deadline = time.time() + 10
     while job.running and time.time() < deadline:
@@ -742,7 +746,8 @@ def test_pictures_of_the_others_are_logged_and_shown_per_match(monkeypatch):
         json={
             "count": 1,
             "check_in": False,
-            "with_llm": False,
+            "decide_with_llm": False,
+            "read_with_llm": False,
             "roles": ["axel", "berit", "cecilia", "david"],
         },
     )
@@ -764,3 +769,18 @@ def test_pictures_of_the_others_are_logged_and_shown_per_match(monkeypatch):
     assert detail.status_code == 200
     rows = [r for v in detail.json()["match"]["reads"] for r in v["profiles"]]
     assert rows and all(r["text"] for r in rows)
+
+
+def test_memory_keeps_the_series_to_one_match_at_a_time():
+    """Minnet hör till bordet: då får bara en match spelas i taget."""
+    med = web_app._MatchJob(
+        ["axel", "berit"], 2, 3, 4,
+        decide_with_llm=False, read_with_llm=False, memory=True,
+    )
+    assert med.workers == 1
+
+    utan = web_app._MatchJob(
+        ["axel", "berit"], 2, 3, 4,
+        decide_with_llm=False, read_with_llm=False, memory=False,
+    )
+    assert utan.workers == 4

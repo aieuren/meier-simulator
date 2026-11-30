@@ -245,7 +245,7 @@ def test_player_count_is_free():
         ["axel", "berit", "elsa"],
         ["axel", "berit", "cecilia", "david", "elsa"],
     ):
-        rec = play_match(roles, with_llm=False)
+        rec = play_match(roles, decide_with_llm=False, read_with_llm=False)
         played = rec.to_dict()["players"]
         assert len(played) == len(roles)
         assert [p["role"] for p in played] == roles

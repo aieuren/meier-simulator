@@ -38,7 +38,7 @@ class ScriptedLLM:
         return '{"claim": %s, "line": "säger", "reasoning": "t"}' % self._next_claim(52)
 
 
-def make_agents(role_keys):
+def make_agents(role_keys, **kwargs):
     """Agentfabrik för tester: alla får ett manus som synar direkt."""
     agents = []
     for key in role_keys:
@@ -193,7 +193,7 @@ def test_on_match_done_runs_when_a_match_is_finished(monkeypatch):
     """
     from meier.llm import LLMError
 
-    def flaky(role_keys, *, game=1, lives=3, with_llm=True, on_progress=None):
+    def flaky(role_keys, *, game=1, lives=3, decide_with_llm=True, read_with_llm=True, on_progress=None, **kwargs):
         if game == 2:
             raise LLMError("Modellen är överbelastad (503)")
         return match.GameRecord(
@@ -243,7 +243,7 @@ def test_a_failing_match_does_not_stop_the_series(monkeypatch):
 
     calls: list[int] = []
 
-    def flaky(role_keys, *, game=1, lives=3, with_llm=True):
+    def flaky(role_keys, *, game=1, lives=3, decide_with_llm=True, read_with_llm=True, **kwargs):
         calls.append(game)
         if game == 2:
             raise LLMError("Modellen är överbelastad (503)")
@@ -279,7 +279,7 @@ def test_failed_matches_are_written_and_excluded_from_the_summary(tmp_path, monk
     """Bortfallet ska synas i filen men inte räknas som en spelad match."""
     from meier.llm import LLMError
 
-    def flaky(role_keys, *, game=1, lives=3, with_llm=True):
+    def flaky(role_keys, *, game=1, lives=3, decide_with_llm=True, read_with_llm=True, **kwargs):
         raise LLMError("överbelastad")
 
     monkeypatch.setattr(match, "play_match", flaky)
@@ -326,7 +326,7 @@ def test_failed_messages_skip_records_without_error():
 
 
 def test_an_unexpected_error_is_not_mistaken_for_an_llm_error(monkeypatch):
-    def broken(role_keys, *, game=1, lives=3, with_llm=True):
+    def broken(role_keys, *, game=1, lives=3, decide_with_llm=True, read_with_llm=True, **kwargs):
         raise ZeroDivisionError("bugg")
 
     monkeypatch.setattr(match, "play_match", broken)
@@ -364,7 +364,7 @@ def test_post_fran_aldre_version_hoppas_over(tmp_path):
 
 def test_post_med_ratt_version_lases(tmp_path):
     """En post i rätt version läses, med schema och version i klartext."""
-    rec = match.play_match(["axel", "berit"], with_llm=False, lives=1).to_dict()
+    rec = match.play_match(["axel", "berit"], decide_with_llm=False, read_with_llm=False, lives=1).to_dict()
     path = tmp_path / "ny.jsonl"
     path.write_text(json.dumps(rec, ensure_ascii=False) + "\n", encoding="utf-8")
 
@@ -385,7 +385,7 @@ def test_loggen_saknar_regelnamn_men_vyn_har_dem():
     ``match_detail`` räknar fram namnen igen, så att gränssnittet ser samma sak
     som förut.
     """
-    rec = match.play_match(["axel", "berit", "cecilia"], with_llm=False, lives=2)
+    rec = match.play_match(["axel", "berit", "cecilia"], decide_with_llm=False, read_with_llm=False, lives=2)
     raw = rec.to_dict()
     for event in raw["events"]:
         assert "shown_name" not in event
@@ -404,7 +404,7 @@ def test_loggen_saknar_regelnamn_men_vyn_har_dem():
 
 def test_lagesbilden_per_runda_ar_slimmad():
     """Snapshots sparas i tusental, så de bär bara talen och bevisräkningen."""
-    rec = match.play_match(["axel", "berit", "cecilia", "david"], with_llm=False)
+    rec = match.play_match(["axel", "berit", "cecilia", "david"], decide_with_llm=False, read_with_llm=False)
     raw = rec.to_dict()
     assert raw["read_snapshots"], "minst en runda ska ha en bild"
     for snapshot in raw["read_snapshots"]:
@@ -428,7 +428,7 @@ def test_lagesbilden_per_runda_ar_slimmad():
 
 def test_record_carries_player_params(monkeypatch):
     """Protokollet ska räcka för att säga vilka förmågor som spelade."""
-    monkeypatch.setattr(match, "_new_agents", lambda keys: match._new_agents_no_llm(keys))
+    monkeypatch.setattr(match, "_new_agents", lambda keys, **_: match._new_agents_no_llm(keys))
     d = match.play_match(["axel", "berit"], game=1).to_dict()
 
     assert d["schema"] == match.protocol.SCHEMA
@@ -446,7 +446,7 @@ def test_record_carries_player_params(monkeypatch):
 
 def test_record_marks_rule_player_without_llm(monkeypatch):
     """En regelspelare ska gå att skilja från en LLM-spelare."""
-    monkeypatch.setattr(match, "_new_agents", lambda keys: match._new_agents_no_llm(keys))
+    monkeypatch.setattr(match, "_new_agents", lambda keys, **_: match._new_agents_no_llm(keys))
     d = match.play_match(["axel", "berit"], game=1).to_dict()
     axel = next(p for p in d["players"] if p["role"] == "axel")
     assert axel["uses_llm"] is False
@@ -603,7 +603,7 @@ def test_record_carries_what_the_players_thought_of_each_other():
     serie fanns de därför inte kvar någonstans, och gick inte att analysera i
     efterhand.
     """
-    rec = match.play_match(["axel", "berit", "cecilia", "david"], with_llm=False)
+    rec = match.play_match(["axel", "berit", "cecilia", "david"], decide_with_llm=False, read_with_llm=False)
     d = rec.to_dict()
 
     assert d["reads"], "minst en läsande spelare ska ha en bild"
@@ -644,7 +644,7 @@ def test_a_player_without_reading_logs_no_pictures(monkeypatch):
 
 def test_match_detail_adds_the_text_back_to_the_pictures():
     """Detaljvyn ska kunna visa bilderna i klartext utan att loggen bär orden."""
-    rec = match.play_match(["axel", "berit", "cecilia", "david"], with_llm=False)
+    rec = match.play_match(["axel", "berit", "cecilia", "david"], decide_with_llm=False, read_with_llm=False)
     detail = match.match_detail(rec.to_dict())
 
     rows = [row for view in detail["reads"] for row in view["profiles"]]
@@ -657,3 +657,75 @@ def test_match_detail_adds_the_text_back_to_the_pictures():
 def test_an_older_record_without_reads_still_opens():
     rec = {"game": 1, "events": [], "player_stats": {}, "winner": "Axel"}
     assert match.match_detail(rec)["reads"] == []
+
+
+def test_the_two_switches_are_independent(monkeypatch):
+    """Draget och bedömningen ska gå att stänga av var för sig."""
+    monkeypatch.setattr(match, "LLMClient", lambda: object())
+
+    def player(decide: bool, read: bool):
+        return match._new_agents(["cecilia"], decide_with_llm=decide, read_with_llm=read)[0]
+
+    båda = player(True, True)
+    assert båda.llm is not None and båda.reader.llm is not None
+
+    bara_läsning = player(False, True)
+    assert bara_läsning.llm is None, "reglerna ska välja draget"
+    assert bara_läsning.reader.llm is not None, "modellen ska läsa"
+
+    bara_drag = player(True, False)
+    assert bara_drag.llm is not None
+    assert bara_drag.reader.llm is None, "bilden ska räknas"
+
+    ingen = player(False, False)
+    assert ingen.llm is None and ingen.reader.llm is None
+
+
+def test_series_memory_hands_the_same_tracker_to_every_match(monkeypatch):
+    """Bordets minne ska följa med hela serien, inte byggas om per match."""
+    seen: list[object] = []
+
+    def fake_play_match(role_keys, *, tracker=None, memory=False, game=1, **kwargs):
+        seen.append(tracker)
+        return f"match {game}"
+
+    monkeypatch.setattr(match, "play_match", fake_play_match)
+
+    list(match.run_matches(["axel", "berit"], 3, memory=True))
+    assert all(t is not None for t in seen), "minnet ska vara på"
+    assert len({id(t) for t in seen}) == 1, "samma bord hela serien"
+
+    seen.clear()
+    list(match.run_matches(["axel", "berit"], 3, memory=False))
+    assert seen == [None, None, None], "utan minne börjar varje match på nytt"
+
+
+def test_memory_starts_the_match_with_what_the_table_already_knows():
+    """En match som får bordets minne börjar med det bordet redan avslöjat."""
+    from meier.opponents import OpponentTracker
+
+    tracker = OpponentTracker()
+    for _ in range(20):
+        tracker.reveal("Berit", was_bluff=True, kind="looked", claim=41)
+
+    rec = match.play_match(
+        ["axel", "berit", "cecilia", "david"],
+        decide_with_llm=False,
+        read_with_llm=False,
+        tracker=tracker,
+        memory=True,
+    )
+    d = rec.to_dict()
+    assert d["memory"] is True
+    rows = [p for v in d["reads"] for p in v["profiles"] if p["opponent"] == "Berit"]
+    assert rows, "bilden av Berit ska finnas"
+    assert all(p["evidence"]["revealed"] >= 20 for p in rows), "minnet ska synas"
+
+    tomorrow = match.play_match(
+        ["axel", "berit", "cecilia", "david"],
+        decide_with_llm=False,
+        read_with_llm=False,
+        memory=False,
+    )
+    fresh = [p for v in tomorrow.to_dict()["reads"] for p in v["profiles"] if p["opponent"] == "Berit"]
+    assert all(p["evidence"]["revealed"] < 20 for p in fresh), "utan minne börjar bordet tomt"
