@@ -298,10 +298,10 @@ def test_call_tendency_does_not_reach_the_claim():
 
 def test_call_ratio_is_relative_to_the_population():
     tracker = OpponentTracker()
-    from meier.opponents import POPULATION_CALL_RATE
+    from meier.opponents import START_CALL_RATE
 
     n = 100
-    normal_calls = round(n * POPULATION_CALL_RATE)
+    normal_calls = round(n * START_CALL_RATE)
     for _ in range(n):
         tracker.observe_claim("normal", kind="looked")
     for i in range(n):
@@ -384,15 +384,15 @@ def test_predictability_scales_how_much_reading_is_trusted():
 def test_an_unmeasured_predictability_leaves_the_old_behaviour_alone():
     """Regression: ``None`` får inte tyst ändra hur mycket läsningen väger."""
     from meier.opponents import OpponentProfile, OpponentTracker
-    from meier.policy import CALL_PRIOR
+    from meier.policy import BLUFF_LEVEL
 
     tracker = OpponentTracker()
     profile = OpponentProfile(bluff_tendency=0.9, predictability=None, confidence=0.8, source="llm")
     factor = tracker.bluff_factor(profile)
 
     for reading in (0.2, 0.5, 0.9):
-        ny = CALL_PRIOR[52] * (1.0 + tracker.read_trust(profile, reading) * (factor - 1.0))
-        gammal = CALL_PRIOR[52] * (1.0 + reading * (factor - 1.0))
+        ny = BLUFF_LEVEL * (1.0 + tracker.read_trust(profile, reading) * (factor - 1.0))
+        gammal = BLUFF_LEVEL * (1.0 + reading * (factor - 1.0))
         assert abs(ny - gammal) < 1e-12
 
 
@@ -461,9 +461,9 @@ def test_variety_is_centred_on_the_table_normal():
     Första versionen använde ``1 - variety``. Eftersom entropin nästan alltid
     ligger på 0,8–1,0 blev varje normal spelare "svår att läsa" — måttet blev en
     konstant som dämpade all läsning lika mycket. Nu centreras det mot
-    ``POPULATION_VARIETY``, och då ska en typisk spelare landa kring 0,5.
+    ``START_VARIETY``, och då ska en typisk spelare landa kring 0,5.
     """
-    from meier.opponents import POPULATION_VARIETY, OpponentTracker
+    from meier.opponents import START_VARIETY, OpponentTracker
 
     def tracker_with(variety_level: str) -> OpponentTracker:
         t = OpponentTracker()
@@ -487,20 +487,20 @@ def test_variety_is_centred_on_the_table_normal():
     # En som sprider sina val jämnt är svårare att läsa än en med ett tydligt mönster.
     assert jämn < normal
     assert 0.0 <= jämn <= 1.0 and 0.0 <= normal <= 1.0
-    # Konstanten ska vara den uppmätta, inte en gissning.
-    assert 0.7 <= POPULATION_VARIETY <= 0.95
+    # Utgångsvärdet ska vara ett rimligt mittband, inte 0 eller 1.
+    assert 0.5 < START_VARIETY < 1.0
 
 
 def test_summary_gives_the_model_a_reference_point():
     """Modellen ska veta vad en *vanlig* synfrekvens är, inte läsa den som noll."""
-    from meier.opponents import POPULATION_CALL_RATE
+    from meier.opponents import START_CALL_RATE
 
     tracker = _tracker_with_bluffer()
     llm = FakeLLM()
     reader = OpponentReader(llm=llm)
     reader.profile(tracker, "bluffare")
     # Referenspunkten ska komma ur konstanten, inte ur en siffra skriven i prompten.
-    assert f"{POPULATION_CALL_RATE:.0%}" in llm.last_user
+    assert f"{START_CALL_RATE:.0%}" in llm.last_user
     assert "RELATIVT" in llm.last_user.upper()
 
 

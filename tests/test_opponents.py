@@ -42,7 +42,7 @@ def test_bluff_estimate_uses_only_revealed_claims():
         tracker.observe_claim("a", kind="looked")
     tracker.reveal("a", was_bluff=True, kind="looked", claim=41)
     # Ett avslöjat påstående som var en bluff höjer tron över förhandstron:
-    # (1 + 4*DEFAULT_Q) / (1 + 4) > DEFAULT_Q för alla DEFAULT_Q > 0.
+    # (1 + 4*BLUFF_LEVEL) / (1 + 4) > BLUFF_LEVEL för alla BLUFF_LEVEL > 0.
     assert tracker.bluff_estimate("a") > tracker.global_q
     assert tracker.stats["a"].revealed_total == 1
 
@@ -65,27 +65,30 @@ def test_bluff_ratio_tracks_a_serial_bluffer():
     assert tracker.bluff_ratio("a") > 1.0
 
 
-def test_effective_prior_keeps_the_claim_profile_at_reading_zero():
-    from meier.policy import CALL_PRIOR
+def test_effective_prior_is_flat_at_reading_zero_without_facit():
+    from meier.policy import BLUFF_LEVEL
 
     tracker = OpponentTracker()
     for _ in range(10):
         tracker.reveal("a", was_bluff=True, kind="looked", claim=41)
-    # reading = 0 ska ge exakt den frysta tabellen, oavsett motståndare.
-    for claim in CALL_PRIOR:
-        assert tracker.effective_prior(claim, "a", reading=0.0) == CALL_PRIOR[claim]
+    # reading = 0 ska ge bordets nivå, oavsett motståndare. Utan facit på nivån
+    # är den platt på utgångsvärdet, och där facit finns har den flyttats.
+    for claim in (21, 64):
+        assert tracker.effective_prior(claim, "a", reading=0.0) == pytest.approx(BLUFF_LEVEL)
+    assert tracker.effective_prior(41, "a", reading=0.0) > BLUFF_LEVEL
 
 
 def test_effective_prior_scales_relative_not_absolute():
-    from meier.policy import CALL_PRIOR
-
     tracker = OpponentTracker()
     for _ in range(10):
         tracker.reveal("a", was_bluff=True, kind="looked", claim=41)
-    # Lågt påstående: den absoluta bluff-frekvensen är hög, men tron ska fortfarande
-    # vara låg — annars synar agenten påståenden som nästan alltid är sanna.
-    low = tracker.effective_prior(41, "a", reading=1.0)
-    assert low < 0.5
+    # Skalan är relativ: en spelare utan facit får bordets nivå, en känd bluffare
+    # får mer, och taket håller emot även när urvalet är litet.
+    ärlig = tracker.effective_prior(41, "b", reading=1.0)
+    bluffare = tracker.effective_prior(41, "a", reading=1.0)
+    assert ärlig == pytest.approx(tracker.level_bluff_rate(41))
+    assert bluffare > ärlig
+    assert bluffare <= 0.95
 
 
 def test_give_up_rate_counts_passes():

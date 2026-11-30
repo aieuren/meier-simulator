@@ -1441,7 +1441,7 @@ gone — replaced by four neutral-named players in `meier/agents/roster.py`:
 - Relative scaling, never absolute. `bluff_factor` maps `bluff_tendency` to a
   factor around 1.0 centred on `NEUTRAL_BLUFF = 0.5`, damped by `confidence`; the
   agent's own `reading` then scales how much of that signal it wants. This
-  preserves the `reading = 0 → exact CALL_PRIOR` invariant. Absolute bluff rates
+  preserves the `reading = 0 → exact bordets nivåtro` invariant. Absolute bluff rates
   here are ~0.72 for everyone, so feeding them in raw inflates every opponent —
   the factor must stay relative.
 - `call_tendency` no longer reaches the claim. `call_factor` still maps it to a
@@ -1455,7 +1455,7 @@ gone — replaced by four neutral-named players in `meier/agents/roster.py`:
 - The same absolute-scale trap hits `call_tendency`. Raw call rate is ~0.265 for
   every role, so feeding it straight onto the 0–1 scale makes every opponent look
   timid and the agent bluffs wildly against all of them.
-  `POPULATION_CALL_RATE = 0.265` plus `OpponentTracker.call_ratio()` keep it
+  `START_CALL_RATE = 0.25` plus `OpponentTracker.call_ratio()` keep it
   relative: ratio 1.0 = "calls as much as people usually do". The LLM summary
   states this reference point too, so the model does not read 26 % as "never
   calls".
