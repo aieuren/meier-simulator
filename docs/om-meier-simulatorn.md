@@ -271,107 +271,116 @@ tar ibland ett större kliv än nödvändigt, så att motståndaren inte kan lä
 mönstret. Ingen av dem har en inställning som heter "bluffa mer". Parametrarna
 säger hur spelaren brukar göra, inte vilket drag som är bäst i läget.
 
+### Vad bedömningen går ut på
+
+En spelare som inte tittar på sina motståndare spelar blint. Hen synar lika ofta
+mot en som alltid ljuger som mot en som aldrig gör det, och förlorar liv i
+onödan.
+
+Därför håller varje spelare reda på de andra: hur ofta de synar, hur ofta de
+bluffar, och om de går att läsa. Det är en gissning, inte ett facit.
+
+Gissningen styr spelarens egna drag. Tror hen att motståndaren ljuger synar hen
+oftare. Tror hen att motståndaren är lättläst höjer hen hellre än skickar vidare.
+Utan bedömning finns bara en fast regel, och då spelar alla likadant mot alla.
+
 ### Det som bedöms är speltyp, inte personlighet
 
 Det här kapitlet beskriver hur bedömningen ska fungera när de beslutade
-ändringarna är byggda. Koden gör fortfarande en del av det gamla, och
-skillnaden står i `docs/att-gora.md`.
+ändringarna är byggda. Koden gör fortfarande en del av det gamla, och skillnaden
+står i `docs/att-gora.md`.
 
-Spelaren gissar hur en motståndare spelar, inte vem motståndaren är. I bilden
-står hur ofta hen synar, hur ofta hen bluffar och hur lätt hen är att
-förutsäga. Inget annat.
+Bilden säger hur motståndaren spelar vid bordet, inte vem motståndaren är. En
+speltyp syns och ändras när spelet ändras. En personlighet syns inte, och den
+finns inte i modellen.
 
-Skillnaden spelar roll. En speltyp syns vid bordet och ändras när spelet ändras.
-En personlighet bär man med sig och den syns inte. Modellen beskriver bara det
-som går att se, så etiketten på bilden säger vad spelaren gör, inte vem spelaren
-är.
+### Hur bedömningen går till
 
-### Sekreteraren och läsaren
+Allt som händer vid bordet är offentligt. Alla ser vem som sa vad och vem som
+svarade hur. När ett påstående synas lyfts locket och tärningarna blir kända för
+alla. Det är därifrån kunskapen kommer: en syn är ett facit.
 
-Arbetet är delat i två roller.
+Sekreteraren räknar ihop vad som hänt, utan att tolka: påståenden av varje sort,
+avslöjanden, hur många av dem som var lögner, och hur spelaren svarat.
 
-Sekreteraren bokför vad som hänt vid bordet. Rena siffror, ingen tolkning: hur
-många påståenden spelaren gjort, hur många som avslöjats, hur många av dem som
-var lögner, och hur hen svarat.
-
-Läsaren tolkar siffrorna och sätter en bild: en gissning om hur ofta
-motståndaren synar och bluffar, hur förutsägbar hen är, plus en kort etikett för
-vilken speltyp det liknar, och ett mått på hur säker gissningen är.
+Läsaren gör om räkningen till en bild: hur ofta motståndaren synar och bluffar,
+hur förutsägbar hen är, en kort etikett för speltypen, och ett mått på hur säker
+bilden är.
 
 Med språkmodellen påslagen är modellen läsare. Med den avstängd gör en fast
-formel samma tolkning ur samma siffror. Läsningen finns alltså kvar även när
-ingen modell är med, det är bara sättet den görs på som skiljer.
+formel samma sak ur samma räkning. Modellen ser aldrig dolda tärningar, så
+uppgiften är densamma; bara sättet att lösa den skiljer.
 
-En sak är viktig här: läsaren får aldrig se dolda tärningar. Den får bara det
-som varit offentligt. Annars skulle läsförmågan vara fusk.
+Hur säker bilden får bli sätts av hur många gånger just den motståndaren
+avslöjats. En språkmodell är gärna tvärsäker på tunt underlag, och en bild byggd
+på en enda syn ska inte styra som en byggd på många. I en serie räknas matcherna
+ihop.
+
+| Synar om motståndaren | Hur mycket bilden får väga |
+|---|---:|
+| 0 | ingenting |
+| 1 | en fjärdedel |
+| 3 | hälften |
+| 9 | tre fjärdedelar |
 
 ### Bedömningen sker efter matchen
 
-En spelare bedömer inte sina motståndare mitt i ett parti. Under matchen spelar
-hen på den bild hen redan har, alltså den som gällde när matchen började. Först
-när matchen är slut går hen igenom vad som hänt och justerar bilden.
+Spelaren bedömer inte sina motståndare mitt i ett parti. Under matchen spelar hen
+på den bild hen redan har. Först när matchen är slut går hen igenom vad som hänt
+och justerar.
 
-Det ger en lagom grov bedömning utan att något behöver tröskas: en bild per
-match, inte en per drag. Det gör också att ett enda parti inte kan vända en
-uppfattning. Det krävs flera matcher innan bilden ändras på allvar.
+En bild per match är grov nog i sig, och ett enda parti kan inte vända en
+uppfattning.
 
 ### Minnet hör till serien
 
-Spelarna sitter kvar vid samma bord hela kvällen. Bilden följer därför med från
-match till match i stället för att börja om varje gång.
+Spelarna sitter kvar vid samma bord hela kvällen, och bilden följer med mellan
+matcherna.
 
-Första matchen i en serie spelas därför utan bilder alls. Då finns bara
-spelarens eget utgångsvärde. Ju fler matcher som spelas, desto mer vet spelarna
-om varandra, och desto mindre väger utgångsvärdet.
+Första matchen i en serie spelas därför utan bilder. Då finns bara spelarens
+utgångsvärde, och ju fler matcher som spelas, desto mindre väger det.
 
-Eftersom matcherna hänger ihop går de inte att jämföra var för sig. Jämförelser
-görs mellan serier.
+Eftersom matcherna hänger ihop jämförs serier, inte enskilda matcher.
 
 ### Utgångsvärdet
 
 Innan någon avslöjats behöver spelaren en tro på hur ofta ett påstående är sant.
 
-Formen kommer från tärningarna. Ett lågt påstående är ofta sant, ett högt är
-sällan sant. Det är ett faktum om reglerna, inte om folk.
+Formen kommer från tärningarna: ett lågt påstående är ofta sant, ett högt
+sällan. Det är ett faktum om reglerna.
 
-Nivån, alltså hur mycket folk ljuger utöver det, är ett beteende och går inte
-att räkna fram. Den är därför ett valt startvärde.
-
-Startvärdet ska hålla emot en del, så att bordets egna erfarenheter tar över
-gradvis. Blir startvärdet konstigt syns det i seriens första match, och då
-justerar vi det.
+Nivån, alltså hur mycket folk ljuger utöver det, är ett beteende och går inte att
+räkna fram. Den är ett valt startvärde, och den håller emot en del så att bordets
+egna erfarenheter tar över gradvis.
 
 ### Talen är absoluta och syns
 
-Bilden säger vad spelaren gjort, i klartext: ljög i sju av tio avslöjade
-påståenden, synade i tre av tio svar. Inga relativa skalor där 0,5 betyder "som
-bordet". Sju av tio betyder sju av tio.
+Bilden säger vad spelaren gjort i klartext: ljög i sju av tio avslöjade
+påståenden, synade i tre av tio svar. Sju av tio betyder sju av tio, inte "som
+bordet".
 
-Talen syns i webbappen och i loggen, så att du kan se vad som händer och inte
-bara etiketten. Etiketten är en sammanfattning, talen är underlaget.
+Talen syns i webbappen och i loggen. Etiketten är en sammanfattning, talen är
+underlaget.
 
-Finns inget underlag sägs det rakt ut. Då står det att värdet är okänt, och det
-är inte samma sak som noll eller som hälften.
+Finns inget underlag sägs det rakt ut: värdet är okänt, vilket inte är samma sak
+som noll eller hälften.
 
 ### Förutsägbarhet är en egen storhet
 
-Förutsägbarhet är inte samma sak som bluffbenägenhet. En ärlig spelare kan vara
-lättläst, och en lögnare kan vara omöjlig att förutse. Därför står
-förutsägbarheten som ett eget fält.
+En ärlig spelare kan vara lättläst, och en lögnare kan vara omöjlig att förutse.
+Därför står förutsägbarheten som ett eget fält.
 
-Måttet är hur jämnt spelaren fördelar sina svar mellan slå, skicka och syna. En
-som alltid synar går att läsa. En som väljer jämnt mellan alla tre gör det inte.
-Det är ett grovt mått: det fångar variation, inte om variationen är klok. Är
-underlaget för tunt sägs förutsägbarheten vara okänd.
+Måttet är hur jämnt spelaren fördelar sina svar mellan slå, skicka och syna. Den
+som alltid synar går att läsa, den som väljer jämnt mellan alla tre går inte. Det
+fångar variation, inte om variationen är klok. Är underlaget för tunt är
+förutsägbarheten okänd.
 
-Den påverkar besluten. En läsning väger inte lika tungt mot alla motståndare: en
-spelare som byter spel hela tiden går inte att läsa, hur skicklig läsaren än är.
-Läsförmågan sätter taket, och förutsägbarheten avgör hur mycket av taket som
-används.
+Förutsägbarheten avgör hur mycket av bilden som får användas: en spelare som
+byter spel hela tiden går inte att läsa, hur skicklig läsaren än är.
 
 ### Vad som räknas som ett påstående
 
-Alla påståenden räknas, men de hålls isär efter hur de kom till:
+Alla påståenden räknas, men hålls isär efter hur de kom till:
 
 - efter att spelaren slagit själv och tittat
 - efter att spelaren slagit själv utan att titta
@@ -381,57 +390,29 @@ Alla påståenden räknas, men de hålls isär efter hur de kom till:
 De fyra är lika mycket påståenden speltekniskt. Den som skickar vidare bär till
 och med risken, för det är hållaren som förlorar livet när ett påstående fälls.
 
-Att hålla isär dem betyder inte att någon av dem kastas bort. Sekreteraren räknar
-varje sort för sig, och läsaren får alla räkningarna. Hur mycket varje sort ska
-väga är en tolkning, och den hör till läsaren, inte till räknandet.
+Sekreteraren räknar varje sort för sig, och läsaren får alla räkningarna. Hur
+mycket varje sort väger är en tolkning, och den hör till läsaren.
 
 ### Full runda utan syn
 
-När bägaren gått ett helt varv utan syn måste hållaren höja. Den situationen
-kallades tidigare tvingad höjning, men det är missvisande. Spelaren har samma val
-som annars: titta eller inte, och hur högt hen hoppar. Det enda som saknas är
-möjligheten att skicka vidare.
+När bägaren gått ett helt varv utan syn måste hållaren höja. Det kallades
+tidigare tvingad höjning, vilket är missvisande: spelaren har samma val som
+annars, att titta eller inte och hur högt hen hoppar. Det enda som saknas är att
+skicka vidare.
 
-Därför heter det full runda utan syn. Det beskriver situationen i stället för
-känslan av tvång.
-
-### Hur säker bilden får bli
-
-En språkmodell är väldigt säker på sin sak, även när den knappt har något att gå
-på. Fråga den efter en enda syn och den svarar "jag är helt säker". Det är en
-risk: en spelare som agerar på en tunn gissning som vore den ett faktum låter
-brus styra spelet.
-
-Därför har bilden ett tak, och taket sätts av hur många gånger just den
-motståndaren avslöjats. En bild byggd på en enda syn väger lite, en byggd på
-många väger mycket. I en serie räknas alla matcher ihop, så taket växer under
-kvällen.
-
-Ungefär så här mycket får bilden väga, räknat i avgjorda synar om just den
-motståndaren:
-
-| Synar om motståndaren | Hur mycket bilden får väga |
-|---|---:|
-| 0 | ingenting |
-| 1 | en fjärdedel |
-| 3 | hälften |
-| 9 | tre fjärdedelar |
-
-Modellen får säga "jag är säker", men taket gäller ändå.
-
-### Två brytare
+### Simulera med eller utan språkmodell
 
 Varje serie ställs in med två brytare: en för spelarnas drag och en för deras
 bedömning av varandra. Båda kan vara av eller på, oberoende av varandra.
 
 Med båda av spelas hela serien utan språkmodell. Med bedömningen på och dragen av
-spelar reglerna och modellen läser motståndarna. Det finns alltså inget särskilt
+spelar reglerna och modellen läser motståndarna. Det finns inget särskilt
 utvärderingsläge: det är en serie med båda brytarna av.
 
 Bedömningen sker en gång per match och spelare, så en serie kostar fyra anrop per
 match. Det räcker till en lång kväll trots dagskvoten.
 
-Brytarna står i loggen per serie, så att resultaten går att skilja åt efteråt.
+Brytarna står i loggen per serie.
 
 ### En spelare utan AI-inblandning
 
