@@ -165,7 +165,7 @@ def test_skicka_marks_whether_the_carried_claim_is_true():
     """Den som skickar vidare säger inget eget bud, men bär budet.
 
     Flaggan ska spegla budet mot tärningarna. Förr sattes den till False rakt
-    av, och då såg varje vidarebefordran ut som en lögn i loggen.
+    av, och då såg varje vidarebefordran ut som en bluff i loggen.
     """
     players = [
         make_player(k, ScriptedLLM(claims=[44], actions=["skicka"])) for k in ("a", "b")

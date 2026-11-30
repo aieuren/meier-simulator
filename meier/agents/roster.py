@@ -22,7 +22,7 @@ Fem profiler, byggda som **två baslinjer och tre varianter**:
 Det är därför Axel och Berit får ``reading = 0`` och varianterna ``0,5``.
 
 Bluffandet finns inte som parameter. I Meier måste den som slår alltid höja över
-det som står, och då blir en del påståenden lögner vad spelaren än vill. Bluffen
+det som står, och då blir en del påståenden bluffar vad spelaren än vill. Bluffen
 är ett nödvändigt ont i spelet, inte en personlighetsegenskap att skruva på.
 
 Alla fem går genom samma :class:`~meier.agents.strategic.StrategicAgent`. LLM:en,

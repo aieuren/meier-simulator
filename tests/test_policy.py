@@ -43,7 +43,7 @@ def test_meier_shown_is_claim_as_meier(base):
 
 
 def test_no_voluntary_bluffing():
-    """Grundtaktiken ljuger aldrig frivilligt, oavsett profil.
+    """Grundtaktiken bluffar aldrig frivilligt, oavsett profil.
 
     Den säger vad tärningarna visar. Enda undantaget är när ett högre påstående
     redan ligger: då måste den höja, och höjningen kan bli osann. Det är regeln

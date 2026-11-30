@@ -506,7 +506,7 @@ def test_tactics_counts_understated_claims():
 
 
 def test_call_precision_uses_dice_not_truth_flag():
-    """En synrad har alltid truth=False, så lögnen måste räknas ur tärningarna."""
+    """En synrad har alltid truth=False, så bluffen måste räknas ur tärningarna."""
     lie = _rec(
         [
             {"action": "påstå", "player_name": "A", "claim": 52,

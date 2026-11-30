@@ -28,7 +28,7 @@ PRIOR_STRENGTH = 4.0
 
 #: Hur mycket ett avslöjat påstående **utan att titta** väger mot ett avslöjat frivilligt påstående.
 #: Ett slag är ett svagare löfte (spelaren såg inte tärningarna), men det är
-#: fortfarande en lögn motståndarna ser, så det väger mer än noll.
+#: fortfarande en bluff motståndarna ser, så det väger mer än noll.
 #: Sätten ett påstående kan komma till. Sekreteraren räknar dem var för sig och
 #: lägger ingen vikt vid dem; hur tungt ett slag väger är läsarens sak.
 CLAIM_KINDS = ("looked", "unlooked", "sent_on", "full_lap")
@@ -282,7 +282,7 @@ class OpponentStats:
     ``claims_sent_on``     – påståenden skickade vidare utan titt.
     ``claims_full_lap``  – påståenden efter ett fullt varv, när höjning krävs.
     ``revealed_<sort>``    – hur många påståenden av sorten som avslöjats genom en syn.
-    ``bluffs_<sort>``      – hur många av dem som var lögner.
+    ``bluffs_<sort>``      – hur många av dem som var bluffar.
     ``decisions``          – antal svar mot ett påstående (slå/skicka/syna).
     ``passes``             – hur ofta spelaren skickade vidare (ger upp under press).
     ``raises``             – hur ofta spelaren slog (pressade tillbaka).
@@ -488,7 +488,7 @@ class OpponentTracker:
         """Rå, **offentlig** sammanställning om ``player``. Ingen tolkning.
 
         Detta är vad sekreteraren har skrivit i protokollet: antal påståenden av
-        varje sort, hur många som avslöjats, hur många av dem som var lögner, hur
+        varje sort, hur många som avslöjats, hur många av dem som var bluffar, hur
         spelaren svarat på påståenden. Motståndarprofilen byggs ur detta — men tolkningen görs
         av LLM:en, inte här. Alla tal är sådana en åskådare vid bordet hade
         kunnat räkna upp; inga dolda tärningar ingår.
@@ -697,8 +697,8 @@ class OpponentTracker:
         """Översätt motståndarens ``call_tendency`` till en faktor på **synbenägenheten**.
 
         Skild från :meth:`bluff_factor`, som handlar om hur ofta motståndaren
-        *ljuger*. Den här handlar om hur ofta den *synar*. Skillnaden spelar
-        roll: en ärlig spelare kan vara synbenägen, och en lögnare kan vara
+        *bluffar*. Den här handlar om hur ofta den *synar*. Skillnaden spelar
+        roll: en ärlig spelare kan vara synbenägen, och en bluffare kan vara
         feg. Faktorn är kring 1,0 och multipliceras på ``p_called`` i påståendebeslutet.
 
         ``call_tendency = 0,5`` (neutralt) ger 1,0. En motståndare som bedöms syna

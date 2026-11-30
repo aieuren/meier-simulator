@@ -4,7 +4,7 @@ Ansvarsfördelningen är medvetet skarp:
 
 - **Sekreteraren** (:class:`~meier.opponents.OpponentTracker`) bokför vad som
   hänt vid bordet — antal påstående, hur många som avslöjats, hur många av dem som var
-  lögner, hur spelaren svarat. Rena siffror, ingen tolkning.
+  bluffar, hur spelaren svarat. Rena siffror, ingen tolkning.
 - **Läsaren** (denna modul) tolkar siffrorna och avgör **helt själv** vad de
   betyder: "den här spelaren bluffar ofta", "den ger upp under press". Det är
   LLM:ens uppgift.
@@ -85,7 +85,7 @@ def _summarise(player: str, ev: dict, *, table_reveals: int, strength: float) ->
         f"  efter titt: {ev['revealed_looked']}, utan titt: {ev['revealed_unlooked']}, "
         f"skickade vidare: {ev['revealed_sent_on']}, fullt varv: "
         f"{ev['revealed_full_lap']}",
-        f"Därav lögner: {ev['revealed_bluffs']}",
+        f"Därav bluffar: {ev['revealed_bluffs']}",
         f"Bluff-frekvens bland avslöjade (viktad per sort): "
         f"{_fmt_rate(reading.bluff_rate(ev))}",
         f"Svar på påståenden: {ev['decisions']} totalt",

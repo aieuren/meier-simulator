@@ -137,7 +137,7 @@ class AgentParams:
     ``reading``           – hur mycket motståndarnas tidigare beteende får styra.
 
     Bluffandet är **inte** en parameter. I Meier måste man höja över det som
-    står, och då blir en del påståenden lögner vad man än vill. Bluffen är ett
+    står, och då blir en del påståenden bluffar vad man än vill. Bluffen är ett
     nödvändigt ont i spelet, inte en personlighetsegenskap att skruva på.
     """
 
@@ -489,7 +489,7 @@ class BasePolicy:
         Spelaren säger vad tärningarna visar. Är det inte lagligt, för att ett
         högre påstående redan ligger, säger den minsta lagliga höjningen.
 
-        Det finns ingen frivillig bluff. Grundtaktiken ljuger bara när regeln
+        Det finns ingen frivillig bluff. Grundtaktiken bluffar bara när regeln
         tvingar den: den som slår måste höja, och har tärningarna inte täckt
         höjningen blir påståendet osant. Det är regelns verkning, inte ett val.
 

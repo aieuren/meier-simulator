@@ -324,7 +324,7 @@ function renderAnnounce(data) {
     rows.push(["Spelaren valde", a.unseen ? "att inte titta" : "att titta"]);
   }
   rows.push(["Spelaren säger", a.claim_name]);
-  if (!a.unseen) rows.push(["Lögn?", a.lie ? "Ja" : "Nej"]);
+  if (!a.unseen) rows.push(["Bluff?", a.lie ? "Ja" : "Nej"]);
   if (data.previous_claim) rows.push(["Tidigare påstående", data.previous_claim]);
   rows.forEach(([k, val]) => {
     const dt = document.createElement("dt");
@@ -1034,7 +1034,7 @@ function eventRow(event, source, game, roundNo, index) {
   // claim_truth är räknat mot tärningarna på servern och gäller alla rader med
   // bud. Loggens lie/truth gör inte det på syn och skicka.
   if (event.claim_name) {
-    if (event.claim_truth === false) bits.push(ownClaim ? "lögn" : "budet falskt");
+    if (event.claim_truth === false) bits.push(ownClaim ? "bluff" : "budet falskt");
     else if (event.claim_truth === true) bits.push(ownClaim ? "sant" : "budet sant");
   }
   if (event.unseen === true) bits.push("utan att titta");
@@ -1083,10 +1083,10 @@ function eventDetail(event) {
     if (event[field]) add(label, String(event[field]));
   });
 
-  // Lögnflaggan hör till budet. Bara den som själv sa budet kan kallas lögnare.
-  // "Lögn: falskt" läses som "lögnen är falsk", alltså tvärtom: skriv ja/nej.
+  // Bluffflaggan hör till budet. Bara den som själv sa budet kan kallas bluffare.
+  // "Bluff: falskt" läses som "bluffen är falsk", alltså tvärtom: skriv ja/nej.
   if (event.claim_name && event.claim_truth != null) {
-    if (ownClaim) add("Lögn", event.claim_truth ? "nej" : "ja");
+    if (ownClaim) add("Bluff", event.claim_truth ? "nej" : "ja");
     else add("Budet mot tärningarna", event.claim_truth ? "sant" : "falskt");
   }
   if (event.unseen === true) add("Sagd utan att titta", "ja");

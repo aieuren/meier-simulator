@@ -11,7 +11,7 @@ from dataclasses import dataclass
 
 #: Vikten för ett avslöjat påstående, per sort. Ett fullt varv väger noll: den
 #: som måste höja säger inget om sig själv. Ett påstående utan att titta väger
-#: hälften: spelaren lovade inget den kunde se, men lögnen syns för bordet.
+#: hälften: spelaren lovade inget den kunde se, men bluffen syns för bordet.
 REVEAL_WEIGHTS = {
     "looked": 1.0,
     "unlooked": 0.5,

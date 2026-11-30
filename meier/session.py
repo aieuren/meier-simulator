@@ -616,7 +616,7 @@ class Session:
             claim=claim,
             # Spelaren sa inget eget bud, men bär nu budet. Flaggan beskriver
             # därför budet mot tärningarna – inte spelaren – och ska inte sättas
-            # till False rakt av, då ser varje vidarebefordran ut som en lögn.
+            # till False rakt av, då ser varje vidarebefordran ut som en bluff.
             truth=rules.is_true_claim(
                 claim, rules.read_dice(*(self.pending_dice or (1, 1)))
             ),
