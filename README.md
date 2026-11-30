@@ -255,15 +255,26 @@ serien visas en sammanställning per spelare: vinster, vinstprocent, bluffrekven
 höjningar, synar och hur ofta synen lyckas. Under sammanställningen listas varje
 match (klicka för detaljer) och hela protokollet kan laddas ner som JSONL.
 
-Kryssrutan Använd språkmodellen är av som standard. Serien spelas då med
-spelarnas grundtaktik och statistik, utan anrop och utan kvotförbrukning, vilket
-går fort och blir reproducerbart. Kryssa i rutan när du vill att agenterna ska
-motivera sina drag med språkmodellen; det kostar ungefär 80 anrop per match.
+Serien har två modellbrytare, och båda är av som standard: **Modellen väljer
+dragen** och **Modellen läser motståndarna**. Med båda av spelas serien med
+spelarnas grundtaktik och sekreterarens aritmetik, utan anrop och utan
+kvotförbrukning — fort och reproducerbart. De går att kryssa i var för sig, och
+det är poängen: att välja drag med modellen men räkna bilden (eller tvärtom)
+skiljer de två posterna åt i statistiken. Med modellen på kostar en match
+ungefär 80 anrop.
+
+**Bordet minns mellan matcherna** är på som standard. Då bär spelarna med sig
+vad bordet redan avslöjat in i nästa match, och protokollet märker varje sådan
+match med `memory`. Minnet hör till bordet, så serien spelas i ordning — en
+match i taget. Kryssa av rutan för oberoende matcher, där varje match börjar på
+ett nytt bord och fältet `memory` saknas.
 
 Protokollet är byggt för efteranalys, och formatet beskrivs i
 `meier/protocol.py`. Varje match är ett JSON-objekt med `schema` och `version`:
 
 - `mode`: `policy`, `llm` eller `mixed` – vem som fattade besluten,
+- `memory`: sant när bordet bars vidare från förra matchen i serien; saknas när
+  matcherna är oberoende,
 - spelarna med roll, namn och förmågor, spelordningen och vem som började,
 - vinnaren, antalet rundor (`rounds`), kvarvarande liv och utslagsordningen,
 - `round_rows`: en rad per runda med tärningarna vid start och slut, antal slag,

@@ -90,12 +90,23 @@ Räkna med att en match med språkmodell gör **ca 80 anrop** (mätt i loggarna:
 76, 80 och 88 anrop för 11–12 rundor med fyra LLM-spelare, ~97 000 tokens per
 match). 500 anrop per dygn räcker alltså till ungefär **6 matcher**. Den äldre
 siffran "ca 20 anrop per match" var per spelare, inte per match. Kör då
-`--no-llm` (snabb, deterministisk, ingen kvot) eller färre matcher. Samma val
-finns i webbgränssnittet som kryssrutan "Använd språkmodellen" i Matchserie
-(`with_llm` i `MatchRequest`). Rutan är **av som standard** (2026-11-28): vägen
-framåt är de icke-LLM-spelarna, och serien ska gå att köra utan kvot. API:t har
-kvar `with_llm=True` som default för uttryckliga anropare; gränssnittet skickar
-alltid ett explicit värde.
+`--no-llm` (snabb, deterministisk, ingen kvot) eller färre matcher.
+
+Valet finns som **två oberoende brytare** i webbgränssnittet, på flikarna
+Matchserie och Spelarna möter varandra: "Modellen väljer dragen"
+(`decide_with_llm`) och "Modellen läser motståndarna" (`read_with_llm`). Båda är
+**av som standard** i rutsymbolen (2026-11-28): vägen framåt är de icke-LLM-
+spelarna, och serien ska gå att köra utan kvot. De går att sätta var för sig, och
+det är hela poängen — regler kan välja dragen medan modellen läser, och tvärtom.
+I API:t (`MatchRequest`) är default `True` för uttryckliga anropare; gränssnittet
+skickar alltid explicita värden. CLI:t motsvarar `--no-llm` (båda av),
+`--rules-decide` (bara dragen av) och `--no-memory` (minnet av).
+
+Bordets minne är en egen flagga (`memory`). Är den på bär varje match med sig vad
+bordet redan avslöjat, protokollet märks med `memory: true`, och serien spelas i
+ordning — en match i taget, eftersom minnet hör till bordet. `_MatchJob` tvingar
+därför `workers = 1` när minnet är på. Är den av börjar varje match på ett nytt
+bord och då är matcherna oberoende.
 
 Etiketten för `slå` är "slår om och säger", inte "slår". Att slå är att skaka
 bägaren på nytt och säga ett högre påstående; "slår 64" läses som att spelaren slog
@@ -1460,15 +1471,27 @@ gone — replaced by four neutral-named players in `meier/agents/roster.py`:
   table's own calls / decisions, `START_CALL_RATE` before any decision), so ratio
   1.0 = "calls as much as this table does". The LLM summary states the reference
   point, so the model does not read 25 % as "never calls".
-- Evaluation runs without LLM. `play_match(..., with_llm=False)` and
-  `cli match --no-llm` give a deterministic match: the reader falls back to the
-  secretary's arithmetic. Fast (milliseconds vs minutes). Use `--no-llm` for
-  statistics; turn LLM on when the lines and the reading should be real.
+- Evaluation runs without LLM. `play_match(..., decide_with_llm=False,
+  read_with_llm=False)` and `cli match --no-llm` give a deterministic match: the
+  reader falls back to the secretary's arithmetic. Fast (milliseconds vs
+  minutes). The two switches are independent: `decide_with_llm=False` keeps the
+  rule engine on the decisions while the model still reads, and
+  `read_with_llm=False` does the opposite. `make_players()` always replaces the
+  reader for reading players, so a model-driven player can still get an
+  arithmetic reader (`OpponentReader(llm=None)`), which is what makes
+  `read_with_llm=False` mean "count the picture" and not "keep the same reader".
+- `memory=True` (default in `run_matches`, off in `play_match`) hands one
+  `OpponentTracker` to every match in the series. `play_match` sets `memory` on
+  `GameRecord` when a tracker comes from outside. `_new_agents_no_llm` is still
+  the seam tests patch for the both-switches-off path.
 - The opponent model is now wired into the engine. `Session.tracker` feeds
   the shared `OpponentTracker` as events become public; `make_players()` gives
   every reading player the same tracker (one shared view of the table).
-- Monkeypatch seam: `play_match` builds agents through `match._new_agents`
-  (LLM on) or `match._new_agents_no_llm` (LLM off). Tests patch `_new_agents`.
+- Monkeypatch seam: `play_match` builds agents through `match._new_agents` (any
+  switch on) or `match._new_agents_no_llm` (both off). Tests patch `_new_agents`
+  and `_new_agents_no_llm`. `tests/test_analysis.py` patches `_new_agents` in an
+  autouse fixture — a module-level assignment leaked into every later module
+  before that.
 - Provider: Gemini only, via `GEMINI_API_KEY` or
   `$MEIER_SECRETS_DIR/gemini.key`. `LLMConfig.from_env()` raises `LLMError`
   without a key. `/api/health` reports the model in use, so check it before a

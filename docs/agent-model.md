@@ -109,6 +109,13 @@ varje roll som **regelspelare** med `BasePolicy`, som väljer bland samma laglig
 drag. Det är ett uttalat val, inte en reservväg. `axel` är alltid regelspelare;
 de andra rollerna blir det bara när man ber om det.
 
+Brytarna är två, för att de mäter två olika saker. `decide_with_llm` styr vem som
+fattar besluten, `read_with_llm` vem som bedömer motståndarna. Sekreterarens
+aritmetik kan alltså räkna bilden åt en spelare som fortfarande väljer drag med
+modellen, och modellen kan läsa åt en regelspelare. I webgränssnittet syns de som
+två kryssrutor, av som standard; CLI:t har `--no-llm` (båda av) och
+`--rules-decide` (bara besluten av).
+
 Skillnaden är viktig för mätningen. En LLM-spelare som inte svarar avbryter
 matchen, för då vet vi att siffrorna kommer från modellen. Regelspelaren är
 däremot en referens: kravet på Axel är att taktiken inte innehåller någon LLM —

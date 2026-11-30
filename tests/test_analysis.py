@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import os
 
+import pytest
 from fastapi.testclient import TestClient
 
 from meier import analysis, match, query, tables
@@ -12,8 +13,13 @@ from meier.web import app as web_app
 from tests.test_match import make_agents
 
 
+@pytest.fixture(autouse=True)
+def _scripted_agents(monkeypatch):
+    # Bara den här modulens tester ska spela med manuset.
+    monkeypatch.setattr(match, "_new_agents", make_agents)
+
+
 def _records(n: int = 3) -> list[dict]:
-    match._new_agents = make_agents
     return [match.play_match(["a", "b"], game=g + 1).to_dict() for g in range(n)]
 
 

@@ -82,11 +82,22 @@ async function boot() {
   $("runBtn").onclick = () => runSession("/api/session/run", "runBtn", "Spelar…", "Till syn");
   $("endBtn").onclick = () => runSession("/api/session/end", "endBtn", "Spelar klart…", "Hela matchen");
   $("matchRunBtn").onclick = runMatchSeries;
-  // Kvotraden gäller bara när serien använder språkmodellen, och rutan är av
-  // som standard. Kryssar man i den ska raden komma tillbaka direkt.
-  $("matchWithLlm").onchange = () => {
+  // Kvotraden gäller bara när serien använder språkmodellen i någon av
+  // rollerna. Kryssar man i en ruta ska raden komma tillbaka direkt.
+  const onLlmSwitch = () => {
     if (_quota) renderQuotaLine(_quota);
   };
+  $("matchDecideWithLlm").onchange = onLlmSwitch;
+  $("matchReadWithLlm").onchange = onLlmSwitch;
+  // Minnet hör till bordet: då kan bara en match spelas i taget.
+  $("matchMemory").onchange = () => {
+    const memory = $("matchMemory").checked;
+    $("matchWorkers").disabled = memory;
+    $("matchWorkers").title = memory
+      ? "Med minnet på spelas serien i ordning, en match i taget."
+      : "";
+  };
+  $("matchMemory").onchange();
 
   // Om en matchserie redan kör i servern (t.ex. efter omladdning): visa och följ.
   setupMatchListSection();
@@ -389,7 +400,10 @@ async function newSession() {
     const res = await fetch("/api/session/new", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({}),
+      body: JSON.stringify({
+        decide_with_llm: $("sessionDecideWithLlm").checked,
+        read_with_llm: $("sessionReadWithLlm").checked,
+      }),
     });
     const data = await res.json();
     if (!res.ok) throw new Error(errorText(data) || "Fel");
@@ -1417,7 +1431,9 @@ async function runMatchSeries() {
   const count = parseInt($("matchCount").value, 10) || 1;
   const lives = parseInt($("matchLives").value, 10) || 3;
   const workers = parseInt($("matchWorkers").value, 10) || 1;
-  const withLlm = $("matchWithLlm").checked;
+  const decideWithLlm = $("matchDecideWithLlm").checked;
+  const readWithLlm = $("matchReadWithLlm").checked;
+  const memory = $("matchMemory").checked;
 
   const status = $("matchStatus");
   if (count > MAX_MATCHES) {
@@ -1441,7 +1457,15 @@ async function runMatchSeries() {
     const res = await fetch("/api/matches/run", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ count, lives, workers, with_llm: withLlm }),
+      body: JSON.stringify({
+        count,
+        lives,
+        // Med minnet på hör bordet till serien, och då går bara en match i taget.
+        workers: memory ? 1 : workers,
+        decide_with_llm: decideWithLlm,
+        read_with_llm: readWithLlm,
+        memory,
+      }),
     });
     if (!res.ok) {
       const err = await res.json().catch(() => ({}));
@@ -1719,7 +1743,7 @@ function renderQuotaLine(q) {
     text += ` Google uppgav vid 429: kvoten fylls på om ${q.exhausted_hint}.`;
   }
   // Utan språkmodellen förbrukas ingen kvot, så då är raden bara brus.
-  line.hidden = !$("matchWithLlm").checked;
+  line.hidden = !($("matchDecideWithLlm").checked || $("matchReadWithLlm").checked);
   line.className = "hint quota-line" + (left ? "" : " warn");
   line.textContent = text;
 }

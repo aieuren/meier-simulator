@@ -163,7 +163,7 @@ def make_rule_player(key: str):
     return StrategicAgent(profile.role, profile.params)
 
 
-def make_players(keys, *, llm_factory=None):
+def make_players(keys, *, llm_factory=None, reader_factory=None):
     """Bygg spelarna och den **delade** motståndarmodellen för en match.
 
     Returnerar ``(players, tracker)``. Alla läsande spelare pekar på samma
@@ -175,6 +175,10 @@ def make_players(keys, *, llm_factory=None):
     egen klient (så tokenräkningen per spelare hålls åtskild). Utan
     ``llm_factory`` byggs **regelspelare** för alla roller: det är uttalat
     utvärderingsläge, inte en reservväg.
+
+    ``reader_factory`` styr läsningen för sig. Utan den får läsande spelare en
+    läsare som räknar (sekreterarens sammanställning), även när modellen väljer
+    dragen. Med den får de en modell som läser, även när de spelar efter regler.
 
     Antalet spelare är fritt: ``keys`` får innehålla två eller fler roller.
     """
@@ -189,6 +193,13 @@ def make_players(keys, *, llm_factory=None):
         else:
             player = make_rule_player(key)
         if player.params.reading > 0.0:
+            from .reader import OpponentReader
+
             player.tracker = tracker
+            # Läsaren sätts alltid om, så att en spelare som väljer drag med
+            # modellen ändå kan få en läsare som räknar — och tvärtom.
+            player.reader = OpponentReader(
+                llm=reader_factory() if reader_factory is not None else None
+            )
         players.append(player)
     return players, tracker

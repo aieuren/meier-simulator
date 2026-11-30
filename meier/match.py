@@ -21,6 +21,7 @@ from typing import Any
 
 from . import protocol
 from .agents.roster import make_players
+from .opponents import OpponentTracker
 from .llm import LLMClient
 from . import rules
 from .rules import MEIER, is_true_claim, rank, read_dice
@@ -64,22 +65,35 @@ def event_names(event: dict[str, Any]) -> dict[str, Any]:
 PROTOCOL_FORMAT = protocol.VERSION
 
 
-def _new_agents(role_keys: Iterable[str]):
-    """Bygg spelarna för en match, med LLM-klienter för replikerna.
+def _new_agents(
+    role_keys: Iterable[str],
+    *,
+    decide_with_llm: bool = True,
+    read_with_llm: bool = True,
+):
+    """Bygg spelarna för en match, med de två brytarna för sig.
+
+    ``decide_with_llm`` styr vem som väljer draget, ``read_with_llm`` vem som
+    bedömer motståndarna. De är oberoende: regler kan spela medan modellen läser,
+    och modellen kan spela medan sekreterarens aritmetik räknar bilden.
 
     Varje LLM-spelare får sin egen klient så att tokenräkningen hålls åtskild.
-    Axel får ingen klient — han är referensen utan språkmodell.
+    Axel får ingen besluts­klient — han är referensen utan språkmodell.
     """
-    players, _tracker = make_players(role_keys, llm_factory=LLMClient)
+    players, _tracker = make_players(
+        role_keys,
+        llm_factory=LLMClient if decide_with_llm else None,
+        reader_factory=LLMClient if read_with_llm else None,
+    )
     return players
 
 
 def _new_agents_no_llm(role_keys: Iterable[str]):
-    """Samma roller som **regelspelare**: ``BasePolicy``, ingen språkmodell.
+    """Samma roller som regelspelare, utan modell i någon av rollerna.
 
-    Det är utvärderingsläget. Det är inte samma sak som en LLM-spelare som
-    misslyckats: en sådan avbryter matchen. Här är regelspelandet ett val, och
-    matchen går på millisekunder i stället för minuter.
+    Det är utvärderingsläget: båda brytarna av. Det är inte samma sak som en
+    LLM-spelare som misslyckats — en sådan avbryter matchen. Här är
+    regelspelandet ett val, och matchen går på millisekunder.
     """
     players, _tracker = make_players(role_keys)
     return players
@@ -196,6 +210,9 @@ class GameRecord:
     started_at: float = field(default_factory=time.time)
     finished_at: float | None = None
     lives_per_player: int = 0
+    #: Sant när bordets minne bars vidare från förra matchen i serien. Då är
+    #: matcherna inte oberoende, och jämförelser ska göras mellan serier.
+    memory: bool = False
 
     def to_dict(self) -> dict[str, Any]:
         return protocol.compact(
@@ -210,6 +227,7 @@ class GameRecord:
                 "model": self.model,
                 "players_count": len(self.players),
                 "lives_per_player": self.lives_per_player,
+                "memory": self.memory,
                 "rounds": self.rounds,
                 "winner": self.winner,
                 "winner_role": self.winner_role,
@@ -242,25 +260,42 @@ def play_match(
     *,
     game: int = 1,
     lives: int = 3,
-    with_llm: bool = True,
+    decide_with_llm: bool = True,
+    read_with_llm: bool = True,
+    tracker: "OpponentTracker | None" = None,
+    memory: bool = False,
     on_progress: "callable[[int, int], None] | None" = None,
 ) -> GameRecord:
     """Spela en hel match mellan rollerna och returnera protokollet.
 
-    ``with_llm`` avgör vem som fattar besluten. Utan LLM-klient är spelaren en
-    regelspelare som väljer enligt :class:`~meier.policy.BasePolicy`; matchen går
-    då på millisekunder i stället för minuter, vilket är läget för utvärdering
-    och statistik. Med LLM-klient är det modellen som väljer draget. En profil
-    med ``unpredictability`` över noll varierar sig ändå.
+    ``decide_with_llm`` styr vem som väljer draget, ``read_with_llm`` vem som
+    bedömer motståndarna. Med ``decide_with_llm=False`` väljer spelaren enligt
+    :class:`~meier.policy.BasePolicy`, och matchen går på millisekunder i
+    stället för minuter. En profil med ``unpredictability`` över noll varierar
+    sig ändå.
+
+    ``tracker`` är bordets minne. Ges den utifrån fortsätter matchen på samma
+    bord som förra matchen i serien, och då är ``memory`` sant.
 
     ``on_progress(runda, kvar)`` anropas när en ny runda börjar. En match tar
     minuter, så utan den står en statusrad still utan att något är fel.
 
     Antalet spelare är fritt: ``role_keys`` får innehålla två eller fler roller.
     """
-    build = _new_agents if with_llm else _new_agents_no_llm
-    agents = build(role_keys)
-    tracker = _attach_tracker(agents)
+    if decide_with_llm or read_with_llm:
+        agents = _new_agents(
+            role_keys,
+            decide_with_llm=decide_with_llm,
+            read_with_llm=read_with_llm,
+        )
+    else:
+        # Båda brytarna av: den mekaniska fabriken, som också är testets krok.
+        agents = _new_agents_no_llm(role_keys)
+    tracker = tracker or _attach_tracker(agents)
+    for agent in agents:
+        params = getattr(agent, "params", None)
+        if params is not None and params.reading > 0.0:
+            agent.tracker = tracker
     session = Session.new(agents, lives=lives)
     session.tracker = tracker
     ordered = lambda: [agents[i] for i in session.order]  # noqa: E731
@@ -319,6 +354,7 @@ def play_match(
         read_snapshots=snapshots,
         usage=_match_usage(agents),
         lives_per_player=lives,
+        memory=memory,
         finished_at=time.time(),
     )
 
@@ -425,7 +461,9 @@ def run_matches(
     *,
     lives: int = 3,
     workers: int = 1,
-    with_llm: bool = True,
+    decide_with_llm: bool = True,
+    read_with_llm: bool = True,
+    memory: bool = True,
     progress: "callable[[int, int], None] | None" = None,
     on_match_progress: "callable[[int, int, int], None] | None" = None,
     on_match_done: "callable[[int], None] | None" = None,
@@ -440,11 +478,14 @@ def run_matches(
     som en :class:`FailedMatch`, så att de matcher som redan spelats och de som
     återstår behåller sitt värde.
 
-    ``with_llm=False`` stänger av LLM-anropen helt: spelarna blir regelspelare
-    som väljer enligt :class:`~meier.policy.BasePolicy`. Det är läget för
-    utvärdering, och en serie går från minuter till millisekunder. Resultatet
-    blir inte detsamma som med modellen påslagen, eftersom det är modellen som
-    väljer draget när den finns.
+    ``decide_with_llm`` och ``read_with_llm`` styr de två brytarna för sig. Med
+    båda av blir spelarna regelspelare som väljer enligt
+    :class:`~meier.policy.BasePolicy` och räknar bilden själva: det är läget för
+    utvärdering, och en serie går från minuter till millisekunder.
+
+    ``memory`` låter bordet minnas mellan matcherna: en gemensam motståndarmodell
+    följer med hela serien. Då måste matcherna spelas i ordning, så ``workers``
+    sätts ned till 1 — annars skulle match 3 läsa facit från match 5.
 
     ``on_match_progress(match, runda, kvar)`` anropas när en match byter runda.
     Statusraden kan då visa vad som händer medan matchen spelas.
@@ -453,6 +494,11 @@ def run_matches(
     lyssna på den i stället för att vänta på protokollet: skrivloopen kan ligga
     efter, och då ser färdiga matcher ut att spela ännu.
     """
+
+    if memory:
+        # Minnet hör till bordet, och ett bord spelar en match i taget.
+        workers = 1
+    series = OpponentTracker() if memory else None
 
     def _play(i: int) -> GameRecord | FailedMatch:
         kwargs = {}
@@ -465,7 +511,14 @@ def run_matches(
 
         try:
             return play_match(
-                role_keys, game=i + 1, lives=lives, with_llm=with_llm, **kwargs
+                role_keys,
+                game=i + 1,
+                lives=lives,
+                decide_with_llm=decide_with_llm,
+                read_with_llm=read_with_llm,
+                tracker=series,
+                memory=memory,
+                **kwargs,
             )
         except Exception as exc:  # noqa: BLE001 - en match får aldrig fälla serien
             return FailedMatch(

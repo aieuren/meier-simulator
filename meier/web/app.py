@@ -410,6 +410,14 @@ class NewSessionRequest(BaseModel):
         default=None,
         description="Roller som spelar. Standard: spelarna som är aktiva.",
     )
+    decide_with_llm: bool = Field(
+        True,
+        description="Låt modellen välja dragen. False ger regelspelare.",
+    )
+    read_with_llm: bool = Field(
+        True,
+        description="Låt modellen bedöma motståndarna. False räknar bilden.",
+    )
 
 
 def _require_session() -> Session:
@@ -429,11 +437,22 @@ def session_new(req: NewSessionRequest) -> dict:
     if len(roles) < 2:
         raise HTTPException(status_code=400, detail="Minst två roller krävs")
 
-    players = [_get_agent(key) for key in roles]
-    tracker = OpponentTracker()
-    for p in players:
-        if getattr(p, "params", None) is not None and p.params.reading > 0.0:
-            p.tracker = tracker
+    if req.decide_with_llm and req.read_with_llm:
+        # Standardläget: de cachade spelarna, med modellen på båda posterna.
+        players = [_get_agent(key) for key in roles]
+        tracker = OpponentTracker()
+        for p in players:
+            if getattr(p, "params", None) is not None and p.params.reading > 0.0:
+                p.tracker = tracker
+    else:
+        # En brytare av: spelarna byggs för den här sessionen i stället.
+        from ..agents.roster import make_players
+
+        players, tracker = make_players(
+            roles,
+            llm_factory=LLMClient if req.decide_with_llm else None,
+            reader_factory=LLMClient if req.read_with_llm else None,
+        )
     _session = Session.new(players)
     _session.tracker = tracker
     return _session.to_dict()
@@ -526,11 +545,25 @@ class MatchRequest(BaseModel):
     workers: int = Field(
         3, ge=1, le=8, description="Antal matcher som spelas samtidigt"
     )
-    with_llm: bool = Field(
+    decide_with_llm: bool = Field(
         True,
         description=(
-            "Låt agenterna använda språkmodellen. False ger ett snabbt, "
-            "deterministiskt läge utan LLM-anrop och utan kvotförbrukning."
+            "Låt modellen välja dragen. False ger regelspelare enligt "
+            "BasePolicy: snabbt, deterministiskt och utan kvotförbrukning."
+        ),
+    )
+    read_with_llm: bool = Field(
+        True,
+        description=(
+            "Låt modellen bedöma motståndarna. False räknar sekreterarens "
+            "aritmetik bilden i stället."
+        ),
+    )
+    memory: bool = Field(
+        True,
+        description=(
+            "Låt bordet minnas mellan matcherna. Då spelas serien i ordning, "
+            "eftersom bilden hör till bordet och inte till matchen."
         ),
     )
     check_in: bool = Field(
@@ -553,14 +586,19 @@ class _MatchJob:
         lives: int,
         workers: int = 1,
         check_in: bool = False,
-        with_llm: bool = True,
+        decide_with_llm: bool = True,
+        read_with_llm: bool = True,
+        memory: bool = True,
     ):
         self.roles = roles
         self.count = count
         self.lives = lives
-        self.workers = workers
+        # Minnet hör till bordet, och ett bord spelar en match i taget.
+        self.workers = 1 if memory else workers
         self.check_in = check_in
-        self.with_llm = with_llm
+        self.decide_with_llm = decide_with_llm
+        self.read_with_llm = read_with_llm
+        self.memory = memory
         self.done = 0
         self.records: list[GameRecord] = []
         #: Matcher som inte kunde spelas klart. Serien fortsätter ändå.
@@ -630,7 +668,9 @@ class _MatchJob:
                     self.count,
                     lives=self.lives,
                     workers=self.workers,
-                    with_llm=self.with_llm,
+                    decide_with_llm=self.decide_with_llm,
+                    read_with_llm=self.read_with_llm,
+                    memory=self.memory,
                     on_match_progress=self._on_match_progress,
                     on_match_done=self._on_match_done,
                 ):
@@ -762,7 +802,9 @@ def matches_run(req: MatchRequest) -> dict:
     _match_job = _MatchJob(
         roles, req.count, req.lives, req.workers,
         check_in=req.check_in,
-        with_llm=req.with_llm,
+        decide_with_llm=req.decide_with_llm,
+        read_with_llm=req.read_with_llm,
+        memory=req.memory,
     )
     _match_job.thread.start()
     return _match_job.status()
