@@ -199,7 +199,7 @@ def test_reader_asks_nothing_before_there_is_evidence():
     reader = OpponentReader(llm=llm)
     profile = reader.profile(tracker, "okänd")
     assert llm.calls == 0, "inget att tolka: inget anrop"
-    assert profile.source == "population"
+    assert profile.source == "bordet"
     assert profile.bluff_tendency == NEUTRAL_BLUFF
 
 
@@ -224,10 +224,10 @@ def test_reader_survives_a_broken_llm():
     assert profile.source == "statistik"
 
 
-def test_statistical_profile_is_population_without_data():
+def test_statistical_profile_is_the_table_without_data():
     tracker = OpponentTracker()
     profile = tracker.statistical_profile("okänd")
-    assert profile.source == "population"
+    assert profile.source == "bordet"
     assert profile.bluff_tendency == NEUTRAL_BLUFF
 
 
@@ -296,7 +296,7 @@ def test_call_tendency_does_not_reach_the_claim():
         assert claim == shown, f"påstod {rules.name(claim)} på {rules.name(shown)}"
 
 
-def test_call_ratio_is_relative_to_the_population():
+def test_call_ratio_is_relative_to_the_table():
     tracker = OpponentTracker()
     from meier.opponents import START_CALL_RATE
 
@@ -384,15 +384,15 @@ def test_predictability_scales_how_much_reading_is_trusted():
 def test_an_unmeasured_predictability_leaves_the_old_behaviour_alone():
     """Regression: ``None`` får inte tyst ändra hur mycket läsningen väger."""
     from meier.opponents import OpponentProfile, OpponentTracker
-    from meier.policy import BLUFF_LEVEL
+    from meier.policy import START_BLUFF_LEVEL
 
     tracker = OpponentTracker()
     profile = OpponentProfile(bluff_tendency=0.9, predictability=None, confidence=0.8, source="llm")
     factor = tracker.bluff_factor(profile)
 
     for reading in (0.2, 0.5, 0.9):
-        ny = BLUFF_LEVEL * (1.0 + tracker.read_trust(profile, reading) * (factor - 1.0))
-        gammal = BLUFF_LEVEL * (1.0 + reading * (factor - 1.0))
+        ny = START_BLUFF_LEVEL * (1.0 + tracker.read_trust(profile, reading) * (factor - 1.0))
+        gammal = START_BLUFF_LEVEL * (1.0 + reading * (factor - 1.0))
         assert abs(ny - gammal) < 1e-12
 
 
@@ -581,7 +581,7 @@ def test_session_views_show_agents_picture_of_the_others():
         assert v["profiles"], "en listad agent ska ha minst en bild"
         for p in v["profiles"]:
             assert p["text"], "bilden ska ha en klartext"
-            assert p["profile"]["source"] != "population"
+            assert p["profile"]["source"] != "bordet"
 
 
 def test_describe_params_reads_as_a_character():

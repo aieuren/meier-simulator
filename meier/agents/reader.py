@@ -24,7 +24,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from .. import reading
-from ..policy import BLUFF_LEVEL
+from ..policy import START_BLUFF_LEVEL
 from ..llm import LLMClient, parse_json_object
 from ..opponents import (
     START_CALL_RATE,
@@ -98,7 +98,7 @@ def _summarise(player: str, ev: dict, *, table_reveals: int, strength: float) ->
         "",
         f"JÄMFÖRELSE: en vanlig Meier-spelare synar ungefär "
         f"{START_CALL_RATE:.0%} av gångerna och bluffar i ungefär "
-        f"{BLUFF_LEVEL:.0%} av de avslöjade påståendena. Bedöm motståndaren "
+        f"{START_BLUFF_LEVEL:.0%} av de avslöjade påståendena. Bedöm motståndaren "
         "RELATIVT det — inte som om 0 vore normalt.",
         "",
         f"Synar som avgjorts vid bordet hittills (alla spelare): {table_reveals}",
@@ -153,7 +153,7 @@ class OpponentReader:
     def _ask_llm(self, player: str, ev: dict, tracker: OpponentTracker) -> OpponentProfile | None:
         """Låt LLM:en tolka sammanställningen. ``None`` om den inte svarar."""
         if not tracker_has_evidence(ev):
-            # Inget att tolka: låt sekreteraren svara (populationen).
+            # Inget att tolka: låt sekreteraren svara (bordet).
             return None
         table_reveals = tracker.reveal_count()
         strength = tracker.evidence_strength()

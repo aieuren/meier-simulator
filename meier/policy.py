@@ -19,8 +19,8 @@ Tre delar:
 - ``CallOdds`` – förväntade liv vid en syn på ett givet påstående, plus tröskeln ``q*``
   där en syn går jämnt upp.
 - ``BasePolicy`` – en stark, fryst, icke-läsande referensagent som maximerar
-  förväntad överlevnad. Den har en enda global tro ``q`` på motståndarens
-  bluffbenägenhet och läser aldrig enskilda motståndare.
+  förväntad överlevnad. Den har en tro ``q`` per påståendenivå, lärd ur bordets
+  facit, och läser aldrig enskilda motståndare.
 
 Meier har inga poäng per steg — bara liv. Målet är därför förväntade kvarvarande
 liv, inte "poäng nästa steg".
@@ -202,7 +202,7 @@ class Decision:
 #:
 #: Talet används också som nämnare när en motståndares benägenhet mäts relativt
 #: bordet, och som förhandstro innan en spelare avslöjats.
-BLUFF_LEVEL = 0.4
+START_BLUFF_LEVEL = 0.4
 
 #: Tröghetströskel för synen, i liv:
 #: ``inertia = CALL_INERTIA_BASE + CALL_INERTIA_CAUTION * (0.5 - caution)``.
@@ -231,15 +231,15 @@ CALL_SLOPE = 0.40
 class BasePolicy:
     """Stark, icke-läsande referensagent.
 
-    Den maximerar förväntad överlevnad och har en enda global tro ``q`` på
-    motståndarens bluffbenägenhet. Den läser aldrig enskilda motståndare.
+    Den maximerar förväntad överlevnad och har en tro ``q`` per påståendenivå,
+    lärd ur bordets facit. Den läser aldrig enskilda motståndare.
 
     ``rng`` styr bara hur mycket agenten varierar sitt spel
     (``unpredictability``). Varje policy får en egen slumptalare.
     """
 
     params: AgentParams = field(default_factory=AgentParams)
-    q: float = BLUFF_LEVEL
+    q: float = START_BLUFF_LEVEL
     rng: random.Random = field(default_factory=random.Random)
 
     # -- Trons beroende av påståendenivån ----------------------------------
@@ -251,9 +251,9 @@ class BasePolicy:
         ``statistics = 0`` ger utgångsvärdet: agenten struntar i vilket påstående
         som står och tror samma sak varje gång. Däremellan blandas de linjärt.
         """
-        specific = BLUFF_LEVEL if opponent_q is None else opponent_q
+        specific = START_BLUFF_LEVEL if opponent_q is None else opponent_q
         weight = self.params.statistics
-        return weight * specific + (1.0 - weight) * BLUFF_LEVEL
+        return weight * specific + (1.0 - weight) * START_BLUFF_LEVEL
 
     def inertia(self) -> float:
         """Försprånget en syn får. ``caution`` minskar det, alltså synas mindre."""

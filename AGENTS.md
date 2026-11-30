@@ -698,7 +698,7 @@ med en profil per motståndare (`call_tendency`, `bluff_tendency`,
 
 * Byggaren ligger i `opponent_views` i `meier/session.py` och används av både
   sessionens vy (`with_text=True`) och matchprotokollet. Bilder med
-  `source == "population"` hoppas över — de säger inget om motståndaren.
+  `source == "bordet"` hoppas över — de säger inget om motståndaren.
 * Protokollet sparar bara talen. Klartexten räknas fram i `reads_with_text`
   (`meier/match.py`), som används av `match_detail`, så orden kan inte glida
   isär mellan loggen och vyn.
@@ -1418,7 +1418,7 @@ gone — replaced by four neutral-named players in `meier/agents/roster.py`:
   dice. Ask "who judges?" and the answer is: the LLM. The secretary only writes.
 - `OpponentProfile` has `call_tendency`, `bluff_tendency`, `predictability`,
   `kind`, `confidence`, `source`. `source` is `"llm"`, `"statistik"` (fallback
-  without LLM) or `"population"` (no data). Values are clamped to 0–1 so a
+  without LLM) or `"bordet"` (no data). Values are clamped to 0–1 so a
   garbled LLM reply cannot leak junk into decisions.
 - `confidence` is capped by evidence at the table, not by the LLM's self-report.
   `OpponentTracker.evidence_strength()` = `reveals / (reveals + 3)` over the whole
@@ -1433,7 +1433,7 @@ gone — replaced by four neutral-named players in `meier/agents/roster.py`:
   förutsägbarhet 90 %; gott underlag)."*). `describe_params()` does the same for a
   player's own known character in the roster list. Presentation only — never an
   input to a decision. The web app shows each agent's picture of the others in
-  the game tab, fed by `Session._views()` (which drops `source == "population"`
+  the game tab, fed by `Session._views()` (which drops `source == "bordet"`
   entries so only pictures with evidence are shown).
 - The profile is cached per opponent and recomputed only when new evidence
   becomes public (a reveal). So a match makes a handful of reader calls per

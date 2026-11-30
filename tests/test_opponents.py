@@ -42,7 +42,7 @@ def test_bluff_estimate_uses_only_revealed_claims():
         tracker.observe_claim("a", kind="looked")
     tracker.reveal("a", was_bluff=True, kind="looked", claim=41)
     # Ett avslöjat påstående som var en bluff höjer tron över förhandstron:
-    # (1 + 4*BLUFF_LEVEL) / (1 + 4) > BLUFF_LEVEL för alla BLUFF_LEVEL > 0.
+    # (1 + 4*START_BLUFF_LEVEL) / (1 + 4) > START_BLUFF_LEVEL för alla START_BLUFF_LEVEL > 0.
     assert tracker.bluff_estimate("a") > tracker.global_q
     assert tracker.stats["a"].revealed_total == 1
 
@@ -66,7 +66,7 @@ def test_bluff_ratio_tracks_a_serial_bluffer():
 
 
 def test_effective_prior_is_flat_at_reading_zero_without_facit():
-    from meier.policy import BLUFF_LEVEL
+    from meier.policy import START_BLUFF_LEVEL
 
     tracker = OpponentTracker()
     for _ in range(10):
@@ -74,8 +74,8 @@ def test_effective_prior_is_flat_at_reading_zero_without_facit():
     # reading = 0 ska ge bordets nivå, oavsett motståndare. Utan facit på nivån
     # är den platt på utgångsvärdet, och där facit finns har den flyttats.
     for claim in (21, 64):
-        assert tracker.effective_prior(claim, "a", reading=0.0) == pytest.approx(BLUFF_LEVEL)
-    assert tracker.effective_prior(41, "a", reading=0.0) > BLUFF_LEVEL
+        assert tracker.effective_prior(claim, "a", reading=0.0) == pytest.approx(START_BLUFF_LEVEL)
+    assert tracker.effective_prior(41, "a", reading=0.0) > START_BLUFF_LEVEL
 
 
 def test_effective_prior_scales_relative_not_absolute():

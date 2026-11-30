@@ -228,9 +228,9 @@ def test_forced_choice_follows_unpredictability():
 # -- Den påståendespecifika tron -------------------------------------------
 
 def test_bluff_level_is_a_sane_chosen_value():
-    from meier.policy import BLUFF_LEVEL
+    from meier.policy import START_BLUFF_LEVEL
 
-    assert 0.0 < BLUFF_LEVEL < 1.0
+    assert 0.0 < START_BLUFF_LEVEL < 1.0
 
 
 def test_belief_is_flat_before_any_evidence():

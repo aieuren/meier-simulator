@@ -20,7 +20,7 @@ import math
 from dataclasses import dataclass, field
 
 from . import reading
-from .policy import BLUFF_LEVEL
+from .policy import START_BLUFF_LEVEL
 
 #: Styrka på förhandstron. Med ``alpha`` "låtsas" vi ha sett ``alpha`` påstående som
 #: betett sig som den globala tron. Högre värde = trögare inlärning.
@@ -32,7 +32,7 @@ CLAIM_KINDS = ("looked", "unlooked", "sent_on", "full_lap")
 
 #: Neutral bluffbenägenhet i motståndarprofilen. Profilens tal är **relativa**
 #: mot detta: ``bluff_tendency = 0,5`` betyder "bluffar som folk gör mest".
-#: Talet är medvetet inte samma som ``BLUFF_LEVEL`` — det är en
+#: Talet är medvetet inte samma som ``START_BLUFF_LEVEL`` — det är en
 #: *bluff-frekvens*, medan profilens tal är en *benägenhet* på en neutral skala
 #: där 0,5 är mitten. Översättningen sker i
 #: :meth:`OpponentTracker.bluff_factor`.
@@ -80,7 +80,7 @@ class OpponentProfile:
     ``confidence``     – hur säker uppskattningen är.
     ``source``         – varifrån profilen kommer: ``"llm"``, ``"statistik"``
                          (sekreterarens sammanställning utan LLM) eller
-                         ``"population"`` (ingen data alls).
+                         ``"bordet"`` (ingen data alls).
     """
 
     call_tendency: float = NEUTRAL_CALL
@@ -88,7 +88,7 @@ class OpponentProfile:
     predictability: float | None = None
     kind: str = "okänd"
     confidence: float = 0.0
-    source: str = "population"
+    source: str = "bordet"
 
     def __post_init__(self) -> None:
         for name in ("call_tendency", "bluff_tendency", "confidence"):
@@ -122,7 +122,7 @@ class OpponentProfile:
         Ett värde som inte är satt skrivs som **inte bedömd** i stället för som
         ett neutralt tal. Annars ser en gissning på 0,5 ut som en iakttagelse.
         """
-        if self.source == "population":
+        if self.source == "bordet":
             return (
                 "Ingen bild än — spelaren har inte sett tillräckligt av den här "
                 "motståndaren."
@@ -352,7 +352,7 @@ class OpponentTracker:
     Ingen metod tar emot dolda tärningar eller framtida drag.
     """
 
-    global_q: float = BLUFF_LEVEL
+    global_q: float = START_BLUFF_LEVEL
     prior_strength: float = PRIOR_STRENGTH
     stats: dict[str, OpponentStats] = field(default_factory=dict)
 
@@ -435,7 +435,7 @@ class OpponentTracker:
     def level_bluff_rate(self, claim: int) -> float:
         """Bordets bluff-frekvens på en påståendenivå.
 
-        ``BLUFF_LEVEL`` väger som ``prior_strength`` avslöjanden, och bordets egna
+        ``START_BLUFF_LEVEL`` väger som ``prior_strength`` avslöjanden, och bordets egna
         facit på nivån tar över gradvis. Det är så formen över nivåerna lärs: ingen
         tabell mäts i förväg, och innan något avslöjats är tron platt.
         """
@@ -448,16 +448,16 @@ class OpponentTracker:
             count += weighted.count
             hits += weighted.bluffs
         n = count + self.prior_strength
-        return (hits + self.prior_strength * BLUFF_LEVEL) / n
+        return (hits + self.prior_strength * START_BLUFF_LEVEL) / n
 
     def bluff_ratio(self, player: str) -> float:
-        """Spelarens bluffbenägenhet **relativt** populationen, kring 1,0.
+        """Spelarens bluffbenägenhet **relativt** bordet, kring 1,0.
 
         Detta är nyckeln till läsningen. Att byta ut den påståendespecifika tron mot
         spelarens *absoluta* bluff-frekvens vore ett fel: ett lågt påstående (där
         nästan ingen bluffar, nivåns bluff-frekvens är nära noll) skulle då plötsligt
         bedömas med t.ex. 0,4 och agenten skulle syna påståenden som nästan alltid är
-        sanna. I stället skalas tron **relativt** populationens nivå: en spelare
+        sanna. I stället skalas tron **relativt** bordets nivå: en spelare
         som bluffar dubbelt så ofta som normalt får ratio 2,0, och då dubblas
         synsannolikheten för varje påståendenivå.
         """
@@ -491,7 +491,7 @@ class OpponentTracker:
         return bucket.calls / bucket.decisions
 
     def call_ratio(self, player: str) -> float:
-        """Spelarens synbenägenhet **relativt** populationen, kring 1,0.
+        """Spelarens synbenägenhet **relativt** bordet, kring 1,0.
 
         Samma konstruktion som :meth:`bluff_ratio`, och av samma skäl: den råa
         synfrekvensen ligger kring ``START_CALL_RATE`` för alla, så att sätta
@@ -579,7 +579,7 @@ class OpponentTracker:
         }
 
     def has_evidence(self, player: str) -> bool:
-        """Finns något alls att tolka? Annars är profilen bara populationen."""
+        """Finns något alls att tolka? Annars är profilen bara bordet."""
         bucket = self.stats.get(player)
         if bucket is None:
             return False
@@ -590,7 +590,7 @@ class OpponentTracker:
 
         Används när ingen LLM finns (utvärderingsläget) eller när LLM:en inte
         svarar. Den läser samma offentliga historik som LLM:en får se, men med
-        enkel aritmetik i stället för tolkning. Utan data: populationen.
+        enkel aritmetik i stället för tolkning. Utan data: bordet.
         """
         ev = self.evidence(player)
         if not self.has_evidence(player):
@@ -601,13 +601,13 @@ class OpponentTracker:
         # Skalan är centrerad kring NEUTRAL_BLUFF = "bluffar som folk gör mest".
         # En rå bluff-frekvens (~0,72 för en vanlig spelare) skulle annars lägga
         # varje spelare över mitten och skruva upp tron i onödan. Därför skalas
-        # benägenheten **relativt** populationen, precis som ``bluff_ratio``.
+        # benägenheten **relativt** bordet, precis som ``bluff_ratio``.
         bluff_tendency = (
             NEUTRAL_BLUFF * self.bluff_ratio(player)
             if ev["bluff_rate"] is not None
             else NEUTRAL_BLUFF
         )
-        # Synbenägenheten skalas **relativt** populationen, av samma skäl: den
+        # Synbenägenheten skalas **relativt** bordet, av samma skäl: den
         # råa synfrekvensen ligger kring ``START_CALL_RATE`` för alla, så att
         # sätta in den rakt på 0–1-skalan (där 0,5 är neutral) skulle få varje
         # motståndare att se extremt försiktig ut. Ratio 1,0 = synar som folk mest.
@@ -710,7 +710,7 @@ class OpponentTracker:
         Faktorn är kring 1,0 och multipliceras på den påståendespecifika tron, precis
         som :meth:`bluff_ratio`. ``bluff_tendency = 0,5`` (neutralt) ger 1,0; en
         spelare som bedöms bluffa dubbelt så ofta ger 2,0. Faktorn dämpas av
-        profilens konfidens, så en osäker gissning inte får slå över populationstron.
+        profilens konfidens, så en osäker gissning inte får slå över bordets tro.
         """
         span = max(1e-9, 1.0 - NEUTRAL_BLUFF)
         raw = 1.0 + (profile.bluff_tendency - NEUTRAL_BLUFF) / span

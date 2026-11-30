@@ -5,25 +5,12 @@ Beslutade ändringar som inte är gjorda än. Inget i den här filen är infört
 Bakåtkompatibilitet behövs inte. Loggarna kan slängas och matcherna köras om, så
 ett ändrat loggformat är fritt fram.
 
-Ordlistan är satt så långt: skickat vidare och fullt varv, och runda betyder
-spel fram till en syn.
+Ordlistan är satt: skickat vidare och fullt varv, runda betyder spel fram till en
+syn, bluff i stället för lögn, och bordet i stället för population eller global.
+Utgångsvärdet är det valda talet, bordets nivå är vad bordet visat, och bordets
+summa är antalet gånger något hänt.
 
-## 1. Ensa termerna — bordet är utgångsordet
-
-Samma sak heter olika saker i kod och dokumentation: "global", "population",
-"bordet". Utgångsordet ska vara bordet.
-
-Basnivåerna behöver dessutom skilja på tre saker som i dag låter likadana:
-
-- utgångsvärdet: det valda värdet innan någon avslöjats
-- bordets nivå: vad bordet visat hittills, räknat live
-- bordets summa: antal gånger något hänt, räknat live
-
-I dag är det bara summan som räknas live. Bluffnivån, synfrekvensen och
-svarsvariationen är konstanter i koden, och de ändras aldrig under en match.
-Punkt 4 ändrar på det; namnen ska säga skillnaden redan nu.
-
-## 2. Minne per serie
+## 1. Minne per serie
 
 I dag är motståndarbilden per match och slängs när matchen tar slut. Den ska i
 stället höra till serien: spelarna sitter kvar vid bordet och lär känna varandra
@@ -38,7 +25,7 @@ Det som krävs:
 Följden är att matcherna i en serie inte längre är oberoende. Jämförelser ska
 göras mellan serier, inte mellan enskilda matcher.
 
-## 3. Två LLM-brytare per serie
+## 2. Två LLM-brytare per serie
 
 Bedömningen av andra och spelarens egna drag ska kunna slås på och av var för
 sig, och valet gäller en hel serie.

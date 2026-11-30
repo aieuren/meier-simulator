@@ -382,7 +382,7 @@ beteende som sedan ändras.
 
 Därför är tron platt från början och lär sig formen vid bordet:
 
-- Utgångsvärdet är `BLUFF_LEVEL = 0,4`: fyra av tio påståenden är bluffar, och
+- Utgångsvärdet är `START_BLUFF_LEVEL = 0,4`: fyra av tio påståenden är bluffar, och
   samma tal gäller alla nivåer. Att låta höga påståenden se mer misstänkta ut
   kräver ett antagande om hur den som bluffar väljer nivå, och det antagandet är
   beteende, inte regelverk.
@@ -413,7 +413,7 @@ Nu finns tre tal, alla ansatta och alla redovisade som val:
 
 | tal | värde | vad det är |
 |---|---:|---|
-| `BLUFF_LEVEL` | 0,40 | hur ofta ett påstående är bluff, innan bordet vet något |
+| `START_BLUFF_LEVEL` | 0,40 | hur ofta ett påstående är bluff, innan bordet vet något |
 | `START_CALL_RATE` | 0,25 | hur ofta en spelare synar, innan bordet vet något |
 | `START_VARIETY` | 0,75 | hur jämnt en spelare fördelar sina svar |
 
@@ -579,7 +579,7 @@ Skälet:
 Rätt konstruktion är en relativ justering: profilens benägenhet skalas in i
 tabellen som en faktor kring 1,0. Faktorn är centrerad kring
 `bluff_tendency = 0,5` och dämpas av LLM:ens konfidens, så en osäker gissning
-inte slår över populationstron.
+inte slår över bordets tro.
 
 ```
 raw    = 1 + (profil.bluff_tendency − 0,5) / (1 − 0,5)   # 0,5 → 1,0; 0,9 → 1,8
@@ -592,7 +592,7 @@ P(vinst | B, spelare) = nivå(B) · signal
 - `reading = 1` ger motståndarens benägenhet fullt ut.
 - Resultatet klipps vid 0,95 så ett litet urval inte kan slå över.
 
-En spelare utan data bedöms som populationen (`bluff_tendency = 0,5`), så en
+En spelare utan data bedöms som bordet (`bluff_tendency = 0,5`), så en
 läsande agent drar aldrig för stora slutsatser ur litet underlag.
 
 ### 6.07 Synbenägenheten styr hur mycket agenten bluffar
@@ -677,7 +677,7 @@ BASE:s *sannolikhetsmodell* härleds analytiskt ur `FACE_WEIGHTS` (avsnitt 3) �
 är exakt och behöver ingen data. Ordningen är:
 
 1. Härled den exakta sannolikhetsmodellen (görs i kod, en gång).
-2. Sätt utgångsvärdena `BLUFF_LEVEL`, `START_CALL_RATE` och `START_VARIETY`
+2. Sätt utgångsvärdena `START_BLUFF_LEVEL`, `START_CALL_RATE` och `START_VARIETY`
    (avsnitt 5.1). De är val, inte mätningar.
 3. Låt bordet lära sig formen per nivå. Ingenting fryses, för ingenting är mätt.
 4. Validera att BASE vinner över de fyra befintliga rollerna. Gör den inte det

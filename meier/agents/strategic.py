@@ -164,7 +164,7 @@ class StrategicAgent(Agent):
         return f"\nMOTSTÅNDAREN {opponent}\n{text}\n"
 
     def _opponent_prior(self, claim: int, opponent: str | None) -> float | None:
-        """Påståendespecifik tro, justerad för motståndaren — eller None (populationen).
+        """Påståendespecifik tro, justerad för motståndaren — eller None (bordet).
 
         Används bara av regelspelaren (``llm is None``). LLM:en får motståndaren
         i ord i stället.
