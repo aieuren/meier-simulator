@@ -153,9 +153,11 @@ def test_om_meier_describes_the_machine_not_its_results():
     text = _om()
     flat = _flat(text).lower()
 
-    # Utfallstabeller: rubriker som sammanställer vad spelarna gjorde.
+    # Utfallstabeller: rubriker som sammanställer vad spelarna gjorde. Bara
+    # tabellrader räknas, så att vanlig prosa som "bluffar inte" går fri.
+    table_rows = [rad.lower() for rad in text.splitlines() if rad.lstrip().startswith("|")]
     for header in ("vinster", "bluffar i", "synar i"):
-        assert header not in flat, (
+        assert not any(header in rad for rad in table_rows), (
             f"Om meier-simulatorn har en utfallstabell ({header!r}). Flytta mätvärden till "
             "en rapport – dokumentet ska beskriva maskinen."
         )
@@ -612,7 +614,7 @@ def test_axel_section_tables_match_the_policy():
     """Tabellerna om Axels speltaktik ska visa vad koden faktiskt gör.
 
     Avsnittet är skrivet för en människa, men siffrorna kommer ur ``BasePolicy``.
-    Glider de isär är det dokumentet som ljuger, inte koden.
+    Glider de isär är det dokumentet som är fel, inte koden.
     """
     from meier import policy, rules
 
@@ -650,7 +652,7 @@ def test_axel_section_tables_match_the_policy():
 def test_axel_section_says_there_is_no_voluntary_bluff():
     """Avsnittet ska säga att Axel inte bluffar frivilligt.
 
-    Han säger vad tärningarna visar. Lögn förekommer bara när regeln tvingar
+    Han säger vad tärningarna visar. Bluff förekommer bara när regeln tvingar
     fram en höjning som tärningarna inte täcker. Texten måste stämma med koden.
     """
     from meier import policy, rules

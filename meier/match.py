@@ -883,7 +883,7 @@ def _new_tactics() -> dict[str, Any]:
 
 
 def _was_lie(event: dict[str, Any]) -> bool:
-    """Var påståendet i en synrad en lögn?
+    """Var påståendet i en synrad en bluff?
 
     Räknas ur budet och tärningarna, inte ur ``truth``: på en synrad är
     ``truth`` alltid False, eftersom den som synar inte påstår något.
@@ -942,7 +942,7 @@ def _collect_tactics(
                 except (TypeError, ValueError):
                     pass
                 # Synraden sätter ``truth`` till False med flit: den som synar
-                # påstår inget. Om påståendet var en lögn avgörs av budet mot
+                # påstår inget. Om påståendet var en bluff avgörs av budet mot
                 # tärningarna, och det är samma villkor som reglerna dömer på.
                 if _was_lie(event):
                     acc["call_correct"] += 1

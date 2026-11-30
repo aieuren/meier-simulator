@@ -71,7 +71,7 @@ beskriver hur en människa brukar spela, och beskrivningen går in i prompten
 (`meier/agents/personality.py`). Modellen får sedan spela som den personen.
 
 Bluffandet är **inte** en parameter. I Meier måste den som slår alltid höja över
-det som står, så en del påståenden blir lögner vad spelaren än vill. Bluffen är
+det som står, så en del påståenden blir bluffar vad spelaren än vill. Bluffen är
 ett nödvändigt ont i spelet, inte en personlighetsegenskap att skruva på.
 
 Det är en medveten ändring. En tidigare version lät `BasePolicy` räkna fram
@@ -250,7 +250,7 @@ besluten.
 ### Beslut 1 — Första påståendet (ser tärningarna)
 
 Agenten ser `shown`. Den ska säga ett påstående. Två val: säga sanningen (`shown`) eller
-ljuga (högre eller lägre).
+bluffa (högre eller lägre).
 
 Policy:
 
@@ -269,10 +269,10 @@ Parametrarna styr:
 - `reading` styr hur mycket motståndarens tidigare spel får flytta den tron.
 
 Bluffen är inte en parameter, och grundtaktiken bluffar inte frivilligt. Den
-säger vad tärningarna visar. En lögn uppstår bara när ett högre påstående redan
+säger vad tärningarna visar. En bluff uppstår bara när ett högre påstående redan
 ligger och tärningarna inte täcker det: då tvingar regeln fram en osann höjning.
 Förr vägdes en frivillig bluff mot det sanna påståendet med konstanten
-`BLUFF_GAIN`. Den är borttagen, eftersom den byggde på antagandet att en lögn som
+`BLUFF_GAIN`. Den är borttagen, eftersom den byggde på antagandet att en bluff som
 står obesvarad är värd mer än en sanning som står obesvarad.
 
 ### Beslut 2 — Slå (får titta, väljer själv)
@@ -339,7 +339,7 @@ Policy: jämför de två vägarna och välj den med högst `V`.
 - Titta är bättre när de nya tärningarna är starka (du kan påstå nära
   sanningen och slippa risken).
 - Att inte titta är bättre när du ändå måste höja högt och tärningarna sannolikt är
-  svaga — då slipper du ljuga med vetskap, och motståndaren får ingen
+  svaga — då slipper du bluffa med vetskap, och motståndaren får ingen
   läsvinst från din tvekan.
 
 Beslutet fattas utan att titta (agenten väljer först, ser sedan). Det är
@@ -477,7 +477,7 @@ pålagd regel.
 beslut. Arbetet är delat i två roller med skarp gräns:
 
 - Sekreteraren (`OpponentTracker`) bokför vad som hänt vid bordet: antal påståenden,
-  hur många som avslöjats genom en syn, hur många av dem som var lögner, hur
+  hur många som avslöjats genom en syn, hur många av dem som var bluffar, hur
   spelaren svarat. Rena siffror, ingen tolkning.
 
 Påståendena räknas i fyra sorter, enligt `CLAIM_KINDS`: efter egen titt
@@ -605,7 +605,7 @@ läsande agent drar aldrig för stora slutsatser ur litet underlag.
 ### 6.07 Synbenägenheten styr hur mycket agenten bluffar
 
 Samma relativa konstruktion används för `call_tendency`, men med omvänt tecken.
-`bluff_tendency` säger hur ofta motståndaren ljuger; `call_tendency` säger hur
+`bluff_tendency` säger hur ofta motståndaren bluffar; `call_tendency` säger hur
 ofta hon synar. En motståndare som gärna synar gör varje bluff dyrare, så
 agenten ska bluffa mindre mot henne.
 

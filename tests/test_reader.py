@@ -262,14 +262,14 @@ def test_call_factor_is_one_for_a_neutral_profile():
 
 
 def test_call_factor_tracks_calls_not_bluffs():
-    """Synbenägenhet handlar om att syna, bluffbenägenhet om att ljuga.
+    """Synbenägenhet handlar om att syna, bluffbenägenhet om att bluffa.
 
     De får inte blandas: ``call_factor`` ska bara läsa ``call_tendency``.
     """
     tracker = OpponentTracker()
     synbenägen = tracker.call_factor(OpponentProfile(call_tendency=0.9, bluff_tendency=0.1, confidence=1.0))
-    lögnaktig = tracker.call_factor(OpponentProfile(call_tendency=0.1, bluff_tendency=0.9, confidence=1.0))
-    assert synbenägen > 1.0 > lögnaktig
+    bluffig = tracker.call_factor(OpponentProfile(call_tendency=0.1, bluff_tendency=0.9, confidence=1.0))
+    assert synbenägen > 1.0 > bluffig
 
 
 def test_call_factor_is_damped_by_confidence():

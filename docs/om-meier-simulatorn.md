@@ -114,7 +114,7 @@ går från 0 till 1.
   tidigare spel styra
 
 Bluffandet är ingen parameter. I Meier måste den som slår alltid höja över det
-som står, och då blir en del påståenden lögner vad spelaren än vill. Bluffen är
+som står, och då blir en del påståenden bluffar vad spelaren än vill. Bluffen är
 ett nödvändigt ont i spelet, inte en egenskap att skruva på.
 
 | Spelare | försiktighet | statistik | oförutsägbarhet | läsförmåga | LLM | Profil |
@@ -261,7 +261,7 @@ Tvånget att höja gäller alla lika. Bluffen är därför ingen ratt man skruva
 — den följer av spelet.
 
 Här går spelarna isär. **Axel**, den fasta räkneregeln, bluffar aldrig
-frivilligt: han säger vad tärningarna visar och ljuger bara när regeln tvingar
+frivilligt: han säger vad tärningarna visar och bluffar bara när regeln tvingar
 honom. **Berit, Cecilia, David och Elsa**, som styrs av en språkmodell, får välja
 själva och kan höja över sina tärningar om de tror att det lönar sig.
 
@@ -274,13 +274,13 @@ säger hur spelaren brukar göra, inte vilket drag som är bäst i läget.
 ### Vad bedömningen går ut på
 
 En spelare som inte tittar på sina motståndare spelar blint. Hen synar lika ofta
-mot en som alltid ljuger som mot en som aldrig gör det, och förlorar liv i
+mot en som alltid bluffar som mot en som aldrig gör det, och förlorar liv i
 onödan.
 
 Därför håller varje spelare reda på de andra: hur ofta de synar, hur ofta de
 bluffar, och om de går att läsa. Det är en gissning, inte ett facit.
 
-Gissningen styr spelarens egna drag. Tror hen att motståndaren ljuger synar hen
+Gissningen styr spelarens egna drag. Tror hen att motståndaren bluffar synar hen
 oftare. Tror hen att motståndaren är lättläst höjer hen hellre än skickar vidare.
 Utan bedömning finns bara en fast regel, och då spelar alla likadant mot alla.
 
@@ -301,7 +301,7 @@ svarade hur. När ett påstående synas lyfts locket och tärningarna blir känd
 alla. Det är därifrån kunskapen kommer: en syn är ett facit.
 
 Sekreteraren räknar ihop vad som hänt, utan att tolka: påståenden av varje sort,
-avslöjanden, hur många av dem som var lögner, och hur spelaren svarat.
+avslöjanden, hur många av dem som var bluffar, och hur spelaren svarat.
 
 Läsaren gör om räkningen till en bild: hur ofta motståndaren synar och bluffar,
 hur förutsägbar hen är, en kort etikett för speltypen, och ett mått på hur säker
@@ -349,13 +349,13 @@ Innan någon avslöjats behöver spelaren en tro på hur ofta ett påstående ä
 Formen kommer från tärningarna: ett lågt påstående är ofta sant, ett högt
 sällan. Det är ett faktum om reglerna.
 
-Nivån, alltså hur mycket folk ljuger utöver det, är ett beteende och går inte att
+Nivån, alltså hur mycket folk bluffar utöver det, är ett beteende och går inte att
 räkna fram. Den är ett valt startvärde, och den håller emot en del så att bordets
 egna erfarenheter tar över gradvis.
 
 ### Talen är absoluta och syns
 
-Bilden säger vad spelaren gjort i klartext: ljög i sju av tio avslöjade
+Bilden säger vad spelaren gjort i klartext: bluffade i sju av tio avslöjade
 påståenden, synade i tre av tio svar. Sju av tio betyder sju av tio, inte "som
 bordet".
 
@@ -367,7 +367,7 @@ som noll eller hälften.
 
 ### Förutsägbarhet är en egen storhet
 
-En ärlig spelare kan vara lättläst, och en lögnare kan vara omöjlig att förutse.
+En ärlig spelare kan vara lättläst, och en bluffare kan vara omöjlig att förutse.
 Därför står förutsägbarheten som ett eget fält.
 
 Måttet är hur jämnt spelaren fördelar sina svar mellan slå, skicka och syna. Den
@@ -439,7 +439,7 @@ avsiktligt: en motståndare ska inte kunna läsa honom helt.
 #### Runda för runda: så sitter han vid bordet
 
 **När det är hans tur att öppna rundan** slår han tärningarna, tittar i bägaren
-och säger vad tärningarna visar. Visar de 43 säger han 43. Han ljuger inte
+och säger vad tärningarna visar. Visar de 43 säger han 43. Han bluffar aldrig
 frivilligt.
 
 | Tärningarna visar | Han säger |
@@ -510,13 +510,13 @@ ett helt varv och är tillbaka hos Berit, som måste höja.
 
 Hon slår om bägaren och tittar. Nu visar tärningarna 31 – långt under det hon
 måste höja över. Men regeln säger att den som slår måste säga högre, så hon
-säger **64**. Här är hon tvingad att ljuga.
+säger **64**. Här är hon tvingad att bluffa.
 
 Cecilia får 64 och **synar**. Tärningarna visar 31 mot påståendet 64, och
 **Berit förlorar ett liv**.
 
 Lägg märke till tre saker. Axel bluffade aldrig i det här partiet – han sa 31
-när han hade 31. Berit ljög, men bara när regeln tvingade henne att höja. Och
+när han hade 31. Berit bluffade, men bara när regeln tvingade henne att höja. Och
 hon höjde alltid bara ett steg, aldrig mer.
 
 #### Fem grundregler
@@ -532,7 +532,7 @@ noll; med 0,2 tar han ibland ett annat, nästan lika bra drag.
    påståendet i stället för att betala för en syn.
 4. **Får du 41, 32 eller 31, slå.** Där finns inget att förlora på att skaka
    om bägaren.
-5. **Ljög du? Då var du tvingad.** Den som måste höja över ett påstående som
+5. **Bluffade du? Då var du tvingad.** Den som måste höja över ett påstående som
    tärningarna inte täcker har inget val. Höj då bara ett steg, aldrig mer.
 
 #### Varför han inte bluffar
@@ -542,7 +542,7 @@ Därför att vi byggde honom så. Regeln säger: säg vad tärningarna visar. Bl
 
 Skälet att välja bort den är att en bluff bara kan löna sig om motståndaren
 lägger sig. Då vinner man inget liv – man slipper bara en syn. Men den som slår
-måste alltid höja, och då blir en del påståenden osanna ändå. Lögnen kommer av
+måste alltid höja, och då blir en del påståenden osanna ändå. Bluffen kommer av
 sig själv när den behövs. Det gör regeln enkel att följa och lätt att räkna på.
 
 En människa kan bluffa för att bli svårläst. Den mekanismen finns inte hos
@@ -553,7 +553,7 @@ Axel: han lär sig inget om dig under matchen, så det finns ingen att lura.
 Han lär sig inget om dig under matchen, och inget mellan matcherna heller –
 samma regler gäller i runda 1 som i
 sista rundan. Han satsar inte på att vinna rundan, utan på att överleva
-matchen. Och han ljuger aldrig för nöjes skull, bara när regeln tvingar honom.
+matchen. Och han bluffar aldrig för nöjes skull, bara när regeln tvingar honom.
 
 
 ## Vad du kan göra i webbappen

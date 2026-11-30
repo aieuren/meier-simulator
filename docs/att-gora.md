@@ -65,7 +65,7 @@ Ersättningen:
 
 - formen kommer från tärningarna: ett lågt påstående är ofta sant, ett högt
   sällan. Det är ett faktum om reglerna.
-- nivån, alltså hur mycket folk ljuger utöver det, är ett beteende och kan inte
+- nivån, alltså hur mycket folk bluffar utöver det, är ett beteende och kan inte
   härledas. Den ansätts som ett defaultvärde.
 
 Det behövs inget defaultvärde för bilden av motståndarna. I den grova designen

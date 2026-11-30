@@ -139,7 +139,7 @@ Namnen på parametrarna är korta; här är vad de står för:
 | `reading` | Läsförmåga | Hur mycket spelaren använder information om andras tidigare spel |
 
 Bluffandet är **inte** en parameter, och grundtaktiken bluffar inte alls. Den
-säger vad tärningarna visar. Lögner förekommer bara när regeln tvingar fram dem:
+säger vad tärningarna visar. Bluffar förekommer bara när regeln tvingar fram dem:
 den som slår måste höja över det som står, och då blir en del påståenden osanna
 vad spelaren än vill.
 
