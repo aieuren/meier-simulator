@@ -95,8 +95,8 @@ def describe(params: AgentParams) -> str:
 def describe_opponent(
     *,
     kind: str,
-    call_tendency: float,
-    bluff_tendency: float,
+    call_rate: float | None,
+    bluff_rate: float | None,
     confidence: float,
     predictability: float | None = None,
 ) -> str:
@@ -121,8 +121,15 @@ def describe_opponent(
         readable = "Hon går delvis att läsa."
     else:
         readable = "Hon är lätt att läsa — hennes mönster upprepar sig."
+    if bluff_rate is None:
+        bluff_words = "okänd benägenhet att bluffa"
+    else:
+        bluff_words = f"{_level(bluff_rate)} benägenhet att bluffa"
+    if call_rate is None:
+        call_words = "okänd benägenhet att syna"
+    else:
+        call_words = f"{_level(call_rate)} benägenhet att syna"
     return (
         f"{hedge} Hon verkar vara av typen \"{kind}\", med "
-        f"{_level(call_tendency)} benägenhet att syna och "
-        f"{_level(bluff_tendency)} benägenhet att bluffa. {readable}"
+        f"{call_words} och {bluff_words}. {readable}"
     )

@@ -376,7 +376,7 @@ under Datamodellen – vad du kan fråga om.
 |---|---|---|
 | `match` | match | `mode`, `rounds`, `winner`, `starter_won`, `calls`, `caller_wins`, `bluffs`, `tokens` |
 | `player_match` | spelare och match | `role`, `position`, `caution`/`statistics`/`unpredictability`/`reading`, `bluff_rate`, `call_rate`, `call_success_rate` |
-| `action` | spelåtgärd | `round`, `round_seq`, `action`, `claim`, `claim_steps`, `shown`, `claim_true`, `lie`, `actor_lives`, `belief`, `ev_syna`, `ev_skicka`, `ev_sla`, `noise_cost` |
+| `action` | spelåtgärd | `round`, `round_seq`, `action`, `claim`, `claim_steps`, `shown`, `claim_true`, `bluff`, `actor_lives`, `belief`, `ev_syna`, `ev_skicka`, `ev_sla`, `noise_cost` |
 | `round` | runda | `start_shown`, `end_shown`, `rolls`, `claims`, `calls`, `lives_lost`, `ended_by` |
 | `read` | läsare, motståndare och tidpunkt | `stage`, `round`, `predictability`, `confidence`, `true_predictability`, `predictability_error`, `decisions_seen` |
 

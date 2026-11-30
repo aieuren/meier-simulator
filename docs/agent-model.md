@@ -489,11 +489,15 @@ bordet. Ingen tabell behöver då mätas i förväg.
 
 Motståndarprofilen innehåller:
 
-- `call_tendency` – hur ofta motståndaren synar,
-- `bluff_tendency` – hur ofta motståndaren bluffar,
+- `call_rate` – hur ofta motståndaren synar, i andel av sina svar,
+- `bluff_rate` – hur ofta motståndaren bluffar, i andel av avslöjade påståenden,
 - `predictability` – hur förutsägbar motståndaren är,
 - `kind` – en kort etikett,
 - `confidence` – hur säker uppskattningen är.
+
+Talen är **absoluta**: sju av tio betyder sju av tio, inte "som bordet". Ett tal
+som saknas är `None`, inte en nolla och inte ett mittenvärde. I loggen skrivs
+okända tal inte alls.
 
 Agenten får aldrig veta motståndarens verkliga parametrar — bara gissa ur
 offentligt beteende. Det är inte bara en konvention: sammanställningen byggs av
@@ -567,45 +571,45 @@ Rutan växer fram när agenterna får underlag och kan ändras när matchen fort
 
 ### 6.0 Hur profilen får användas: relativt, aldrig absolut
 
-Detta är den subtilaste punkten i hela modellen. En läsande agent får inte
-byta ut bordets nivåtro `nivå(B)` mot motståndarens *absoluta* bluff-frekvens.
-Skälet:
+Detta är den subtilaste punkten i hela modellen. Bilden bär en **absolut**
+frekvens, men beslutet får inte använda den rakt av. Skälet:
 
 - `nivå(41)` är låg. Nästan ingen bluffar till ett lågt påstående.
-- En motståndare som bluffar dubbelt så ofta som bordet har frekvens 0,8 —
-  men det säger inget om påståendenivån. Sätter man in 0,8 som `P(vinst | 41)`
-  synar agenten påståenden som nästan alltid är sanna, och förlorar.
+- En motståndare som bluffar dubbelt så ofta som bordet har frekvens 0,8 — men
+  det säger inget om påståendenivån. Sätter man in 0,8 som `P(vinst | 41)` synar
+  agenten påståenden som nästan alltid är sanna, och förlorar.
 
-Rätt konstruktion är en relativ justering: profilens benägenhet skalas in i
-tabellen som en faktor kring 1,0. Faktorn är centrerad kring
-`bluff_tendency = 0,5` och dämpas av LLM:ens konfidens, så en osäker gissning
-inte slår över bordets tro.
+Därför räknas kvoten mot bordets nivå, och den kvoten skalas in i tron:
 
 ```
-raw    = 1 + (profil.bluff_tendency − 0,5) / (1 − 0,5)   # 0,5 → 1,0; 0,9 → 1,8
-faktor = 1 + profil.confidence · (raw − 1)               # osäker gissning → 1,0
-signal = 1 + reading · (faktor − 1)                      # agentens egen ovilja
+kvot   = profil.bluff_rate / bordets_nivå          # 0,8 / 0,4 → 2,0
+faktor = 1 + profil.confidence · (kvot − 1)        # osäker bild → 1,0
+signal = 1 + reading · (faktor − 1)                # agentens egen ovilja
 P(vinst | B, spelare) = nivå(B) · signal
 ```
 
 - `reading = 0` ger exakt `nivå(B)` (ingen läsning, oavsett motståndare).
-- `reading = 1` ger motståndarens benägenhet fullt ut.
-- Resultatet klipps vid 0,95 så ett litet urval inte kan slå över.
+- `reading = 1` ger motståndarens frekvens fullt ut, uttryckt som en kvot.
+- Saknas underlag blir faktorn 1,0: bilden säger inget, och då gäller bordet.
+- Kvoten klipps till 0,25–4,0, och resultatet till 0,95, så ett litet urval inte
+  kan slå över.
 
-En spelare utan data bedöms som bordet (`bluff_tendency = 0,5`), så en
-läsande agent drar aldrig för stora slutsatser ur litet underlag.
+Bordets nivå är `table_bluff_rate()`, alltså bordets egna avslöjade påståenden
+över alla nivåer, med utgångsvärdet som motvikt. En spelare utan underlag får
+kvoten 1,0 och behandlas som bordet.
 
 ### 6.07 Synbenägenheten styr hur mycket agenten bluffar
 
-Samma relativa konstruktion används för `call_tendency`, men med omvänt tecken.
-`bluff_tendency` säger hur ofta motståndaren bluffar; `call_tendency` säger hur
-ofta hon synar. En motståndare som gärna synar gör varje bluff dyrare, så
-agenten ska bluffa mindre mot henne.
+Samma konstruktion används för `call_rate`, men mot en annan referens:
+bordets synfrekvens (`table_call_rate()`, bordets egna svar). `bluff_rate` säger
+hur ofta motståndaren bluffar; `call_rate` säger hur ofta hon synar. En
+motståndare som gärna synar gör varje bluff dyrare, så agenten ska bluffa mindre
+mot henne.
 
 ```
-raw    = 1 + (profil.call_tendency − 0,5) / (1 − 0,5)    # 0,5 → 1,0; 0,9 → 1,8
-faktor = 1 + profil.confidence · (raw − 1)
-P(syn | påstående) = min(1, START_CALL_RATE · faktor)
+kvot   = profil.call_rate / bordets_synfrekvens      # 0,5 / 0,25 → 2,0
+faktor = 1 + profil.confidence · (kvot − 1)
+P(syn | påstående) = min(1, synfrekvens · faktor)
 ```
 
 `call_factor` räknas fortfarande ut, men den styr inte längre påståendet. Den
@@ -614,7 +618,7 @@ mindre lönsam, och agenten lade sig närmare sanningen. Sedan bluffen togs bort
 finns inget att skala, och grundtaktiken säger vad tärningarna visar oavsett hur
 ofta motståndaren synar.
 
-Läsningen lever kvar i en annan väg. `bluff_tendency` justerar tron på att ett
+Läsningen lever kvar i en annan väg. `bluff_rate` justerar tron på att ett
 visst påstående är sant (`_opponent_prior`), och den tron går in i
 `decide_response` som `opponent_q`. Möter agenten en känd bluffare stiger tron,
 och då flyttas gränsen nedåt: nivåer som annars skickas vidare blir värda att syna.
@@ -622,7 +626,7 @@ och då flyttas gränsen nedåt: nivåer som annars skickas vidare blir värda a
 Skalan måste vara relativ, inte absolut. Sätter man in en rå synfrekvens rakt på
 0–1-skalan (där 0,5 är neutral) ser *varje* motståndare extremt försiktig ut.
 Därför finns `START_CALL_RATE = 0,25` och `OpponentTracker.call_ratio()`: ratio
-1,0 betyder "synar som folk mest".
+1,0 betyder "synar som bordet".
 
 ### 6.1 Den läckagefria regeln (obligatorisk)
 

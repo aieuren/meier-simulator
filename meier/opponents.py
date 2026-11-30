@@ -30,17 +30,6 @@ PRIOR_STRENGTH = 4.0
 #: lägger ingen vikt vid dem; hur tungt ett slag väger är läsarens sak.
 CLAIM_KINDS = ("looked", "unlooked", "sent_on", "full_lap")
 
-#: Neutral bluffbenägenhet i motståndarprofilen. Profilens tal är **relativa**
-#: mot detta: ``bluff_tendency = 0,5`` betyder "bluffar som folk gör mest".
-#: Talet är medvetet inte samma som ``START_BLUFF_LEVEL`` — det är en
-#: *bluff-frekvens*, medan profilens tal är en *benägenhet* på en neutral skala
-#: där 0,5 är mitten. Översättningen sker i
-#: :meth:`OpponentTracker.bluff_factor`.
-NEUTRAL_BLUFF = 0.5
-
-#: Neutral synbenägenhet i :meth:`OpponentTracker.call_factor`.
-NEUTRAL_CALL = 0.5
-
 #: Minsta antal svar innan :meth:`OpponentTracker.decision_variety` säger något.
 #: Med färre blir entropin ren slump och skulle se ut som en bedömning.
 VARIETY_MIN_DECISIONS = 4
@@ -70,8 +59,10 @@ class OpponentProfile:
     Detta är en gissning byggd ur offentligt observerbart beteende — aldrig ur
     motståndarens verkliga parametrar. Varje tal ligger mellan 0 och 1.
 
-    ``call_tendency``  – hur ofta motståndaren synar, relativt bordet.
-    ``bluff_tendency`` – hur ofta motståndaren bluffar, relativt bordet.
+    ``call_rate``  – hur ofta motståndaren synar, i andel av sina svar.
+                     ``None`` betyder att underlaget saknas.
+    ``bluff_rate`` – hur ofta motståndaren bluffar, i andel av avslöjade
+                     påståenden. ``None`` betyder att underlaget saknas.
     ``predictability`` – hur förutsägbar motståndaren är, eller ``None`` när
                          ingen har bedömt det. ``None`` betyder **inte** "medel":
                          det betyder att värdet saknas, och då ska beskrivningen
@@ -83,25 +74,22 @@ class OpponentProfile:
                          ``"bordet"`` (ingen data alls).
     """
 
-    call_tendency: float = NEUTRAL_CALL
-    bluff_tendency: float = NEUTRAL_BLUFF
+    call_rate: float | None = None
+    bluff_rate: float | None = None
     predictability: float | None = None
     kind: str = "okänd"
     confidence: float = 0.0
     source: str = "bordet"
 
     def __post_init__(self) -> None:
-        for name in ("call_tendency", "bluff_tendency", "confidence"):
-            object.__setattr__(self, name, _clamp01(getattr(self, name)))
-        if self.predictability is not None:
-            object.__setattr__(
-                self, "predictability", _clamp01(self.predictability)
-            )
+        object.__setattr__(self, "confidence", _clamp01(self.confidence))
+        for name in ("call_rate", "bluff_rate", "predictability"):
+            object.__setattr__(self, name, _optional_clamp(getattr(self, name)))
 
     def to_dict(self) -> dict:
         return {
-            "call_tendency": round(self.call_tendency, 3),
-            "bluff_tendency": round(self.bluff_tendency, 3),
+            "call_rate": None if self.call_rate is None else round(self.call_rate, 3),
+            "bluff_rate": None if self.bluff_rate is None else round(self.bluff_rate, 3),
             "predictability": (
                 None
                 if self.predictability is None
@@ -133,10 +121,22 @@ class OpponentProfile:
         else:
             predict_words = _predict_words(self.predictability)
             predict_numbers = f"förutsägbarhet {pct(self.predictability)}"
+        if self.bluff_rate is None:
+            bluff_words = "vars blufffrekvens inte är bedömd"
+            bluff_numbers = "bluff okänd"
+        else:
+            bluff_words = _bluff_words(self.bluff_rate)
+            bluff_numbers = f"bluff {pct(self.bluff_rate)}"
+        if self.call_rate is None:
+            call_words = "vars synfrekvens inte är bedömd"
+            call_numbers = "syn okänd"
+        else:
+            call_words = _call_words(self.call_rate)
+            call_numbers = f"syn {pct(self.call_rate)}"
         return (
-            f"{self.kind.capitalize()}: {_bluff_words(self.bluff_tendency)}, "
-            f"{_call_words(self.call_tendency)} och {predict_words} "
-            f"(bluff {pct(self.bluff_tendency)}, syn {pct(self.call_tendency)}, "
+            f"{self.kind.capitalize()}: {bluff_words}, "
+            f"{call_words} och {predict_words} "
+            f"({bluff_numbers}, {call_numbers}, "
             f"{predict_numbers}; "
             f"{_confidence_words(self.confidence)})."
         )
@@ -211,26 +211,26 @@ def _unpredictability_words(unpredictability: float) -> str:
     return "byter spel hela tiden"
 
 
-def _call_words(call_tendency: float) -> str:
-    if call_tendency < 0.25:
+def _call_words(call_rate: float) -> str:
+    if call_rate < 0.1:
         return "synar nästan aldrig"
-    if call_tendency < 0.45:
+    if call_rate < 0.2:
         return "synar sällan"
-    if call_tendency < 0.6:
-        return "synar ibland"
-    if call_tendency < 0.75:
+    if call_rate < 0.3:
+        return "synar som folk mest"
+    if call_rate < 0.45:
         return "synar ofta"
     return "synar nästan alltid"
 
 
-def _bluff_words(bluff_tendency: float) -> str:
-    if bluff_tendency < 0.25:
+def _bluff_words(bluff_rate: float) -> str:
+    if bluff_rate < 0.2:
         return "bluffar nästan aldrig"
-    if bluff_tendency < 0.45:
-        return "bluffar sällan"
-    if bluff_tendency < 0.6:
-        return "bluffar lagom mycket"
-    if bluff_tendency < 0.75:
+    if bluff_rate < 0.35:
+        return "bluffar sparsamt"
+    if bluff_rate < 0.5:
+        return "bluffar som folk mest"
+    if bluff_rate < 0.65:
         return "bluffar ofta"
     return "bluffar nästan jämt"
 
@@ -249,6 +249,23 @@ def _confidence_words(confidence: float) -> str:
     if confidence < 0.6:
         return "måttligt underlag"
     return "gott underlag"
+
+
+def _optional_clamp(value) -> float | None:
+    """Klämm ett tal till [0, 1]; skräp och ``None`` blir ``None``.
+
+    Till skillnad från :func:`_clamp01` hittar den inte på ett mittenvärde: ett
+    värde som saknas ska synas som saknat.
+    """
+    if value is None:
+        return None
+    try:
+        x = float(value)
+    except (TypeError, ValueError):
+        return None
+    if x != x:
+        return None
+    return 0.0 if x < 0.0 else 1.0 if x > 1.0 else x
 
 
 def _clamp01(value: float) -> float:
@@ -352,7 +369,7 @@ class OpponentTracker:
     Ingen metod tar emot dolda tärningar eller framtida drag.
     """
 
-    global_q: float = START_BLUFF_LEVEL
+    prior_q: float = START_BLUFF_LEVEL
     prior_strength: float = PRIOR_STRENGTH
     stats: dict[str, OpponentStats] = field(default_factory=dict)
 
@@ -428,9 +445,41 @@ class OpponentTracker:
         avslöjade påståenden är svaret den globala frekvensen — agenten vet inget än.
         """
         weighted = reading.weighted_reveals(self.evidence(player))
+        if weighted.count == 0:
+            return self.table_bluff_rate()
         n = weighted.count + self.prior_strength
-        hits = weighted.bluffs + self.prior_strength * self.global_q
+        hits = weighted.bluffs + self.prior_strength * self.prior_q
         return hits / n
+
+    def _kind_totals(self) -> tuple[dict, dict]:
+        revealed: dict[str, int] = {}
+        bluffs: dict[str, int] = {}
+        for bucket in self.stats.values():
+            for kind in CLAIM_KINDS:
+                revealed[kind] = revealed.get(kind, 0) + getattr(
+                    bucket, f"revealed_{kind}"
+                )
+                bluffs[kind] = bluffs.get(kind, 0) + getattr(bucket, f"bluffs_{kind}")
+        return revealed, bluffs
+
+    def table_bluff_rate(self) -> float:
+        """Bordets nivå: bluff-frekvensen över alla avslöjade påståenden.
+
+        Utgångsvärdet väger som ``prior_strength`` avslöjanden, så bordet har en
+        nivå redan innan något avslöjats.
+        """
+        revealed, bluffs = self._kind_totals()
+        weighted = reading.weighted_totals(revealed, bluffs)
+        n = weighted.count + self.prior_strength
+        return (weighted.bluffs + self.prior_strength * START_BLUFF_LEVEL) / n
+
+    def table_call_rate(self) -> float:
+        """Bordets nivå för synfrekvensen, ur bordets egna svar."""
+        calls = sum(b.calls for b in self.stats.values())
+        decisions = sum(b.decisions for b in self.stats.values())
+        if decisions == 0:
+            return START_CALL_RATE
+        return calls / decisions
 
     def level_bluff_rate(self, claim: int) -> float:
         """Bordets bluff-frekvens på en påståendenivå.
@@ -461,9 +510,10 @@ class OpponentTracker:
         som bluffar dubbelt så ofta som normalt får ratio 2,0, och då dubblas
         synsannolikheten för varje påståendenivå.
         """
-        if self.global_q <= 0.0:
+        base = self.table_bluff_rate()
+        if base <= 0.0:
             return 1.0
-        return self.bluff_estimate(player) / self.global_q
+        return self.bluff_estimate(player) / base
 
     def effective_prior(self, claim: int, player: str, *, reading: float) -> float:
         """Påståendespecifik tro på att en syn vinner, justerad för spelaren.
@@ -500,9 +550,10 @@ class OpponentTracker:
         ofta som normalt får i stället ratio 2,0.
         """
         rate = self.call_rate(player)
-        if rate is None or START_CALL_RATE <= 0.0:
+        base = self.table_call_rate()
+        if rate is None or base <= 0.0:
             return 1.0
-        return rate / START_CALL_RATE
+        return rate / base
 
     # -- Sekreterarens sammanställning ----------------------------------
     def evidence(self, player: str) -> dict:
@@ -598,29 +649,16 @@ class OpponentTracker:
         # Samma tak som LLM-läsningen: underlaget över hela bordet sätter
         # konfidensen, så en bild byggd på en enda syn inte räknas som säker.
         confidence = self.evidence_strength()
-        # Skalan är centrerad kring NEUTRAL_BLUFF = "bluffar som folk gör mest".
-        # En rå bluff-frekvens (~0,72 för en vanlig spelare) skulle annars lägga
-        # varje spelare över mitten och skruva upp tron i onödan. Därför skalas
-        # benägenheten **relativt** bordet, precis som ``bluff_ratio``.
-        bluff_tendency = (
-            NEUTRAL_BLUFF * self.bluff_ratio(player)
-            if ev["bluff_rate"] is not None
-            else NEUTRAL_BLUFF
-        )
-        # Synbenägenheten skalas **relativt** bordet, av samma skäl: den
-        # råa synfrekvensen ligger kring ``START_CALL_RATE`` för alla, så att
-        # sätta in den rakt på 0–1-skalan (där 0,5 är neutral) skulle få varje
-        # motståndare att se extremt försiktig ut. Ratio 1,0 = synar som folk mest.
-        call_tendency = (
-            NEUTRAL_CALL * self.call_ratio(player)
-            if ev["call_rate"] is not None
-            else NEUTRAL_CALL
-        )
-        if ev["bluff_rate"] is None and ev["call_rate"] is None:
+        # Talen är absoluta: spelarens egen frekvens, inte en benägenhet på en
+        # skala kring 0,5. Saknas underlag är värdet ``None``, inte ett neutralt
+        # tal som ser ut som en iakttagelse.
+        bluff_rate = ev["bluff_rate"]
+        call_rate = ev["call_rate"]
+        if bluff_rate is None and call_rate is None:
             return OpponentProfile()
         return OpponentProfile(
-            call_tendency=call_tendency,
-            bluff_tendency=bluff_tendency,
+            call_rate=call_rate,
+            bluff_rate=bluff_rate,
             # Sekreteraren har inget direkt mått på förutsägbarhet, men den kan
             # se hur jämnt spelaren fördelar sina svar. Det är en grov men ärlig
             # proxy: en som alltid synar går att läsa, en som varierar gör det inte.
@@ -705,34 +743,42 @@ class OpponentTracker:
         return _clamp01(0.5 - 0.5 * (variety - START_VARIETY) / span)
 
     def bluff_factor(self, profile: OpponentProfile) -> float:
-        """Översätt en motståndarprofils ``bluff_tendency`` till en **relativ** faktor.
+        """Översätt en motståndarprofils ``bluff_rate`` till en **relativ** faktor.
 
         Faktorn är kring 1,0 och multipliceras på den påståendespecifika tron, precis
-        som :meth:`bluff_ratio`. ``bluff_tendency = 0,5`` (neutralt) ger 1,0; en
-        spelare som bedöms bluffa dubbelt så ofta ger 2,0. Faktorn dämpas av
-        profilens konfidens, så en osäker gissning inte får slå över bordets tro.
+        som :meth:`bluff_ratio`. Profilen bär en **absolut** frekvens; faktorn blir
+        kvoten mot bordets nivå, så en spelare som bluffar dubbelt så ofta som
+        bordet får 2,0. Faktorn dämpas av profilens konfidens, så en osäker
+        gissning inte får slå över bordets tro. Saknas underlag blir faktorn 1,0.
         """
-        span = max(1e-9, 1.0 - NEUTRAL_BLUFF)
-        raw = 1.0 + (profile.bluff_tendency - NEUTRAL_BLUFF) / span
-        raw = max(0.25, min(4.0, raw))
+        if profile.bluff_rate is None:
+            return 1.0
+        base = self.table_bluff_rate()
+        if base <= 0.0:
+            return 1.0
+        raw = max(0.25, min(4.0, profile.bluff_rate / base))
         c = profile.confidence
         return 1.0 + c * (raw - 1.0)
 
     def call_factor(self, profile: OpponentProfile) -> float:
-        """Översätt motståndarens ``call_tendency`` till en faktor på **synbenägenheten**.
+        """Översätt motståndarens ``call_rate`` till en faktor på **synbenägenheten**.
 
         Skild från :meth:`bluff_factor`, som handlar om hur ofta motståndaren
         *bluffar*. Den här handlar om hur ofta den *synar*. Skillnaden spelar
         roll: en ärlig spelare kan vara synbenägen, och en bluffare kan vara
         feg. Faktorn är kring 1,0 och multipliceras på ``p_called`` i påståendebeslutet.
 
-        ``call_tendency = 0,5`` (neutralt) ger 1,0. En motståndare som bedöms syna
-        dubbelt så ofta ger 2,0. Faktorn dämpas av konfidensen, precis som
-        :meth:`bluff_factor`, så en tunn gissning knappt märks.
+        Profilen bär en **absolut** synfrekvens; faktorn blir kvoten mot bordets
+        nivå, så en motståndare som synar dubbelt så ofta som bordet får 2,0.
+        Faktorn dämpas av konfidensen, precis som :meth:`bluff_factor`, så en tunn
+        gissning knappt märks. Saknas underlag blir faktorn 1,0.
         """
-        span = max(1e-9, 1.0 - NEUTRAL_CALL)
-        raw = 1.0 + (profile.call_tendency - NEUTRAL_CALL) / span
-        raw = max(0.25, min(4.0, raw))
+        if profile.call_rate is None:
+            return 1.0
+        base = self.table_call_rate()
+        if base <= 0.0:
+            return 1.0
+        raw = max(0.25, min(4.0, profile.call_rate / base))
         c = profile.confidence
         return 1.0 + c * (raw - 1.0)
 
@@ -757,6 +803,6 @@ class OpponentTracker:
 
     def to_dict(self) -> dict:
         return {
-            "global_q": self.global_q,
+            "prior_q": self.prior_q,
             "players": {name: s.to_dict() for name, s in self.stats.items()},
         }

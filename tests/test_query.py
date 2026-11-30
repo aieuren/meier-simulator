@@ -34,7 +34,7 @@ def _tables():
                     "dice_high": 6,
                     "dice_low": 4,
                     "claim_true": action != "påstå",
-                    "lie": action == "påstå",
+                    "bluff": action == "påstå",
                     "unseen": False,
                     "actor_lives": lives,
                     "active_players": 2,
@@ -147,7 +147,7 @@ def test_filter_on_bool_matches_true_and_one():
             _tables(),
             {
                 "table": "action",
-                "where": [{"col": "lie", "op": "==", "value": value}],
+                "where": [{"col": "bluff", "op": "==", "value": value}],
                 "metrics": [{"fn": "count"}],
             },
         )
@@ -160,7 +160,7 @@ def test_share_with_value_counts_bool_as_true():
         {
             "table": "action",
             "group": ["action"],
-            "metrics": [{"fn": "share", "col": "lie"}],
+            "metrics": [{"fn": "share", "col": "bluff"}],
         },
     )
     by_action = {row[0]: row[1] for row in result["rows"]}

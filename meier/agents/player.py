@@ -44,7 +44,7 @@ class Announcement:
             "claim": self.claim,
             "claim_name": rules.name(self.claim),
             "truth": self.truth,
-            "lie": not self.truth,
+            "bluff": not self.truth,
             "line": self.line,
             "reasoning": self.reasoning,
             "role": self.role,

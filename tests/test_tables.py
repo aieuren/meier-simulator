@@ -114,8 +114,8 @@ def _record(game: int = 1, **overrides) -> dict:
                     {
                         "opponent": "B",
                         "profile": {
-                            "call_tendency": 0.3,
-                            "bluff_tendency": 0.4,
+                            "call_rate": 0.3,
+                            "bluff_rate": 0.4,
                             "predictability": 0.9,
                             "kind": "försiktig",
                             "confidence": 0.5,
@@ -144,8 +144,8 @@ def _record(game: int = 1, **overrides) -> dict:
                     {
                         "opponent": "B",
                         "profile": {
-                            "call_tendency": 0.3,
-                            "bluff_tendency": 0.4,
+                            "call_rate": 0.3,
+                            "bluff_rate": 0.4,
                             "predictability": 0.5,
                             "kind": "okänd",
                             "confidence": 0.2,
@@ -262,7 +262,7 @@ def test_action_row_carries_the_decision_basis():
     påstående, syn = rows
     assert påstående["action"] == "påstå"
     assert påstående["claim_true"] is False
-    assert påstående["lie"] is True
+    assert påstående["bluff"] is True
     assert påstående["claim_steps"] == 1
     assert påstående["dice_high"] == 6 and påstående["dice_low"] == 4
     assert påstående["round_seq"] == 1
