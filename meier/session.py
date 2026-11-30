@@ -210,7 +210,7 @@ def opponent_views(
     agenten svarar på ett påstående, så läsande agenter listas i takt med att de
     får en bild. En agent utan läsning (Axel) får aldrig någon.
 
-    Bilder som saknar underlag (``source == "population"``) hoppas över: de
+    Bilder som saknar underlag (``source == "bordet"``) hoppas över: de
     säger inget om motståndaren och skulle bara skräpa i listan. ``with_text``
     lägger till profilens klartext, för vyerna i webbappen. Matchningsprotokollet
     sparar bara talen — texten går att räkna fram ur dem.
@@ -226,7 +226,7 @@ def opponent_views(
         shown = [
             (opp, prof)
             for opp, prof in (profiles or {}).items()
-            if prof.source != "population"
+            if prof.source != "bordet"
         ]
         if not shown:
             continue

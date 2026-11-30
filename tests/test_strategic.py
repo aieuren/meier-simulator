@@ -142,7 +142,7 @@ def test_reading_changes_the_prior():
     unseen = make("unseen", AgentParams(reading=0.0), tracker)
 
     assert tracker.bluff_ratio("bluffare") > tracker.bluff_ratio("ärlig")
-    # En agent utan läsning faller tillbaka på populationen (inget omdöme).
+    # En agent utan läsning faller tillbaka på bordet (inget omdöme).
     assert unseen._opponent_prior(61, "bluffare") is None
     # Den läsande agenten tror mer på ett högt påstående från en känd bluffare än
     # från en känd ärlig spelare.

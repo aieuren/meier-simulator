@@ -630,7 +630,7 @@ def test_record_carries_what_the_players_thought_of_each_other():
             assert "text" not in row.get("evidence", {})
             assert row["evidence"]["decisions"] >= 0
             # Bilder utan underlag sparas inte: de säger inget om motståndaren.
-            assert row["profile"]["source"] != "population"
+            assert row["profile"]["source"] != "bordet"
             # Klartexten är härledd ur talen och sparas därför inte i loggen.
             assert "text" not in row
 
