@@ -283,6 +283,8 @@ class OpponentStats:
     ``claims_full_lap``  – påståenden efter ett fullt varv, när höjning krävs.
     ``revealed_<sort>``    – hur många påståenden av sorten som avslöjats genom en syn.
     ``bluffs_<sort>``      – hur många av dem som var bluffar.
+    ``revealed_by_level``  – samma räkning, delad per påståendenivå och sort.
+    ``bluffs_by_level``    – bluffarna per nivå och sort.
     ``decisions``          – antal svar mot ett påstående (slå/skicka/syna).
     ``passes``             – hur ofta spelaren skickade vidare (ger upp under press).
     ``raises``             – hur ofta spelaren slog (pressade tillbaka).
@@ -302,6 +304,8 @@ class OpponentStats:
     bluffs_unlooked: int = 0
     bluffs_sent_on: int = 0
     bluffs_full_lap: int = 0
+    revealed_by_level: dict[int, dict[str, int]] = field(default_factory=dict)
+    bluffs_by_level: dict[int, dict[str, int]] = field(default_factory=dict)
     decisions: int = 0
     passes: int = 0
     raises: int = 0
@@ -336,6 +340,8 @@ class OpponentStats:
             "bluffs_unlooked": self.bluffs_unlooked,
             "bluffs_sent_on": self.bluffs_sent_on,
             "bluffs_full_lap": self.bluffs_full_lap,
+            "revealed_by_level": self.revealed_by_level,
+            "bluffs_by_level": self.bluffs_by_level,
             "decisions": self.decisions,
             "passes": self.passes,
             "raises": self.raises,
@@ -388,14 +394,21 @@ class OpponentTracker:
         elif action == "syna":
             bucket.calls += 1
 
-    def reveal(self, player: str, *, was_bluff: bool, kind: str) -> None:
+    @staticmethod
+    def _bump_level(table: dict[int, dict[str, int]], level: int, kind: str) -> None:
+        row = table.setdefault(level, {})
+        row[kind] = row.get(kind, 0) + 1
+
+    def reveal(self, player: str, *, was_bluff: bool, kind: str, claim: int) -> None:
         """Facit efter en syn: var spelarens påstående en bluff?
 
         Anropas **bara** när tärningarna redan är avslöjade och rundan är avgjord.
         Attribueras till den som *bar* påståendet, alltså den som förlorar livet om
         det fälls — även när påståendet skickats vidare.
 
-        Alla sorter räknas. Hur tungt varje sort väger är läsarens sak, se
+        Alla sorter räknas, och samma facit bokförs per påståendenivå. Det är ur
+        den räkningen formen över nivåerna kan läras, i stället för att mätas i
+        förväg. Hur tungt varje sort väger är läsarens sak, se
         :data:`meier.reading.REVEAL_WEIGHTS`.
         """
         if kind not in CLAIM_KINDS:
@@ -406,6 +419,9 @@ class OpponentTracker:
         if was_bluff:
             bluff_field = f"bluffs_{kind}"
             setattr(bucket, bluff_field, getattr(bucket, bluff_field) + 1)
+        self._bump_level(bucket.revealed_by_level, claim, kind)
+        if was_bluff:
+            self._bump_level(bucket.bluffs_by_level, claim, kind)
 
     def record_call_outcome(self, caller: str, *, won: bool) -> None:
         """Facit för en syn: vann den som synade? Attribueras till synaren."""
@@ -515,6 +531,8 @@ class OpponentTracker:
                 "bluffs_full_lap": 0,
                 "revealed": 0,
                 "revealed_bluffs": 0,
+                "revealed_by_level": {},
+                "bluffs_by_level": {},
                 "decisions": 0,
                 "passes": 0,
                 "raises": 0,
@@ -542,6 +560,8 @@ class OpponentTracker:
             "bluffs_full_lap": bucket.bluffs_full_lap,
             "revealed": revealed,
             "revealed_bluffs": bluffs,
+            "revealed_by_level": dict(bucket.revealed_by_level),
+            "bluffs_by_level": dict(bucket.bluffs_by_level),
             "decisions": bucket.decisions,
             "passes": bucket.passes,
             "raises": bucket.raises,

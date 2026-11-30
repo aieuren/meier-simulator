@@ -490,6 +490,10 @@ lägger ingen vikt vid någon sort; vikten hör till läsaren.
 Facit räknas på samma sätt per sort: `revealed_<sort>` och `bluffs_<sort>`.
 Attribueringen följer påståendet, inte annonseringen, så den som skickat vidare
 får facit för det den bar.
+
+Facit bokförs också per påståendenivå, i `revealed_by_level` och
+`bluffs_by_level`. Det är ur den räkningen formen över nivåerna kan läras vid
+bordet. Ingen tabell behöver då mätas i förväg.
 - Läsaren (`OpponentReader`) tolkar siffrorna och sätter profilen. Här är
   LLM:en den som dömer — den avgör helt själv vad beteendet betyder
   ("bluffbenägen", "försiktig", "oförutsägbar").
