@@ -46,10 +46,10 @@ class Agent:
         """
         return self.announce(dice, previous_claim=previous_claim, opponent=opponent)
 
-    def announce_forced(
+    def announce_full_lap(
         self, dice: tuple[int, int], *, previous_claim: int, opponent: str | None = None
     ):
-        """Standardbeteende för tvingad höjning: höj som vid ett vanligt påstående.
+        """Standardbeteende för fullt varv utan syn: höj som vid ett vanligt påstående.
 
         Agenten får de omslagna tärningarna ``dice`` och måste säga ett högre
         påstående. Spelaragenter kan överskugga detta för att i stället påstå utan att titta.

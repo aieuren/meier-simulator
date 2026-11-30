@@ -152,7 +152,7 @@ class Game:
                 dice = self.roll()
                 shown = rules.read_dice(*dice)
                 responder = order[(order.index(claimer) + 1) % len(order)]
-                forced = self.players[claimer].agent.announce_forced(
+                forced = self.players[claimer].agent.announce_full_lap(
                     dice,
                     previous_claim=claim,
                     opponent=self.players[responder].name,

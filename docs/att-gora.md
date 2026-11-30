@@ -5,50 +5,36 @@ Beslutade ändringar som inte är gjorda än. Inget i den här filen är infört
 Bakåtkompatibilitet behövs inte. Loggarna kan slängas och matcherna köras om, så
 ett ändrat loggformat är fritt fram.
 
-## 1. Alla påståenden ska räknas, med typ
+Ordlistan är satt så långt: skickat vidare och fullt varv, och runda betyder
+spel fram till en syn.
 
-I dag räknas bara påståenden där spelaren tittat på sina tärningar. Två slag
-försvinner helt ur motståndarprofilen:
+## 1. Påståendetyperna: facit per sort
 
-- eget slag, utan att titta, och sedan påstående
-- buren vidare utan att titta: spelaren skickar vidare samma påstående
+Räkningen är införd. Sekreteraren räknar fyra sorter: efter titt, utan titt,
+skickat vidare och fullt varv.
 
-Speltekniskt är de likvärdiga med ett påstående efter titt. Den som skickar
-vidare bär till och med risken, för hållaren förlorar livet när ett påstående
-fälls av en syn. Ändå lämnar den handlingen inget spår i profilen.
+Kvar är facit. I dag delar avslöjade påståenden bara upp sig i efter titt och
+utan titt, och ett påstående som skickats vidare räknas inte alls när det fälls.
 
-Ändringen: räkna varje påstående, med en typ — efter titt, utan titt, buret
-vidare, full runda. Vikten ska inte bakas in i räkningen. Sekreteraren räknar
-per typ, läsaren dömer.
+Ändringen: facit räknas per sort, och vikten flyttas från sekreteraren till
+läsaren. Sekreteraren räknar, läsaren dömer.
 
-## 2. Byt namn på "tvingad höjning"
-
-Sitsen är inte mer tvingande än någon annan höjningssits. Spelaren väljer
-fortfarande om hen ska titta och hur högt hen hoppar. Det enda som skiljer är
-att skicka vidare inte finns som alternativ.
-
-Namnet bör beskriva situationen i stället för känslan av tvång, till exempel
-full runda utan syn. Koden, loggen och dokumentationen använder samma ord.
-
-## 3. Ensa termerna — bordet är utgångsordet
+## 2. Ensa termerna — bordet är utgångsordet
 
 Samma sak heter olika saker i kod och dokumentation: "global", "population",
 "bordet". Utgångsordet ska vara bordet.
 
-Termerna behöver också skilja på två saker som i dag låter likadana:
+Basnivåerna behöver dessutom skilja på tre saker som i dag låter likadana:
 
-- bordets summa: antal gånger något hänt i den här matchen, räknat live
-- bordets snitt: ett fryst standardvärde, mätt på många tidigare matcher
+- utgångsvärdet: det valda värdet innan någon avslöjats
+- bordets nivå: vad bordet visat hittills, räknat live
+- bordets summa: antal gånger något hänt, räknat live
 
-Snittet mäts alltså inte vid det här bordet. Bluffnivån, synfrekvensen och
+I dag är det bara summan som räknas live. Bluffnivån, synfrekvensen och
 svarsvariationen är konstanter i koden, och de ändras aldrig under en match.
-Bara summan räknas live.
+Punkt 5 ändrar på det; namnen ska säga skillnaden redan nu.
 
-Namnen ska säga det, så att ingen tror att snittet är bordets eget. Ett bord där
-alla synar ovanligt ofta bedöms ändå mot standardvärdet, och då ser alla ut som
-helt vanliga.
-
-## 4. Minne per serie
+## 3. Minne per serie
 
 I dag är motståndarbilden per match och slängs när matchen tar slut. Den ska i
 stället höra till serien: spelarna sitter kvar vid bordet och lär känna varandra
@@ -63,7 +49,7 @@ Det som krävs:
 Följden är att matcherna i en serie inte längre är oberoende. Jämförelser ska
 göras mellan serier, inte mellan enskilda matcher.
 
-## 5. Två LLM-brytare per serie
+## 4. Två LLM-brytare per serie
 
 Bedömningen av andra och spelarens egna drag ska kunna slås på och av var för
 sig, och valet gäller en hel serie.
@@ -80,7 +66,7 @@ brytarna av. Med bedömning en gång per match och spelare blir det fyra anrop p
 match. Valet ska stå i loggen per serie, så att resultaten går att skilja åt
 efteråt.
 
-## 6. Utgångsvärden: form från tärningarna, nivå ansatt
+## 5. Utgångsvärden: form från tärningarna, nivå ansatt
 
 Innan någon avslöjats behöver spelaren en tro på hur ofta ett påstående är
 sant. I dag kommer den ur en tabell som mättes på tidigare matcher, och ur
@@ -96,7 +82,7 @@ Ersättningen:
 Det behövs inget defaultvärde för bilden av motståndarna. I den grova designen
 finns ingen bild förrän underlaget finns, och okänd är inget tal.
 
-Utgångsvärdet ska hålla emot en del, så att bordets egen nivå tar över gradvis.
+Utgångsvärdet ska hålla emot en del, så att bordets nivå tar över gradvis.
 Blir startvärdena konstiga syns det i seriens första match, och då tittar vi på
 dem igen.
 
@@ -119,7 +105,7 @@ En detalj som styrker bytet: i den uppmätta tabellen står påstående 31 som
 
 Punkter som vi medvetet skjuter upp.
 
-F. Ordningen i historiken. Läsaren ser summor, inte i vilken ordning sakerna
+Ordningen i historiken. Läsaren ser summor, inte i vilken ordning sakerna
 hände, så en motståndare som bluffade tidigt och skärpte sig sent ser likadan ut
 som en som gjorde tvärtom. Att väga in ändrat beteende över tid är för svårt
 just nu.

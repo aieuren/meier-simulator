@@ -33,8 +33,8 @@ class Announcement:
     proposed: int | None = None  # rå värdet modellen föreslog (kan vara ogiltigt)
     corrected: bool = False  # behövde påståendet korrigeras för att följa reglerna?
     unseen: bool = False  # påstod spelaren utan att titta på tärningarna?
-    choice_line: str = ""  # vid tvingad höjning: replik för valet att titta eller inte
-    choice_reasoning: str = ""  # vid tvingad höjning: motivering för valet
+    choice_line: str = ""  # vid ett fullt varv: replik för valet att titta eller inte
+    choice_reasoning: str = ""  # vid ett fullt varv: motivering för valet
 
     def to_dict(self) -> dict:
         return {
@@ -60,11 +60,11 @@ class Announcement:
 class ActionDecision:
     """Spelarens val när den möter ett påstående: Syna, Slå eller Skicka vidare.
 
-    Används också för valet att titta eller inte vid en tvingad höjning, där ``action``
+    Används också för valet att titta eller inte vid ett fullt varv, där ``action``
     är ``"titta"`` eller ``"unseen"``.
     """
 
-    action: str  # "syna", "slå", "skicka" (eller "titta"/"unseen" vid tvingad höjning)
+    action: str  # "syna", "slå", "skicka" (eller "titta"/"unseen" vid ett fullt varv)
     claim: int | None  # nytt påstående om spelaren slår
     line: str
     reasoning: str
@@ -231,7 +231,7 @@ class MeierPlayerAgent(Agent):
             unseen=True,
         )
 
-    def announce_forced(
+    def announce_full_lap(
         self, dice: tuple[int, int], *, previous_claim: int, opponent: str | None = None
     ) -> Announcement:
         """Hållaren måste höja när bägaren gått ett helt varv.
@@ -247,7 +247,7 @@ class MeierPlayerAgent(Agent):
             raise ValueError(
                 f"Kan inte höja: {rules.name(previous_claim)} är högst, det finns inget högre påstående"
             )
-        choice = self._wants_unseen_forced(previous_claim, higher)
+        choice = self._wants_unseen_full_lap(previous_claim, higher)
         if choice.action == "unseen":
             # Spelaren väljer att påstå utan att titta utan att titta på de nya tärningarna.
             ann = self.announce_unseen(
@@ -258,13 +258,13 @@ class MeierPlayerAgent(Agent):
             ann = self.announce(dice, previous_claim=previous_claim, opponent=opponent)
         return replace(ann, choice_line=choice.line, choice_reasoning=choice.reasoning)
 
-    def _wants_unseen_forced(self, previous_claim: int, higher: list[int]) -> ActionDecision:
+    def _wants_unseen_full_lap(self, previous_claim: int, higher: list[int]) -> ActionDecision:
         """Fråga spelaren: titta på de nya tärningarna eller påstå utan att titta?
 
         Returnerar valet som en :class:`ActionDecision` så att både själva valet
         (``action == "unseen"`` eller ``"titta"``) och dess motivering bevaras.
         """
-        context = self._forced_choice_context(previous_claim, higher)
+        context = self._full_lap_choice_context(previous_claim, higher)
         data = self.respond(context)
         unseen = self._coerce_unseen_choice(data.get("unseen"))
         return ActionDecision(
@@ -275,7 +275,7 @@ class MeierPlayerAgent(Agent):
             role=self.role.key,
         )
 
-    def _forced_choice_context(self, previous_claim: int, higher: list[int]) -> str:
+    def _full_lap_choice_context(self, previous_claim: int, higher: list[int]) -> str:
         return "\n".join(
             [
                 "TITTA ELLER INTE TITTA",

@@ -14,16 +14,16 @@ def test_every_claim_is_counted_with_its_kind():
     tracker = OpponentTracker()
     tracker.observe_claim("a", kind="looked")
     tracker.observe_claim("a", kind="unlooked")
-    tracker.observe_claim("a", kind="carried")
-    tracker.observe_claim("a", kind="full_round")
+    tracker.observe_claim("a", kind="sent_on")
+    tracker.observe_claim("a", kind="full_lap")
 
     bucket = tracker.stats["a"]
     assert bucket.claims_looked == 1
     assert bucket.claims_unlooked == 1
-    assert bucket.claims_carried == 1
-    assert bucket.claims_full_round == 1
+    assert bucket.claims_sent_on == 1
+    assert bucket.claims_full_lap == 1
     ev = tracker.evidence("a")
-    assert ev["claims_carried"] == 1
+    assert ev["claims_sent_on"] == 1
 
 
 def test_bluff_estimate_defaults_to_global_before_any_reveal():

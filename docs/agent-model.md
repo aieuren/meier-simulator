@@ -245,7 +245,7 @@ besluten.
 | 1 | **Första påståendet** | **Ja** (tittat i smyg) | `announce()` |
 | 2 | **Slå** (mot ett påstående) | **Nej** — nytt, stängt slag | `announce_unseen()` |
 | 3 | **Syna / skicka** | **Nej** — har inte tittat | `decide()` |
-| 4 | **Tvingad höjning** | **Väljer själv**: titta eller inte titta | `announce_forced()` |
+| 4 | **Fullt varv utan syn** | **Väljer själv**: titta eller inte titta | `announce_full_lap()` |
 
 ### Beslut 1 — Första påståendet (ser tärningarna)
 
@@ -329,7 +329,7 @@ tron `P(bluff | B) = q` blir villkoret exakt `q > q*(B)` (tabellen i 3.1).
 `caution` höjer tröskeln (synar mer sällan); `reading` ersätter `q` med den
 motståndarspecifika uppskattningen (avsnitt 6).
 
-### Beslut 4 — Tvingad höjning (väljer själv)
+### Beslut 4 — Fullt varv utan syn (väljer själv)
 
 Bägaren har gått ett helt varv. Tärningarna slås om. Agenten får titta eller
 påstå utan att titta.
@@ -407,7 +407,7 @@ tärningsmodell som koden inte längre använder.
 Två tal hör dit:
 
 - `DEFAULT_Q = 0,715` — populationens bluff-frekvens bland **avslöjade**
-  påståenden (frivilliga väger fullt, sådana som görs utan att titta halvt). Tvingade höjningar räknas
+  påståenden (frivilliga väger fullt, sådana som görs utan att titta halvt). Höjningar efter ett fullt varv räknas
   aldrig, eftersom de är mekaniska för alla. Används som förhandstro innan en
   spelare avslöjats, och som nämnare när en motståndares benägenhet mäts relativt
   populationen. Observera att `bluff_ratio` delar med samma tal, så det absoluta
@@ -481,8 +481,8 @@ beslut. Arbetet är delat i två roller med skarp gräns:
   spelaren svarat. Rena siffror, ingen tolkning.
 
 Påståendena räknas i fyra sorter, enligt `CLAIM_KINDS`: efter egen titt
-(`looked`), efter eget slag utan titt (`unlooked`), buret vidare utan titt
-(`carried`) och efter en full runda när höjning krävs (`full_round`). Att skicka
+(`looked`), efter eget slag utan titt (`unlooked`), skickat vidare utan titt
+(`sent_on`) och efter ett fullt varv när höjning krävs (`full_lap`). Att skicka
 vidare är också ett påstående: spelaren tar över ansvaret för det utan att ha
 tittat, och det är hållaren som förlorar livet när påståendet fälls. Sekreteraren
 lägger ingen vikt vid någon sort; vikten hör till läsaren.

@@ -65,8 +65,8 @@ class LogEntry:
     proposed: int | None = None  # rått påstående från modellen
     corrected: bool = False  # korrigerades påståendet?
     unseen: bool = False  # slog spelaren bägaren på nytt (fick inte lyfta locket)?
-    choice_line: str = ""  # vid tvingad höjning: replik för valet att titta eller inte
-    choice_reasoning: str = ""  # vid tvingad höjning: motivering för valet
+    choice_line: str = ""  # vid ett fullt varv: replik för valet att titta eller inte
+    choice_reasoning: str = ""  # vid ett fullt varv: motivering för valet
     lives_lost: int = 0  # antal förlorade liv (endast life)
     lives_left: int | None = None  # kvarvarande liv (endast life)
     actor_lives: int | None = None  # den agerandes liv vid tillfället (analys)
@@ -295,7 +295,7 @@ class Session:
     #: Sant om det stående påståendet kom från en **tvingad** höjning (bägaren har gått
     #: ett helt varv). En sådan är mekanisk — den som påstod måste höja vad tärningarna
     #: än visar — och får aldrig räknas in i motståndarprofilen.
-    claim_was_forced: bool = False
+    claim_was_full_lap: bool = False
 
     @classmethod
     def new(
@@ -563,7 +563,7 @@ class Session:
         self.holder = self.actor
         self.last_announcer = self.actor
         self.claim_was_unseen = False
-        self.claim_was_forced = False
+        self.claim_was_full_lap = False
         self._prepare_action(actor=self._next_actor(self.actor))
         return entry
 
@@ -608,7 +608,7 @@ class Session:
             self.holder = self.actor
             self.last_announcer = self.actor
             self.claim_was_unseen = ann.unseen
-            self.claim_was_forced = False
+            self.claim_was_full_lap = False
             self._after_claim(actor=self.actor)
             return entry
 
@@ -616,7 +616,7 @@ class Session:
         self._notify_decision(player.name, "skicka")
         # Att skicka vidare är också ett påstående: spelaren tar över ansvaret
         # för det utan att ha tittat.
-        self._notify_claim(player.name, kind="carried")
+        self._notify_claim(player.name, kind="sent_on")
         entry = LogEntry(
             kind="action",
             round=self.round,
@@ -645,7 +645,7 @@ class Session:
         self._after_claim(actor=self.actor)
         return entry
 
-    # -- Steg 3: tvingad höjning när bägaren gått ett helt varv ------------
+    # -- Steg 3: fullt varv utan syn när bägaren gått ett helt varv ------------
     def _resolve_raise(self) -> LogEntry:
         claim = self.pending_claim
         assert claim is not None
@@ -654,12 +654,12 @@ class Session:
         # själv om den tittar på dem eller påstår utan att titta (som vid ett slag).
         dice = rules.roll(self.rng)
         self._log_roll(player=player.name, dice=dice, shown=rules.read_dice(*dice))
-        ann = player.announce_forced(
+        ann = player.announce_full_lap(
             dice, previous_claim=claim, opponent=self.name_of(self._next_actor(self.claimer))
         )
         ann = self._enforce_claim(ann, previous_claim=claim)
         # Full runda utan syn: höjningen är påtvingad, så den räknas som egen sort.
-        self._notify_claim(player.name, kind="full_round")
+        self._notify_claim(player.name, kind="full_lap")
         entry = self._log_entry(
             player,
             dice,
@@ -676,7 +676,7 @@ class Session:
         self.holder = self.claimer
         self.last_announcer = self.claimer
         self.claim_was_unseen = ann.unseen
-        self.claim_was_forced = True
+        self.claim_was_full_lap = True
         self._after_claim(actor=self.claimer)
         return entry
 
@@ -770,7 +770,7 @@ class Session:
         self._notify_reveal(
             self.last_announcer,
             unseen=self.claim_was_unseen,
-            forced=self.claim_was_forced,
+            forced=self.claim_was_full_lap,
             was_bluff=(claim != shown),
         )
         if self.tracker is not None:

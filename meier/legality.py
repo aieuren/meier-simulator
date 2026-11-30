@@ -20,7 +20,7 @@ from . import rules
 #: De tre svar en spelare kan ge på ett påstående, i den ordning reglerna listar dem.
 RESPONSES: tuple[str, ...] = ("syna", "slå", "skicka")
 
-#: De två valen vid en tvingad höjning (bägaren har gått ett helt varv).
+#: De två valen vid ett fullt varv (bägaren har gått ett helt varv).
 FORCED_CHOICES: tuple[str, ...] = ("titta", "unseen")
 
 
@@ -69,8 +69,8 @@ def unseen_claims(*, previous_claim: int) -> list[int]:
     return rules.higher_options(previous_claim)
 
 
-def forced_choices(*, previous_claim: int) -> list[str]:
-    """Vilka val som är lagliga vid en tvingad höjning.
+def full_lap_choices(*, previous_claim: int) -> list[str]:
+    """Vilka val som är lagliga vid ett fullt varv.
 
     Bägaren har gått ett helt varv tillbaka till den som påstod, som måste höja.
     Finns ett högre påstående kan spelaren välja att titta på de nya tärningarna eller
@@ -102,9 +102,9 @@ def is_legal_response(action: str, *, claim: int) -> bool:
     return action in RESPONSES
 
 
-def is_legal_forced(choice: str, *, previous_claim: int) -> bool:
-    """Är ``choice`` lagligt vid en tvingad höjning över ``previous_claim``?"""
-    return choice in forced_choices(previous_claim=previous_claim)
+def is_legal_full_lap(choice: str, *, previous_claim: int) -> bool:
+    """Är ``choice`` lagligt vid ett fullt varv över ``previous_claim``?"""
+    return choice in full_lap_choices(previous_claim=previous_claim)
 
 
 @dataclass(frozen=True)

@@ -483,28 +483,28 @@ class StrategicAgent(Agent):
             ]
         )
 
-    # -- Beslut 3: titta eller påstå utan att titta vid tvingad höjning -------------
-    def announce_forced(
+    # -- Beslut 3: titta eller påstå utan att titta vid ett fullt varv -------------
+    def announce_full_lap(
         self, dice: tuple[int, int], *, previous_claim: int, opponent: str | None = None
     ) -> Announcement:
         """Bägaren har gått ett helt varv: titta på de nya tärningarna eller påstå utan att titta?"""
         if not rules.is_valid_value(previous_claim):
             raise ValueError(f"{previous_claim} är inte ett giltigt påstående")
-        choices = legality.forced_choices(previous_claim=previous_claim)
+        choices = legality.full_lap_choices(previous_claim=previous_claim)
         if not choices:
             # Påståendet är Meier. Motorn slår om och börjar en ny runda i stället.
             raise ValueError(
                 f"Kan inte höja: {rules.name(previous_claim)} är högst, det finns inget högre påstående"
             )
-        context = self._forced_context(previous_claim, choices, opponent)
+        context = self._full_lap_context(previous_claim, choices, opponent)
         if self.llm is None:
-            choice = self.policy.decide_forced(previous_claim)
+            choice = self.policy.decide_full_lap(previous_claim)
             unseen, reason = choice.action == "unseen", choice.reason
         else:
             unseen, reason = self._ask(
                 context,
-                self._parse_forced,
-                decision="titta eller inte vid tvingad höjning",
+                self._parse_full_lap,
+                decision="titta eller inte vid ett fullt varv",
             )
 
         if unseen:
@@ -518,7 +518,7 @@ class StrategicAgent(Agent):
         )
 
     @staticmethod
-    def _parse_forced(data: dict) -> tuple[bool | None, str]:
+    def _parse_full_lap(data: dict) -> tuple[bool | None, str]:
         reason = str(data.get("reasoning") or "").strip()
         value = data.get("unseen")
         if isinstance(value, bool):
@@ -531,7 +531,7 @@ class StrategicAgent(Agent):
                 return False, reason
         return None, 'Du måste svara med "unseen": true eller false.'
 
-    def _forced_context(
+    def _full_lap_context(
         self, previous_claim: int, choices: list[str], opponent: str | None
     ) -> str:
         return "\n".join(

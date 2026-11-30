@@ -197,7 +197,7 @@ def test_response_picks_the_best_available_option():
             assert base._hold_value(raise_claim.claim) >= hold
 
 
-# -- Tvingad höjning (beslut 4) -------------------------------------------
+# -- Fullt varv utan syn (beslut 4) -------------------------------------------
 
 def test_forced_choice_is_titta_or_unseen(base):
     # Vid Meier finns inget högre påstående; då återstår bara att syna (motorn slår
@@ -205,17 +205,17 @@ def test_forced_choice_is_titta_or_unseen(base):
     for claim in rules.RANKING:
         if rules.is_meier(claim):
             continue
-        assert base.decide_forced(claim).action in {"titta", "unseen"}
+        assert base.decide_full_lap(claim).action in {"titta", "unseen"}
 
 
 def test_forced_choice_follows_unpredictability():
     import random
 
     calm = BasePolicy(AgentParams(unpredictability=0.0))
-    assert calm.decide_forced(54).action == "titta"
+    assert calm.decide_full_lap(54).action == "titta"
 
     bold = BasePolicy(AgentParams(unpredictability=1.0))
-    seen = {bold.decide_forced(54).action for _ in range(40)}
+    seen = {bold.decide_full_lap(54).action for _ in range(40)}
     assert "unseen" in seen, "en oförutsägbar profil ska ibland påstå utan att titta"
 
 

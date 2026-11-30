@@ -49,7 +49,7 @@ class ScriptedLLM:
         return default
 
     def complete(self, system, user, *, json_mode=False):
-        # Tvingad höjning: spelaren väljer att titta eller påstå utan att titta.
+        # Fullt varv utan syn: spelaren väljer att titta eller påstå utan att titta.
         if "helt varv" in user and "TITTA ELLER INTE TITTA" in user:
             return (
                 '{"unseen": %s, "line": "Jag höjer.", "reasoning": "test"}'
@@ -236,7 +236,7 @@ def test_skicka_passes_claim_and_forces_raise_with_two_players():
 
     assert entry.action == "skicka"
     assert entry.claim == 44
-    # Nästa aktör är hållaren (bara två spelare) -> tvingad höjning.
+    # Nästa aktör är hållaren (bara två spelare) -> fullt varv utan syn.
     assert session.to_dict()["step_kind"] == "raise"
     assert session.current_player.name == players[order[0]].name
 
@@ -249,7 +249,7 @@ def test_full_loop_forces_claimer_to_raise():
     ]
     session = Session.new(players)
     session.advance()  # påstående 44
-    session.advance()  # skicka -> tvingad höjning
+    session.advance()  # skicka -> fullt varv utan syn
     assert session.to_dict()["step_kind"] == "raise"
 
     entry = session.advance()  # hållaren höjer
@@ -280,7 +280,7 @@ def test_forced_raise_rerolls_the_dice():
     )
     session.rng = _FixedRoll(other)
 
-    session.advance()  # skicka -> tvingad höjning
+    session.advance()  # skicka -> fullt varv utan syn
     entry = session.advance()  # höjning: tärningarna slås om
 
     kinds = [row["kind"] for row in session.to_dict()["log"]]
@@ -300,7 +300,7 @@ def test_forced_raise_can_be_unseen():
     ]
     session = Session.new(players)
     session.advance()  # påstående 44
-    session.advance()  # skicka -> tvingad höjning
+    session.advance()  # skicka -> fullt varv utan syn
     entry = session.advance()  # höjning, utan att titta
 
     assert entry.action == "höja"
@@ -313,7 +313,7 @@ def test_forced_raise_can_be_unseen():
 
 
 def test_forced_raise_keeps_the_look_or_unseen_reasoning():
-    # Vid tvingad höjning väljer spelaren att titta eller påstå utan att titta.
+    # Vid fullt varv utan syn väljer spelaren att titta eller påstå utan att titta.
     # Motiveringen för *det valet* ska bevaras på höjningsraden.
     players = [
         make_player(k, ScriptedLLM(claims=[44, 33], actions=["skicka"], unseen=True))
@@ -321,7 +321,7 @@ def test_forced_raise_keeps_the_look_or_unseen_reasoning():
     ]
     session = Session.new(players)
     session.advance()  # påstående 44
-    session.advance()  # skicka -> tvingad höjning
+    session.advance()  # skicka -> fullt varv utan syn
     entry = session.advance()  # höjning, utan att titta
 
     assert entry.action == "höja"
@@ -450,7 +450,7 @@ def test_forced_raise_is_stopped_if_not_higher():
     ]
     session = Session.new(players)
     session.advance()  # påstående 44
-    session.advance()  # skicka -> tvingad höjning
+    session.advance()  # skicka -> fullt varv utan syn
     entry = session.advance()  # höjningen rättas till minsta lagliga höjning
     assert entry.action == "höja"
     assert rules.is_higher(entry.claim, entry.previous_claim)
@@ -699,7 +699,7 @@ def test_raise_step_pending_has_claim_and_dice():
     ]
     session = Session.new(players)
     session.advance()  # påstående 44
-    session.advance()  # skicka -> tvingad höjning
+    session.advance()  # skicka -> fullt varv utan syn
     state = session.to_dict()
     assert state["step_kind"] == "raise"
     pending = state["pending"]

@@ -165,7 +165,7 @@ class Decision:
     """Ett färdigt beslut från policyn.
 
     ``action`` är en av ``"påstå"``, ``"slå"``, ``"syna"``, ``"skicka"`` eller
-    ``"titta"``/``"unseen"`` (vid tvingad höjning). ``claim`` är satt för påstående och slå.
+    ``"titta"``/``"unseen"`` (vid ett fullt varv). ``claim`` är satt för påstående och slå.
     ``reason`` är en kort maskinell motivering (LLM:en får formulera en rikare).
     """
 
@@ -222,7 +222,7 @@ DEFAULT_Q = 0.715
 #:    (P ≈ 0,73), men när det går fel kostar det mycket. En rå sannolikhet skulle
 #:    därför locka agenten att syna påstående som har negativt *livs*överskott.
 #: 2. **Synfrekvensen styr inlärningen.** Synar ingen frivilligt blir de enda
-#:    avslöjade påståendena tvingade höjningar — och då finns ingen data att läsa. En
+#:    avslöjade påståendena höjningar efter fullt varv — och då finns ingen data att läsa. En
 #:    alltför försiktig tabell gör därför *läsningen* värdelös (se avsnitt 6).
 #:
 #: Tabellen är kalibrerad som en **halvvägs-sammandragning** mellan den
@@ -524,8 +524,8 @@ class BasePolicy:
         """
         return min(1.0, CALL_FLOOR + CALL_SLOPE * _strength(claim))
 
-    # -- Beslut 4: tvingad höjning (titta eller inte titta) ------------------
-    def decide_forced(self, claim: int) -> Decision:
+    # -- Beslut 4: fullt varv utan syn (titta eller inte titta) ------------------
+    def decide_full_lap(self, claim: int) -> Decision:
         """Titta på de nya tärningarna eller påstå utan att titta? Fattas utan att titta.
 
         Att titta är tryggare: då kan spelaren påstå något tärningarna faktiskt
