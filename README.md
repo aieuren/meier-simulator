@@ -255,12 +255,12 @@ serien visas en sammanställning per spelare: vinster, vinstprocent, bluffrekven
 höjningar, synar och hur ofta synen lyckas. Under sammanställningen listas varje
 match (klicka för detaljer) och hela protokollet kan laddas ner som JSONL.
 
-Serien har två modellbrytare, och båda är av som standard: **Modellen väljer
-dragen** och **Modellen läser motståndarna**. Med båda av spelas serien med
+Serien har två LLM-brytare, och båda är av som standard: **LLM väljer dragen**
+och **LLM läser motståndarna**. Med båda av spelas serien med
 spelarnas grundtaktik och sekreterarens aritmetik, utan anrop och utan
 kvotförbrukning — fort och reproducerbart. De går att kryssa i var för sig, och
-det är poängen: att välja drag med modellen men räkna bilden (eller tvärtom)
-skiljer de två posterna åt i statistiken. Med modellen på kostar en match
+det är poängen: att välja drag med LLM men räkna bilden (eller tvärtom)
+skiljer de två posterna åt i statistiken. Med LLM på kostar en match
 ungefär 80 anrop.
 
 **Bordet minns mellan matcherna** är på som standard. Då bär spelarna med sig
