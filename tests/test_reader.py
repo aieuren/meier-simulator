@@ -88,7 +88,7 @@ def test_profile_survives_garbage_from_the_model():
 def test_summary_weighs_claims_without_a_look_half():
     """Samma historik ska dömas lika i båda spåren.
 
-    Ett påstående utan att titta är ett svagare löfte. Aritmetiken väger det
+    Ett påstående utan att titta vägs halvt: spelaren visste inte om det stämde.
     hälften, och då måste sammanställningen till modellen göra detsamma —
     annars ser modellen en hårdare bluffrekvens än regelspelaren räknar fram ur
     samma historik.

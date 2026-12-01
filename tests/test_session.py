@@ -360,8 +360,8 @@ def test_slag_after_a_look_is_a_truth_or_bluff_claim():
 
     assert entry.action == "slå"
     assert entry.unseen is False
-    # Spelaren såg tärningarna, så påståendet är ett medvetet löfte: antingen
-    # sant eller en bluff, aldrig "unseen".
+    # Spelaren såg tärningarna, så påståendet kan dömas direkt: antingen sant
+    # eller en bluff, aldrig "unseen".
     assert entry.to_dict()["bluff"] is (not entry.truth)
 
     stats = match._player_stats(session.log, [p.name for p in players])
@@ -372,8 +372,8 @@ def test_slag_after_a_look_is_a_truth_or_bluff_claim():
 
 def test_unseen_slag_is_still_possible_and_not_counted_as_bluff():
     # Fintaktiken finns kvar: spelaren kan välja bort titten. Då såg den inte
-    # tärningarna, och påståendet är inget medvetet löfte. Det räknas som
-    # "unseen", inte som bluff eller sanning.
+    # tärningarna, och statistiken bokför påståendet som "unseen" i stället för
+    # bluff eller sanning – i spelet döms det av en syn som alla andra.
     players = [
         make_player(k, ScriptedLLM(claims=[44], actions=["slå"], seen=False))
         for k in ("a", "b")
@@ -390,6 +390,24 @@ def test_unseen_slag_is_still_possible_and_not_counted_as_bluff():
     assert slagger["unseen"] == 1
     assert slagger["bluffs"] == 0
     assert slagger["truths"] == 0
+
+
+def test_unseen_claim_is_described_as_a_claim_like_any_other():
+    # Raden ska säga vad påståendet är, inte att det står utanför spelet: en syn
+    # dömer det, och är det osant är det en bluff.
+    players = [
+        make_player(k, ScriptedLLM(claims=[44], actions=["slå"], seen=False))
+        for k in ("a", "b")
+    ]
+    session = Session.new(players)
+    session.advance()
+    entry = session.advance()
+
+    assert entry.unseen
+    text = " ".join(entry.internal)
+    assert "löfte" not in text
+    expected = "stämmer med tärningarna" if entry.truth else "är en bluff"
+    assert expected in text
 
 
 def test_unseen_flag_is_serialized():

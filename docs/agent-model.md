@@ -643,7 +643,9 @@ beslutstillfället. I synnerhet:
 - Bluffar kan bara räknas ur avslutade rundor, där en syn avslöjade
   tärningarna. Den pågående rundan får aldrig bidra.
 - Motståndarens dolda tärningar och framtida drag får aldrig ingå.
-- Ett påstående utan att titta är inget löfte och räknas aldrig som en bluff.
+- Ett påstående utan att titta avslöjas av en syn som alla andra, och är det
+  osant är det en bluff. Det räknas som `unlooked` och vägs halvt
+  (`REVEAL_WEIGHTS`), eftersom spelaren inte visste vad tärningarna visade.
 
 Anledningen är subtil men avgörande: `session.py` loggar `shown` (de faktiska
 tärningarna) för varje påstående. Bygger man profilen ur hela loggen läcker framtiden

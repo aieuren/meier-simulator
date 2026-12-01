@@ -156,7 +156,9 @@ def _player_stats(log: list[LogEntry], names: list[str]) -> dict[str, dict[str, 
             continue
         if entry.action in CLAIM_ACTIONS:
             s["claims"] += 1
-            # Den som valt bort titten gjorde inget medvetet löfte – räkna inte som bluff.
+            # Utan titt kunde spelaren inte veta om påståendet stämde. Det bokförs
+            # som unseen i stället för bluff, så medvetna bluffar hålls isär – i
+            # spelet gäller påståendet som alla andra.
             if entry.unseen:
                 s["unseen"] += 1
             elif entry.truth:
