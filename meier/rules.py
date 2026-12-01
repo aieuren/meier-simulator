@@ -176,6 +176,14 @@ def name(value: int) -> str:
     return str(value)
 
 
+_FACE_GLYPHS: tuple[str, ...] = ("", "⚀", "⚁", "⚂", "⚃", "⚄", "⚅")
+
+
+def faces(a: int, b: int) -> str:
+    """Tärningarna som tecken, högsta först – samma ordning som ``read_dice``."""
+    return f"{_FACE_GLYPHS[max(a, b)]}{_FACE_GLYPHS[min(a, b)]}"
+
+
 def format_dice(a: int, b: int) -> str:
     return f"{read_dice(a, b)} ({max(a, b)} och {min(a, b)})"
 

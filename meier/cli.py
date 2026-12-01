@@ -104,17 +104,10 @@ def _describe_step(state: dict) -> str:
 
 
 def _print_entry(entry) -> None:
-    action = entry.action
-    if action == "syna":
-        print(f"  {entry.player_name}: Synar")
-    elif action == "skicka":
-        print(f"  {entry.player_name}: Skickar vidare {rules.name(entry.claim)}")
-    elif action == "slå":
-        print(f"  {entry.player_name}: Slår om och säger {rules.name(entry.claim)}")
-    elif action == "höja":
-        print(f"  {entry.player_name}: Höjer {rules.name(entry.claim)}")
-    else:
-        print(f"  {entry.player_name}: Säger {rules.name(entry.claim)}")
+    """Skriv en loggpost som webbloggen: det öppna på raden, det interna i parentes."""
+    print(f"  {entry.public}")
+    if entry.internal:
+        print(f"    ({' '.join(entry.internal)})")
 
 
 def _cmd_session(args: argparse.Namespace) -> int:

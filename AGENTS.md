@@ -19,52 +19,6 @@ Exempel: "hur många matcher går det på kvoten?" ska ge en uträkning och ett
 svar. Stämmer inte siffrorna i den här filen med mätningarna ska svaret säga
 det, inte filen skrivas om.
 
-## Git: agenten sköter brancher, PR:er och merge själv
-
-Användaren har gett stående tillstånd (2026-11-26) att agenten på eget bevåg
-pushar arbetsbrancher, öppnar pull requests och mergar dem när testerna går
-grönt, i båda repona `aieuren/meier-simulator` och
-`aieuren/meier-simulator-logs`. Fråga inte om lov för det.
-
-Direktpush till `main` i kodrepet är däremot spärrat i agentens egna operativa
-regler, och den spärren kan inte hävas med den här filen. Vägen in i `main` är
-alltså en PR som mergas, inte en push.
-
-Loggrepet är undantaget: där checkar appen in serier direkt på `main`, det är
-hela dess syfte (`meier/logrepo.py`).
-
-### Incheckning: gör så här
-
-Två tokens i `/workspace/meier-secrets/`: `github.token` för `meier-simulator`
-och `logs.token` för `meier-simulator-logs` (den senare läses av
-`meier/logrepo.py`, inget att göra manuellt).
-
-Plattformens `GITHUB_TOKEN` är läs-only, och den förinställda
-credential-helpern (`~/.openhands/git-credential-helper`) hämtar just den.
-Helpern vinner över det du skickar i kommandoraden, så felet
-
-```
-remote: Permission to aieuren/meier-simulator.git denied to aieuren.
-```
-
-betyder att helpern vann, inte att rätten saknas.
-
-```bash
-printf '#!/bin/sh\ncase "$1" in *sername*) echo aieuren ;; *) tr -d "\\r\\n" < /workspace/meier-secrets/github.token ;; esac\n' > /tmp/askpush.sh && chmod +x /tmp/askpush.sh
-
-GIT_ASKPASS=/tmp/askpush.sh GIT_TERMINAL_PROMPT=0 \
-  git -c credential.helper= push -u origin <branch>
-
-T=$(tr -d '\r\n' < /workspace/meier-secrets/github.token)
-R=https://api.github.com/repos/aieuren/meier-simulator
-curl -s -X POST   -H "Authorization: Bearer $T" $R/pulls -d @pr.json
-curl -s -X PUT    -H "Authorization: Bearer $T" $R/pulls/<n>/merge -d '{"merge_method":"squash"}'
-curl -s -X DELETE -H "Authorization: Bearer $T" $R/git/refs/heads/<branch>
-```
-
-`create_pr`-verktyget använder plattformstoken och får 403 – använd curl.
-Efter merge: kontrollera att sviten är grön på den nya `main`.
-
 ## LLM-provider: Gemini only (beslut, läs detta först)
 
 **Gemini är den enda LLM-leverantören. Anthropic/Claude används inte.**
@@ -120,6 +74,68 @@ bara att något gick fel; kvotbrist, nätverksfel och modellfel kräver olika
 `tests/test_llm_retry.py` vaktar dygnstakslogiken och
 `tests/test_docs.py` vaktar att inget spår av den bortvalda leverantören
 smyger tillbaka.
+
+## Git: agenten sköter brancher, PR:er och merge själv
+
+Användaren har gett stående tillstånd (2026-11-26) att agenten på eget bevåg
+pushar arbetsbrancher, öppnar pull requests och mergar dem när testerna går
+grönt, i båda repona `aieuren/meier-simulator` och
+`aieuren/meier-simulator-logs`. Fråga inte om lov för det; checklistan står
+sist i det här avsnittet.
+
+Direktpush till `main` i kodrepet är däremot spärrat i agentens egna operativa
+regler, och den spärren kan inte hävas med den här filen. Vägen in i `main` är
+alltså en PR som mergas, inte en push.
+
+Loggrepet är undantaget: där checkar appen in serier direkt på `main`, det är
+hela dess syfte (`meier/logrepo.py`).
+
+### Incheckning: gör så här
+
+Två tokens i `/workspace/meier-secrets/`: `github.token` för `meier-simulator`
+och `logs.token` för `meier-simulator-logs` (den senare läses av
+`meier/logrepo.py`, inget att göra manuellt).
+
+Plattformens `GITHUB_TOKEN` är läs-only, och den förinställda
+credential-helpern (`~/.openhands/git-credential-helper`) hämtar just den.
+Helpern vinner över det du skickar i kommandoraden, så felet
+
+```
+remote: Permission to aieuren/meier-simulator.git denied to aieuren.
+```
+
+betyder att helpern vann, inte att rätten saknas.
+
+```bash
+printf '#!/bin/sh\ncase "$1" in *sername*) echo aieuren ;; *) tr -d "\\r\\n" < /workspace/meier-secrets/github.token ;; esac\n' > /tmp/askpush.sh && chmod +x /tmp/askpush.sh
+
+GIT_ASKPASS=/tmp/askpush.sh GIT_TERMINAL_PROMPT=0 \
+  git -c credential.helper= push -u origin <branch>
+
+T=$(tr -d '\r\n' < /workspace/meier-secrets/github.token)
+R=https://api.github.com/repos/aieuren/meier-simulator
+curl -s -X POST   -H "Authorization: Bearer $T" $R/pulls -d @pr.json
+curl -s -X PUT    -H "Authorization: Bearer $T" $R/pulls/<n>/merge -d '{"merge_method":"squash"}'
+curl -s -X DELETE -H "Authorization: Bearer $T" $R/git/refs/heads/<branch>
+```
+
+`create_pr`-verktyget använder plattformstoken och får 403 – använd curl.
+Efter merge: kontrollera att sviten är grön på den nya `main`.
+
+### Checklista när ett uppdrag är klart
+
+Tillståndet upprepades av användaren 2026-11-30, efter att agenten ändå frågat
+"vill du att jag committar?". När ett uppdrag är klart:
+
+1. `python -m pytest tests/ -q` – allt grönt.
+2. `git checkout -b <beskrivande-namn>` om du står på `main`.
+3. `git add -A && git commit`, med `Co-authored-by: openhands <openhands@all-hands.dev>`.
+4. Pusha med kommandot under "Incheckning: gör så här".
+5. Öppna PR:en med `curl` (inte `create_pr`), merga med squash, radera branchen.
+6. `git checkout main && git pull` och kontrollera sviten på den nya `main`.
+
+**Fråga aldrig om lov för steg 2–6.** En avslutad ändring som bara ligger i
+arbetsträdet är inte levererad. Rena svar på frågor checkas förstås inte in.
 
 ## What this project is
 
@@ -807,6 +823,32 @@ sina egna anrop och visar en uppskattning i stället för en tom rad.
   dess tak tar slut. Reservmodellerna har egna tak men används bara vid 503.
 - Räkningen ser bara den här appens anrop. Kör något annat mot samma projekt
   (AI Studio, en annan maskin) blir uppskattningen för optimistisk.
+
+## Loggen delas i öppet och internt (2026-11-26)
+
+- `describe_entry(entry)` i `meier/session.py` returnerar `(public, internal)`:
+  raden en åskådare vid bordet kan skriva ned, och resten (tärningar, sant eller
+  bluff, valet att titta, motiveringen). Servern äger etiketterna; `app.js`
+  ritar bara upp dem, så orden inte kan glida isär mellan CLI och webb.
+- Slaget är en egen rad: "David slår" med "(Slog ⚃⚁ 42)". Påståendet är en
+  annan rad. `LogEntry.reroll` skiljer "slår" från "slår om".
+- CSS: `.log-row.is-roll/.is-action/.is-life`, `.log-internal` (parentesen) och
+  `.log-prev`. Rubriken på en loggrad ser likadan ut oavsett radtyp; bara
+  liv-raden är röd, för den är matchens dom.
+
+## Slutbedömningen i sessionen
+
+- `Session._assessment()` fyller `to_dict()["assessment"]` när matchen är klar:
+  en rad per spelare i spelordningen med `agent`, `role`, `reads`, `profiles`
+  (samma `opponent_views` som serieloggen) och `note` för den som inte läser.
+  Även den som saknar bild får en rad — annars ser det ut som att spelaren
+  glömts bort i stället för att den spelar utan läsning.
+- `app.js` ritar blocket sist i loggen och döljer den levande rutan
+  "Motståndarbilder" när matchen är klar, så samma sak inte står två gånger.
+- `OpponentProfile.describe()` hoppar över etiketten när `kind == "okänd"`; förut
+  blev rubriken "Okänd:" med tomt innehåll.
+- Frågan om bilden ska låsas under matchen ligger i `docs/att-gora.md` § 3. I
+  dag räknas bilden om så fort nytt offentligt bevis tillkommit.
 
 ## Spelarvalet (fliken Spelarna)
 

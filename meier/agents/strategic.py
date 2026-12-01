@@ -571,16 +571,6 @@ class StrategicAgent(Agent):
                 # Policyn kan vilja slå mot Meier. Det går inte, så ta det bästa
                 # av de val som återstår i stället för att kasta.
                 action = "skicka"
-            profile = self.opponent_profile(opponent)
-            if profile is not None:
-                bluff_text = (
-                    "okänd" if profile.bluff_rate is None
-                    else f"{profile.bluff_rate:.2f}"
-                )
-                reason = (
-                    f"{reason} | bild av {opponent}: {profile.kind} "
-                    f"(bluff {bluff_text}, konf {profile.confidence:.2f})"
-                )
         else:
             action, reason = self._ask(
                 context,

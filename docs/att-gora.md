@@ -42,6 +42,31 @@ brytarna av. Med bedömning en gång per match och spelare blir det fyra anrop p
 match. Valet ska stå i loggen per serie, så att resultaten går att skilja åt
 efteråt.
 
+## 3. När bedömningen görs
+
+Dokumentationen säger att spelaren bedömer motståndarna **efter** matchen, en gång
+per match och spelare, och spelar matchen på den bild hen redan har. Koden gör
+inte det: `OpponentReader.profile()` räknar om bilden så fort nytt offentligt
+bevis tillkommit, och bilden hämtas vid varje beslut. Mätt i en match mellan
+axel, cecilia, david och elsa ändrades Cecilias bild av David tre gånger under
+partiet.
+
+Frågan som ska avgöras:
+
+- **Låst bild, som texten säger.** Bilden fryses när matchen börjar och revideras
+  först när matchen är slut. Det ger en läsning per spelare och motståndare och
+  match i stället för en per nytt bevis, och spelaren spelar då på det hen visste
+  sedan förra matchen.
+- **Levande bild, som koden gör i dag.** Bilden uppdateras löpande när nya synar
+  avslöjas. Fler anrop, men spelaren reagerar på bordet här och nu och rutan
+  "Motståndarbilder" visar en bild som växer fram.
+
+Loggen sparar en bild per match, och det är den sista som gäller. Med en låst bild
+blir den sparade bilden exakt den bedömning som görs vid matchens slut.
+
+Valet påverkar både resultaten och kvotförbrukningen, så det ska avgöras innan
+serierna körs på nytt.
+
 ## Inte nu
 
 Punkter som vi medvetet skjuter upp.

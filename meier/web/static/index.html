@@ -106,7 +106,6 @@
         <strong>Hela matchen</strong> spelar klart tills en vinnare står kvar.
       </p>
       <div class="session-controls">
-        <button id="newSessionBtn" class="primary">Ny session</button>
         <label class="check">
           <input type="checkbox" id="sessionDecideWithLlm" />
           LLM väljer dragen
@@ -115,11 +114,11 @@
           <input type="checkbox" id="sessionReadWithLlm" />
           LLM läser motståndarna
         </label>
+        <button id="newSessionBtn" class="primary">Ny session</button>
       </div>
       <p class="hint">
-        LLM-rutorna gäller när sessionen skapas och är av som standard: då väljer
-        reglerna dragen och bilden räknas, utan kvotförbrukning. Kryssa i dem
-        för att låta LLM spela respektive läsa.
+        LLM-rutorna gäller när sessionen skapas. Kryssa i dem för att låta LLM
+        spela respektive läsa.
       </p>
 
       <div id="orderNote" class="order-note" hidden></div>

@@ -133,13 +133,16 @@ class OpponentProfile:
         else:
             call_words = _call_words(self.call_rate)
             call_numbers = f"syn {pct(self.call_rate)}"
-        return (
-            f"{self.kind.capitalize()}: {bluff_words}, "
-            f"{call_words} och {predict_words} "
+        body = (
+            f"{bluff_words}, {call_words} och {predict_words} "
             f"({bluff_numbers}, {call_numbers}, "
             f"{predict_numbers}; "
             f"{_confidence_words(self.confidence)})."
         )
+        if self.kind == "okänd":
+            # Utan etikett blir "Okänd:" bara en tom rubrik.
+            return body[0].upper() + body[1:]
+        return f"{self.kind.capitalize()}: {body}"
 
 
 def pct(value: float) -> str:

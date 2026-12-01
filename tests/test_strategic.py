@@ -173,7 +173,11 @@ def test_reader_profile_is_used_when_answering_a_claim():
     decision = reader.decide(61, opponent="bluffare")
     assert "bluffare" in reader.profiles
     assert reader.profiles["bluffare"].bluff_rate > 0.5
-    assert "bild av bluffare" in decision.reasoning
+    # Bilden når beslutet: tron på bluff ligger över bordets egen nivå.
+    blind = make("cecilia", ROSTER["cecilia"].params, None)
+    assert decision.belief > blind.decide(61).belief
+    # En regelspelare har inga egna ord, så raden bär ingen motivering.
+    assert decision.reasoning == ""
 
 
 def test_non_reader_never_builds_a_profile():

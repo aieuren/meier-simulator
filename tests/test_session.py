@@ -7,7 +7,7 @@ import pytest
 from meier import match, rules
 from meier.agents.base import Role
 from meier.agents.player import MeierPlayerAgent
-from meier.session import Session
+from meier.session import LogEntry, Session, describe_entry
 
 
 class _FixedRoll(random.Random):
@@ -1017,3 +1017,126 @@ def test_die_model_is_solid_angle():
     from meier.policy import OUTCOME_P
 
     assert math.isclose(OUTCOME_P[21], 0.0293988, abs_tol=1e-7)
+
+
+# -- Loggen: det öppna på raden, det interna i parentes ---------------------
+
+
+def _entry(**kw):
+    base = dict(
+        kind="action",
+        round=1,
+        dice=(6, 3),
+        shown=63,
+        action="påstå",
+        player_name="Cecilia",
+        claim=63,
+        truth=True,
+    )
+    base.update(kw)
+    return LogEntry(**base)
+
+
+def test_roll_row_hides_the_dice_in_the_parenthesis():
+    public, internal = describe_entry(_entry(kind="roll", action="slag"))
+    assert public == "Cecilia slår"
+    assert internal == ["Slog ⚅⚂ 63"]
+    assert "63" not in public
+
+
+def test_reroll_is_public_but_the_dice_are_not():
+    public, internal = describe_entry(_entry(kind="roll", action="slag", reroll=True))
+    assert public == "Cecilia slår om"
+    assert internal == ["Slog ⚅⚂ 63"]
+
+
+def test_looked_claim_puts_the_claim_on_the_line_and_the_verdict_inside():
+    public, internal = describe_entry(_entry())
+    assert public == "Cecilia tittar på tärningarna och påstår 63"
+    assert internal == ["Påstår sant."]
+
+
+def test_unseen_claim_says_so_on_the_line_and_does_not_judge_it():
+    public, internal = describe_entry(
+        _entry(action="slå", claim=66, truth=False, unseen=True, accepted_claim=63,
+               previous_claim=63)
+    )
+    assert public == "Cecilia påstår 66 utan att titta på tärningarna"
+    assert "Var tvungen att påstå över 63." in internal
+    assert "Påstår bluff." not in internal
+    assert "Påstår sant." not in internal
+
+
+def test_full_lap_raise_explains_the_lap_and_the_choice():
+    public, internal = describe_entry(
+        _entry(
+            action="höja",
+            claim=63,
+            previous_claim=31,
+            choice_line="Jag tittar på tärningarna.",
+            choice_reasoning="Försiktig profil: tittar på tärningarna.",
+        )
+    )
+    assert public == "Cecilia tittar på tärningarna och påstår 63"
+    assert internal[0].startswith("Bägaren hade gått ett helt varv")
+    assert "Val: tittade. Försiktig profil: tittar på tärningarna." in internal
+
+
+def test_send_on_keeps_the_claim_public_and_the_dice_inside():
+    public, internal = describe_entry(_entry(action="skicka"))
+    assert public == "Cecilia skickar vidare 63"
+    assert any("Tärningarna visar" in note for note in internal)
+
+
+def test_call_is_public_and_leaves_the_reveal_to_the_call_box():
+    public, internal = describe_entry(_entry(action="syna"))
+    assert public == "Cecilia synar 63"
+    assert internal == []
+
+
+def test_life_and_game_over_rows_are_public():
+    public, internal = describe_entry(
+        _entry(kind="life", action="liv", lives_lost=1, lives_left=2)
+    )
+    assert public == "Cecilia förlorar 1 liv – 2 kvar"
+    assert internal == []
+
+    public, internal = describe_entry(
+        _entry(kind="game_over", action="slut", winner_name="David")
+    )
+    assert public == "David vinner matchen"
+    assert internal == []
+
+
+def test_every_log_row_from_a_played_session_has_a_public_line():
+    players = [make_player(k, ScriptedLLM()) for k in ("a", "b")]
+    session = Session.new(players)
+    session.run_to_end()
+    rows = session.to_dict()["log"]
+    assert rows
+    for row in rows:
+        assert row["public"], row
+        if row["kind"] == "roll":
+            assert "⚅" not in row["public"] and "⚂" not in row["public"]
+            assert row["internal"], "tärningarna ska stå i parentesen"
+
+
+def test_assessment_is_none_until_the_match_is_finished():
+    players = [make_player(k, ScriptedLLM()) for k in ("a", "b")]
+    session = Session.new(players)
+    assert session.to_dict()["assessment"] is None
+
+    session.run_to_end()
+    rows = session.to_dict()["assessment"]
+    assert [row["agent"] for row in rows] == [session.name_of(i) for i in session.order]
+
+
+def test_assessment_explains_a_player_who_does_not_read():
+    players = [make_player(k, ScriptedLLM()) for k in ("a", "b")]
+    session = Session.new(players)
+    session.run_to_end()
+
+    for row in session.to_dict()["assessment"]:
+        assert row["reads"] is False
+        assert row["profiles"] == []
+        assert "Läser ingen motståndare" in row["note"]
