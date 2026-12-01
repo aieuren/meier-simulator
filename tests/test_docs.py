@@ -747,7 +747,13 @@ def test_koden_sager_pastaende_inte_bud():
         text = (rot / rel).read_text(encoding="utf-8")
         assert '"bud"' not in text, f"{rel} använder fortfarande handlingsetiketten 'bud'"
     app_js = (rot / "meier/web/static/app.js").read_text(encoding="utf-8")
-    assert 'e.action === "påstå"' in app_js
+    # Raden skrivs av servern (public/internal), så etiketten finns bara på ett
+    # ställe. UI:t ska inte bygga egna handlingsnamn vid sidan av.
+    assert "e.public" in app_js, (
+        "UI:t ska skriva loggraden som servern beskriver den, inte bygga egna etiketter"
+    )
+    session_py = (rot / "meier/session.py").read_text(encoding="utf-8")
+    assert "påstår" in session_py, "serverns rad för ett påstående ska säga påstår"
 
 
 def test_axel_section_call_odds_are_real_numbers():

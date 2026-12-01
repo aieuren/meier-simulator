@@ -495,8 +495,9 @@ function renderSession(data) {
   }
 
   renderOrderNote(data);
-  renderViews(data.views);
-  renderLog(data.log, data.result);
+  // När matchen är slut samlas bilderna i loggens sista block i stället.
+  renderViews(finished ? null : data.views);
+  renderLog(data.log, data.result, data.assessment);
   placeControls(data, pending);
 }
 
@@ -633,6 +634,37 @@ function callResultBlock(result) {
   return box;
 }
 
+// Slutbedömningen: vad varje spelare kommit fram till om de andra. Byggd ur
+// offentligt spel, så den kan läsas som en åskådares bild av bordet.
+function assessmentBlock(assessment) {
+  const box = document.createElement("div");
+  box.className = "log-row is-assessment";
+  const cards = assessment
+    .map((row) => {
+      const items = (row.profiles || [])
+        .map(
+          (p) => `<li class="view-item">
+            <span class="view-opp">${escapeHtml(p.opponent)}</span>
+            <span class="view-text">${escapeHtml(p.text)}</span>
+          </li>`
+        )
+        .join("");
+      const body = items || `<li class="view-item view-empty">${escapeHtml(row.note || "Ingen bild.")}</li>`;
+      return `<div class="assess-card">
+        <div class="assess-agent">${escapeHtml(row.agent)}</div>
+        <ul class="view-items">${body}</ul>
+      </div>`;
+    })
+    .join("");
+  box.innerHTML = `
+    <div class="assess-title">Så bedömer spelarna varandra</div>
+    <p class="assess-hint">Varje bild är byggd ur offentligt spel: påståenden, svar
+      och de synar som avslöjats. Ingen har sett en annans tärningar.</p>
+    <div class="assess-list">${cards}</div>
+  `;
+  return box;
+}
+
 // Sammanställning av kvarvarande liv för alla spelare – visas efter en syn.
 function standingsBlock(standings) {
   const box = document.createElement("div");
@@ -654,7 +686,15 @@ function standingsBlock(standings) {
   return box;
 }
 
-function renderLog(entries, result) {
+// Det interna i parentes under raden: tärningarna, sant/bluff, valet och
+// motiveringen. Det som en åskådare ser står på raden; resten står här.
+function internalBlock(notes) {
+  if (!notes || notes.length === 0) return "";
+  const body = notes.map((n) => escapeHtml(n)).join("<br>");
+  return `<div class="log-internal">${body}</div>`;
+}
+
+function renderLog(entries, result, assessment) {
   const box = $("log");
   const ctl = $("pendingCtl");
   // Behåll OK-panelen (den ligger inuti loggen) när vi bygger om raderna.
@@ -692,12 +732,11 @@ function renderLog(entries, result) {
     // Tärningsutfall: en egen rad med tärningarna som indata.
     if (e.kind === "roll") {
       row.className = "log-row is-roll";
-      const who = e.player_name ? `<span class="log-player">${e.player_name}</span> slår` : "Tärningsslag";
       row.innerHTML = `
         <div class="log-head">
-          <span class="log-action">${who}</span>
-          <span class="log-dice">${diceFaces(e.dice)} <strong>${textOr(e.shown_name, "?")}</strong></span>
+          <span class="log-action">${escapeHtml(textOr(e.public, "Tärningsslag"))}</span>
         </div>
+        ${internalBlock(e.internal)}
       `;
       frag.appendChild(row);
       return;
@@ -706,14 +745,11 @@ function renderLog(entries, result) {
     // Förlorat liv: en egen rad direkt efter synen.
     if (e.kind === "life") {
       row.className = "log-row is-life";
-      const lost = e.lives_lost || 1;
-      const double = lost === 2 ? " (Meier kostar dubbelt)" : "";
       row.innerHTML = `
         <div class="log-head">
-          <span class="log-action">Liv förlorat</span>
-          <span class="log-player">${textOr(e.player_name, "?")}</span>
-          <span class="log-life">−${lost} liv${double} → ${e.lives_left} kvar</span>
+          <span class="log-action">${escapeHtml(textOr(e.public, "Liv förlorat"))}</span>
         </div>
+        ${internalBlock(e.internal)}
       `;
       frag.appendChild(row);
       // Direkt efter liv-raden för den senaste synen: synens resultatruta.
@@ -732,69 +768,26 @@ function renderLog(entries, result) {
       row.className = "log-row is-game-over";
       row.innerHTML = `
         <div class="log-head">
-          <span class="log-action">Matchen är slut</span>
-          <span class="log-player">${textOr(e.winner_name, "?")}</span>
-          <span class="log-winner">vinner!</span>
+          <span class="log-action">Matchen är slut – ${escapeHtml(textOr(e.public, "någon vinner"))}</span>
         </div>
       `;
       frag.appendChild(row);
       return;
     }
 
-    // Spelarens svar: en egen rad per åtgärd.
+    // Spelarens svar: det öppna på raden, det interna i parentes under.
     row.className = "log-row is-action" + (e.action === "syna" ? " is-call" : "");
-    const corrected = e.corrected
-      ? `<span class="log-corrected" title="Modellen föreslog ${e.proposed}">korrigerat påstående</span>`
-      : "";
-    const who = e.player_name ? `<span class="log-player">${e.player_name}</span>` : "";
-
-    let main;
-    if (e.action === "syna") {
-      main = `<span class="log-action">Synar</span> <span class="log-prev">påståendet ${textOr(e.accepted_claim_name, "?")}</span>`;
-    } else if (e.action === "skicka") {
-      main = `<span class="log-action">Skickar vidare</span> <strong>${textOr(e.accepted_claim_name, "?")}</strong>`;
-    } else if (e.action === "slå") {
-      main =
-        `<span class="log-action">Höjer till</span> <strong>${textOr(e.claim_name, "?")}</strong>` +
-        `<span class="log-prev">(över ${textOr(e.accepted_claim_name, "?")})</span>`;
-    } else if (e.action === "höja") {
-      const reroll = e.dice
-        ? ` <span class="log-prev">(slog om: ${textOr(e.shown_name, "?")})</span>`
-        : "";
-      main =
-        `<span class="log-action">Måste höja till</span> <strong>${textOr(e.claim_name, "?")}</strong>` +
-        `<span class="log-prev">(över ${textOr(e.previous_claim_name, "?")})</span>` +
-        reroll;
-    } else {
-      main = `<span class="log-action">Säger</span> <strong>${textOr(e.claim_name, "?")}</strong>`;
-    }
-    // "sant/bluff" gäller bara påståenden där spelaren tittat. Har spelaren valt
-    // bort titten går det inte att döma påståendet mot tärningarna.
-    const showsTruth =
-      (e.action === "påstå" || e.action === "höja") && !e.unseen;
-    const truthTag = showsTruth
-      ? `<span class="log-claim ${e.bluff ? "bluff" : "truth"}">${e.bluff ? "bluff" : "sant"}</span>`
-      : "";
-    const unseenTag = e.unseen
-      ? `<span class="log-unseen">påstod utan att titta – spelaren valde bort titten</span>`
-      : "";
-    // Vid fullt varv utan syn valde spelaren att titta eller påstå utan att titta; visa varför.
-    const choiceTag = e.choice_reasoning
-      ? `<span class="log-choice">Val: ${e.unseen ? "tittade inte" : "tittade"} – ${escapeHtml(e.choice_reasoning)}</span>`
-      : "";
-
     row.innerHTML = `
       <div class="log-head">
-        ${who}
-        ${main}
-        ${truthTag}
+        <span class="log-action">${escapeHtml(textOr(e.public, "?"))}</span>
       </div>
-      ${unseenTag}
-      ${choiceTag}
-      ${corrected}
+      ${internalBlock(e.internal)}
     `;
     frag.appendChild(row);
   });
+  if (assessment && assessment.length > 0) {
+    frag.appendChild(assessmentBlock(assessment));
+  }
   box.insertBefore(frag, ctl && ctl.parentNode === box ? ctl : null);
   box.scrollTop = box.scrollHeight;
 }

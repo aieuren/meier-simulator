@@ -286,8 +286,10 @@ button:disabled { opacity: 0.55; cursor: wait; }
 footer { text-align: center; color: var(--muted); font-size: 0.82rem; padding: 1rem 1.2rem 2rem; }
 
 /* -- Interaktiv spelsession -- */
-.session-controls { display: flex; gap: 0.7rem; flex-wrap: wrap; }
-.session-controls .primary { width: auto; margin-top: 0; }
+.session-controls { display: flex; flex-direction: column; align-items: flex-start; gap: 0.5rem; }
+.session-controls .primary { width: auto; margin-top: 0.4rem; }
+.session-controls label.check { flex-direction: row; align-items: center; gap: 0.45rem; }
+.session-controls label.check input { width: auto; }
 #okBtn { background: #2f3547; color: var(--text); border-color: #3d465c; font-weight: 700; }
 #okBtn:hover { background: #39415a; }
 
@@ -392,7 +394,6 @@ footer { text-align: center; color: var(--muted); font-size: 0.82rem; padding: 1
   border-left: 4px solid var(--line);
   background: var(--panel-2);
 }
-.log-row.is-roll .log-action { color: var(--muted); }
 
 /* Spelarens svar: bara siffra eller åtgärd. */
 .log-row.is-action { border-left: 4px solid var(--line); }
@@ -403,10 +404,46 @@ footer { text-align: center; color: var(--muted); font-size: 0.82rem; padding: 1
   border-left: 4px solid var(--bad);
   background: rgba(207, 131, 120, 0.14);
 }
-.log-life { color: var(--bad); font-weight: 700; margin-left: auto; }
+.log-row.is-life .log-action { color: var(--bad); font-weight: 700; }
 .log-action { color: var(--muted); }
-.log-row.is-action strong { font-size: 1.05rem; }
-.log-prev { color: var(--muted); font-size: 0.85rem; }
+/* Rubriken på en loggrad ser likadan ut vad raden än handlar om. */
+.log-row.is-roll .log-head .log-action,
+.log-row.is-action .log-head .log-action { color: var(--text); font-size: 0.98rem; }
+
+/* Det interna: tärningarna, sant/bluff, valet och motiveringen. Samma rad
+   som parentesen i protokollet – allt som inte syns vid bordet. */
+.log-internal {
+  font-size: 0.8rem;
+  color: var(--muted);
+  font-style: italic;
+  line-height: 1.45;
+  margin-top: 0.15rem;
+}
+.log-internal::before { content: "("; }
+.log-internal::after { content: ")"; }
+
+/* Slutbedömningen: spelarnas bild av varandra, sist i loggen. */
+.log-row.is-assessment {
+  border-left: 4px solid var(--good, #6f9c74);
+  background: var(--panel-2);
+  display: grid;
+  gap: 0.5rem;
+}
+.assess-title { font-weight: 700; font-size: 0.95rem; }
+.assess-hint { font-size: 0.82rem; color: var(--muted); margin: 0; }
+.assess-list { display: grid; gap: 0.55rem; }
+.assess-card { border-top: 1px solid var(--line); padding-top: 0.45rem; }
+.assess-agent { font-size: 0.85rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 0.2rem; }
+.assess-card .view-item {
+  display: grid;
+  grid-template-columns: 4.75rem 1fr;
+  gap: 0.4rem;
+  font-size: 0.86rem;
+  line-height: 1.4;
+}
+.assess-card .view-opp { color: var(--muted); font-weight: 500; }
+.assess-card .view-item.view-empty { grid-template-columns: 1fr; }
+.view-empty { color: var(--muted); font-style: italic; }
 
 /* Synens resultat: kronologiskt i loggen, direkt efter liv-raden. */
 .log-row.is-call-result {
@@ -445,13 +482,6 @@ footer { text-align: center; color: var(--muted); font-size: 0.82rem; padding: 1
   margin-top: 0.3rem;
 }
 .pending-what { color: var(--muted); font-size: 0.9rem; margin-right: auto; }
-.log-bid.truth { color: var(--good); }
-.log-bid.bluff { color: var(--bad); }
-.log-unseen { font-size: 0.78rem; color: var(--muted); }
-.log-line { font-style: italic; margin: 0.4rem 0 0.2rem; }
-.log-reasoning { color: var(--muted); font-size: 0.85rem; }
-.log-corrected { font-size: 0.78rem; color: var(--muted); border: 1px dashed var(--line); border-radius: 6px; padding: 0 0.4rem; }
-.log-choice { display: block; font-size: 0.78rem; color: var(--muted); font-style: italic; }
 .order-note {
   margin-top: 1rem;
   padding: 0.8rem 1rem;

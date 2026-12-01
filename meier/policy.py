@@ -341,43 +341,25 @@ class BasePolicy:
 
         hold_ev = self._hold_value(claim)
 
-        options: list[tuple[str, int | None, float, float, str]] = [
-            (
-                "syna",
-                None,
-                call_ev + inertia,
-                call_ev + inertia + noise,
-                f"EV={call_ev:+.3f} liv (tröskel −{inertia:.3f})",
-            ),
-            (
-                "skicka",
-                claim,
-                hold_ev,
-                hold_ev - noise,
-                f"hållarvärde={hold_ev:+.3f} liv",
-            ),
+        options: list[tuple[str, int | None, float, float]] = [
+            ("syna", None, call_ev + inertia, call_ev + inertia + noise),
+            ("skicka", claim, hold_ev, hold_ev - noise),
         ]
 
         shake = self.decide_raise(claim)
         if shake.action == "slå" and shake.claim is not None:
             shake_ev = self._hold_value(shake.claim)
-            options.append(
-                (
-                    "slå",
-                    shake.claim,
-                    shake_ev,
-                    shake_ev + noise,
-                    f"slå till {rules.name(shake.claim)}: {shake_ev:+.3f} liv",
-                )
-            )
+            options.append(("slå", shake.claim, shake_ev, shake_ev + noise))
 
-        action, _, _, value, why = max(options, key=lambda opt: opt[3])
+        action, _, _, value = max(options, key=lambda opt: opt[3])
         return Decision(
             action,
             # Påståendet vid ett slag sätts av ``decide_raise``/``announce_shake``
             # efteråt; det ligger i alternativen, inte i beslutet.
             claim=None,
-            reason=why,
+            # Värdena bakom valet ligger i ``options`` och ``value``. ``reason``
+            # är spelarens egna ord, och en regelspelare har inga.
+            reason="",
             options=[
                 {
                     "action": name,
@@ -385,7 +367,7 @@ class BasePolicy:
                     "base": round(base, 4),
                     "value": round(noisy, 4),
                 }
-                for name, option_claim, base, noisy, _ in options
+                for name, option_claim, base, noisy in options
             ],
             value=round(value, 4),
             belief=round(q, 4),

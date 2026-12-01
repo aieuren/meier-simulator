@@ -75,6 +75,12 @@ class LogEntry:
     holder_name: str | None = None  # vid syn: den som ansvarar för påståendet (analys)
     winner_name: str | None = None  # vid game_over: vinnarens namn
     winner_role: str | None = None  # vid game_over: vinnarens rollnyckel
+    reroll: bool = False  # vid roll: bägaren skakas om (inte rundans första slag)
+    # -- Vad raden visar ----------------------------------------------------
+    # Loggen är delad i två: det en åskådare vid bordet ser och hör (``public``)
+    # och det bara spelaren – och den som läser loggen – ser (``internal``).
+    public: str = ""
+    internal: list[str] = field(default_factory=list)
     standings: list[dict] | None = None  # livsställning direkt efter en syn (life)
     # -- Beslutsunderlag (regelspelare) --------------------------------------
     options: list[dict] | None = None  # alternativen med sitt väntevärde
@@ -120,6 +126,9 @@ class LogEntry:
             "holder_name": self.holder_name,
             "winner_name": self.winner_name,
             "winner_role": self.winner_role,
+            "reroll": self.reroll,
+            "public": self.public,
+            "internal": list(self.internal),
             "standings": self.standings,
             "options": self.options,
             "belief": self.belief,
@@ -263,6 +272,87 @@ def opponent_views(
     return views
 
 
+def _name_of_claim(value: int | None) -> str:
+    return rules.name(value) if value is not None else "?"
+
+
+def describe_entry(entry: LogEntry) -> tuple[str, list[str]]:
+    """Dela en loggpost i det öppna och det interna.
+
+    ``public`` är raden en åskådare vid bordet skulle kunna skriva ned: vem som
+    gjorde vad och vilket påstående som sades. ``internal`` är resten –
+    tärningarna, om påståendet stämde, valet att titta eller inte, och modellens
+    motivering. Ingen av delarna gissar: det som inte syns vid bordet hamnar i
+    parentesen, och det som syns står på raden.
+    """
+    name = entry.player_name or "?"
+
+    if entry.kind == "roll":
+        verb = "slår om" if entry.reroll else "slår"
+        return f"{name} {verb}", [
+            f"Slog {rules.faces(*entry.dice)} {_name_of_claim(entry.shown)}"
+        ]
+
+    if entry.kind == "life":
+        lost = entry.lives_lost or 1
+        double = " (Meier kostar dubbelt)" if lost == 2 else ""
+        return f"{name} förlorar {lost} liv{double} – {entry.lives_left} kvar", []
+
+    if entry.kind == "game_over":
+        return f"{entry.winner_name or name} vinner matchen", []
+
+    claim = _name_of_claim(entry.claim)
+
+    if entry.action == "syna":
+        # Facit och synarens motivering visas i synrutan som följer raden.
+        return f"{name} synar {claim}", []
+
+    if entry.action == "skicka":
+        verdict = "påståendet stämmer" if entry.truth else "påståendet är en bluff"
+        return f"{name} skickar vidare {claim}", [
+            f"Skickar vidare utan att titta. Tärningarna visar "
+            f"{rules.faces(*entry.dice)} {_name_of_claim(entry.shown)} – {verdict}.",
+        ]
+
+    # påstå, slå och höja: spelaren säger ett påstående.
+    if entry.unseen:
+        public = f"{name} påstår {claim} utan att titta på tärningarna"
+    else:
+        public = f"{name} tittar på tärningarna och påstår {claim}"
+
+    notes: list[str] = []
+    if entry.action == "slå":
+        over = _name_of_claim(entry.accepted_claim or entry.previous_claim)
+        notes.append(f"Var tvungen att påstå över {over}.")
+    elif entry.action == "höja":
+        notes.append(
+            "Bägaren hade gått ett helt varv, så påståendet måste höjas över "
+            f"{_name_of_claim(entry.previous_claim)}."
+        )
+
+    if entry.unseen:
+        # Utan titt finns ingen löftesmening att döma: påståendet avslöjas aldrig.
+        notes.append("Utan titt är påståendet inget löfte och döms inte som bluff.")
+    else:
+        notes.append("Påstår sant." if entry.truth else "Påstår bluff.")
+
+    if entry.choice_line or entry.choice_reasoning:
+        looked = "tittade inte" if entry.unseen else "tittade"
+        reason = entry.choice_reasoning.strip()
+        notes.append(f"Val: {looked}. {reason}" if reason else f"Val: {looked}.")
+
+    if entry.corrected:
+        notes.append(
+            f"Modellen föreslog {_name_of_claim(entry.proposed)}; "
+            f"påståendet rättades till {claim}."
+        )
+
+    if entry.reasoning:
+        notes.append(f"Motivering: {entry.reasoning}")
+
+    return public, notes
+
+
 @dataclass
 class Session:
     """En pågående interaktiv Meier-session med flera agenter."""
@@ -339,7 +429,9 @@ class Session:
             shown=rules.read_dice(*self.pending_dice),
         )
 
-    def _log_roll(self, *, player: str, dice: tuple[int, int], shown: int) -> LogEntry:
+    def _log_roll(
+        self, *, player: str, dice: tuple[int, int], shown: int, reroll: bool = False
+    ) -> LogEntry:
         """Logga ett tärningsutfall som en egen rad (indata till spelaren).
 
         ``action`` sätts till ``"slag"`` med flit. Standardvärdet är ``"påstå"``,
@@ -352,9 +444,9 @@ class Session:
             shown=shown,
             action="slag",
             player_name=player,
+            reroll=reroll,
         )
-        self.log.append(entry)
-        return entry
+        return self._append(entry)
 
     def _prepare_action(self, *, actor: int) -> None:
         """Nästa spelare ska agera mot ett påstående (slå/syna/skicka)."""
@@ -435,8 +527,7 @@ class Session:
             winner_role=self.players[winner_idx].role.key,
             active_players=1,
         )
-        self.log.append(entry)
-        return entry
+        return self._append(entry)
 
     def _finish(self) -> None:
         self.finished = True
@@ -575,7 +666,9 @@ class Session:
             # Spelaren skakar bägaren på nytt. Reglerna låter spelaren lyfta på
             # locket på sitt eget slag; att avstå är ett eget val (fintaktik).
             dice = rules.roll(self.rng)
-            self._log_roll(player=player.name, dice=dice, shown=rules.read_dice(*dice))
+            self._log_roll(
+                player=player.name, dice=dice, shown=rules.read_dice(*dice), reroll=True
+            )
             ann = player.announce_shake(
                 dice, previous_claim=claim, opponent=self.name_of(self._next_actor(self.actor))
             )
@@ -631,7 +724,7 @@ class Session:
             active_players=len(self._active_indices()),
             **decision_fields(decision),
         )
-        self.log.append(entry)
+        self._append(entry)
         self.holder = self.actor
         self.claim_kind = "sent_on"
         self._after_claim(actor=self.actor)
@@ -645,7 +738,9 @@ class Session:
         # Tärningarna slås om när bägaren gått ett helt varv. Hållaren väljer
         # själv om den tittar på dem eller påstår utan att titta (som vid ett slag).
         dice = rules.roll(self.rng)
-        self._log_roll(player=player.name, dice=dice, shown=rules.read_dice(*dice))
+        self._log_roll(
+            player=player.name, dice=dice, shown=rules.read_dice(*dice), reroll=True
+        )
         ann = player.announce_full_lap(
             dice, previous_claim=claim, opponent=self.name_of(self._next_actor(self.claimer))
         )
@@ -737,7 +832,7 @@ class Session:
             holder_name=self.name_of(holder_idx),
             **decision_fields(decision),
         )
-        self.log.append(entry)
+        self._append(entry)
 
         # En egen rad om det förlorade livet, direkt efter synen.
         self._log_life(loser_idx, result.lives, active_players=len(self._active_indices()))
@@ -791,10 +886,15 @@ class Session:
             active_players=active_players,
             standings=self._standings(),
         )
+        return self._append(entry)
+
+    # -- Hjälpare för loggposter -------------------------------------------
+    def _append(self, entry: LogEntry) -> LogEntry:
+        """Lägg raden i loggen med sin öppna och sin interna del ifylld."""
+        entry.public, entry.internal = describe_entry(entry)
         self.log.append(entry)
         return entry
 
-    # -- Hjälpare för loggposter -------------------------------------------
     def _log_entry(
         self,
         player: MeierPlayerAgent,
@@ -833,8 +933,7 @@ class Session:
             active_players=len(self._active_indices()),
             **decision_fields(decision),
         )
-        self.log.append(entry)
-        return entry
+        return self._append(entry)
 
     def stop(self) -> None:
         self.finished = True
@@ -904,12 +1003,43 @@ class Session:
             "standings": self._standings(),
             "winner": self._winner(),
             "views": self._views(),
+            "assessment": self._assessment() if self.finished else None,
             "log": [e.to_dict() for e in self.log],
         }
 
     def _views(self) -> list[dict]:
         """Vad varje agent tror om de andra, för insyn i webbappen."""
         return opponent_views([self.players[i] for i in self.order], with_text=True)
+
+    def _assessment(self) -> list[dict]:
+        """Spelarnas bild av varandra när matchen är slut.
+
+        Varje spelare får en rad, också den som inte läser motståndare: då står
+        det att bilden saknas och varför. Att hoppa över raden skulle se ut som
+        att spelaren glömts bort, inte som att den spelar utan läsning.
+        """
+        views = {v["agent"]: v for v in self._views()}
+        rows: list[dict] = []
+        for idx in self.order:
+            player = self.players[idx]
+            view = views.get(player.name)
+            reading = getattr(getattr(player, "params", None), "reading", 0.0) or 0.0
+            if view is not None:
+                note = ""
+            elif reading <= 0.0:
+                note = "Läser ingen motståndare – spelar på grundtaktiken."
+            else:
+                note = "Har inte hunnit se tillräckligt för att bilda sig en uppfattning."
+            rows.append(
+                {
+                    "agent": player.name,
+                    "role": player.role.key,
+                    "reads": reading > 0.0,
+                    "profiles": view["profiles"] if view else [],
+                    "note": note,
+                }
+            )
+        return rows
 
     def _phase(self) -> str:
         if self.finished:
