@@ -150,14 +150,12 @@ TABLES: dict[str, dict[str, Any]] = {
         ],
     },
     "read": {
-        "grain": "en rad per läsare, motståndare och tidpunkt",
+        "grain": "en rad per läsare, motståndare och match",
         "columns": [
             ("source", "text", "loggfil"),
             ("game", "int", "matchens nummer"),
             ("reader", "text", "vem som bedömer"),
             ("target", "text", "vem som bedöms"),
-            ("stage", "text", "slut (efter matchen) eller runda"),
-            ("round", "int", "rundan bilden är tagen efter (tom vid slut)"),
             ("call_rate", "float", "målets synfrekvens, andel av sina svar (0–1)"),
             ("bluff_rate", "float", "målets blufffrekvens, andel av avslöjade påståenden (0–1)"),
             ("predictability", "float", "tror att målet går att läsa (0–1)"),
@@ -414,8 +412,6 @@ def _read_row(
     *,
     reader: str,
     target: str,
-    stage: str,
-    round_no: int | None,
     data: dict[str, Any],
     truth: dict[str, float],
 ) -> dict[str, Any]:
@@ -432,8 +428,6 @@ def _read_row(
         "game": rec.get("game"),
         "reader": reader,
         "target": target,
-        "stage": stage,
-        "round": round_no,
         "call_rate": profile.get("call_rate"),
         "bluff_rate": profile.get("bluff_rate"),
         "predictability": predictability,
@@ -473,26 +467,6 @@ def _read_rows(rec: dict[str, Any], source: str) -> list[dict[str, Any]]:
                     source,
                     reader=reader,
                     target=target,
-                    stage="slut",
-                    round_no=None,
-                    data=entry,
-                    truth=truth.get(target) or {},
-                )
-            )
-    for snap in rec.get("read_snapshots") or []:
-        reader = snap.get("agent")
-        for entry in snap.get("profiles") or []:
-            target = entry.get("opponent")
-            if not reader or not target:
-                continue
-            rows.append(
-                _read_row(
-                    rec,
-                    source,
-                    reader=reader,
-                    target=target,
-                    stage="runda",
-                    round_no=snap.get("round"),
                     data=entry,
                     truth=truth.get(target) or {},
                 )

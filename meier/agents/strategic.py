@@ -111,7 +111,7 @@ class StrategicAgent(Agent):
         self.params = params
         self.tracker = tracker
         self.policy = policy or BasePolicy(params)
-        self.reader = reader or OpponentReader(llm=llm)
+        self.reader = reader or OpponentReader(llm=llm, owner=role.name)
         #: Senaste profilen per motståndare, för insyn i loggen.
         self.profiles: dict[str, OpponentProfile] = {}
 
@@ -136,12 +136,30 @@ class StrategicAgent(Agent):
 
         Utan läsande agent (``axel``), utan motståndare eller utan tracker finns
         ingen bild. ``reading = 0`` stänger också av läsningen.
+
+        Bilden är den spelaren hade med sig in i matchen. Den räknas aldrig om
+        mitt i partiet; det görs i :meth:`assess_opponents` när matchen är slut.
         """
         if self.tracker is None or opponent is None or self.params.reading <= 0.0:
             return None
         profile = self.reader.profile(self.tracker, opponent)
-        self.profiles[opponent] = profile
+        if profile is not None:
+            self.profiles[opponent] = profile
         return profile
+
+    def refresh_profiles(self) -> None:
+        """Läs in bilden från förra matchslutet, oförändrad."""
+        if self.tracker is None or self.params.reading <= 0.0:
+            return
+        self.profiles = dict(self.reader.assessed(self.tracker))
+
+    def assess_opponents(self, opponents: list[str]) -> None:
+        """Gör om bilden av motståndarna. Anropas en gång, när matchen är slut."""
+        if self.tracker is None or self.params.reading <= 0.0:
+            return
+        self.profiles = self.reader.assess(
+            self.tracker, [n for n in opponents if n != self.name]
+        )
 
     def _opponent_note(self, opponent: str | None) -> str:
         """Motståndaren i ord, om agenten har läst den. Annars tom sträng."""

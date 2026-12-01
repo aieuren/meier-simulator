@@ -199,7 +199,8 @@ def make_players(keys, *, llm_factory=None, reader_factory=None):
             # Läsaren sätts alltid om, så att en spelare som väljer drag med
             # modellen ändå kan få en läsare som räknar — och tvärtom.
             player.reader = OpponentReader(
-                llm=reader_factory() if reader_factory is not None else None
+                llm=reader_factory() if reader_factory is not None else None,
+                owner=player.name,
             )
         players.append(player)
     return players, tracker

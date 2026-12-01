@@ -736,6 +736,28 @@ med en profil per motståndare (`call_rate`, `bluff_rate`,
   bara en tolkning när LLM-läsaren svarar. Siffrorna och `source` finns i båda
   fallen.
 
+## Bedömningen görs en gång per match (2026-11-26)
+
+Spelarna bedömer motståndarna **när matchen är slut**, inte löpande. En människa
+kan inte bedöma en motståndare efter ett påstående, och knappt efter en runda;
+man får lära känna sina motståndare över längre tid. Ändra inte tillbaka till en
+bild som räknas om vid varje nytt bevis utan att väga in det.
+
+* `OpponentReader.assess` räknar bilden. `OpponentReader.profile` läser bara upp
+  den sparade bilden och räknar aldrig själv. `Session._finish` →
+  `Session._assess_opponents` anropar `assess` en gång, när matchen tar slut.
+* Bilderna sparas i `OpponentTracker.assessments` (läsare → motståndare →
+  underlagets signatur + profil), inte i läsaren. Läsaren byggs om per match i
+  `play_match`, men trackern är bordets minne och följer med i en serie.
+* Under match 1 finns ingen bild: `_opponent_prior` faller då tillbaka på
+  bordets nivå, precis som för en spelare som inte läser. Det är meningen.
+* Har underlaget inte ändrats sedan förra bedömningen står bilden kvar, så en
+  utslagen motståndare inte köper ett nytt modellanrop varje match.
+* Följden för protokollet: `read_snapshots` (bilden per rundbyte) är borta, och
+  `read`-tabellen har ingen `stage`/`round` längre — en rad per läsare,
+  motståndare och match. Lägg inte tillbaka en lägesbild per runda utan att
+  först ändra regeln ovan.
+
 ## Protokoll v3 och analysmaskineriet (2026-11-28)
 
 Loggen och analysen gjordes om från grunden. Bakåtkompatibilitet släpptes med
@@ -756,7 +778,7 @@ något i `protocol.py`, `tables.py`, `query.py` eller `analysis.py`.
   nyckel betyder "inget".
 * Nytt i posten: `mode` (`policy`/`llm`/`mixed`), `players_count`,
   `round_rows` (en rad per runda, `rounds` är fortfarande antalet),
-  `read_snapshots` (bilden vid varje rundbyte), `evidence` per läsning, samt
+  `evidence` per läsning, samt
   beslutsunderlaget per regelspelardrag: `options` (`base` utan brus, `value`
   med), `belief`, `best_action`, `best_value`, `noise_cost`.
 * Rundraderna **sparas** (de är få och gör loggen redo för en databas), medan

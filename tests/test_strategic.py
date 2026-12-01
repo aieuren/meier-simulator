@@ -140,6 +140,8 @@ def test_reading_changes_the_prior():
 
     reader = make("reader", AgentParams(reading=1.0), tracker)
     unseen = make("unseen", AgentParams(reading=0.0), tracker)
+    # Bilden görs vid ett matchslut, så här är det slutet på förra matchen.
+    reader.assess_opponents(["bluffare", "ärlig"])
 
     assert tracker.bluff_ratio("bluffare") > tracker.bluff_ratio("ärlig")
     # En agent utan läsning faller tillbaka på bordet (inget omdöme).
@@ -147,6 +149,60 @@ def test_reading_changes_the_prior():
     # Den läsande agenten tror mer på ett högt påstående från en känd bluffare än
     # från en känd ärlig spelare.
     assert reader._opponent_prior(61, "bluffare") > reader._opponent_prior(61, "ärlig")
+
+
+def test_the_first_match_is_played_without_a_picture():
+    """Bilden görs vid matchslut. Före det finns ingen att spela på."""
+    tracker = OpponentTracker()
+    for _ in range(8):
+        tracker.observe_claim("bluffare", kind="looked")
+        tracker.reveal("bluffare", was_bluff=True, kind="looked", claim=41)
+
+    cecilia = make("cecilia", ROSTER["cecilia"].params, tracker)
+    # Underlaget finns redan på bordet, men ingen bedömning är gjord.
+    assert cecilia.opponent_profile("bluffare") is None
+    assert cecilia._opponent_prior(61, "bluffare") == pytest.approx(
+        tracker.level_bluff_rate(61)
+    ), "utan bild gäller bordets nivå"
+
+    # Vid matchslutet räknas bilden fram, och då styr den.
+    cecilia.assess_opponents(["bluffare", "cecilia"])
+    assert cecilia.opponent_profile("bluffare") is not None
+    assert cecilia._opponent_prior(61, "bluffare") > tracker.level_bluff_rate(61)
+
+
+def test_a_played_match_ends_with_an_assessment():
+    """Spelarna bedömer varandra när matchen är slut — och bara då."""
+    tracker = OpponentTracker()
+    players = [
+        make(n, ROSTER[n].params, tracker)
+        for n in ("axel", "berit", "cecilia", "david")
+    ]
+    session = Session.new(players)
+    session.tracker = tracker
+    assert tracker.assessments == {}, "ingen bild innan matchen spelats"
+
+    session.play_to_end()
+
+    for player in players:
+        if player.params.reading > 0.0:
+            assert tracker.assessed(player.name), f"{player.name} bedömde ingen"
+        else:
+            assert not tracker.assessed(player.name), "axel läser inget"
+
+
+def test_the_picture_carries_into_the_next_match():
+    """Bordet minns: nästa match börjar med bilden från förra matchslutet."""
+    session, tracker = play(["axel", "berit", "cecilia", "david"])
+    before = tracker.assessed("cecilia")
+    assert before, "matchen ska ha lämnat en bild"
+
+    # Ny match, nya agenter, samma bord.
+    newcomer = make("cecilia", ROSTER["cecilia"].params, tracker)
+    assert newcomer.profiles == {}, "inget hämtas förrän vyn eller spelet ber om det"
+    newcomer.refresh_profiles()
+    assert set(newcomer.profiles) == set(before)
+    assert newcomer.opponent_profile("david") == before["david"]
 
 
 def test_make_players_shares_one_tracker_among_readers():
@@ -170,6 +226,8 @@ def test_reader_profile_is_used_when_answering_a_claim():
         tracker.observe_claim("bluffare", kind="looked")
         tracker.reveal("bluffare", was_bluff=True, kind="looked", claim=41)
     reader = make("cecilia", ROSTER["cecilia"].params, tracker)
+    # Bilden räknas fram vid ett matchslut, inte vid bordet mitt i partiet.
+    reader.assess_opponents(["bluffare", "cecilia"])
     decision = reader.decide(61, opponent="bluffare")
     assert "bluffare" in reader.profiles
     assert reader.profiles["bluffare"].bluff_rate > 0.5

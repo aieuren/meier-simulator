@@ -135,26 +135,6 @@ def _record(game: int = 1, **overrides) -> dict:
                 ],
             }
         ],
-        "read_snapshots": [
-            {
-                "round": 1,
-                "agent": "A",
-                "role": "a",
-                "profiles": [
-                    {
-                        "opponent": "B",
-                        "profile": {
-                            "call_rate": 0.3,
-                            "bluff_rate": 0.4,
-                            "predictability": 0.5,
-                            "kind": "okänd",
-                            "confidence": 0.2,
-                            "source": "statistik",
-                        },
-                    }
-                ],
-            }
-        ],
         "events": [
             {"kind": "roll", "round": 1, "dice": [6, 4], "shown": 64},
             {
@@ -209,8 +189,8 @@ def test_build_gives_one_row_per_thing():
     assert len(data["player_match"]) == 4
     assert len(data["action"]) == 4
     assert len(data["round"]) == 2
-    # Två läsningar per match: den sista bilden och den från rundan.
-    assert len(data["read"]) == 4
+    # En läsning per match: bilden som gjordes när matchen var slut.
+    assert len(data["read"]) == 2
     assert tables.counts(data)["match"] == 2
 
 
@@ -287,18 +267,14 @@ def test_round_rows_come_from_the_record():
 
 def test_read_rows_pair_the_profile_with_the_truth():
     """Läsbilden ska gå att jämföra med motståndarens sanna förmågor."""
-    rows = tables.build([_record()])["read"]
-    final = next(row for row in rows if row["stage"] == "slut")
-    assert final["reader"] == "A" and final["target"] == "B"
-    assert final["predictability"] == 0.9
-    assert final["true_unpredictability"] == 0.8
-    assert final["true_predictability"] == 0.2
+    [row] = tables.build([_record()])["read"]
+    assert row["reader"] == "A" and row["target"] == "B"
+    assert row["predictability"] == 0.9
+    assert row["true_unpredictability"] == 0.8
+    assert row["true_predictability"] == 0.2
     # Läsaren trodde 0,9, sanningen var 0,2: felet är positivt.
-    assert final["predictability_error"] == 0.7
-    assert final["decisions_seen"] == 0
-    snapshot = next(row for row in rows if row["stage"] == "runda")
-    assert snapshot["round"] == 1
-    assert snapshot["predictability_error"] == 0.3
+    assert row["predictability_error"] == 0.7
+    assert row["decisions_seen"] == 0
 
 
 def test_columns_match_the_declared_schema():
@@ -327,8 +303,7 @@ def test_write_sqlite_round_trip(tmp_path):
         assert names == set(tables.TABLES)
         assert conn.execute("select count(*) from action").fetchone()[0] == 4
         row = conn.execute(
-            "select reader, target, predictability, true_predictability from read "
-            "where stage = 'slut'"
+            "select reader, target, predictability, true_predictability from read"
         ).fetchone()
         assert row == ("A", "B", 0.9, 0.2)
         # Booleska värden lagras som 0/1, så SQL kan räkna på dem.

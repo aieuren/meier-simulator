@@ -501,18 +501,25 @@ function renderSession(data) {
   placeControls(data, pending);
 }
 
-// Motståndarbilder: vad varje agent tror om de andra. Tomt → dölj rutan.
+// Motståndarbilder: bilden spelarna hade med sig in i matchen. Den räknas bara
+// om vid matchslut, så under första matchen är rutan tom — säg det i stället
+// för att dölja den. Vid matchslut samlas bilderna i loggens sista block.
 function renderViews(views) {
   const box = $("viewsBox");
   const list = $("viewsList");
   if (!box || !list) return;
-  const rows = (views || []).filter((v) => (v.profiles || []).length > 0);
-  if (rows.length === 0) {
+  if (views === null) {
     box.hidden = true;
     return;
   }
+  const rows = (views || []).filter((v) => (v.profiles || []).length > 0);
   box.hidden = false;
   list.innerHTML = "";
+  if (rows.length === 0) {
+    list.innerHTML =
+      '<p class="hint">Ingen bild än. Spelarna bedömer varandra när matchen är slut.</p>';
+    return;
+  }
   rows.forEach((v) => {
     const card = document.createElement("div");
     card.className = "view-card";
@@ -659,7 +666,8 @@ function assessmentBlock(assessment) {
   box.innerHTML = `
     <div class="assess-title">Så bedömer spelarna varandra</div>
     <p class="assess-hint">Varje bild är byggd ur offentligt spel: påståenden, svar
-      och de synar som avslöjats. Ingen har sett en annans tärningar.</p>
+      och de synar som avslöjats. Ingen har sett en annans tärningar. Bilden
+      räknas fram när matchen tar slut, inte under spelets gång.</p>
     <div class="assess-list">${cards}</div>
   `;
   return box;

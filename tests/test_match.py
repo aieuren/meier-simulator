@@ -402,22 +402,12 @@ def test_loggen_saknar_regelnamn_men_vyn_har_dem():
         assert event["shown_name"] == match.rules.name(event["shown"])
 
 
-def test_lagesbilden_per_runda_ar_slimmad():
-    """Snapshots sparas i tusental, så de bär bara talen och bevisräkningen."""
+def test_bilden_sparas_bara_vid_matchslut():
+    """En bild per läsare och match, tagen när matchen är slut — inte per runda."""
     rec = match.play_match(["axel", "berit", "cecilia", "david"], decide_with_llm=False, read_with_llm=False)
     raw = rec.to_dict()
-    assert raw["read_snapshots"], "minst en runda ska ha en bild"
-    for snapshot in raw["read_snapshots"]:
-        assert snapshot["round"] >= 1
-        for row in snapshot["profiles"]:
-            assert set(row["profile"]) <= {
-                "call_rate",
-                "bluff_rate",
-                "predictability",
-                "confidence",
-            }
-            assert set(row["evidence"]) == {"decisions", "revealed"}
-    # Slutbilden är komplett: den bär etikett och källa.
+    assert "read_snapshots" not in raw, "ingen lägesbild per runda längre"
+    # Bilden är komplett: den bär etikett och källa.
     finals = [row for v in raw["reads"] for row in v["profiles"]]
     assert finals
     assert all({"kind", "source"} <= set(row["profile"]) for row in finals)
