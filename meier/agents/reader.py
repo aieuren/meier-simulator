@@ -21,7 +21,7 @@ aritmetiska sammanställning, så en match kan alltid spelas klart.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Any
+from typing import Any, Iterable
 
 from .. import reading
 from ..policy import START_BLUFF_LEVEL
@@ -128,15 +128,18 @@ class OpponentReader:
     ``llm`` är valfri. Utan den (utvärderingsläget) används sekreterarens
     aritmetiska profil, så spelet går vidare utan nätverk.
 
-    Profilen räknas om bara när **nytt bevis** blivit offentligt, och cachas
-    sedan. En match gör därför ett fåtal anrop per motståndare, inte ett per
-    beslut.
+    Bilden räknas bara om vid ett **matchslut**, aldrig mitt i en match. En
+    människa kan inte bedöma en motståndare efter ett påstående, och knappt
+    efter en runda; hen får lära känna sina motståndare över längre tid. Under
+    matchen spelar läsaren därför på bilden hen hade med sig in, och en match
+    gör som mest ett anrop per motståndare — vid slutet.
     """
 
     llm: LLMClient | None = None
+    #: Läsarens namn. Bilderna sparas per läsare i bordets minne.
+    owner: str = ""
     #: Anropen räknas, så en serie kan rapportera hur många profiler som byggdes.
     calls: int = field(default=0, init=False)
-    _cache: dict[str, tuple[tuple, OpponentProfile]] = field(default_factory=dict, init=False)
 
     @staticmethod
     def _signature(ev: dict) -> tuple:
@@ -149,19 +152,45 @@ class OpponentReader:
             ev["calls"],
         )
 
-    def profile(self, tracker: OpponentTracker, player: str) -> OpponentProfile:
-        """Motståndarprofilen för ``player``. LLM:en avgör; trackern underbygger."""
-        ev = tracker.evidence(player)
-        signature = self._signature(ev)
-        cached = self._cache.get(player)
-        if cached is not None and cached[0] == signature:
-            return cached[1]
+    def assessed(self, tracker: OpponentTracker) -> dict[str, OpponentProfile]:
+        """Bilden som gäller nu: den läsaren gjorde vid förra matchslutet."""
+        return tracker.assessed(self.owner)
 
-        profile = self._ask_llm(player, ev, tracker) if self.llm is not None else None
-        if profile is None:
-            profile = tracker.statistical_profile(player)
-        self._cache[player] = (signature, profile)
-        return profile
+    def profile(
+        self, tracker: OpponentTracker, player: str
+    ) -> OpponentProfile | None:
+        """Motståndarprofilen för ``player``, som den löd vid förra matchslutet.
+
+        ``None`` betyder att läsaren inte har någon bild än — då gäller bordets
+        egna tal, precis som för en spelare som inte läser alls.
+        """
+        return tracker.assessed(self.owner).get(player)
+
+    def assess(
+        self, tracker: OpponentTracker, players: Iterable[str]
+    ) -> dict[str, OpponentProfile]:
+        """Gör om bilden av ``players``. Anropas **en gång**, när matchen är slut.
+
+        Underlaget är hela matchen. Har det inte ändrats sedan förra
+        bedömningen står bilden kvar, utan ett nytt modellanrop: en motståndare
+        som slogs ut tidigt får ingen ny bild bara för att matchen spelades
+        vidare.
+        """
+        profiles: dict[str, OpponentProfile] = {}
+        for name in players:
+            ev = tracker.evidence(name)
+            signature = self._signature(ev)
+            if tracker.assessed_signature(self.owner, name) == signature:
+                profiles[name] = tracker.assessed(self.owner)[name]
+                continue
+            profile = self._ask_llm(name, ev, tracker) if self.llm is not None else None
+            if profile is None:
+                profile = tracker.statistical_profile(name)
+            tracker.record_assessment(
+                self.owner, name, signature=signature, profile=profile
+            )
+            profiles[name] = profile
+        return profiles
 
     def _ask_llm(self, player: str, ev: dict, tracker: OpponentTracker) -> OpponentProfile | None:
         """Låt LLM:en tolka sammanställningen. ``None`` om den inte svarar."""

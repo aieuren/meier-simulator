@@ -292,9 +292,9 @@ Protokollet är byggt för efteranalys, och formatet beskrivs i
   läsande spelare med en profil per motståndare (syn- och bluffbenägenhet,
   förutsägbarhet, etikett, säkerhet, källa) **och** `evidence`: sekreterarens
   råa räkning (synliga påståenden, avslöjanden, beslut). Utan den går det inte
-  att skilja "bedömde fel" från "hade knappt sett något",
-- `read_snapshots`: samma bild tagen vid varje rundbyte, så att det går att se
-  om bilden skärps under matchen. Det är den enda större nyheten i formatet.
+  att skilja "bedömde fel" från "hade knappt sett något". Det är den enda bilden
+  som sparas: spelarna bedömer varandra en gång per match, vid slutet, så det
+  finns ingen lägesbild per runda att spara.
 
 Fält som betyder "inget" skrivs inte alls. Det halverar filstorleken, och en
 läsare ska tolka en saknad nyckel som just "inget". `False` och `0` behålls,
@@ -389,7 +389,7 @@ under Datamodellen – vad du kan fråga om.
 | `player_match` | spelare och match | `role`, `position`, `caution`/`statistics`/`unpredictability`/`reading`, `bluff_rate`, `call_rate`, `call_success_rate` |
 | `action` | spelåtgärd | `round`, `round_seq`, `action`, `claim`, `claim_steps`, `shown`, `claim_true`, `bluff`, `actor_lives`, `belief`, `ev_syna`, `ev_skicka`, `ev_sla`, `noise_cost` |
 | `round` | runda | `start_shown`, `end_shown`, `rolls`, `claims`, `calls`, `lives_lost`, `ended_by` |
-| `read` | läsare, motståndare och tidpunkt | `stage`, `round`, `predictability`, `confidence`, `true_predictability`, `predictability_error`, `decisions_seen` |
+| `read` | läsare, motståndare och match | `predictability`, `confidence`, `true_predictability`, `predictability_error`, `decisions_seen` |
 
 Två kolumner är värda att peka på: `read.predictability_error` (skattning minus
 sanning, alltså hur rätt spelarna bedömer varandra) och `action.noise_cost` (vad

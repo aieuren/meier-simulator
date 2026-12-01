@@ -526,6 +526,29 @@ tolkning och inte ett faktum:
 Båda spåren använder samma tabell, den aritmetiska profilen och siffrorna
 modellen får. Annars dömde de samma historik olika.
 
+### 6.02 Bilden görs när matchen är slut
+
+Spelarna bedömer varandra **en gång per match**, när matchen är slut, och
+spelar matchen på den bild de hade med sig in. Det är en medveten avgränsning:
+en människa kan inte bedöma en motståndare efter ett påstående, och knappt
+efter en runda. Man får lära känna sina motståndare över längre tid.
+
+Följderna:
+
+- Under match 1 har ingen läsare någon bild. Besluten vilar då på bordets egna
+  tal (`level_bluff_rate`), precis som för en spelare som inte läser.
+- När matchen tar slut räknas bilden fram (`Session._assess_opponents` →
+  `OpponentReader.assess`) och sparas på bordet, per läsare.
+- Nästa match börjar med den bilden, om serien spelas med minne. Utan minne
+  börjar varje match utan bild.
+- Har underlaget inte ändrats sedan förra bedömningen står bilden kvar, utan
+  ett nytt modellanrop: en motståndare som slogs ut tidigt får ingen ny bild
+  bara för att matchen spelades vidare.
+
+Det gör också att en match kostar som mest ett läseanrop per motståndare, i
+stället för ett per nytt bevis. Rutan "Motståndarbilder" i webbappen visar
+därför bilden från förra matchslutet, och slutbedömningen visar den nya.
+
 ### 6.03 Konfidensen mäts i facit, inte i självförtroende
 
 Agenterna får dra snabba slutsatser om varandra — det är meningen. Men de
@@ -534,10 +557,13 @@ byggd på tjugo. Därför sätter bordets facit ett tak på hur säker bilden f�
 bli:
 
 ```
-underlag = antal avgjorda synar vid bordet (alla spelare, hela matchen)
+underlag = antal avgjorda synar vid bordet (alla spelare, hela bordets historia)
 styrka   = underlag / (underlag + 3)
 konfidens = min(LLM:ens egen konfidens, styrka)
 ```
+
+Med minne räknas hela bordets historia, inte bara den här matchen: det spelaren
+har sett tidigare matcher väger också.
 
 Tre synar ger alltså styrka 0,50 — modellen får inte påstå sig vara mer än
 halvsäker. Nio synar ger 0,75. Taket gäller även den aritmetiska profilen, som används
@@ -573,8 +599,9 @@ att en profil med hög försiktighet blir "Försiktig, håller sig till
 sannolikheterna och varierar sig sällan; läser motståndarna lite (försiktighet
 80 %, statistik 50 %, oförutsägbarhet 20 %, läsning 50 %)".
 
-I webbappen syns motståndarbilderna i spelfliken under Motståndarbilder.
-Rutan växer fram när agenterna får underlag och kan ändras när matchen fortsätter.
+I webbappen syns motståndarbilderna i spelfliken under Motståndarbilder. Rutan
+visar bilden från förra matchslutet och rör sig inte under matchen; den nya
+bilden syns i slutbedömningen när matchen är klar.
 
 ### 6.0 Hur profilen får användas: relativt, aldrig absolut
 

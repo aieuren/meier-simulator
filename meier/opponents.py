@@ -375,9 +375,35 @@ class OpponentTracker:
     prior_q: float = START_BLUFF_LEVEL
     prior_strength: float = PRIOR_STRENGTH
     stats: dict[str, OpponentStats] = field(default_factory=dict)
+    #: Vad varje läsare kom fram till vid förra matchslutet:
+    #: läsare → motståndare → (underlagets signatur, profil). Bilden räknas bara
+    #: om när en match är slut, så det här är bordets minne av bilderna. Med
+    #: ``memory`` följer den med mellan matcherna; annars börjar varje match utan.
+    assessments: dict[str, dict[str, tuple[tuple, OpponentProfile]]] = field(
+        default_factory=dict
+    )
 
     def _bucket(self, player: str) -> OpponentStats:
         return self.stats.setdefault(player, OpponentStats())
+
+    # -- Bilderna, en per läsare och matchslut ---------------------------
+    def assessed(self, reader: str) -> dict[str, OpponentProfile]:
+        """Bilderna ``reader`` hade med sig in i matchen."""
+        return {
+            name: profile
+            for name, (_, profile) in self.assessments.get(reader, {}).items()
+        }
+
+    def assessed_signature(self, reader: str, opponent: str) -> tuple | None:
+        """Underlaget bilden byggdes på, eller ``None`` om ingen bild finns."""
+        row = self.assessments.get(reader, {}).get(opponent)
+        return None if row is None else row[0]
+
+    def record_assessment(
+        self, reader: str, opponent: str, *, signature: tuple, profile: OpponentProfile
+    ) -> None:
+        """Spara bilden från ett matchslut. Den gäller hela nästa match."""
+        self.assessments.setdefault(reader, {})[opponent] = (signature, profile)
 
     # -- Offentliga observationer ---------------------------------------
     def observe_claim(self, player: str, *, kind: str) -> None:

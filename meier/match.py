@@ -206,9 +206,6 @@ class GameRecord:
     #: Vad spelarna trodde om varandra när matchen var slut: en rad per läsande
     #: spelare med en profil per motståndare.
     reads: list[dict[str, Any]] = field(default_factory=list)
-    #: Samma bild, tagen vid varje rundbyte: en rad per runda och läsare. Gör
-    #: det möjligt att mäta om bilden skärps under matchens gång.
-    read_snapshots: list[dict[str, Any]] = field(default_factory=list)
     started_at: float = field(default_factory=time.time)
     finished_at: float | None = None
     lives_per_player: int = 0
@@ -245,7 +242,6 @@ class GameRecord:
                 "round_rows": protocol.round_rows(self.events),
                 "usage": self.usage,
                 "reads": self.reads,
-                "read_snapshots": self.read_snapshots,
                 # Regelnamnen (``shown_name`` m.fl.) är tal ur ``rules.name``
                 # och sparar vi inte: de kostade ~4 kB per match och går att
                 # räkna fram. ``event_names`` lägger tillbaka dem vid visning.
@@ -301,25 +297,9 @@ def play_match(
     session = Session.new(agents, lives=lives)
     session.tracker = tracker
     ordered = lambda: [agents[i] for i in session.order]  # noqa: E731
-    snapshots: list[dict[str, Any]] = []
-
-    def on_round(round_no: int, active: int) -> None:
-        # En ny runda tar vid: spara bilden som gäller efter den förra.
-        if round_no > 1:
-            for view in opponent_views(ordered(), with_evidence=True, slim=True):
-                snapshots.append(
-                    {
-                        "round": round_no - 1,
-                        "agent": view["agent"],
-                        "role": view["role"],
-                        "profiles": view["profiles"],
-                    }
-                )
-        if on_progress is not None:
-            on_progress(round_no, active)
-
-    on_round(session.round, len(session._active_indices()))
-    session.play_to_end(on_round=on_round)
+    if on_progress is not None:
+        on_progress(session.round, len(session._active_indices()))
+    session.play_to_end(on_round=on_progress)
 
     names = [a.name for a in agents]
     remaining = {session.name_of(i): session.lives[i] for i in range(len(agents))}
@@ -353,7 +333,6 @@ def play_match(
         # Bilderna läses av när matchen är slut, så att protokollet visar vad
         # spelarna trodde om varandra efter allt de sett — inte mitt i.
         reads=opponent_views(ordered(), with_evidence=True),
-        read_snapshots=snapshots,
         usage=_match_usage(agents),
         lives_per_player=lives,
         memory=memory,

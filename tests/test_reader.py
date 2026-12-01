@@ -62,6 +62,11 @@ def _tracker_with_bluffer() -> OpponentTracker:
     return tracker
 
 
+def _assess(reader: OpponentReader, tracker: OpponentTracker, player: str):
+    """Bedöm en motståndare vid ett matchslut, som spelet gör."""
+    return reader.assess(tracker, [player])[player]
+
+
 # -- Profilen ---------------------------------------------------------------
 
 def test_profile_clamps_out_of_range_values():
@@ -106,7 +111,7 @@ def test_summary_weighs_claims_without_a_look_half():
     assert reading.bluff_rate(ev) == pytest.approx(2 / 3)
 
     llm = FakeLLM()
-    OpponentReader(llm=llm).profile(tracker, "blandad")
+    _assess(OpponentReader(llm=llm), tracker, "blandad")
     assert "efter titt: 1, utan titt: 1" in llm.last_user
     assert "0.67" in llm.last_user
 
@@ -137,7 +142,7 @@ def test_reader_uses_the_llm_when_available():
     tracker = _tracker_with_bluffer()
     llm = FakeLLM()
     reader = OpponentReader(llm=llm)
-    profile = reader.profile(tracker, "bluffare")
+    profile = _assess(reader, tracker, "bluffare")
     assert llm.calls == 1
     assert profile.source == "llm"
     assert profile.kind == "bluffbenägen"
@@ -153,7 +158,7 @@ def test_confidence_is_capped_by_the_evidence_at_the_table():
     tracker.observe_claim("bluffare", kind="looked")
     tracker.reveal("bluffare", was_bluff=True, kind="looked", claim=41)
     reader = OpponentReader(llm=FakeLLM(confidence=1.0))
-    profile = reader.profile(tracker, "bluffare")
+    profile = _assess(reader, tracker, "bluffare")
     assert profile.confidence == pytest.approx(1 / 4)  # 1/(1+3)
 
 
@@ -166,7 +171,7 @@ def test_confidence_grows_as_more_calls_are_revealed():
             tracker.observe_claim("bluffare", kind="looked")
             tracker.reveal("bluffare", was_bluff=True, kind="looked", claim=41)
         reader = OpponentReader(llm=FakeLLM(confidence=1.0))
-        seen.append(reader.profile(tracker, "bluffare").confidence)
+        seen.append(_assess(reader, tracker, "bluffare").confidence)
     assert seen[0] < seen[1] < seen[2]
     assert seen == sorted(seen)
 
@@ -175,32 +180,52 @@ def test_reader_never_sends_hidden_information():
     tracker = _tracker_with_bluffer()
     llm = FakeLLM()
     reader = OpponentReader(llm=llm)
-    reader.profile(tracker, "bluffare")
+    _assess(reader, tracker, "bluffare")
     # Sammanställningen är räknad ur offentliga händelser — inga dolda tärningar.
     assert "bluffare" in llm.last_user
     assert "tärning" not in llm.last_user.lower()
 
 
-def test_reader_caches_until_new_evidence_arrives():
+def test_the_picture_is_locked_until_the_match_is_assessed():
+    """Bilden räknas bara om vid ett matchslut, aldrig mitt i en match."""
     tracker = _tracker_with_bluffer()
     llm = FakeLLM()
-    reader = OpponentReader(llm=llm)
-    reader.profile(tracker, "bluffare")
-    reader.profile(tracker, "bluffare")
-    assert llm.calls == 1, "profilen ska cachas mellan beslut"
+    reader = OpponentReader(llm=llm, owner="cecilia")
 
-    # Ny syn → nytt bevis → profilen räknas om.
+    # Innan matchen är bedömd finns ingen bild alls, hur mycket underlag som helst.
+    assert reader.profile(tracker, "bluffare") is None
+    assert llm.calls == 0
+
+    _assess(reader, tracker, "bluffare")
+    assert llm.calls == 1
+    assert reader.profile(tracker, "bluffare").bluff_rate == 0.9
+
+    # Nytt bevis mitt i matchen rör inte bilden.
     tracker.observe_claim("bluffare", kind="looked")
     tracker.reveal("bluffare", was_bluff=False, kind="looked", claim=41)
-    reader.profile(tracker, "bluffare")
+    assert reader.profile(tracker, "bluffare").bluff_rate == 0.9
+    assert llm.calls == 1
+
+    # Nästa matchslut: nytt underlag, ny bild.
+    _assess(reader, tracker, "bluffare")
     assert llm.calls == 2
+
+
+def test_an_unchanged_evidence_does_not_buy_a_new_picture():
+    """En motståndare som inte spelat mer får behålla sin bild."""
+    tracker = _tracker_with_bluffer()
+    llm = FakeLLM()
+    reader = OpponentReader(llm=llm, owner="cecilia")
+    _assess(reader, tracker, "bluffare")
+    _assess(reader, tracker, "bluffare")
+    assert llm.calls == 1, "samma underlag ska inte ge ett nytt modellanrop"
 
 
 def test_reader_asks_nothing_before_there_is_evidence():
     tracker = OpponentTracker()
     llm = FakeLLM()
     reader = OpponentReader(llm=llm)
-    profile = reader.profile(tracker, "okänd")
+    profile = _assess(reader, tracker, "okänd")
     assert llm.calls == 0, "inget att tolka: inget anrop"
     assert profile.source == "bordet"
     assert profile.bluff_rate is None, "utan underlag är talet okänt, inte fyra av tio"
@@ -211,7 +236,7 @@ def test_reader_asks_nothing_before_there_is_evidence():
 def test_reader_falls_back_to_statistics_without_llm():
     tracker = _tracker_with_bluffer()
     reader = OpponentReader(llm=None)
-    profile = reader.profile(tracker, "bluffare")
+    profile = _assess(reader, tracker, "bluffare")
     assert profile.source == "statistik"
     assert profile.bluff_rate > START_BLUFF_LEVEL, "en känd bluffare ska bedömas högre"
     assert profile.confidence > 0.0
@@ -221,7 +246,7 @@ def test_reader_survives_a_broken_llm():
     tracker = _tracker_with_bluffer()
     llm = BrokenLLM()
     reader = OpponentReader(llm=llm)
-    profile = reader.profile(tracker, "bluffare")
+    profile = _assess(reader, tracker, "bluffare")
     # Läsningen misslyckades, men spelet går vidare på sekreterarens siffror.
     assert llm.calls == 1
     assert profile.source == "statistik"
@@ -344,11 +369,14 @@ def test_read_bluff_tendency_reaches_the_response():
                 tracker.observe_claim(name, kind="looked")
                 tracker.reveal(name, was_bluff=is_bluff, kind="looked", claim=41)
         role = Role(key="t", name="Test", description="", style="")
-        return StrategicAgent(
+        agent = StrategicAgent(
             role,
             AgentParams(caution=0.5, statistics=0.5, unpredictability=0.0, reading=reading),
             tracker=tracker,
         )
+        # Bilden görs vid ett matchslut; här är det slutet på "förra matchen".
+        agent.assess_opponents(["X", "Y"])
+        return agent
 
     def svar(agent: StrategicAgent, claim: int) -> str:
         return agent.policy.decide_response(
@@ -509,7 +537,7 @@ def test_summary_gives_the_model_a_reference_point():
     tracker = _tracker_with_bluffer()
     llm = FakeLLM()
     reader = OpponentReader(llm=llm)
-    reader.profile(tracker, "bluffare")
+    _assess(reader, tracker, "bluffare")
     # Referenspunkten ska komma ur konstanten, inte ur en siffra skriven i prompten.
     assert f"{START_CALL_RATE:.0%}" in llm.last_user
     # Och modellen ska svara med andelen själv, inte med en avvikelse från den.

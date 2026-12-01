@@ -211,13 +211,12 @@ def opponent_views(
     *,
     with_text: bool = False,
     with_evidence: bool = False,
-    slim: bool = False,
 ) -> list[dict]:
     """Vad varje spelare tror om de andra, i den ordning spelarna står.
 
-    En agent har en ``profiles``-mapp (motståndarnamn → profil). Den fylls när
-    agenten svarar på ett påstående, så läsande agenter listas i takt med att de
-    får en bild. En agent utan läsning (Axel) får aldrig någon.
+    En agent har en ``profiles``-mapp (motståndarnamn → profil). Den fylls vid
+    matchslutet, när läsaren bedömer motståndarna, och bärs sedan med in i nästa
+    match. En agent utan läsning (Axel) får aldrig någon.
 
     Bilder som saknar underlag (``source == "bordet"``) hoppas över: de
     säger inget om motståndaren och skulle bara skräpa i listan. ``with_text``
@@ -243,24 +242,10 @@ def opponent_views(
         rows = []
         for opp, prof in shown:
             row = {"opponent": opp, "profile": prof.to_dict()}
-            if slim:
-                # Lägesbilden per runda sparas i tusental (en per läsare,
-                # motståndare och runda). Etiketten och källan upprepas i
-                # slutbilden och talen räcker för att följa utvecklingen.
-                row["profile"] = {
-                    key: row["profile"][key]
-                    for key in ("call_rate", "bluff_rate", "predictability", "confidence")
-                    if key in row["profile"]
-                }
             if with_text:
                 row["text"] = prof.describe()
             if with_evidence and tracker is not None:
-                evidence = tracker.evidence(opp)
-                row["evidence"] = (
-                    {"decisions": evidence.get("decisions", 0), "revealed": evidence.get("revealed", 0)}
-                    if slim
-                    else evidence
-                )
+                row["evidence"] = tracker.evidence(opp)
             rows.append(row)
         views.append(
             {
@@ -540,6 +525,20 @@ class Session:
         self._log_game_over()
         self.pending_dice = None
         self.pending_claim = None
+        self._assess_opponents()
+
+    def _assess_opponents(self) -> None:
+        """Låt varje läsare bedöma motståndarna. En gång, när matchen är slut.
+
+        Under matchen spelar läsarna på bilden de hade med sig in, för en
+        människa kan inte bedöma en motståndare efter ett påstående — knappt
+        efter en runda. Det är först nu underlaget för en ny bild finns.
+        """
+        names = [self.name_of(i) for i in self.order]
+        for idx in self.order:
+            assess = getattr(self.players[idx], "assess_opponents", None)
+            if assess is not None:
+                assess(names)
 
     # -- Grinden: bekräfta och utför nästa steg ----------------------------
     def advance(self) -> LogEntry | None:
@@ -1014,8 +1013,19 @@ class Session:
         }
 
     def _views(self) -> list[dict]:
-        """Vad varje agent tror om de andra, för insyn i webbappen."""
-        return opponent_views([self.players[i] for i in self.order], with_text=True)
+        """Vad varje agent tror om de andra, för insyn i webbappen.
+
+        Under matchen är det bilden från förra matchslutet. Läsarna fyller på
+        sin ``profiles`` när de möter en motståndare, så vyn hämtar den sparade
+        bilden först — annars skulle rutan bara visa de motståndare spelaren
+        råkade möta innan matchen tog slut.
+        """
+        players = [self.players[i] for i in self.order]
+        for player in players:
+            refresh = getattr(player, "refresh_profiles", None)
+            if refresh is not None:
+                refresh()
+        return opponent_views(players, with_text=True)
 
     def _assessment(self) -> list[dict]:
         """Spelarnas bild av varandra när matchen är slut.

@@ -148,7 +148,8 @@ def render_digest_text(digest: dict[str, Any]) -> str:
         "tärningarna finns per åtgärd i action.shown."
     )
     lines.append(
-        "- Läsbilderna (read) finns per runda och vid matchens slut, inte vid varje beslut."
+        "- Läsbilderna (read) finns en gång per match: spelarna bedömer varandra "
+        "när matchen är slut, aldrig mitt i och inte vid varje beslut."
     )
     return "\n".join(lines)
 
