@@ -331,8 +331,13 @@ def describe_entry(entry: LogEntry) -> tuple[str, list[str]]:
         )
 
     if entry.unseen:
-        # Utan titt finns ingen löftesmening att döma: påståendet avslöjas aldrig.
-        notes.append("Utan titt är påståendet inget löfte och döms inte som bluff.")
+        # Utan titt vet spelaren inte vad tärningarna visar, men påståendet gäller
+        # som alla andra: en syn avgör det, och då är det sant eller en bluff.
+        notes.append(
+            "Utan titt: påståendet stämmer med tärningarna."
+            if entry.truth
+            else "Utan titt: påståendet är en bluff."
+        )
     else:
         notes.append("Påstår sant." if entry.truth else "Påstår bluff.")
 
@@ -851,8 +856,9 @@ class Session:
         )
 
         # Facit är nu offentligt — tärningarna ligger på bordet. Först nu får
-        # motståndarmodellen veta om det senaste påståendet var en bluff. Ett påstående utan att titta
-        # är inget löfte och avslöjas aldrig (se ``_notify_reveal``).
+        # motståndarmodellen veta om påståendet var en bluff. Det gäller också
+        # den som påstod utan att titta: synen dömer påståendet lika hårt, och
+        # facit bokförs som "unlooked" (se ``_notify_reveal``).
         self._notify_reveal(
             self.holder, kind=self.claim_kind, was_bluff=(claim != shown), claim=claim
         )
