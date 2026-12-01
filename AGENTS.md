@@ -93,8 +93,8 @@ siffran "ca 20 anrop per match" var per spelare, inte per match. Kör då
 `--no-llm` (snabb, deterministisk, ingen kvot) eller färre matcher.
 
 Valet finns som **två oberoende brytare** i webbgränssnittet, på flikarna
-Matchserie och Spelarna möter varandra: "Modellen väljer dragen"
-(`decide_with_llm`) och "Modellen läser motståndarna" (`read_with_llm`). Båda är
+Matchserie och Spelarna möter varandra: "LLM väljer dragen"
+(`decide_with_llm`) och "LLM läser motståndarna" (`read_with_llm`). Båda är
 **av som standard** i rutsymbolen (2026-11-28): vägen framåt är de icke-LLM-
 spelarna, och serien ska gå att köra utan kvot. De går att sätta var för sig, och
 det är hela poängen — regler kan välja dragen medan modellen läser, och tvärtom.

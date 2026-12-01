@@ -285,12 +285,12 @@ def build_parser() -> argparse.ArgumentParser:
     p_match.add_argument(
         "--no-llm",
         action="store_true",
-        help="Stäng av båda brytarna: regler väljer dragen och räknar bilden.",
+        help="Stäng av båda LLM-brytarna: regler väljer dragen och räknar bilden.",
     )
     p_match.add_argument(
         "--rules-decide",
         action="store_true",
-        help="Låt reglerna välja dragen, men låt modellen läsa motståndarna.",
+        help="Låt reglerna välja dragen, men låt LLM läsa motståndarna.",
     )
     p_match.add_argument(
         "--no-memory",
