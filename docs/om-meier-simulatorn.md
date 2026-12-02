@@ -17,7 +17,7 @@ Du kan sitta bredvid och titta, mata in ett tärningsslag själv och se vad en
 spelare skulle svara, eller låta dem spela hundratals matcher i följd och sedan
 ställa frågor om materialet.
 
-- **Fem spelare med var sin stil.** Stilen sitter i fyra tal mellan 0 och 1:
+- **Fem spelare med var sin profil.** Profilen sitter i fyra tal mellan 0 och 1:
   - hur försiktig spelaren är
   - hur mycket den räknar på sannolikheter
   - hur mycket den varierar sitt spel
