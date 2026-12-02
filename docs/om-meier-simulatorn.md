@@ -10,18 +10,43 @@ modellen: se [agent-model.md](agent-model.md).
 
 ## Vad är det här?
 
-Fyra AI-spelare som spelar det svenska tärningsspelet Meier mot varandra.
-Varje spelare har sin egen profil – alltså sin egen spelstil – och de spänner
-från försiktig till djärv och kalkylerande. Tre av dem drivs av en språkmodell.
+Fem AI-spelare som spelar det svenska tärningsspelet Meier mot varandra. Fyra av
+dem kan drivas av en språkmodell; Axel spelar alltid en fast räkneregel. Du kan
+sitta bredvid och titta, mata in ett tärningsslag själv och se vad en spelare
+skulle svara, eller låta dem spela hundratals matcher i följd och sedan ställa
+frågor om materialet.
 
-Du kan sitta vid sidan och titta på när de spelar. Du kan också själv mata in
-ett tärningsslag och se vad en spelare skulle svara. Och du kan låta dem spela
-många matcher i följd.
+Allt på en gång, innan detaljerna:
 
-Vad det inte är: ett försök att hitta den bästa strategin. Vi bygger en
-*maskin för att förstå Meier* – ett slags laboratorium. Att vinna är inte
-poängen. Poängen är att maskinen går att köra, går att upprepa och går att
-fråga. Vad den sedan visar är en senare fråga.
+- **Fem spelare med var sin stil.** Stilen sitter i fyra tal mellan 0 och 1,
+  inte i namnet: hur försiktig spelaren är, hur mycket den räknar på
+  sannolikheter, hur mycket den varierar sitt spel, och hur mycket den läser
+  motståndarna.
+  Bluffandet är ingen ratt – i Meier måste man höja, så en del påståenden blir
+  osanna vad spelaren än vill.
+- **Spelarna läser av varandra.** De som läser håller reda på hur de andra
+  synar, hur ofta de bluffar och hur lätta de är att förutse. Det är en gissning
+  byggd på offentligt spel, aldrig på dolda tärningar, och den styr de egna
+  dragen. Bilden görs om en gång per match, när matchen är slut, och följer med
+  till nästa match vid samma bord.
+- **Språkmodellen är två brytare, inte en förutsättning.** En brytare avgör om
+  modellen väljer dragen eller om räkneregeln gör det. En annan avgör om
+  modellen tolkar motståndarna eller om en formel gör det. Alla fyra
+  kombinationerna går att köra, så dragen och läsningen kan jämföras var för
+  sig.
+- **Serier, inte enstaka matcher.** En match är mest slump. Hundratals matcher
+  säger något om spelstilarna. Serien kan låta bordet minnas mellan matcherna,
+  och då lär spelarna känna varandra över tid.
+- **Allt sparas och går att fråga.** Varje match skrivs som en rad i en loggfil
+  och checkas in i ett eget git-repo. Ur loggen byggs analystabeller, och du kan
+  ställa frågor om dem på svenska i webbappen och få svar med siffror och
+  diagram.
+- **Ett laboratorium, inte en tävling.** Vi försöker inte hitta den bästa
+  strategin. Vi bygger en *maskin för att förstå Meier*: en som går att köra,
+  går att upprepa och går att fråga. Vad den visar är en senare fråga.
+
+Resten av dokumentet tar sakerna i tur och ordning: spelet, spelarna, hur en
+spelare tänker, vad bedömningen går ut på, och vad du kan göra i webbappen.
 
 ---
 
@@ -94,8 +119,9 @@ Mellan kolumnerna syns vad formen gör. Meier och 11 blir ovanligare än vid en
 kub, medan utfall där båda tärningarna är 3–6 blir vanligare.
 
 Kolumnen Utfallet eller högre är den som liknar spelet mest. Den säger hur ofta
-tärningarna når upp till påståendet, och det är just det en syn avgör: synaren
-vinner när tärningarna visar påståendet eller högre.
+tärningarna når upp till ett påstående, och det är just det en syn avgör – men
+omvänt: påståendet håller när tärningarna visar påståendet eller högre, och då
+förlorar den som synade. Synaren vinner när tärningarna visar lägre.
 
 ---
 
@@ -161,7 +187,7 @@ spelaren är finns inte i modellen.
 ### Spelaren ser inte allt
 
 En spelare vet bara tre saker: sina egna tärningar, vad som sagts högt, och vad
-som hänt tidigare i matchen. Den vet inte vad motståndaren har i bägaren.
+som hänt tidigare vid bordet. Den vet inte vad motståndaren har i bägaren.
 Allt den tror om andra är en gissning byggd på offentligt beteende.
 
 Att tärningarna är dolda är det som gör en bluff möjlig att komma undan med.
@@ -250,8 +276,8 @@ spelare aldrig säger något annat än det hen faktiskt gjorde.
 Axel är undantaget. Han har ingen modell utan spelar en fast räkneregel, och
 hans speltaktik beskrivs i detalj längre fram.
 
-Räkneregeln tar aldrig över åt en modell. Svarar en LLM-spelare inte efter tre
-försök avbryts matchen. Skälet är att simulatorn ska mäta modellens spel: en
+Räkneregeln tar aldrig över åt en modell. Svarar en LLM-spelare inte efter sina
+omförsök avbryts matchen. Skälet är att simulatorn ska mäta modellens spel: en
 tyst återgång till räkneregeln skulle se ut som ett modellsvar men vara något
 annat.
 
@@ -277,18 +303,15 @@ En spelare som inte tittar på sina motståndare spelar blint. Hen synar lika of
 mot en som alltid bluffar som mot en som aldrig gör det, och förlorar liv i
 onödan.
 
-Därför håller varje spelare reda på de andra: hur ofta de synar, hur ofta de
-bluffar, och om de går att läsa. Det är en gissning, inte ett facit.
+Därför håller de spelare som läser av motståndarna reda på de andra: hur ofta de
+synar, hur ofta de bluffar, och om de går att läsa. Det är en gissning, inte ett
+facit. Axel och Berit har läsförmågan noll och håller ingen bild alls.
 
 Gissningen styr spelarens egna drag. Tror hen att motståndaren bluffar synar hen
 oftare. Tror hen att motståndaren är lättläst höjer hen hellre än skickar vidare.
 Utan bedömning finns bara en fast regel, och då spelar alla likadant mot alla.
 
 ### Det som bedöms är speltyp, inte personlighet
-
-Det här kapitlet beskriver hur bedömningen ska fungera när de beslutade
-ändringarna är byggda. Koden gör fortfarande en del av det gamla, och skillnaden
-står i `docs/att-gora.md`.
 
 Bilden säger hur motståndaren spelar vid bordet, inte vem motståndaren är. En
 speltyp syns och ändras när spelet ändras. En personlighet syns inte, och den
@@ -311,12 +334,14 @@ Med språkmodellen påslagen är modellen läsare. Med den avstängd gör en fas
 formel samma sak ur samma räkning. Modellen ser aldrig dolda tärningar, så
 uppgiften är densamma; bara sättet att lösa den skiljer.
 
-Hur säker bilden får bli sätts av hur många gånger just den motståndaren
-avslöjats. En språkmodell är gärna tvärsäker på tunt underlag, och en bild byggd
-på en enda syn ska inte styra som en byggd på många. I en serie räknas matcherna
+Hur säker bilden får bli sätts av hur många synar som avgjorts vid bordet – alla
+spelares, inte bara motståndarens. Det är den ärligaste måttstocken på vad bordet
+faktiskt vet, för varje syn är ett facit som avslöjat en dold tärning för alla.
+En språkmodell är gärna tvärsäker på tunt underlag, och en bild byggd på en enda
+syn ska inte styra som en byggd på många. I en serie med minne räknas matcherna
 ihop.
 
-| Synar om motståndaren | Hur mycket bilden får väga |
+| Synar som avgjorts vid bordet | Hur mycket bilden får väga |
 |---|---:|
 | 0 | ingenting |
 | 1 | en fjärdedel |
@@ -417,10 +442,12 @@ Med båda av spelas hela serien utan språkmodell. Med bedömningen på och drag
 spelar reglerna och modellen läser motståndarna. Det finns inget särskilt
 utvärderingsläge: det är en serie med båda brytarna av.
 
-Bedömningen sker en gång per match och spelare, så en serie kostar fyra anrop per
-match. Det räcker till en lång kväll trots dagskvoten.
+Bedömningen sker en gång per match, och varje läsare bedömer varje motståndare:
+med fem spelare blir det tolv anrop per match, mot hundratals när modellen också
+väljer dragen. Det räcker till ett fyrtiotal matcher om dagen på den fria kvoten.
 
-Brytarna står i loggen per serie.
+Varje match i loggen bär ett läge – policy, llm eller mixed – som säger vem som
+beslutade, så brytarna går att läsa ur materialet i efterhand.
 
 ### En spelare utan AI-inblandning
 
@@ -564,14 +591,18 @@ matchen. Och han bluffar aldrig för nöjes skull, bara när regeln tvingar hono
 
 ## Vad du kan göra i webbappen
 
-- Rollerna – de fem spelarna och deras profiler.
-- Enskild spelare – skriv in två tärningar och se vad en spelare svarar.
-- Spelarna möter varandra – spelarna spelar mot varandra, ett steg i taget eller
-  hela matchen. Loggen visar varje påstående, varje syn och vem som förlorade liv.
-- Matchserie – kör många matcher och få statistik. Sammanfattningen visar
-  bortfall och vilka modeller som faktiskt svarade. Per serie väljer du om
-  språkmodellen ska välja dragen och om den ska sköta bedömningen av
-  motståndarna.
+- Spelarna – de fem spelarna, deras profiler, och en kryssruta för vilka som ska
+  vara med.
+- Enskild spelare – skriv in två tärningar och se vad en spelare svarar, eller
+  låt spelaren möta ett påstående och se vad hen gör då.
+- En match – spelarna spelar mot varandra, ett steg i taget eller
+  hela matchen. Loggen visar varje påstående, varje syn och vem som förlorade
+  liv, och när matchen är slut en slutbedömning där varje spelare säger vad hen
+  kom fram till om de andra.
+- Matchserie – kör många matcher och få statistik. Per serie väljer du om
+  språkmodellen ska välja dragen, om den ska sköta bedömningen av motståndarna,
+  och om bordet ska minnas mellan matcherna. Sammanfattningen visar bortfall och
+  vilka modeller som faktiskt svarade.
 - Analys – välj bland loggarna och ställ frågor om materialet. Svaren kommer
   från en språkmodell och kan innehålla diagram.
 
