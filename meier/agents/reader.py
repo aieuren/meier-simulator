@@ -14,8 +14,9 @@ observerbart beteende. Det är inte bara en konvention: sammanställningen byggs
 ``OpponentTracker``, som per konstruktion bara tar emot offentliga händelser
 (se modulens docstring).
 
-Utan LLM (utvärderingsläget) faller läsaren tillbaka på sekreterarens
-aritmetiska sammanställning, så en match kan alltid spelas klart.
+Utan LLM i läsaren räknar sekreterarens aritmetik bilden. Är LLM:en vald
+gäller den: svarar den inte går läsningen inte att lita på, och då avbryts
+matchen i stället för att en tyst formel tar över.
 """
 
 from __future__ import annotations
@@ -25,7 +26,7 @@ from typing import Any, Iterable
 
 from .. import reading
 from ..policy import START_BLUFF_LEVEL
-from ..llm import LLMClient, parse_json_object
+from ..llm import LLMClient, LLMError, parse_json_object
 from ..opponents import (
     START_CALL_RATE,
     OpponentProfile,
@@ -125,7 +126,7 @@ def _summarise(player: str, ev: dict, *, table_reveals: int, strength: float) ->
 class OpponentReader:
     """Bygger motståndarprofiler. LLM:en tolkar; sekreteraren levererar underlag.
 
-    ``llm`` är valfri. Utan den (utvärderingsläget) används sekreterarens
+    ``llm`` är valfri. Utan den används sekreterarens
     aritmetiska profil, så spelet går vidare utan nätverk.
 
     Bilden räknas bara om vid ett **matchslut**, aldrig mitt i en match. En
@@ -193,25 +194,26 @@ class OpponentReader:
         return profiles
 
     def _ask_llm(self, player: str, ev: dict, tracker: OpponentTracker) -> OpponentProfile | None:
-        """Låt LLM:en tolka sammanställningen. ``None`` om den inte svarar."""
+        """Låt LLM:en tolka sammanställningen.
+
+        ``None`` betyder att det inte fanns något att tolka, och då räknar
+        sekreteraren bilden. Går anropet inte igenom kastas felet vidare:
+        LLM:en är vald, och en tyst formel i stället för modellens svar skulle
+        se ut som en läsning utan att vara det.
+        """
         if not tracker_has_evidence(ev):
             # Inget att tolka: låt sekreteraren svara (bordet).
             return None
         table_reveals = tracker.reveal_count()
         strength = tracker.evidence_strength()
-        try:
-            raw = self.llm.complete(
-                _SYSTEM,
-                _summarise(
-                    player, ev, table_reveals=table_reveals, strength=strength
-                ),
-                json_mode=True,
-            )
-            data = parse_json_object(raw)
-        except Exception:  # noqa: BLE001 - en trasig läsning får aldrig fälla en match
-            return None
+        raw = self.llm.complete(
+            _SYSTEM,
+            _summarise(player, ev, table_reveals=table_reveals, strength=strength),
+            json_mode=True,
+        )
+        data = parse_json_object(raw)
         if not data:
-            return None
+            raise LLMError(f"Läsningen av {player} gav inget svar som gick att tolka")
         self.calls += 1
         # LLM:en får säga hur säker den är på sin tolkning. Men underlaget sätter
         # ett **tak**: en bild byggd på en enda syn får inte räknas som säker,

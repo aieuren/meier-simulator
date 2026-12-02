@@ -21,7 +21,7 @@ modellsvar men vara något annat, och då mäter simulatorn fel sak.
 
 Utan LLM-klient är agenten i stället en **regelspelare**:
 :class:`~meier.policy.BasePolicy` väljer draget. Det är ``axel`` (referensen
-utan språkmodell) och utvärderingsläget ``--no-llm``. Det är ett uttalat val,
+utan LLM) och flaggan ``--no-llm``. Det är ett uttalat val,
 aldrig en nödlösning. Kravet på Axel är att taktiken inte innehåller någon LLM
 — inte att varje drag är reproducerbart in i minsta slumpval.
 """

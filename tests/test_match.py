@@ -4,6 +4,8 @@ import json
 
 from meier import analysis, match, rules
 from meier.agents.base import Role
+from meier.agents.reader import OpponentReader
+from meier.agents.roster import make_rule_player
 from meier.agents.player import MeierPlayerAgent
 
 
@@ -709,3 +711,113 @@ def test_memory_starts_the_match_with_what_the_table_already_knows():
         if p["opponent"] == "Berit"
     ]
     assert all(p["evidence"]["revealed"] < 20 for p in fresh), "ett nytt bord börjar tomt"
+
+
+class CountingClient:
+    """Klient som bara bär räkningen, för förbrukningssumman."""
+
+    def __init__(self, calls=0, model="stub", tokens=0):
+        self.calls = calls
+        self.model_calls = {model: calls} if calls else {}
+        self.total_usage = {
+            "prompt_tokens": tokens,
+            "completion_tokens": 0,
+            "total_tokens": tokens,
+        }
+        self.config = None
+
+
+class ReadingClient(CountingClient):
+    """Klient som svarar som en läsare: en giltig bedömning."""
+
+    def __init__(self):
+        super().__init__()
+        self.model_calls = {}
+
+    def complete(self, system, user, *, json_mode=False):
+        self.calls += 1
+        self.model_calls["reserv-y"] = self.model_calls.get("reserv-y", 0) + 1
+        return (
+            '{"estimated_call": 0.3, "estimated_bluff": 0.4, '
+            '"estimated_predictability": 0.5, "confidence": 0.9, '
+            '"type": "bluffbenägen"}'
+        )
+
+
+def test_usage_counts_the_reader_client():
+    class Agent:
+        def __init__(self, llm=None, reader=None):
+            self.role = Role(key="cecilia", name="Cecilia", description="", style="")
+            self.llm = llm
+            self.reader = reader
+
+    class Reader:
+        def __init__(self, llm):
+            self.llm = llm
+
+    agent = Agent(llm=CountingClient(2, "gemini-x", 20), reader=Reader(CountingClient(3, "gemini-x", 30)))
+    usage = match._match_usage([agent])
+
+    assert usage["calls"] == 5, "både beslut och läsning ska räknas"
+    assert usage["models"] == {"gemini-x": 5}
+    assert usage["total"]["total_tokens"] == 50
+    assert usage["by_role"]["cecilia"]["reader_calls"] == 3
+
+
+def test_a_reading_only_match_reports_its_calls(monkeypatch):
+    def readers(role_keys, **kwargs):
+        players = []
+        for key in role_keys:
+            player = make_rule_player(key)
+            if player.params.reading > 0.0:
+                player.reader = OpponentReader(llm=ReadingClient())
+            players.append(player)
+        return players
+
+    monkeypatch.setattr(match, "_new_agents", readers)
+    rec = match.play_match(
+        ["axel", "berit", "cecilia", "david", "elsa"],
+        game=1,
+        decide_with_llm=False,
+        read_with_llm=True,
+    )
+    usage = rec.to_dict()["usage"]
+
+    # Läsningen är hela LLM-användningen i den här serien, och den ska synas.
+    assert usage["calls"] > 0
+    assert usage["models"] == {"reserv-y": usage["calls"]}
+    assert sum(row["reader_calls"] for row in usage["by_role"].values()) == usage["calls"]
+    assert usage["by_role"]["axel"]["reader_calls"] == 0, "Axel läser inte"
+
+
+class BrokenReadingClient(CountingClient):
+    """Läsarklient som inte svarar alls."""
+
+    def complete(self, system, user, *, json_mode=False):
+        self.calls += 1
+        from meier.llm import LLMError
+
+        raise LLMError("modellen svarade inte")
+
+
+def test_a_failed_reading_becomes_a_dropout(monkeypatch):
+    def readers(role_keys, **kwargs):
+        players = []
+        for key in role_keys:
+            player = make_rule_player(key)
+            if player.params.reading > 0.0:
+                player.reader = OpponentReader(llm=BrokenReadingClient())
+            players.append(player)
+        return players
+
+    monkeypatch.setattr(match, "_new_agents", readers)
+    recs = list(
+        match.run_matches(
+            ["axel", "berit", "cecilia"], 1, decide_with_llm=False, read_with_llm=True
+        )
+    )
+
+    # Ingen tyst formel: matchen faller bort och räknas som ett LLM-fel.
+    assert len(recs) == 1
+    assert recs[0].to_dict().get("failed") is True
+    assert recs[0].kind == "llm"

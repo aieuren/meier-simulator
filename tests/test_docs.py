@@ -310,8 +310,8 @@ def test_om_meier_says_the_model_makes_the_move():
             f"Om meier-simulatorn påstår {fel!r}. Modellen väljer draget i "
             "StrategicAgent; koden räknar bara upp de lagliga dragen."
         )
-    assert "modellen bestämmer draget" in flat, (
-        "Om meier-simulatorn måste säga att modellen bestämmer draget"
+    assert "llm:en bestämmer draget" in flat, (
+        "Om meier-simulatorn måste säga att LLM:en bestämmer draget"
     )
     assert "repliken" in flat and "byggs i koden" in flat, (
         "Dokumentet ska skilja på draget (modellen) och repliken (koden)"
@@ -619,8 +619,8 @@ def test_axel_section_tables_match_the_policy():
     from meier import policy, rules
 
     text = _om()
-    assert "### En spelare utan AI-inblandning" in text, (
-        "Om meier-simulatorn saknar avsnittet om spelaren utan språkmodell"
+    assert "### En spelare utan LLM" in text, (
+        "Om meier-simulatorn saknar avsnittet om spelaren utan LLM"
     )
 
     axel = policy.BasePolicy(
@@ -827,14 +827,18 @@ def test_axel_section_puts_the_boundary_where_the_policy_puts_it():
 def test_axel_section_marks_the_example_part_as_constructed():
     """Exempelpartiet ska stå som iscensatt.
 
-    Alla tre spelarna följer Axels regel i exemplet, men i en riktig match
-    fattar Berit och Cecilia sina beslut med en språkmodell. Utan den
-    upplysningen läser man exemplet som en vanlig match.
+    Alla tre spelarna följer räkneregeln i exemplet, men i en riktig match kan
+    Berit och Cecilia fatta sina beslut med en LLM. Utan den upplysningen läser
+    man exemplet som en vanlig match. Varje drag ska dessutom vara det maskinen
+    gör med spelarens profil, inte Axels tabell på en annan profil.
     """
     flat = " ".join(_om().split())
     assert "Partiet nedan är iscensatt" in flat
-    assert "Alla tre spelar efter Axels regel" in flat
-    assert "i en riktig match fattar Berit och Cecilia sina beslut med en språkmodell" in flat
+    assert "Alla tre spelar med räkneregeln" in flat
+    assert "i en riktig match kan Berit och Cecilia fatta sina beslut med en LLM" in flat
+    assert "Cecilia får 65 och **skickar vidare**" in flat, (
+        "Cecilia har försiktighet 0,80 och synar inte 65"
+    )
 
 
 def test_axel_section_says_the_bluff_ban_is_a_design_choice():
@@ -922,3 +926,21 @@ def test_code_docs_do_not_claim_the_policy_makes_the_decisions():
         flat = " ".join(path.read_text(encoding="utf-8").split()).lower()
         for claim in stale:
             assert claim not in flat, f"{path.relative_to(meier.parent)} påstår {claim!r}."
+
+
+def test_om_meier_says_a_claim_can_be_lower_higher_and_true():
+    """Reglerna tillåter påståenden under, på och över tärningarna."""
+    flat = " ".join(_om().split())
+    assert "det tärningarna visar, ett lägre och ett högre" in flat
+    assert "Räkneregeln lägger sig aldrig under tärningarna" in flat
+
+
+def test_om_meier_does_not_call_the_risk_bearer_hallare():
+    """Ordet hållare betydde två saker; nu står båda utskrivna i stället."""
+    assert "hållar" not in _flat(_om()).lower()
+
+
+def test_om_meier_keeps_the_reading_cost_free_of_roster_numbers():
+    """Anropskostnaden får inte hänga på antalet spelare."""
+    flat = " ".join(_om().split())
+    assert "tolv anrop per match" not in flat

@@ -128,7 +128,10 @@ def test_a_failing_match_does_not_stop_the_web_series(monkeypatch):
     monkeypatch.setattr(match, "_new_agents", flaky_agents)
     monkeypatch.setenv("MEIER_LOCAL_LOG_DIR", tempfile.mkdtemp(prefix="meier-test-"))
     client = TestClient(web_app.app)
-    client.post("/api/matches/run", json={"count": 2, "check_in": False})
+    client.post(
+        "/api/matches/run",
+        json={"count": 2, "check_in": False, "decide_with_llm": True},
+    )
     data = _wait_done(client)
 
     # Serien gick vidare och matcherna efter felet spelades.
@@ -162,7 +165,7 @@ def test_second_series_while_running_conflicts(monkeypatch):
     monkeypatch.setattr(match, "_new_agents", slow_agents)
     monkeypatch.setenv("MEIER_LOCAL_LOG_DIR", tempfile.mkdtemp(prefix="meier-test-"))
     client = TestClient(web_app.app)
-    run = {"count": 1, "check_in": False}
+    run = {"count": 1, "check_in": False, "decide_with_llm": True}
     assert client.post("/api/matches/run", json=run).status_code == 200
     second = client.post("/api/matches/run", json=run)
     assert second.status_code == 409
@@ -771,3 +774,12 @@ def test_the_series_runs_on_one_table(monkeypatch, tmp_path):
     assert data["error"] is None
     assert [r["game"] for r in data["records"]] == [1, 2, 3]
     assert all(r["memory"] is True for r in data["records"])
+
+
+def test_a_series_uses_no_llm_unless_asked():
+    """Standarden är utan LLM: serien ska inte kosta anrop om ingen bett om det."""
+    from meier.web.app import MatchRequest
+
+    req = MatchRequest()
+    assert req.decide_with_llm is False
+    assert req.read_with_llm is False

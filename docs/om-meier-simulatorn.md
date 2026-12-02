@@ -12,7 +12,7 @@ modellen: se [agent-model.md](agent-model.md).
 ## Vad är det här?
 
 Ett antal virtuella spelare spelar det svenska tärningsspelet Meier mot varandra.
-Fyra av dem kan drivas av en språkmodell; Axel spelar alltid en fast räkneregel.
+Fyra av dem kan drivas av en LLM; Axel spelar alltid en fast räkneregel.
 Du kan sitta bredvid och titta, mata in ett tärningsslag själv och se vad en
 spelare skulle svara, eller låta dem spela hundratals matcher i följd och sedan
 ställa frågor om materialet.
@@ -21,16 +21,17 @@ ställa frågor om materialet.
   - hur försiktig spelaren är
   - hur mycket den räknar på sannolikheter
   - hur mycket den varierar sitt spel
-  - hur mycket den läser motståndarna.
-- **Spelarna läser av varandra.** De som läser håller reda på hur de andra synar,
-  hur ofta de bluffar och hur lätta de är att förutse. Det är en bedömning byggd
-  på vad alla spelare kan se och höra under spelet, och den styr de egna dragen.
+  - hur mycket den bedömer motståndarna.
+- **Spelarna bedömer varandra.** De som bedömer håller reda på hur de andra
+  synar, hur ofta de bluffar och hur lätta de är att genomskåda. Det är en
+  bedömning byggd på vad alla spelare kan se och höra under spelet, och den styr
+  de egna dragen.
   Bedömningarna görs om en gång per match, när matchen är slut, och följer med
   till nästa match vid samma bord.
-- **Språkmodeller kan användas.** Antingen görs dragen av en fast taktik eller så
-  görs de av en språkmodell. Detsamma om en LLM ska tolka motståndarna eller om
-  en formel gör det. Alla fyra kombinationerna går att köra, så dragen och
-  läsningen kan jämföras var för sig.
+- **LLM:er kan användas.** Antingen görs dragen av en fast taktik eller så görs
+  de av en LLM. Detsamma om en LLM ska tolka motståndarna eller om en formel gör
+  det. Alla fyra kombinationerna går att köra, så dragen och bedömningen kan
+  jämföras var för sig.
 - **Serier, inte enstaka matcher.** En match är mest slump. Hundratals matcher
   säger något om spelstilarna och förmågan att göra bra bedömningar av andra. I
   en serie kan spelarna "lära känna" varandra över tid.
@@ -64,7 +65,8 @@ faller ordningen, och par slår singlar – 44 slår alltså 65.
 
 En runda går från första påståendet till dess att någon synar.
 En match är många rundor i följd. Varje spelare har tre liv, och den som
-mist sina liv är ute. Sist kvar vinner matchen.
+mist sina liv är ute. Sist kvar vinner matchen. Tre är standard; antalet går att
+ändra per serie.
 
 Den fullständiga regeltexten står i
 [`docs/regler/meier-regler.md`](regler/meier-regler.md).
@@ -131,31 +133,32 @@ går från 0 till 1.
 - `statistics` – statistik: hur mycket spelaren styr sina beslut av
   sannolikheter
 - `unpredictability` – oförutsägbarhet: hur mycket spelaren varierar sitt spel
-  för att vara svår att läsa
-- `reading` – läsförmåga: hur mycket spelaren låter information om andras
+  för att vara svår att genomskåda
+- `reading` – bedömningsförmåga: hur mycket spelaren låter information om andras
   tidigare spel styra
 
 Bluffandet är ingen parameter. I Meier måste den som slår alltid höja över det
 som står, och då blir en del påståenden bluffar vad spelaren än vill. Bluffen är
 ett nödvändigt ont i spelet, inte en egenskap att skruva på.
 
-| Spelare | försiktighet | statistik | oförutsägbarhet | läsförmåga | LLM | Profil |
+| Spelare | försiktighet | statistik | oförutsägbarhet | bedömning | LLM | Profil |
 |---|---:|---:|---:|---:|---|---|
-| **Axel** | 0,50 | 0,50 | 0,20 | 0,00 | nej | Grundtaktik. Referens utan språkmodell. |
+| **Axel** | 0,50 | 0,50 | 0,20 | 0,00 | nej | Grundtaktik. Referens utan LLM. |
 | **Berit** | 0,50 | 0,50 | 0,20 | 0,00 | ja | Samma taktik som Axel, men med LLM. |
 | **Cecilia** | 0,80 | 0,50 | 0,20 | 0,50 | ja | Lyfter försiktigheten. |
 | **David** | 0,50 | 0,80 | 0,20 | 0,50 | ja | Lyfter statistiken. |
 | **Elsa** | 0,50 | 0,50 | 0,80 | 0,50 | ja | Lyfter oförutsägbarheten. |
 
 Upplägget är två baslinjer och tre varianter. Axel är referensen: han har ingen
-språkmodell utan spelar en fast räkneregel, och han läser ingen motståndare.
+LLM utan spelar en fast räkneregel, och han bedömer ingen motståndare.
 Berit har exakt samma parametrar som Axel. Skillnaden mellan dem är bara
-beslutsmotorn, regler mot språkmodell. Cecilia, David och Elsa lyfter en
-dimension var, och alla tre har samma läsförmåga som varandra. Jämfört med
-Berit skiljer de sig alltså i två saker: den dimension de lyfter och
-läsförmågan.
+beslutsmotorn, regler mot LLM. Varje spelare har sin egen profil, även när talen
+sammanfaller med en annans: profilen hör till rollen, inte till siffrorna.
+Cecilia, David och Elsa lyfter en dimension var, och alla tre har samma
+bedömningsförmåga som varandra. Jämfört med Berit skiljer de sig alltså i två
+saker: den dimension de lyfter och bedömningsförmågan.
 
-Kravet på Axel är att taktiken inte innehåller någon språkmodell. Han lär sig
+Kravet på Axel är att taktiken inte innehåller någon LLM. Han lär sig
 inget om motståndarna under matchens gång och anpassar sig inte efter dem.
 Däremot behöver hans enskilda drag inte vara reproducerbara ner på slumpnivå.
 
@@ -175,7 +178,7 @@ Spelaren känner aldrig en motståndares verkliga parametrar. Den gissar, och
 gissningen kan vara fel. Det är skillnaden mellan profil och motståndarprofil.
 
 Det som bedöms är speltypen: hur spelaren spelar vid bordet. Något om vem
-spelaren är finns inte i modellen.
+spelaren är finns inte i spelmodellen.
 
 ---
 
@@ -191,12 +194,12 @@ Att tärningarna är dolda är det som gör en bluff möjlig att komma undan med
 Att man måste höja är det som gör den nödvändig. Två olika saker, och båda
 behövs.
 
-### Modellen väljer draget
+### LLM:en väljer draget
 
-Med språkmodellen på bestämmer modellen draget. Den väljer fritt bland de
-lagliga alternativen, men den kan aldrig bryta mot reglerna: koden räknar upp
-vad som är tillåtet i läget och modellen väljer inom den listan. Med brytaren av
-gör en fast räkneregel samma val, efter spelarens profil.
+LLM:en bestämmer draget när den är på. Den väljer fritt bland de lagliga
+alternativen, men den kan aldrig bryta mot reglerna: koden räknar upp vad som är
+tillåtet i läget och LLM:en väljer inom den listan. Med LLM:en av gör en fast
+räkneregel samma val, efter spelarens profil.
 
 ### Bluffen börjar med tvånget att höja
 
@@ -231,12 +234,12 @@ kommer ovanpå grunden.
 Varje beslut är en avvägning mellan två saker: chansen att slippa bli synad och
 vad det kostar om du blir synad.
 
-Påstår du exakt det tärningarna visar och blir synad, vinner du rundan.
-Tärningarna visar då minst påståendet, så synaren förlorar. Påstår du högre och
-blir synad, förlorar du ett liv. Meier kostar dubbelt: två liv går förlorade om
-påståendet är Meier, eller om tärningarna visar Meier när någon synar. En
-avslöjad bluff kostar dig alltså ett liv, och två när Meier är med i bilden. Det
-du kan vinna med den är att motståndaren inte synar.
+Påstår du det tärningarna visar, eller lägre, och blir synad, vinner du
+rundan. Tärningarna visar då minst påståendet, så synaren förlorar. Påstår du
+högre och blir synad, förlorar du ett liv. Meier kostar dubbelt: två liv går
+förlorade om påståendet är Meier, eller om tärningarna visar Meier när någon
+synar. En avslöjad bluff kostar dig alltså ett liv, och två när Meier är med i
+bilden. Det du kan vinna med den är att motståndaren inte synar.
 
 Så vad köper en bluff? Att motståndaren får ett svårare beslut. Hen måste
 antingen syna ett påstående hen misstror, eller slå om bägaren till något ännu
@@ -247,9 +250,11 @@ hellre avstår från att syna än tar den chansen.
 Bluffen är alltså sällan ett fritt val. Står bordet redan högt kan dina tärningar
 ligga under, och då finns inget sant påstående kvar att säga. Att höja är det
 enda lagliga draget, och höjningen blir en bluff vare sig du vill eller inte.
-Valet finns bara vid rundans början och när bordet står lågt. Då kan du säga
-sanningen om dina tärningar, eller lägga dig över den och hoppas på att ingen
-synar. Det valet är det som skiljer spelarna åt.
+Valet finns bara vid rundans början och när bordet står lågt. Då är tre
+påståenden lagliga: det tärningarna visar, ett lägre och ett högre. Bara det
+första är sant. Ett lägre påstående är svårt att syna, för tärningarna slår det,
+och ett högre är en bluff. Vilket av dem du väljer är det som skiljer spelarna
+åt.
 
 ### Två slags höjningar
 
@@ -264,22 +269,21 @@ och kalkylen är en annan. Ett lågt påstående är lätt för nästa spelare a
 oftare. Spelaren får titta på sina nya tärningar innan den påstår. Väljer den
 bort titten vet den inget om utfallet.
 
-Vem väger det ena mot det andra? Språkmodellen, när den är på. Koden räknar
-bara upp vilka påståenden som är lagliga i läget, och modellen väljer bland dem.
+Vem väger det ena mot det andra? LLM:en, när den är på. Koden räknar bara upp
+vilka påståenden som är lagliga i läget, och LLM:en väljer bland dem.
 Den får spelets ekonomi beskriven i ord – att ett påstående under tärningarna är
-säkert och ett över är en bluff – men ingen färdig formel. Med brytaren av gör
-en fast räkneregel samma avvägning.
+säkert och ett över är en bluff – men ingen färdig formel. Med LLM:en av gör en
+fast räkneregel samma avvägning.
 
-Repliken däremot skrivs inte av modellen. Den byggs i koden ur draget, så att en
+Repliken däremot skrivs inte av LLM:en. Den byggs i koden ur draget, så att en
 spelare aldrig säger något annat än det hen faktiskt gjorde.
 
-Axel är undantaget. Han har ingen modell utan spelar en fast räkneregel, och
-hans speltaktik beskrivs i detalj längre fram.
+Axel är undantaget. Han har ingen LLM utan spelar en fast räkneregel, och hans
+speltaktik beskrivs i detalj längre fram.
 
-Räkneregeln tar aldrig över åt en modell. Svarar en LLM-spelare inte efter sina
-omförsök avbryts matchen. Skälet är att simulatorn ska mäta modellens spel: en
-tyst återgång till räkneregeln skulle se ut som ett modellsvar men vara något
-annat.
+Räkneregeln tar aldrig över åt en LLM. Svarar LLM:en inte efter sina omförsök
+avbryts matchen. Skälet är att simulatorn ska mäta LLM:ens spel: en tyst
+återgång till räkneregeln skulle se ut som ett LLM-svar men vara något annat.
 
 ### Hur spelaren bluffar
 
@@ -288,35 +292,40 @@ Tvånget att höja gäller alla lika. Bluffen är därför ingen ratt man skruva
 
 Här går spelarna isär. **Axel**, den fasta räkneregeln, bluffar aldrig
 frivilligt: han säger vad tärningarna visar och bluffar bara när regeln tvingar
-honom. **Berit, Cecilia, David och Elsa**, som kan styras av en språkmodell, får
-välja själva och kan höja över sina tärningar om de tror att det lönar sig. Med
-språkmodellen av spelar de efter samma regel som Axel, med sina egna profiler.
+honom. **Berit, Cecilia, David och Elsa**, som kan styras av en LLM, får välja själva
+och kan lägga sig var de vill i ordningen: under tärningarna, på dem eller över
+dem. Med LLM:en av spelar de efter samma regel som Axel, med sina egna profiler.
+Räkneregeln lägger sig aldrig under tärningarna. Den säger det tärningarna visar
+eller höjer över det.
 
 Det som skiljer profilerna åt är hur de hanterar tvånget. En försiktig spelare
 synar mer sällan, vilket gör att en bluff oftare får stå. En oförutsägbar spelare
-tar ibland ett större kliv än nödvändigt, så att motståndaren inte kan läsa
-mönstret. Ingen av dem har en inställning som heter "bluffa mer". Parametrarna
-säger hur spelaren brukar göra, inte vilket drag som är bäst i läget.
+tar ibland ett större kliv än nödvändigt, så att motståndaren inte kan
+genomskåda mönstret. Ingen av dem har en inställning som heter "bluffa mer".
+Parametrarna säger hur spelaren brukar göra, inte vilket drag som är bäst i
+läget.
 
 ### Vad bedömningen går ut på
 
-En spelare som inte tittar på sina motståndare spelar blint. Hen synar lika ofta
-mot en som alltid bluffar som mot en som aldrig gör det, och förlorar liv i
+En spelare som inte bedömer motståndarna spelar utan bild av dem. Hen synar lika
+ofta mot en som alltid bluffar som mot en som aldrig gör det, och förlorar liv i
 onödan.
 
-Därför håller de spelare som läser av motståndarna reda på de andra: hur ofta de
-synar, hur ofta de bluffar, och om de går att läsa. Det är en gissning, inte ett
-facit. Axel och Berit har läsförmågan noll och håller ingen bild alls.
+Därför håller de spelare som bedömer motståndarna reda på de andra: hur ofta de
+synar, hur ofta de bluffar, och om de går att genomskåda. Det är en gissning,
+inte ett facit. Axel och Berit har bedömningsförmågan noll och håller ingen bild
+alls.
 
 Gissningen styr spelarens egna drag. Tror hen att motståndaren bluffar synar hen
-oftare. Tror hen att motståndaren är lättläst höjer hen hellre än skickar vidare.
+oftare. Tror hen att motståndaren är lätt att genomskåda höjer hen hellre än
+skickar vidare.
 Utan bedömning finns bara en fast regel, och då spelar alla likadant mot alla.
 
 ### Det som bedöms är speltyp, inte personlighet
 
 Bilden säger hur motståndaren spelar vid bordet, inte vem motståndaren är. En
 speltyp syns och ändras när spelet ändras. En personlighet syns inte, och den
-finns inte i modellen.
+finns inte i spelmodellen.
 
 ### Hur bedömningen går till
 
@@ -327,18 +336,18 @@ alla. Det är därifrån kunskapen kommer: en syn är ett facit.
 Sekreteraren räknar ihop vad som hänt, utan att tolka: påståenden av varje sort,
 avslöjanden, hur många av dem som var bluffar, och hur spelaren svarat.
 
-Läsaren gör om räkningen till en bild: hur ofta motståndaren synar och bluffar,
+Bedömaren gör om räkningen till en bild: hur ofta motståndaren synar och bluffar,
 hur förutsägbar hen är, en kort etikett för speltypen, och ett mått på hur säker
 bilden är.
 
-Med språkmodellen påslagen är modellen läsare. Med den avstängd gör en fast
-formel samma sak ur samma räkning. Modellen ser aldrig dolda tärningar, så
+Med LLM:en påslagen gör LLM:en bedömningen. Med den avstängd gör en fast formel
+samma sak ur samma räkning. Modellen ser aldrig dolda tärningar, så
 uppgiften är densamma; bara sättet att lösa den skiljer.
 
 Hur säker bilden får bli sätts av hur många synar som avgjorts vid bordet – alla
 spelares, inte bara motståndarens. Det är den ärligaste måttstocken på vad bordet
 faktiskt vet, för varje syn är ett facit som avslöjat en dold tärning för alla.
-En språkmodell är gärna tvärsäker på tunt underlag, och en bild byggd på en enda
+En LLM är gärna tvärsäker på tunt underlag, och en bild byggd på en enda
 syn ska inte styra som en byggd på många. I en serie räknas matcherna ihop,
 eftersom bordet minns mellan dem.
 
@@ -402,16 +411,18 @@ som noll eller hälften.
 
 ### Förutsägbarhet är en egen storhet
 
-En ärlig spelare kan vara lättläst, och en bluffare kan vara omöjlig att förutse.
+En ärlig spelare kan vara lätt att genomskåda, och en bluffare kan vara omöjlig
+att förutse.
 Därför står förutsägbarheten som ett eget fält.
 
 Måttet är hur jämnt spelaren fördelar sina svar mellan slå, skicka och syna. Den
-som alltid synar går att läsa, den som väljer jämnt mellan alla tre går inte. Det
+som alltid synar går att genomskåda, den som väljer jämnt mellan alla tre går
+inte. Det
 fångar variation, inte om variationen är klok. Är underlaget för tunt är
 förutsägbarheten okänd.
 
 Förutsägbarheten avgör hur mycket av bilden som får användas: en spelare som
-byter spel hela tiden går inte att läsa, hur skicklig läsaren än är.
+byter spel hela tiden går inte att genomskåda, hur skicklig bedömaren än är.
 
 ### Vad som räknas som ett påstående
 
@@ -423,36 +434,39 @@ Alla påståenden räknas, men hålls isär efter hur de kom till:
 - efter ett fullt varv, när spelaren måste höja
 
 De fyra är lika mycket påståenden speltekniskt. Den som skickar vidare bär till
-och med risken, för det är hållaren som förlorar livet när ett påstående fälls.
+och med risken, för det är den som sist sa påståendet, eller skickade vidare
+det, som förlorar livet när påståendet fälls.
 
-Sekreteraren räknar varje sort för sig, och läsaren får alla räkningarna. Hur
-mycket varje sort väger är en tolkning, och den hör till läsaren.
+Sekreteraren räknar varje sort för sig, och bedömaren får alla räkningarna. Hur
+mycket varje sort väger är en tolkning, och den hör till bedömaren.
 
 ### Full runda utan syn
 
-När bägaren gått ett helt varv utan syn måste hållaren höja. Situationen ser
-farligare ut än den är: spelaren har samma val som annars, att titta eller inte
-och hur högt hen hoppar. Det enda som saknas är att skicka vidare.
+När bägaren gått ett helt varv utan syn måste den som satte påståendet höja.
+Situationen ser farligare ut än den är: spelaren har samma val som annars, att
+titta eller inte och hur högt hen hoppar. Det enda som saknas är att skicka
+vidare.
 
-### Simulera med eller utan språkmodell
+### Simulera med eller utan LLM
 
-Varje serie ställs in med två brytare: en för spelarnas drag och en för deras
-bedömning av varandra. Båda kan vara av eller på, oberoende av varandra.
+Varje serie ställs in med två val: om LLM:en ska välja dragen, och om den ska
+bedöma motståndarna. De två går att välja var för sig.
 
-Med båda av spelas hela serien utan språkmodell. Med bedömningen på och dragen av
-spelar reglerna och modellen läser motståndarna. Det finns inget särskilt
-utvärderingsläge: det är en serie med båda brytarna av.
+Utan LLM spelar reglerna hela serien. Med LLM:en på för bedömningen och av för
+dragen spelar reglerna och LLM:en bedömer motståndarna. Något särskilt läge för
+det behövs inte: det är samma simulator, bara utan LLM i ena eller båda rollerna.
 
-Bedömningen sker en gång per match, och varje läsare bedömer varje motståndare:
-med fem spelare blir det tolv anrop per match, mot hundratals när modellen också
-väljer dragen. Det räcker till ett fyrtiotal matcher om dagen på den fria kvoten.
+Bedömningen sker en gång per match: varje spelare som bedömer går igenom alla
+motståndare. Det kostar ett anrop per bedömare och motståndare, oavsett hur
+många rundor matchen har. När LLM:en också väljer dragen kostar varje drag ett
+anrop, alltså ett hundratal per match, och då tar kvoten slut fortare.
 
 Varje match i loggen bär ett läge – policy, llm eller mixed – som säger vem som
-beslutade, så brytarna går att läsa ur materialet i efterhand.
+beslutade, så det går att se i materialet vem som gjorde vad.
 
-### En spelare utan språkmodell
+### En spelare utan LLM
 
-En av rollerna, Axel, har ingen språkmodell. Hans drag räknas fram ur samma
+En av rollerna, Axel, har ingen LLM. Hans drag räknas fram ur samma
 fasta regler varje gång, så hans spel går att lära sig. Resten av det här
 avsnittet beskriver de reglerna. 
 
@@ -466,12 +480,12 @@ byggde dem så.
 
 Han räknar i liv, inte i vunna rundor: att vinna en runda är inget värt i sig.
 Och han har en statistisk syn på bordet – hur ofta en syn brukar lyckas på en
-viss nivå. Han lär sig inget om övriga spelare eller deras speltyper, varken under matchen
-eller mellan matcherna i en serie.
+viss nivå. Han lär sig inget om övriga spelare eller deras speltyper, varken
+under matchen eller mellan matcherna i en serie.
 
 Tabellerna nedan gäller när hans oförutsägbarhet är noll. I simulatorn är den
 0,2, så i en riktig match tar han ibland ett annat, nästan lika bra drag. Det är
-avsiktligt: en motståndare ska inte kunna läsa honom helt.
+avsiktligt: en motståndare ska inte kunna genomskåda honom helt.
 
 #### Runda för runda: så sitter han vid bordet
 
@@ -522,10 +536,11 @@ tärningarna visar.
 
 #### Ett exempelparti
 
-Partiet nedan är iscensatt. Alla tre spelar efter Axels regel, även Berit och
-Cecilia. Det är alltså ingen vanlig match: i en riktig match kan Berit och
-Cecilia fatta sina beslut med en språkmodell. Syftet är att visa regeln i
-rörelse, i en ordning som går att följa.
+Partiet nedan är iscensatt. Alla tre spelar med räkneregeln, utan LLM och utan
+oförutsägbarhet. Det är alltså ingen vanlig match: i en riktig match kan Berit
+och Cecilia fatta sina beslut med en LLM. Men varje drag är det maskinen skulle
+göra med den profilen. Berit har samma profil som Axel, Cecilia har högre
+försiktighet, och det syns i det sista svaret.
 
 Tre spelare: Axel, Berit och Cecilia. Alla har tre liv. Turen går Axel → Berit
 → Cecilia.
@@ -544,15 +559,17 @@ Hon slår om bägaren och tittar. Nu visar tärningarna 31 – långt under det 
 måste höja över. Men regeln säger att den som slår måste säga högre, så hon
 säger **65**. Här är hon tvingad att bluffa.
 
-Cecilia får 65 och **synar**. Tärningarna visar 31 mot påståendet 65, och
-**Berit förlorar ett liv**.
+Cecilia får 65 och **skickar vidare**. Hennes försiktighet är 0,80, och med den
+är en syn på 65 inte värd priset. Axel får 65 och **synar** — hans försiktighet
+är 0,50. Tärningarna visar 31 mot påståendet 65, och **Berit förlorar ett liv**.
 
 Så gick ett helt varv: ingen ville betala för en syn på 64, och då var Berit
 tvungen att höja över sina egna tärningar.
 
-Lägg märke till tre saker. Axel bluffade aldrig i det här partiet – han sa 31
+Lägg märke till fyra saker. Axel bluffade aldrig i det här partiet – han sa 31
 när han hade 31. Berit bluffade, men bara när regeln tvingade henne att höja. Och
-hon höjde alltid bara ett steg, aldrig mer.
+hon höjde alltid bara ett steg, aldrig mer. Cecilia skickade vidare där Axel
+synade: samma regel, olika profil.
 
 #### Fem grundregler
 
@@ -599,14 +616,14 @@ matchen. Och han bluffar aldrig för nöjes skull, bara när regeln tvingar hono
   låt spelaren möta ett påstående och se vad hen gör då.
 - En match – spelarna spelar mot varandra, ett steg i taget eller
   hela matchen. Loggen visar varje påstående, varje syn och vem som förlorade
-  liv, och när matchen är slut en slutbedömning där varje spelare säger vad hen
-  kom fram till om de andra.
+  liv, och när matchen är slut en slutbedömning där de spelare som bedömer de
+  andra säger vad de kom fram till.
 - Matchserie – kör många matcher och få statistik. Per serie väljer du om
-  språkmodellen ska välja dragen och om den ska sköta bedömningen av
+  LLM:en ska välja dragen och om den ska sköta bedömningen av
   motståndarna. Bordet minns alltid mellan matcherna, så serien spelas i ordning.
   Sammanfattningen visar bortfall och vilka modeller som faktiskt svarade.
 - Analys – välj bland loggarna och ställ frågor om materialet. Svaren kommer
-  från en språkmodell och kan innehålla diagram.
+  från en LLM och kan innehålla diagram.
 
 ---
 
@@ -617,16 +634,16 @@ du titta på två frågor:
 
 - Vilken spelstil som vinner oftast. Här finns bara ett mått: den som står kvar
   sist har vunnit, för den som mist tre liv är ute. Det finns ingen poängliga.
-- Om läsförmågan lönar sig. Cecilia, David och Elsa läser motståndarna, Axel och
-  Berit inte alls. Varje variant lyfter också en egen dimension, så skillnaden
-  mot Berit är inte ren läsning. Syns läsförmågan ändå, eller väger tur och
-  bordets övriga spelare tyngre?
+- Om bedömningsförmågan lönar sig. Cecilia, David och Elsa bedömer motståndarna,
+  Axel och Berit inte alls. Varje variant lyfter också en egen dimension, så
+  skillnaden mot Berit är inte ren bedömning. Syns bedömningsförmågan ändå, eller
+  väger tur och bordets övriga spelare tyngre?
 
 Om det sista: `reading` är medvetet satt lågt, och taket för hur mycket
-läsförmågan får väga är strängt. Det betyder inte att läsförmåga är värdelös –
-det betyder att modellen inte vill överskatta en gissning byggd på få synar. Om
-läsförmågan inte syns i siffrorna är det en upplysning om modellen, inte om
-spelet.
+bedömningsförmågan får väga är strängt. Det betyder inte att det är värdelöst
+att bedöma motståndarna – det betyder att LLM:en inte vill överskatta en
+gissning byggd på få synar. Om bedömningsförmågan inte syns i siffrorna är det en
+upplysning om bedömningsmodellen, inte om spelet.
 
 En viktig varning: enstaka matcher säger nästan ingenting. Meier har hög
 slump i sig, och flera spelare med liv som tar slut gör att en enskild match kan
@@ -637,11 +654,17 @@ vända på en enda syn. Kör hellre flera hundra matcher än tio.
 En match kan falla bort. Ett LLM-anrop kan ge upp efter sina omförsök, eller
 svara med något som inte går att tolka. Då blir det ingen match.
 
+Det gäller både dragen och bedömningen. Räkneregeln tar aldrig över åt en LLM
+som inte svarade:
+en serie där LLM:en valde dragen och en där den bara bedömde motståndarna har
+samma krav, att svaren kom från LLM:en. En bedömning som fallerar blir alltså
+ett bortfall, inte en tyst övergång till bordets aritmetik.
+
 Ett bortfall stannar inte serien. Nästa match spelas som vanligt. Bortfallet
 redovisas i stället separat, med orsak, så att du ser hur stor andel som föll
 bort och varför.
 
-Det spelar roll för tolkningen. Om en modell är överbelastad och en tiondel av
+Det spelar roll för tolkningen. Om LLM:en är överbelastad och en tiondel av
 matcherna faller bort, då är det de *spelade* matcherna du jämför — inte de
 tänkta. Utan bortfallsraden skulle serien se hel ut.
 
@@ -653,7 +676,8 @@ mellan två roller. Faller mycket bort är underlaget tunnare än det ser ut.
 Serien kan tyst byta modell. Om den valda modellen är överbelastad prövas en
 reservmodell, och då svarar en annan modell än den du valde.
 
-Därför räknas varje lyckat svar per modell, och sammanfattningen visar raden
+Därför räknas varje lyckat svar per modell — både när LLM:en väljer dragen och
+när den bedömer motståndarna — och sammanfattningen visar raden
 *"Modeller som svarade"*. Står det bara en modell där fick hela serien svar
 från den du valde. Står det två är serien blandad, och då gäller slutsatserna
 blandningen — inte den modell du trodde du körde.

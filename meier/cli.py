@@ -273,7 +273,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_match.add_argument(
         "--no-llm",
         action="store_true",
-        help="Stäng av båda LLM-brytarna: regler väljer dragen och räknar bilden.",
+        help="Ingen LLM: reglerna väljer dragen och räknar bilden.",
     )
     p_match.add_argument(
         "--rules-decide",

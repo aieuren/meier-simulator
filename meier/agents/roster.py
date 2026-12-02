@@ -153,7 +153,7 @@ def make_player(key: str, *, llm=None):
 def make_rule_player(key: str):
     """Bygg en **regelspelare** för ``key``: ``BasePolicy``, ingen språkmodell.
 
-    Alla roller kan spelas så. Det är ett uttalat val (utvärderingsläget
+    Alla roller kan spelas så. Det är ett uttalat val (serien utan LLM
     ``--no-llm``), inte en reservväg: en LLM-spelare som inte svarar avbryter
     matchen i stället för att hamna här.
     """
@@ -174,7 +174,7 @@ def make_players(keys, *, llm_factory=None, reader_factory=None):
     ``llm_factory`` kallas en gång per LLM-spelare för att ge var och en sin
     egen klient (så tokenräkningen per spelare hålls åtskild). Utan
     ``llm_factory`` byggs **regelspelare** för alla roller: det är uttalat
-    utvärderingsläge, inte en reservväg.
+    utan LLM, inte en reservväg.
 
     ``reader_factory`` styr läsningen för sig. Utan den får läsande spelare en
     läsare som räknar (sekreterarens sammanställning), även när modellen väljer

@@ -19,7 +19,7 @@ vad som beslutades, inte som arbete som återstår.
 - **Minne per serie.** Motståndarbilden hör till bordet och följer med mellan
   matcherna när serien körs med minne. Jämförelser ska göras mellan serier,
   inte mellan enskilda matcher.
-- **Två LLM-brytare per serie.** `decide_with_llm` och `read_with_llm` styr
+- **Två LLM-val per serie.** `decide_with_llm` och `read_with_llm` styr
   dragen och bedömningen för sig, och valet gäller en hel serie.
 - **När bedömningen görs.** Spelarna bedömer motståndarna en gång per match,
   när matchen är slut, och spelar matchen på bilden de hade med sig in. Ingen

@@ -8,7 +8,7 @@ fas och ingår inte här.
 ## BASE i korthet
 
 BASE är spelets fasta måttstock — en motståndare som alltid spelar likadant:
-lugn, nykter och utan minne. Hon har ingen egen profil, läser ingen enskild
+lugn, nykter och utan minne. Hon har ingen egen profil, bedömer ingen enskild
 spelare och ändrar sig aldrig. Hon har bara en enda fast gissning om hur ofta
 folk i allmänhet bluffar.
 
@@ -34,7 +34,7 @@ Det viktigaste: hon gör alltid exakt samma sak i samma läge. Slumpen finns bar
 i tärningarna, aldrig i hennes beslut.
 
 Hon är inte bäst, och det är meningen. Hon är en referens som de andra slår
-genom att lägga till sådant hon inte har: en egen profil, läsning av
+genom att lägga till sådant hon inte har: en egen profil, bedömning av
 motståndare och anpassning. Kravet på henne är att taktiken saknar
 språkmodell, inte att varje drag är reproducerbart ner på slumpnivå.
 
@@ -63,7 +63,7 @@ Agent = LLM som spelar en person (caution, statistics, unpredictability, reading
 |---|---:|---|
 | `caution` | 0–1 | Hur gärna agenten undviker risk. Hög försiktighet höjer tröskeln för att syna |
 | `statistics` | 0–1 | Hur mycket sannolikheterna får styra tron. Noll ger en enda fast tro |
-| `unpredictability` | 0–1 | Hur mycket agenten varierar sitt spel för att vara svår att läsa |
+| `unpredictability` | 0–1 | Hur mycket agenten varierar sitt spel för att vara svår att genomskåda |
 | `reading` | 0–1 | Hur mycket motståndarnas tidigare beteende får styra |
 
 Parametrarna är underlag för en personlighet, inte indata till en formel. De
@@ -112,7 +112,7 @@ de andra rollerna blir det bara när man ber om det.
 Brytarna är två, för att de mäter två olika saker. `decide_with_llm` styr vem som
 fattar besluten, `read_with_llm` vem som bedömer motståndarna. Sekreterarens
 aritmetik kan alltså räkna bilden åt en spelare som fortfarande väljer drag med
-modellen, och modellen kan läsa åt en regelspelare. I webgränssnittet syns de som
+modellen, och modellen kan bedöma åt en regelspelare. I webgränssnittet syns de som
 två kryssrutor, av som standard; CLI:t har `--no-llm` (båda av) och
 `--rules-decide` (bara besluten av).
 
@@ -203,9 +203,9 @@ Detta är exakt (inte skattat) och räknas en gång vid import. Tabellen
 ### 3.1 Nyckeltabeller
 
 `P(shown ≥ B)` är sannolikheten att tärningarna visar minst `B`. Om
-någon synar påståendet `B` gäller: synaren förlorar när `shown ≥ B`, annars förlorar
-hållaren. `L_win(B)` / `L_lose(B)` är förväntat antal liv som förloras i vardera
-utfallet (Meier kostar dubbelt, på båda sidor).
+någon synar påståendet `B` gäller: synaren förlorar när `shown ≥ B`, annars
+förlorar den som bär påståendet. `L_win(B)` / `L_lose(B)` är förväntat antal liv
+som förloras i vardera utfallet (Meier kostar dubbelt, på båda sidor).
 
 | påstående | P(shown ≥ B) | L_win(B) | L_lose(B) | q*(B) |
 |---|---:|---:|---:|---:|
@@ -234,8 +234,8 @@ utfallet (Meier kostar dubbelt, på båda sidor).
 Två saker att lägga märke till:
 
 - Låga påståenden (54 och nedåt) är dyra att syna. `L_lose` ≈ 1,05 och
-  `q*` ≈ 0,51: synaren måste tro att hållaren bluffar mer än hälften av gångerna
-  för att synen ska löna sig.
+  `q*` ≈ 0,51: synaren måste tro att den som bär påståendet bluffar mer än
+  hälften av gångerna för att synen ska löna sig.
 - Meier är speciellt. `q* = 0,50` och båda sidor kostar 2 liv. Att syna Meier är
   break-even redan vid q = 0,5, eftersom dubbelstraffet slår åt båda håll.
 
@@ -256,29 +256,20 @@ besluten.
 
 ### Beslut 1 — Första påståendet (ser tärningarna)
 
-Agenten ser `shown`. Den ska säga ett påstående. Två val: säga sanningen (`shown`) eller
-bluffa (högre eller lägre).
-
-Policy:
+Agenten ser `shown` och ska säga ett påstående. Alla 21 utfall är lagliga, och en
+LLM-spelare får hela listan och väljer ur den. Regelspelaren gör ett fast val:
 
 ```
-bästa_bud = argmax_B  V(B, shown)
+bästa_bud = shown                    om shown är lagligt
+bästa_bud = minsta lagliga höjning   annars
 ```
 
-där `V` är värdet i avsnitt 2, utvärderat över de tillåtna påståendena. Ett påstående är
-tillåtet om det är ett giltigt utfall (alla 21). Att påstå under `shown` är
-tillåtet men oftast dåligt: påståendet är lätt att syna, och du blir hållare.
+Den säger alltså vad tärningarna visar, och höjer bara när ett högre påstående
+redan ligger. Ett lägre påstående är lagligt men används inte av regelspelaren.
 
-Parametrarna styr:
-
-- `caution` höjer tröskeln för att syna.
-- `statistics` styr hur mycket tron på motståndarens bluffar följer påståendets nivå.
-- `reading` styr hur mycket motståndarens tidigare spel får flytta den tron.
-
-Bluffen är inte en parameter, och grundtaktiken bluffar inte frivilligt. Den
-säger vad tärningarna visar. En bluff uppstår bara när ett högre påstående redan
-ligger och tärningarna inte täcker det: då tvingar regeln fram en osann höjning.
-Förr vägdes en frivillig bluff mot det sanna påståendet med konstanten
+Bluffen är inte en parameter, och grundtaktiken bluffar inte frivilligt. En
+bluff uppstår bara när ett högre påstående redan ligger och tärningarna inte
+täcker det: då tvingar regeln fram en osann höjning. Förr vägdes en frivillig bluff mot det sanna påståendet med konstanten
 `BLUFF_GAIN`. Den är borttagen, eftersom den byggde på antagandet att en bluff som
 står obesvarad är värd mer än en sanning som står obesvarad.
 
@@ -288,10 +279,10 @@ Spelaren skakar en ny bägare. Reglerna låter spelaren **lyfta på locket och t
 på sina egna tärningar innan den påstår, och det är det normala. Det nya påståendet
 måste vara strikt högre än det förra, vad tärningarna än visar.
 
-Att avstå från att titta är ett eget val och hör till fintaktiken. Spelaren vet då
-inte vad tärningarna visar, men påståendet går inte att läsa, och en syn går ändå
-hem om tärningarna visar påståendet eller högre. I den här maskinen är det
-`unpredictability` som får en profil att ibland välja bort titten.
+Att avstå från att titta är ett eget val och hör till fintaktiken. Spelaren vet
+då inte vad tärningarna visar, men påståendet går inte att genomskåda, och en syn
+går ändå hem om tärningarna visar påståendet eller högre. I den här maskinen är
+det `unpredictability` som får en profil att ibland välja bort titten.
 
 Beslutet delas därför i två, i den här ordningen:
 
@@ -300,10 +291,11 @@ Beslutet delas därför i två, i den här ordningen:
    sedda tärningarna. Har den avstått går frågan till `decide_raise`, som inte får
    dem.
 
-`decide_raise` lägger påståendet på den minsta lagliga höjningen, som är säkrast när
-nivån är okänd (minst chans att tärningarna visar lägre). En oförutsägbar agent
-hoppar ibland högre ändå, just för att den inte ska gå att läsa: en motståndare som
-vet att påståendet alltid är det minsta kan planera efter det.
+`decide_raise` lägger påståendet på den minsta lagliga höjningen, som är
+säkrast när nivån är okänd (minst chans att tärningarna visar lägre). En
+oförutsägbar agent hoppar ibland högre ändå, just för att den inte ska gå att
+genomskåda: en motståndare som vet att påståendet alltid är det minsta kan
+planera efter det.
 
 ```python
 steps = rng.randint(1, len(higher) − 1)   # bara om rng.random() < unpredictability
@@ -322,7 +314,7 @@ Här vet agenten inte vad tärningarna visar. Den kan bara använda:
 - sin tro på hur ofta `B` är en bluff,
 - ställningen (egna liv, antal spelare kvar).
 
-Detta är den svagaste punkten för en icke-läsande agent, och det är därför
+Detta är den svagaste punkten för en agent som inte bedömer, och det är därför
 `q`-modellen (avsnitt 5) behövs.
 
 Policy:
@@ -356,7 +348,7 @@ regelmässigt korrekt: valet är gjort innan locket lyfts.
 
 ## 5. q-modellen: BASE:s fasta tro
 
-BASE är icke-läsande: den bygger ingen modell av enskilda motståndare. Men en
+BASE bedömer ingen: den bygger ingen modell av enskilda motståndare. Men en
 agent som överväger att syna måste anta något om sannolikheten att påståendet är
 en bluff. Två ytterligheter är oanvändbara:
 
@@ -394,7 +386,7 @@ Därför är tron platt från början och lär sig formen vid bordet:
   kräver ett antagande om hur den som bluffar väljer nivå, och det antagandet är
   beteende, inte regelverk.
 - Bordets facit per nivå flyttar tron. `level_bluff_rate(B)` blandar
-  utgångsvärdet med `revealed_by_level` och `bluffs_by_level`, med läsarens
+  utgångsvärdet med `revealed_by_level` och `bluffs_by_level`, med bedömarens
   vikter per sort, och `PRIOR_STRENGTH` (fyra) avslöjanden som motvikt.
 - Formen blir därmed en erfarenhet i stället för en tabell. Första matchen i en
   serie har ingen form, och det syns: där behandlas 31 och 64 lika.
@@ -436,7 +428,8 @@ att höja. En runda kan därför ta slut utan att någon förlorat ett liv.
 BASE har ingen regel som tvingar fram en syn på Meier. Valet är ett vanligt
 EV-val bland de tre lagliga svaren. Att Meier ändå syns i praktiken beror på
 priset: att bära påståendet är dyrt, eftersom tärningarna oftast visar lägre och
-hållaren då förlorar två liv. Hållarvärdet för Meier ligger kring −0,92 liv.
+den som bär det då förlorar två liv. Värdet av att bära Meier ligger kring −0,92
+liv.
 Att skicka vidare är alltså inte förbjudet — det är bara sämre.
 
 Det är skillnaden mellan en regel och en konsekvens, och den är
@@ -456,7 +449,7 @@ Med den påståendespecifika tabellen synar BASE selektivt: låga påståenden (
 vidare, höga påståenden (61–66) synas när EV går jämnt upp, och Meier syns eftersom
 priset att bära det är så högt. Detta är starkare än både "syna allt" och "syna
 aldrig", och BASE vinner ca 32 % mot de fyra preseterna (baslinje 25 %, fyra
-spelare). En läsande agent (högre `reading`) kan slå BASE genom att skjuta tron
+spelare). En bedömande agent (högre `reading`) kan slå BASE genom att skjuta tron
 rätt per motståndare.
 
 BASE svarar alltså på ett påstående med tre lagliga val — syna, skicka vidare eller
@@ -467,7 +460,7 @@ pålagd regel.
 
 ---
 
-## 6. Motståndarprofil (läsande agenter)
+## 6. Motståndarprofil (bedömande agenter)
 
 `reading` avgör hur mycket agenten låter en motståndarprofil styra sina
 beslut. Arbetet är delat i två roller med skarp gräns:
@@ -480,8 +473,8 @@ Påståendena räknas i fyra sorter, enligt `CLAIM_KINDS`: efter egen titt
 (`looked`), efter eget slag utan titt (`unlooked`), skickat vidare utan titt
 (`sent_on`) och efter ett fullt varv när höjning krävs (`full_lap`). Att skicka
 vidare är också ett påstående: spelaren tar över ansvaret för det utan att ha
-tittat, och det är hållaren som förlorar livet när påståendet fälls. Sekreteraren
-lägger ingen vikt vid någon sort; vikten hör till läsaren.
+tittat, och det är den som bär påståendet som förlorar livet när det fälls.
+Sekreteraren lägger ingen vikt vid någon sort; vikten hör till bedömaren.
 
 Facit räknas på samma sätt per sort: `revealed_<sort>` och `bluffs_<sort>`.
 Attribueringen följer påståendet, inte annonseringen, så den som skickat vidare
@@ -510,8 +503,9 @@ Agenten får aldrig veta motståndarens verkliga parametrar — bara gissa ur
 offentligt beteende. Det är inte bara en konvention: sammanställningen byggs av
 `OpponentTracker`, som per konstruktion bara tar emot offentliga händelser.
 
-Utan LLM (utvärderingsläget) faller läsaren tillbaka på sekreterarens aritmetik,
-så en match kan alltid spelas klart utan nätverk.
+Utan LLM faller bedömaren tillbaka på sekreterarens aritmetik, så en serie utan
+LLM kan spelas klart utan nätverk. Är LLM:en vald gäller den: ett anrop som inte
+går igenom avbryter matchen i stället för att formeln tar över.
 
 Vikterna ligger i `meier/reading.py`, inte i räkningen, eftersom de är en
 tolkning och inte ett faktum:
@@ -535,10 +529,10 @@ efter en runda. Man får lära känna sina motståndare över längre tid.
 
 Följderna:
 
-- Under match 1 har ingen läsare någon bild. Besluten vilar då på bordets egna
-  tal (`level_bluff_rate`), precis som för en spelare som inte läser.
+- Under match 1 har ingen bedömare någon bild. Besluten vilar då på bordets egna
+  tal (`level_bluff_rate`), precis som för en spelare som inte bedömer.
 - När matchen tar slut räknas bilden fram (`Session._assess_opponents` →
-  `OpponentReader.assess`) och sparas på bordet, per läsare.
+  `OpponentReader.assess`) och sparas på bordet, per bedömare.
 - Nästa match börjar med den bilden, om serien spelas med minne. Utan minne
   börjar varje match utan bild.
 - Har underlaget inte ändrats sedan förra bedömningen står bilden kvar, utan
@@ -586,7 +580,7 @@ underlaget är när den dömer.
 
 ### 6.05 Klartext för människan
 
-Profilen är tekniska tal. För att en människa ska kunna läsa vad agenten *tror*
+Profilen är tekniska tal. För att en människa ska kunna se vad agenten *tror*
 översätter `OpponentProfile.describe()` dem till en mening, med siffrorna kvar i
 parentes:
 
@@ -596,8 +590,8 @@ parentes:
 Översättningen är ren presentation — den påverkar aldrig ett beslut. Samma idé
 används för spelarens egen kända karaktär i spelarlistan (`describe_params`), så
 att en profil med hög försiktighet blir "Försiktig, håller sig till
-sannolikheterna och varierar sig sällan; läser motståndarna lite (försiktighet
-80 %, statistik 50 %, oförutsägbarhet 20 %, läsning 50 %)".
+sannolikheterna och varierar sig sällan; bedömer motståndarna lite (försiktighet
+80 %, statistik 50 %, oförutsägbarhet 20 %, bedömning 50 %)".
 
 I webbappen syns motståndarbilderna i spelfliken under Motståndarbilder. Rutan
 visar bilden från förra matchslutet och rör sig inte under matchen; den nya
@@ -622,7 +616,7 @@ signal = 1 + reading · (faktor − 1)                # agentens egen ovilja
 P(vinst | B, spelare) = nivå(B) · signal
 ```
 
-- `reading = 0` ger exakt `nivå(B)` (ingen läsning, oavsett motståndare).
+- `reading = 0` ger exakt `nivå(B)` (ingen bedömning, oavsett motståndare).
 - `reading = 1` ger motståndarens frekvens fullt ut, uttryckt som en kvot.
 - Saknas underlag blir faktorn 1,0: bilden säger inget, och då gäller bordet.
 - Kvoten klipps till 0,25–4,0, och resultatet till 0,95, så ett litet urval inte
@@ -693,23 +687,23 @@ information in. Testet är en del av fas 1.
 
 ---
 
-## 7. BASE — den starka, icke-läsande referensagenten
+## 7. BASE — den starka referensen utan bedömning
 
 BASE är en stark, fryst, motståndaroberoende referens. Den:
 
 - maximerar förväntad överlevnad/slutplacering (avsnitt 2), inte poäng per steg,
-- har bordets nivåtro (avsnitt 5) och läser inte enskilda motståndare,
+- har bordets nivåtro (avsnitt 5) och bedömer inte enskilda motståndare,
 - deltar i matcherna och är samtidigt jämförelsenivå för AI-agenterna.
 
 Att BASE deltar (inte bara räknar offline) ger interaktionseffekter: vi kan se om
 en profil vinner för att den är bra, eller för att den stör BASE specifikt.
 
-Skillnaden mellan en läsande profil och BASE är exakt värdet av läsning.
+Skillnaden mellan en bedömande profil och BASE är exakt värdet av bedömning.
 
 BASE:s egna parametrar är `caution = 0,5, statistics = 0,5,
 unpredictability = 0,2, reading = 0,0`. Att `unpredictability` inte är noll gör
 att BASE också varierar sitt spel — en referens som spelar exakt samma drag varje
-gång vore för lätt att läsa.
+gång vore för lätt att genomskåda.
 
 ### 7.1 Kalibrering: härled, validera
 
@@ -739,7 +733,7 @@ konkret exempel på varför frysning + färsk kalibrering är ett krav.
   påstående kan nå bordet.
 - Ingen höjning finns (påståendet är Meier): `slå` är omöjligt. Policyn väljer
   `syna` eller `skicka` — och synar alltid (avsnitt 5.2).
-- Saknad motståndardata: med för få observationer faller den läsande agenten
+- Saknad motståndardata: med för få observationer faller den bedömande agenten
   tillbaka på bordets nivåtro. `reading` skalar hur snabbt profilen får genomslag.
 - Tom historik (första rundan): alla agenter spelar som BASE tills data finns.
 - LLM otillgänglig: matchen **avbryts**. En LLM-spelare får tre försök per
@@ -759,7 +753,7 @@ den som påstår slog om och började en ny runda — utan att någon förlorade
 av spelets mekanik, och den gör terminering till en garanterad egenskap. Testet
 `test_matches_always_terminate` låser den.
 
-### 8.2 Fall: läsande agent blev för passiv
+### 8.2 Fall: bedömande agent blev för passiv
 
 Symptom: en agent med hög `reading` skickade vidare allt och synade aldrig.
 Orsak: `effective_q` kollapsade nivåtron till ett enda tal. Mot en
@@ -770,10 +764,10 @@ negativ för alla påstående — även höga, där en syn i själva verket går
 nivåtron i stället för att ersätta den. Testet `test_a_reading_agent_still_calls`
 låser den.
 
-### 8.3 Fall: kvarglömd absolut läsning
+### 8.3 Fall: kvarglömd absolut bedömning
 
 Symptom: `cecilia` och `david` (hög `reading` + synbenägen motståndarbild) förlorade nästan alltid.
-Orsak: samma absoluta läsning som 8.2 gjorde att de synade låga påståenden, där
+Orsak: samma absoluta bedömning som 8.2 gjorde att de synade låga påståenden, där
 nivåns bluff-frekvens är låg och en syn nästan alltid förlorar.
 
 Åtgärd: samma som 8.2 (relativ justering). Efter fixen ligger spelarna
@@ -797,7 +791,7 @@ explicita parametrar, aldrig av namnet.
 | David | `david` | 0,50 | 0,80 | 0,20 | 0,50 | ja | Statistisk; håller sig till sannolikheterna |
 | Elsa | `elsa` | 0,50 | 0,50 | 0,80 | 0,50 | ja | Oförutsägbar; varierar sitt spel |
 
-Axel är basmodellen (BASE): icke-läsande och utan LLM. Han är referensen — de
+Axel är basmodellen (BASE): utan bedömning och utan LLM. Han är referensen — de
 andra jämförs mot honom, och han får förlora ofta. Han är avsiktligt "good
 enough", inte optimerad. Hans taktik innehåller ingen språkmodell; däremot
 behöver hans enskilda drag inte vara reproducerbara ner på slumpnivå.
@@ -807,7 +801,7 @@ fattas av en språkmodell i stället för direkt av kärnan. Paret Axel/Berit m�
 alltså värdet av språkmodellen och inget annat.
 
 Cecilia, David och Elsa är samma kärna med **en** dimension lyft var, och samma
-läsförmåga. Deras inbördes jämförelse handlar därför bara om den dimension de
+bedömningsförmåga. Deras inbördes jämförelse handlar därför bara om den dimension de
 lyfter: försiktighet, statistik eller oförutsägbarhet.
 
 Värdena är startpunkter. De kalibreras när vi utvärderar tillsammans. En
@@ -821,7 +815,8 @@ nuvarande profilerna, med Axel och Berit på samma parametrar.
 
 Vid varje beslutspunkt får agenten:
 
-- aktuellt speltillstånd (runda, påstående, hållare, antal aktiva spelare),
+- aktuellt speltillstånd (runda, påstående, vem som bär påståendet, antal
+  aktiva spelare),
 - egna tärningar endast när de är kända (beslut 1 och 4-titta),
 - senaste annonserade värde,
 - antal aktiva spelare,

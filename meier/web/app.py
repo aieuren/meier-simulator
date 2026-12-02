@@ -445,7 +445,7 @@ def session_new(req: NewSessionRequest) -> dict:
             if getattr(p, "params", None) is not None and p.params.reading > 0.0:
                 p.tracker = tracker
     else:
-        # En brytare av: spelarna byggs för den här sessionen i stället.
+        # Bara ena rollen med LLM: spelarna byggs för den här sessionen i stället.
         from ..agents.roster import make_players
 
         players, tracker = make_players(
@@ -543,14 +543,14 @@ class MatchRequest(BaseModel):
     )
     lives: int = Field(3, ge=1, le=10)
     decide_with_llm: bool = Field(
-        True,
+        False,
         description=(
             "Låt modellen välja dragen. False ger regelspelare enligt "
             "BasePolicy: snabbt, deterministiskt och utan kvotförbrukning."
         ),
     )
     read_with_llm: bool = Field(
-        True,
+        False,
         description=(
             "Låt modellen bedöma motståndarna. False räknar sekreterarens "
             "aritmetik bilden i stället."

@@ -71,7 +71,7 @@ def _new_agents(
     decide_with_llm: bool = True,
     read_with_llm: bool = True,
 ):
-    """Bygg spelarna för en match, med de två brytarna för sig.
+    """Bygg spelarna för en match, med de två LLM-valen för sig.
 
     ``decide_with_llm`` styr vem som väljer draget, ``read_with_llm`` vem som
     bedömer motståndarna. De är oberoende: regler kan spela medan modellen läser,
@@ -91,7 +91,7 @@ def _new_agents(
 def _new_agents_no_llm(role_keys: Iterable[str]):
     """Samma roller som regelspelare, utan modell i någon av rollerna.
 
-    Det är utvärderingsläget: båda brytarna av. Det är inte samma sak som en
+    Det är serien utan LLM. Det är inte samma sak som en
     LLM-spelare som misslyckats — en sådan avbryter matchen. Här är
     regelspelandet ett val, och matchen går på millisekunder.
     """
@@ -288,7 +288,7 @@ def play_match(
             read_with_llm=read_with_llm,
         )
     else:
-        # Båda brytarna av: den mekaniska fabriken, som också är testets krok.
+        # Ingen LLM: den mekaniska fabriken, som också är testets krok.
         agents = _new_agents_no_llm(role_keys)
     tracker = tracker or _attach_tracker(agents)
     for agent in agents:
@@ -309,8 +309,14 @@ def play_match(
     winner_role = next(a.role.key for a in agents if a.name == winner)
 
     # Första spelaren med en LLM-klient anger provider/model (Axel har ingen).
+    # Läsarens klient räknas också: en serie där bara läsningen använder LLM:en
+    # ska inte påstå att ingen modell var inblandad.
     cfg = next(
-        (getattr(a.llm, "config", None) for a in agents if getattr(a, "llm", None) is not None),
+        (
+            getattr(client, "config", None)
+            for agent in agents
+            for client, _is_reader in _usage_clients(agent)
+        ),
         None,
     )
     provider = getattr(cfg, "provider", "none")
@@ -378,11 +384,27 @@ def _player_entry(index: int, agent: Any, lives: int) -> dict[str, Any]:
     }
 
 
+def _usage_clients(agent: Any) -> list[tuple[Any, bool]]:
+    """Agentens klienter, med en flagga för om klienten är läsarens.
+
+    Läsaren har en egen klient. Räknas den inte med syns läsanropen aldrig i
+    protokollet, och en serie där bara läsningen använder LLM:en skulle
+    rapportera noll anrop och inga modeller.
+    """
+    pairs: list[tuple[Any, bool]] = []
+    for owner, is_reader in ((agent, False), (getattr(agent, "reader", None), True)):
+        client = getattr(owner, "llm", None)
+        if client is not None:
+            pairs.append((client, is_reader))
+    return pairs
+
+
 def _match_usage(agents: list) -> dict[str, Any]:
     """Summera LLM-förbrukningen för alla agenter i en match.
 
-    Varje LLM-spelare har sin egen klient, så en matchs total är summan över dem.
-    ``by_role`` visar hur mycket varje roll drog, vilket avslöjar om en
+    Varje LLM-spelare har sin egen klient och läsaren sin egen, så en matchs
+    total är summan över dem. ``by_role`` visar hur mycket varje roll drog, och
+    ``reader_calls`` hur mycket av det som var läsning — det avslöjar om en
     spelare (t.ex. en som resonerar mer) är dyrare än de andra. Axel saknar
     klient och bidrar med noll.
     """
@@ -391,17 +413,22 @@ def _match_usage(agents: list) -> dict[str, Any]:
     by_role: dict[str, dict[str, int]] = {}
     models: dict[str, int] = {}
     for agent in agents:
-        client = getattr(agent, "llm", None)
-        usage = getattr(client, "total_usage", None) or {}
-        calls += getattr(client, "calls", 0)
-        for key in total:
-            total[key] += int(usage.get(key, 0))
-        for model, n in (getattr(client, "model_calls", None) or {}).items():
-            models[model] = models.get(model, 0) + n
-        by_role[agent.role.key] = {
-            "calls": getattr(client, "calls", 0),
-            **{k: int(usage.get(k, 0)) for k in total},
-        }
+        row = by_role.setdefault(
+            agent.role.key, {"calls": 0, "reader_calls": 0, **{k: 0 for k in total}}
+        )
+        for client, is_reader in _usage_clients(agent):
+            usage = getattr(client, "total_usage", None) or {}
+            made = int(getattr(client, "calls", 0) or 0)
+            calls += made
+            row["calls"] += made
+            if is_reader:
+                row["reader_calls"] += made
+            for key in total:
+                spent = int(usage.get(key, 0) or 0)
+                total[key] += spent
+                row[key] += spent
+            for model, n in (getattr(client, "model_calls", None) or {}).items():
+                models[model] = models.get(model, 0) + int(n)
     return {"total": total, "calls": calls, "by_role": by_role, "models": models}
 
 
@@ -458,7 +485,7 @@ def run_matches(
     som en :class:`FailedMatch`, så att de matcher som redan spelats och de som
     återstår behåller sitt värde.
 
-    ``decide_with_llm`` och ``read_with_llm`` styr de två brytarna för sig. Med
+    ``decide_with_llm`` och ``read_with_llm`` styr de två LLM-valen för sig. Med
     båda av blir spelarna regelspelare som väljer enligt
     :class:`~meier.policy.BasePolicy` och räknar bilden själva: det är läget för
     utvärdering, och en serie går från minuter till millisekunder.

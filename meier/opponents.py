@@ -668,7 +668,7 @@ class OpponentTracker:
     def statistical_profile(self, player: str) -> OpponentProfile:
         """Deterministisk fallback-profil ur sekreterarens siffror.
 
-        Används när ingen LLM finns (utvärderingsläget) eller när LLM:en inte
+        Används när ingen LLM finns, eller när LLM:en inte
         svarar. Den läser samma offentliga historik som LLM:en får se, men med
         enkel aritmetik i stället för tolkning. Utan data: bordet.
         """
