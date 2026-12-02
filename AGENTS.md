@@ -93,6 +93,9 @@ hela dess syfte (`meier/logrepo.py`).
 
 ### Incheckning: gör så här
 
+Läs det här avsnittet innan du pushar. Ett rakt `git push` ger 403, och det
+betyder att credential-helpern vann — inte att rätten saknas.
+
 Två tokens i `/workspace/meier-secrets/`: `github.token` för `meier-simulator`
 och `logs.token` för `meier-simulator-logs` (den senare läses av
 `meier/logrepo.py`, inget att göra manuellt).
