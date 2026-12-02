@@ -151,8 +151,9 @@ Upplägget är två baslinjer och tre varianter. Axel är referensen: han har in
 språkmodell utan spelar en fast räkneregel, och han läser ingen motståndare.
 Berit har exakt samma parametrar som Axel. Skillnaden mellan dem är bara
 beslutsmotorn, regler mot språkmodell. Cecilia, David och Elsa lyfter en
-dimension var, och alla tre har samma läsförmåga som varandra. Därför handlar
-deras inbördes jämförelse bara om den dimension de lyfter.
+dimension var, och alla tre har samma läsförmåga som varandra. Jämfört med
+Berit skiljer de sig alltså i två saker: den dimension de lyfter och
+läsförmågan.
 
 Kravet på Axel är att taktiken inte innehåller någon språkmodell. Han lär sig
 inget om motståndarna under matchens gång och anpassar sig inte efter dem.
@@ -232,9 +233,10 @@ vad det kostar om du blir synad.
 
 Påstår du exakt det tärningarna visar och blir synad, vinner du rundan.
 Tärningarna visar då minst påståendet, så synaren förlorar. Påstår du högre och
-blir synad, förlorar du ett liv, eller två om påståendet är Meier. En avslöjad
-bluff kostar dig alltså ett liv. Det du kan vinna med den är att motståndaren
-inte synar.
+blir synad, förlorar du ett liv. Meier kostar dubbelt: två liv går förlorade om
+påståendet är Meier, eller om tärningarna visar Meier när någon synar. En
+avslöjad bluff kostar dig alltså ett liv, och två när Meier är med i bilden. Det
+du kan vinna med den är att motståndaren inte synar.
 
 Så vad köper en bluff? Att motståndaren får ett svårare beslut. Hen måste
 antingen syna ett påstående hen misstror, eller slå om bägaren till något ännu
@@ -372,7 +374,7 @@ Innan någon avslöjats behöver spelaren en tro på hur ofta ett påstående ä
 bluff.
 
 Tärningarna ger en sak: hur ofta en hand når upp till en nivå. En hand når 31
-nästan alltid och 64 nästan aldrig. Det är ett faktum om reglerna, men det säger
+alltid och Meier nästan aldrig. Det är ett faktum om reglerna, men det säger
 inte hur ofta ett påstående är sant, för den som säger 64 har oftast tärningarna
 för det.
 
@@ -499,9 +501,10 @@ Chansen stiger alltså ju högre påståendet är, för då är det allt mindre
 sannolikt att tärningarna når upp till det.
 
 Men sannolikheten att vinna är inte hela kalkylen. Han räknar i liv, och en syn
-som slår fel kan kosta mer än ett liv: visar tärningarna Meier kostar den två.
+som slår fel kan kosta mer än ett liv: är påståendet Meier, eller visar
+tärningarna Meier, kostar den två.
 Han synar bara när synen är värd mer i liv än att låta påståendet stå kvar, och
-innan bordet lärt honom något tror han att fyra av tio påståenden är bluffar.
+han tror alltid att fyra av tio påståenden är bluffar.
 
 Därför går gränsen mellan 65 och 64. På 11 vinner synen nästan alltid, men en
 förlorad syn där kostar mer än ett liv, och då räcker inte fyra av tio till.
@@ -614,9 +617,10 @@ du titta på två frågor:
 
 - Vilken spelstil som vinner oftast. Här finns bara ett mått: den som står kvar
   sist har vunnit, för den som mist tre liv är ute. Det finns ingen poängliga.
-- Om läsförmågan lönar sig. Cecilia läser motståndarna, Berit inte alls.
-  Går det att se någon skillnad mellan dem, eller väger tur och bordets övriga
-  spelare tyngre?
+- Om läsförmågan lönar sig. Cecilia, David och Elsa läser motståndarna, Axel och
+  Berit inte alls. Varje variant lyfter också en egen dimension, så skillnaden
+  mot Berit är inte ren läsning. Syns läsförmågan ändå, eller väger tur och
+  bordets övriga spelare tyngre?
 
 Om det sista: `reading` är medvetet satt lågt, och taket för hur mycket
 läsförmågan får väga är strängt. Det betyder inte att läsförmåga är värdelös –
@@ -646,7 +650,7 @@ mellan två roller. Faller mycket bort är underlaget tunnare än det ser ut.
 
 ### Vilka modeller som svarade
 
-Serien kan tystna byta modell. Om den valda modellen är överbelastad prövas en
+Serien kan tyst byta modell. Om den valda modellen är överbelastad prövas en
 reservmodell, och då svarar en annan modell än den du valde.
 
 Därför räknas varje lyckat svar per modell, och sammanfattningen visar raden
