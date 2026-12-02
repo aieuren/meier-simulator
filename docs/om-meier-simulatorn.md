@@ -1,7 +1,8 @@
 # Om meier-simulatorn – vad det här är
 
-En kort genomgång för dig som är nyfiken på vad denna Meier-simulator är.
-Inga formler, ingen installation. Bara vad simulatorn är till för och hur upplägget är för de simulerade spelarna.
+En kort genomgång för dig som är nyfiken på vad denna Meier-simulator är. Inga
+formler, ingen installation. Bara vad simulatorn är till för och hur upplägget
+är för de simulerade spelarna.
 
 Vill du köra igång själv: se [README](../README.md). Vill du ha hela tekniska
 modellen: se [agent-model.md](agent-model.md).
@@ -10,33 +11,32 @@ modellen: se [agent-model.md](agent-model.md).
 
 ## Vad är det här?
 
-Ett antal virtuella spelare spelar det svenska tärningsspelet Meier mot varandra. Fyra av
-dem kan drivas av en språkmodell; Axel spelar alltid en fast räkneregel. Du kan
-sitta bredvid och titta, mata in ett tärningsslag själv och se vad en spelare
+Fem virtuella spelare spelar det svenska tärningsspelet Meier mot varandra. Fyra
+av dem kan drivas av en språkmodell; Axel spelar alltid en fast räkneregel. Du
+kan sitta bredvid och titta, mata in ett tärningsslag själv och se vad en spelare
 skulle svara, eller låta dem spela hundratals matcher i följd och sedan ställa
 frågor om materialet.
 
 - **Fem spelare med var sin stil.** Stilen sitter i fyra tal mellan 0 och 1:
-  -- hur försiktig spelaren är
-  -- hur mycket den räknar på
-  sannolikheter
-  -- hur mycket den varierar sitt spel
-  -- hur mycket den läser
-  motståndarna.
-  
+  - försiktighet – hur gärna spelaren undviker risk,
+  - statistik – hur mycket den räknar på sannolikheter,
+  - oförutsägbarhet – hur mycket den varierar sitt spel,
+  - läsförmåga – hur mycket den läser motståndarna.
 - **Spelarna läser av varandra.** De som läser håller reda på hur de andra
   synar, hur ofta de bluffar och hur lätta de är att förutse. Det är en bedömning
   byggd på vad alla spelare kan se och höra under spelet, och den styr de egna
-  dragen. Bedömningarna görs om en gång per match, när matchen är slut, och följer med
-  till nästa match vid samma bord.
-- **Språkmodeller kan användas.** Antingen görs dragen av en fast taktik eller så görs de av en språkmodell. Detsamma om en LLM ska tolka motståndarna eller om en formel gör det. Alla fyra
-  kombinationerna går att köra, så dragen och läsningen kan jämföras var för
-  sig.
+  dragen. Bedömningarna görs om en gång per match, när matchen är slut, och
+  följer med till nästa match vid samma bord.
+- **Språkmodeller kan användas.** Antingen görs dragen av en fast taktik eller av
+  en språkmodell, och detsamma gäller bedömningen av motståndarna: en
+  språkmodell eller en formel. Alla fyra kombinationerna går att köra, så dragen
+  och läsningen kan jämföras var för sig. Båda brytarna är av som standard.
 - **Serier, inte enstaka matcher.** En match är mest slump. Hundratals matcher
-  säger något om spelstilarna och förmågan att göra bra bedömningar av andra. I en serie kan spelarna "lära känna" känna varandra över tid.
-- **Allt sparas och går att fråga.** Varje matchserie loggas och sparas. Ur loggen byggs analystabeller, och du kan
-  ställa frågor om dem på svenska i webbappen och få svar med siffror och
-  diagram.
+  säger något om spelstilarna och förmågan att göra bra bedömningar av andra. I
+  en serie kan spelarna "lära känna" varandra över tid.
+- **Allt sparas och går att fråga.** Varje matchserie loggas och sparas. Ur loggen
+  byggs analystabeller, och du kan ställa frågor om dem på svenska i webbappen
+  och få svar med siffror och diagram.
 - **Ett laboratorium, inte en tävling.** Vi försöker inte hitta den bästa
   strategin. Vi bygger en *maskin för att förstå Meier*: en som går att köra,
   går att upprepa och går att fråga. Vad den visar är en senare fråga.
