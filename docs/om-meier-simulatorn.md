@@ -12,7 +12,7 @@ modellen: se [agent-model.md](agent-model.md).
 ## Vad är det här?
 
 Ett antal virtuella spelare spelar det svenska tärningsspelet Meier mot varandra.
-Fyra av dem kan drivas av en språkmodell; Axel spelar alltid en fast räkneregel.
+Fyra av dem kan drivas av en LLM; Axel spelar alltid en fast räkneregel.
 Du kan sitta bredvid och titta, mata in ett tärningsslag själv och se vad en
 spelare skulle svara, eller låta dem spela hundratals matcher i följd och sedan
 ställa frågor om materialet.
@@ -27,9 +27,9 @@ ställa frågor om materialet.
   på vad alla spelare kan se och höra under spelet, och den styr de egna dragen.
   Bedömningarna görs om en gång per match, när matchen är slut, och följer med
   till nästa match vid samma bord.
-- **Språkmodeller kan användas.** Antingen görs dragen av en fast taktik eller så
-  görs de av en språkmodell. Detsamma om en LLM ska tolka motståndarna eller om
-  en formel gör det. Alla fyra kombinationerna går att köra, så dragen och
+- **LLM:er kan användas.** Antingen görs dragen av en fast taktik eller så görs
+  de av en LLM. Detsamma om en LLM ska tolka motståndarna eller om en formel gör
+  det. Alla fyra kombinationerna går att köra, så dragen och
   läsningen kan jämföras var för sig.
 - **Serier, inte enstaka matcher.** En match är mest slump. Hundratals matcher
   säger något om spelstilarna och förmågan att göra bra bedömningar av andra. I
@@ -64,7 +64,8 @@ faller ordningen, och par slår singlar – 44 slår alltså 65.
 
 En runda går från första påståendet till dess att någon synar.
 En match är många rundor i följd. Varje spelare har tre liv, och den som
-mist sina liv är ute. Sist kvar vinner matchen.
+mist sina liv är ute. Sist kvar vinner matchen. Tre är standard; antalet går att
+ändra per serie.
 
 Den fullständiga regeltexten står i
 [`docs/regler/meier-regler.md`](regler/meier-regler.md).
@@ -193,9 +194,9 @@ behövs.
 
 ### LLM:en väljer draget
 
-LLM:en bestämmer draget när brytaren är på. Den väljer fritt bland de lagliga
+LLM:en bestämmer draget när den är på. Den väljer fritt bland de lagliga
 alternativen, men den kan aldrig bryta mot reglerna: koden räknar upp vad som är
-tillåtet i läget och LLM:en väljer inom den listan. Med brytaren av gör en fast
+tillåtet i läget och LLM:en väljer inom den listan. Med LLM:en av gör en fast
 räkneregel samma val, efter spelarens profil.
 
 ### Bluffen börjar med tvånget att höja
@@ -269,8 +270,8 @@ bort titten vet den inget om utfallet.
 Vem väger det ena mot det andra? LLM:en, när den är på. Koden räknar bara upp
 vilka påståenden som är lagliga i läget, och LLM:en väljer bland dem.
 Den får spelets ekonomi beskriven i ord – att ett påstående under tärningarna är
-säkert och ett över är en bluff – men ingen färdig formel. Med brytaren av gör
-en fast räkneregel samma avvägning.
+säkert och ett över är en bluff – men ingen färdig formel. Med LLM:en av gör en
+fast räkneregel samma avvägning.
 
 Repliken däremot skrivs inte av LLM:en. Den byggs i koden ur draget, så att en
 spelare aldrig säger något annat än det hen faktiskt gjorde.
@@ -441,20 +442,20 @@ vidare.
 
 ### Simulera med eller utan LLM
 
-Varje serie ställs in med två brytare: en för spelarnas drag och en för deras
-bedömning av varandra. Båda kan vara av eller på, oberoende av varandra.
+Varje serie ställs in med två val: om LLM:en ska välja dragen, och om den ska
+bedöma motståndarna. De två går att välja var för sig.
 
-Med båda av spelas hela serien utan LLM. Med bedömningen på och dragen av spelar
-reglerna och LLM:en läser motståndarna. Det finns inget särskilt
-utvärderingsläge: det är en serie med båda brytarna av.
+Utan LLM spelar reglerna hela serien. Med LLM:en på för bedömningen och av för
+dragen spelar reglerna och LLM:en bedömer motståndarna. Något särskilt läge för
+det behövs inte: det är samma simulator, bara utan LLM i ena eller båda rollerna.
 
-Bedömningen sker en gång per match, och varje läsare bedömer varje motståndare.
-Det kostar ett anrop per läsare och motståndare, oavsett hur många rundor matchen
-har. När LLM:en också väljer dragen kostar varje drag ett anrop, alltså ett
-hundratal per match, och då tar kvoten slut fortare.
+Bedömningen sker en gång per match: varje spelare som bedömer går igenom alla
+motståndare. Det kostar ett anrop per bedömare och motståndare, oavsett hur
+många rundor matchen har. När LLM:en också väljer dragen kostar varje drag ett
+anrop, alltså ett hundratal per match, och då tar kvoten slut fortare.
 
 Varje match i loggen bär ett läge – policy, llm eller mixed – som säger vem som
-beslutade, så brytarna går att läsa ur materialet i efterhand.
+beslutade, så det går att se i materialet vem som gjorde vad.
 
 ### En spelare utan LLM
 
@@ -608,8 +609,8 @@ matchen. Och han bluffar aldrig för nöjes skull, bara när regeln tvingar hono
   låt spelaren möta ett påstående och se vad hen gör då.
 - En match – spelarna spelar mot varandra, ett steg i taget eller
   hela matchen. Loggen visar varje påstående, varje syn och vem som förlorade
-  liv, och när matchen är slut en slutbedömning där varje spelare säger vad hen
-  kom fram till om de andra.
+  liv, och när matchen är slut en slutbedömning där de spelare som bedömer de
+  andra säger vad de kom fram till.
 - Matchserie – kör många matcher och få statistik. Per serie väljer du om
   LLM:en ska välja dragen och om den ska sköta bedömningen av
   motståndarna. Bordet minns alltid mellan matcherna, så serien spelas i ordning.
@@ -646,7 +647,8 @@ vända på en enda syn. Kör hellre flera hundra matcher än tio.
 En match kan falla bort. Ett LLM-anrop kan ge upp efter sina omförsök, eller
 svara med något som inte går att tolka. Då blir det ingen match.
 
-Det gäller båda brytarna. Räkneregeln tar aldrig över åt en LLM som inte svarade:
+Det gäller både dragen och bedömningen. Räkneregeln tar aldrig över åt en LLM
+som inte svarade:
 en serie där LLM:en valde dragen och en där den bara läste motståndarna har samma
 krav, att svaren kom från LLM:en. En läsning som fallerar blir alltså ett
 bortfall, inte en tyst övergång till bordets aritmetik.

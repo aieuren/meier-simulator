@@ -126,7 +126,7 @@ def _summarise(player: str, ev: dict, *, table_reveals: int, strength: float) ->
 class OpponentReader:
     """Bygger motståndarprofiler. LLM:en tolkar; sekreteraren levererar underlag.
 
-    ``llm`` är valfri. Utan den (utvärderingsläget) används sekreterarens
+    ``llm`` är valfri. Utan den används sekreterarens
     aritmetiska profil, så spelet går vidare utan nätverk.
 
     Bilden räknas bara om vid ett **matchslut**, aldrig mitt i en match. En

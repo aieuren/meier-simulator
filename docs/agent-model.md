@@ -510,8 +510,9 @@ Agenten får aldrig veta motståndarens verkliga parametrar — bara gissa ur
 offentligt beteende. Det är inte bara en konvention: sammanställningen byggs av
 `OpponentTracker`, som per konstruktion bara tar emot offentliga händelser.
 
-Utan LLM (utvärderingsläget) faller läsaren tillbaka på sekreterarens aritmetik,
-så en match kan alltid spelas klart utan nätverk.
+Utan LLM faller läsaren tillbaka på sekreterarens aritmetik, så en serie utan
+LLM kan spelas klart utan nätverk. Är LLM:en vald gäller den: ett anrop som inte
+går igenom avbryter matchen i stället för att formeln tar över.
 
 Vikterna ligger i `meier/reading.py`, inte i räkningen, eftersom de är en
 tolkning och inte ett faktum:

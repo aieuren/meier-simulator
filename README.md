@@ -25,7 +25,7 @@ roller kan spela hela spel mot varandra.
   - Enskild spelare – skriv in tärningsutfallet (två tärningar) och se spelarens svar.
   - En match – spelarna spelar mot varandra i ett fullt flöde fram till en syn.
   - Matchserie – kör många matcher och få statistik + ett JSONL-protokoll för analys.
-  - Analys – ladda upp en eller flera JSONL-filer och ställ frågor mot materialet.
+  - Analys – välj bland loggarna och ställ frågor mot materialet.
     Svaren kommer från en LLM och kan innehålla diagram (stapel, linje eller tabell).
 - Fem spelare – Axel, Berit, Cecilia, David och Elsa. Fyra av dem är
   LLM-agenter som fattar sina egna beslut inom spelets regler. Axel är
@@ -255,13 +255,13 @@ serien visas en sammanställning per spelare: vinster, vinstprocent, bluffrekven
 höjningar, synar och hur ofta synen lyckas. Under sammanställningen listas varje
 match (klicka för detaljer) och hela protokollet kan laddas ner som JSONL.
 
-Serien har två LLM-brytare, och båda är av som standard: **LLM väljer dragen**
-och **LLM läser motståndarna**. Med båda av spelas serien med
+Serien har två val för LLM:en, och ingen LLM används som standard: **LLM väljer
+dragen** och **LLM bedömer motståndarna** är båda av. Utan LLM spelas serien med
 spelarnas grundtaktik och sekreterarens aritmetik, utan anrop och utan
 kvotförbrukning — fort och reproducerbart. De går att kryssa i var för sig, och
 det är poängen: att välja drag med LLM men räkna bilden (eller tvärtom)
-skiljer de två posterna åt i statistiken. Med LLM på kostar en match
-ungefär 80 anrop.
+skiljer de två posterna åt i statistiken. Med LLM på kostar en match omkring
+hundra anrop, och bedömningen står för en liten del av dem.
 
 **Bordet minns mellan matcherna.** Spelarna bär med sig vad bordet redan
 avslöjat in i nästa match, och protokollet märker varje sådan match med
@@ -451,7 +451,7 @@ Fyra saker är värda att veta:
 | POST | `/api/analysis/delete` | Ta bort loggar helt: ur loggrepet (commit + push) och från disk (`names`) |
 | POST | `/api/analysis/ask` | Ställ en fråga mot materialet (svar, diagram och frågorna som kördes) |
 
-En match är hundratals LLM-anrop och tar minuter, så en serie körs i en
+En match är ett hundratal LLM-anrop och tar minuter, så en serie körs i en
 bakgrundstråd. `POST /api/matches/run` svarar direkt, och klienten följer
 framdriften med `GET /api/matches/status` (fältet `running` är `false` när allt
 är klart). Fliken Matchserie pollar status var tredje sekund och visar

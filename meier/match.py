@@ -71,7 +71,7 @@ def _new_agents(
     decide_with_llm: bool = True,
     read_with_llm: bool = True,
 ):
-    """Bygg spelarna för en match, med de två brytarna för sig.
+    """Bygg spelarna för en match, med de två LLM-valen för sig.
 
     ``decide_with_llm`` styr vem som väljer draget, ``read_with_llm`` vem som
     bedömer motståndarna. De är oberoende: regler kan spela medan modellen läser,
@@ -91,7 +91,7 @@ def _new_agents(
 def _new_agents_no_llm(role_keys: Iterable[str]):
     """Samma roller som regelspelare, utan modell i någon av rollerna.
 
-    Det är utvärderingsläget: båda brytarna av. Det är inte samma sak som en
+    Det är serien utan LLM. Det är inte samma sak som en
     LLM-spelare som misslyckats — en sådan avbryter matchen. Här är
     regelspelandet ett val, och matchen går på millisekunder.
     """
@@ -288,7 +288,7 @@ def play_match(
             read_with_llm=read_with_llm,
         )
     else:
-        # Båda brytarna av: den mekaniska fabriken, som också är testets krok.
+        # Ingen LLM: den mekaniska fabriken, som också är testets krok.
         agents = _new_agents_no_llm(role_keys)
     tracker = tracker or _attach_tracker(agents)
     for agent in agents:
@@ -485,7 +485,7 @@ def run_matches(
     som en :class:`FailedMatch`, så att de matcher som redan spelats och de som
     återstår behåller sitt värde.
 
-    ``decide_with_llm`` och ``read_with_llm`` styr de två brytarna för sig. Med
+    ``decide_with_llm`` och ``read_with_llm`` styr de två LLM-valen för sig. Med
     båda av blir spelarna regelspelare som väljer enligt
     :class:`~meier.policy.BasePolicy` och räknar bilden själva: det är läget för
     utvärdering, och en serie går från minuter till millisekunder.
