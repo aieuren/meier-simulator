@@ -299,14 +299,7 @@ footer { text-align: center; color: var(--muted); font-size: 0.82rem; padding: 1
   border-left: 3px solid var(--warn, #b45309);
   padding-left: 0.7rem;
 }
-.session-note { margin-bottom: 0.7rem; font-size: 0.9rem; color: var(--muted); }
-.session-note.is-winner { color: var(--good); font-size: 1rem; }
-.log-row.is-game-over {
-  border-left: 4px solid var(--good);
-  background: rgba(146, 184, 145, 0.12);
-}
-.log-row.is-game-over .log-player { color: var(--good); }
-.log-winner { color: var(--good); font-weight: 700; }
+.result-note { margin-top: 1rem; font-size: 1rem; color: var(--good); }
 .log-row.is-standings { border-left: 4px solid var(--line); }
 .standings-title {
   font-size: 0.78rem;
@@ -492,10 +485,7 @@ footer { text-align: center; color: var(--muted); font-size: 0.82rem; padding: 1
 }
 .order-title { font-size: 0.8rem; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 0.5rem; }
 .order-chain { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; font-size: 0.92rem; }
-.order-player { display: inline-flex; flex-direction: column; }
-.order-lives { color: var(--muted); font-size: 0.78rem; }
 .order-arrow { color: var(--muted); }
-.order-start { margin-top: 0.6rem; font-size: 0.9rem; color: var(--text); }
 
 .views-box { margin-top: 1.2rem; }
 .views-list { display: grid; gap: 0.8rem; }

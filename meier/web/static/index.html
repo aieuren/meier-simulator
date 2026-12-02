@@ -16,7 +16,7 @@
 <nav class="tabs" role="tablist" aria-label="Flikar">
   <button class="tab active" data-tab="tab-spelarna" role="tab" aria-selected="true">Spelarna</button>
   <button class="tab" data-tab="tab-spelare" role="tab" aria-selected="false">Enskild spelare</button>
-  <button class="tab" data-tab="tab-agenter" role="tab" aria-selected="false">Spelarna möter varandra</button>
+  <button class="tab" data-tab="tab-agenter" role="tab" aria-selected="false">En match</button>
   <button class="tab" data-tab="tab-spel" role="tab" aria-selected="false">Matchserie</button>
   <button class="tab" data-tab="tab-analys" role="tab" aria-selected="false">Analys</button>
 </nav>
@@ -95,10 +95,10 @@
     </section>
   </div>
 
-  <!-- Flik 3: spelarna möter varandra, steg för steg -->
+  <!-- Flik 3: en match, steg för steg -->
   <div class="tab-panel" id="tab-agenter" hidden>
     <section class="card" id="sessionCard">
-      <h2 id="sessionHeading">Spelarna möter varandra</h2>
+      <h2 id="sessionHeading">En match</h2>
       <p class="hint">
         Slumpen avgör ordningen och vem som börjar. <strong>Ett drag</strong>
         kör ett steg, <strong>Till slut på runda</strong> kör fram till rundans
@@ -123,14 +123,12 @@
 
       <div id="orderNote" class="order-note" hidden></div>
 
-      <div id="sessionStatus" class="session-status" hidden>
-        <div class="session-note" id="sessionNote"></div>
-      </div>
-
       <h3 class="log-title">Logg</h3>
       <div id="log" class="log">
         <p class="hint">Ingen logg än. Starta en session.</p>
       </div>
+
+      <div id="resultNote" class="result-note" hidden></div>
 
       <div id="viewsBox" class="views-box" hidden>
         <h3 class="log-title">Motståndarbilder</h3>

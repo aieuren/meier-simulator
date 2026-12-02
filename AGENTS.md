@@ -47,7 +47,7 @@ siffran "ca 20 anrop per match" var per spelare, inte per match. Kör då
 `--no-llm` (snabb, deterministisk, ingen kvot) eller färre matcher.
 
 Valet finns som **två oberoende brytare** i webbgränssnittet, på flikarna
-Matchserie och Spelarna möter varandra: "LLM väljer dragen"
+Matchserie och En match: "LLM väljer dragen"
 (`decide_with_llm`) och "LLM läser motståndarna" (`read_with_llm`). Båda är
 **av som standard** i rutsymbolen (2026-11-28): vägen framåt är de icke-LLM-
 spelarna, och serien ska gå att köra utan kvot. De går att sätta var för sig, och
@@ -205,7 +205,7 @@ lower claim). Multiple agents with distinct roles can also play full games.
 - `meier/web/app.py` + `meier/web/static/` – web UI and JSON API. The UI has
   five tabs: *Rollerna* (one card per player, with name, description, and
   style), *Enskild spelare* (one player answers a roll),
-  *Spelarna möter varandra* (the interactive session), *Matchserie* (run a
+  *En match* (the interactive session), *Matchserie* (run a
   series of matches and show per-player statistics plus a downloadable JSONL
   protocol), and *Analys* (ask questions about loaded protocols).
   `/api/roles` returns each role's `style` too, so the
