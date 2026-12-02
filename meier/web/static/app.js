@@ -186,10 +186,6 @@ function renderPlayers(data) {
       `${modelText}; resten är grundtaktik. Varje spelare ser bara den information ` +
       `en riktig spelare skulle ha, och repliken byggs lokalt ur draget.`;
   }
-  const sessionHeading = $("sessionHeading");
-  if (sessionHeading) {
-    sessionHeading.textContent = `De ${active.length} spelarna möter varandra`;
-  }
   renderActiveLine();
 }
 
@@ -476,29 +472,28 @@ function textOr(value, fallback) {
 }
 
 function renderSession(data) {
-  $("sessionStatus").hidden = false;
-
   const finished = data.phase === "finished";
   const pending = data.pending || {};
-  const winner = data.winner;
-
-  const note = $("sessionNote");
-  if (finished && winner) {
-    note.innerHTML = `Matchen är slut. <strong>${winner.name}</strong> vinner!`;
-    note.className = "session-note is-winner";
-  } else if (finished) {
-    note.textContent = "Sessionen är avslutad.";
-    note.className = "session-note";
-  } else {
-    note.textContent = "";
-    note.className = "session-note";
-  }
 
   renderOrderNote(data);
   // När matchen är slut samlas bilderna i loggens sista block i stället.
   renderViews(finished ? null : data.views);
   renderLog(data.log, data.result, data.assessment);
+  renderResultNote(finished ? data.winner : null);
   placeControls(data, pending);
+}
+
+// Vinnarraden står efter loggen: den är slutsatsen, inte ingången.
+function renderResultNote(winner) {
+  const note = $("resultNote");
+  if (!note) return;
+  if (winner) {
+    note.innerHTML = `Matchen är slut. <strong>${escapeHtml(winner.name)}</strong> vinner!`;
+    note.hidden = false;
+  } else {
+    note.hidden = true;
+    note.innerHTML = "";
+  }
 }
 
 // Motståndarbilder: bilden spelarna hade med sig in i matchen. Den räknas bara
@@ -540,7 +535,7 @@ function renderViews(views) {
   });
 }
 
-// Visa spelordningen och vem som börjar – slumpas fram vid Ny session.
+// Visa spelordningen – slumpas fram vid Ny session.
 function renderOrderNote(data) {
   const box = $("orderNote");
   if (!box) return;
@@ -551,15 +546,11 @@ function renderOrderNote(data) {
   }
   box.hidden = false;
   const chain = order
-    .map((p) => {
-      const lives = `<span class="order-lives">${p.lives} liv</span>`;
-      return `<span class="order-player">${p.name}${lives}</span>`;
-    })
+    .map((p) => `<span class="order-player">${escapeHtml(p.name)}</span>`)
     .join('<span class="order-arrow">→</span>');
   box.innerHTML = `
     <div class="order-title">Spelordning</div>
     <div class="order-chain">${chain}</div>
-    <div class="order-start"><strong>${textOr(data.starter, "?")}</strong> börjar</div>
   `;
 }
 
@@ -768,18 +759,6 @@ function renderLog(entries, result, assessment) {
       if (e.standings) {
         frag.appendChild(standingsBlock(e.standings));
       }
-      return;
-    }
-
-    // Matchen är slut: en egen rad om vinnaren, sist i loggen.
-    if (e.kind === "game_over") {
-      row.className = "log-row is-game-over";
-      row.innerHTML = `
-        <div class="log-head">
-          <span class="log-action">Matchen är slut – ${escapeHtml(textOr(e.public, "någon vinner"))}</span>
-        </div>
-      `;
-      frag.appendChild(row);
       return;
     }
 

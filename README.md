@@ -21,9 +21,9 @@ roller kan spela hela spel mot varandra.
 ## Vad som finns
 
 - Webbapp med fem flikar:
-  - Rollerna – de fem spelarna och deras profilbeskrivningar.
+  - Spelarna – de fem spelarna och deras profilbeskrivningar.
   - Enskild spelare – skriv in tärningsutfallet (två tärningar) och se spelarens svar.
-  - Spelarna möter varandra – spelarna spelar mot varandra i ett fullt flöde fram till en syn.
+  - En match – spelarna spelar mot varandra i ett fullt flöde fram till en syn.
   - Matchserie – kör många matcher och få statistik + ett JSONL-protokoll för analys.
   - Analys – ladda upp en eller flera JSONL-filer och ställ frågor mot materialet.
     Svaren kommer från en LLM och kan innehålla diagram (stapel, linje eller tabell).
@@ -208,7 +208,7 @@ Hela modellen, med formler och mätvärden, står i
 
 ## Interaktiv spelsession
 
-I webbappen finns sektionen "Spelarna möter varandra":
+I webbappen finns fliken "En match":
 
 1. Klicka Ny session. Slumpen avgör spelordningen och vem som börjar.
 2. Ett steg visas i taget. Klicka Ett drag för att utföra det,
