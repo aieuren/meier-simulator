@@ -89,15 +89,6 @@ async function boot() {
   };
   $("matchDecideWithLlm").onchange = onLlmSwitch;
   $("matchReadWithLlm").onchange = onLlmSwitch;
-  // Minnet hör till bordet: då kan bara en match spelas i taget.
-  $("matchMemory").onchange = () => {
-    const memory = $("matchMemory").checked;
-    $("matchWorkers").disabled = memory;
-    $("matchWorkers").title = memory
-      ? "Med minnet på spelas serien i ordning, en match i taget."
-      : "";
-  };
-  $("matchMemory").onchange();
 
   // Om en matchserie redan kör i servern (t.ex. efter omladdning): visa och följ.
   setupMatchListSection();
@@ -1410,10 +1401,8 @@ async function runMatchSeries() {
   const btn = $("matchRunBtn");
   const count = parseInt($("matchCount").value, 10) || 1;
   const lives = parseInt($("matchLives").value, 10) || 3;
-  const workers = parseInt($("matchWorkers").value, 10) || 1;
   const decideWithLlm = $("matchDecideWithLlm").checked;
   const readWithLlm = $("matchReadWithLlm").checked;
-  const memory = $("matchMemory").checked;
 
   const status = $("matchStatus");
   if (count > MAX_MATCHES) {
@@ -1440,11 +1429,8 @@ async function runMatchSeries() {
       body: JSON.stringify({
         count,
         lives,
-        // Med minnet på hör bordet till serien, och då går bara en match i taget.
-        workers: memory ? 1 : workers,
         decide_with_llm: decideWithLlm,
         read_with_llm: readWithLlm,
-        memory,
       }),
     });
     if (!res.ok) {

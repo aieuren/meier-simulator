@@ -338,8 +338,8 @@ Hur säker bilden får bli sätts av hur många synar som avgjorts vid bordet �
 spelares, inte bara motståndarens. Det är den ärligaste måttstocken på vad bordet
 faktiskt vet, för varje syn är ett facit som avslöjat en dold tärning för alla.
 En språkmodell är gärna tvärsäker på tunt underlag, och en bild byggd på en enda
-syn ska inte styra som en byggd på många. I en serie med minne räknas matcherna
-ihop.
+syn ska inte styra som en byggd på många. I en serie räknas matcherna ihop,
+eftersom bordet minns mellan dem.
 
 | Synar som avgjorts vid bordet | Hur mycket bilden får väga |
 |---|---:|
@@ -600,9 +600,9 @@ matchen. Och han bluffar aldrig för nöjes skull, bara när regeln tvingar hono
   liv, och när matchen är slut en slutbedömning där varje spelare säger vad hen
   kom fram till om de andra.
 - Matchserie – kör många matcher och få statistik. Per serie väljer du om
-  språkmodellen ska välja dragen, om den ska sköta bedömningen av motståndarna,
-  och om bordet ska minnas mellan matcherna. Sammanfattningen visar bortfall och
-  vilka modeller som faktiskt svarade.
+  språkmodellen ska välja dragen och om den ska sköta bedömningen av
+  motståndarna. Bordet minns alltid mellan matcherna, så serien spelas i ordning.
+  Sammanfattningen visar bortfall och vilka modeller som faktiskt svarade.
 - Analys – välj bland loggarna och ställ frågor om materialet. Svaren kommer
   från en språkmodell och kan innehålla diagram.
 

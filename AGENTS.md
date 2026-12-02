@@ -53,14 +53,15 @@ Matchserie och En match: "LLM väljer dragen"
 spelarna, och serien ska gå att köra utan kvot. De går att sätta var för sig, och
 det är hela poängen — regler kan välja dragen medan modellen läser, och tvärtom.
 I API:t (`MatchRequest`) är default `True` för uttryckliga anropare; gränssnittet
-skickar alltid explicita värden. CLI:t motsvarar `--no-llm` (båda av),
-`--rules-decide` (bara dragen av) och `--no-memory` (minnet av).
+skickar alltid explicita värden. CLI:t motsvarar `--no-llm` (båda av) och
+`--rules-decide` (bara dragen av).
 
-Bordets minne är en egen flagga (`memory`). Är den på bär varje match med sig vad
+Bordet minns alltid mellan matcherna (2026-11-30): varje match bär med sig vad
 bordet redan avslöjat, protokollet märks med `memory: true`, och serien spelas i
-ordning — en match i taget, eftersom minnet hör till bordet. `_MatchJob` tvingar
-därför `workers = 1` när minnet är på. Är den av börjar varje match på ett nytt
-bord och då är matcherna oberoende.
+ordning — en match i taget, eftersom minnet hör till bordet. Valet och
+`workers`-fältet är borta ur UI, API och CLI; `run_matches` spelar alltid på ett
+bord. Fältet `memory` finns kvar i protokollet för äldre loggar, där serier
+kunde spelas utan minne.
 
 Etiketten för `slå` är "slår om och säger", inte "slår". Att slå är att skaka
 bägaren på nytt och säga ett högre påstående; "slår 64" läses som att spelaren slog
@@ -216,9 +217,10 @@ lower claim). Multiple agents with distinct roles can also play full games.
   A match series is hundreds of LLM calls and takes minutes, so
   `/api/matches/run` starts a background thread and returns at once; the client
   polls `/api/matches/status` (field `running`) and renders matches as they
-  finish. Only one series runs at a time (a second start gives 409). The request
-  field `workers` (1–8) plays several matches at once; the JSONL file is written
-  line by line as matches finish, so the download works mid-run. Every
+  finish. Only one series runs at a time (a second start gives 409). Matches are
+  played one at a time, in order, because the table remembers between matches;
+  the JSONL file is written line by line as matches finish, so the download
+  works mid-run. Every
   finished match is committed and pushed to the log repo (see below); the
   outcome lands in the status field `push_status`. Check-in is not optional:
   the `check_in` request field is ignored, and the series only falls back to
@@ -232,7 +234,7 @@ lower claim). Multiple agents with distinct roles can also play full games.
 - `meier/match.py` – batch play of many full matches between the roles, for
   strategy analysis. `play_match` plays one match to the end via
   `Session.play_to_end()` and returns a `GameRecord`; `run_matches` yields a
-  series (`workers>1` plays matches in parallel threads); `write_jsonl`/`read_jsonl` persist one
+  series on one shared table, one match at a time; `write_jsonl`/`read_jsonl` persist one
   match per line; `summarize` aggregates a series per role (win rate, bluff
   rate, raise/call rates, call success, lives lost). `GameRecord.events` is the
   full session log (`LogEntry.to_dict()`), which carries the analysis fields
@@ -1544,9 +1546,10 @@ gone — replaced by four neutral-named players in `meier/agents/roster.py`:
   reader for reading players, so a model-driven player can still get an
   arithmetic reader (`OpponentReader(llm=None)`), which is what makes
   `read_with_llm=False` mean "count the picture" and not "keep the same reader".
-- `memory=True` (default in `run_matches`, off in `play_match`) hands one
-  `OpponentTracker` to every match in the series. `play_match` sets `memory` on
-  `GameRecord` when a tracker comes from outside. `_new_agents_no_llm` is still
+- `run_matches` hands one `OpponentTracker` to every match in the series, so the
+  table remembers between matches. `play_match` sets `memory: true` on every
+  `GameRecord`; the field stays in the protocol so older logs, where a series
+  could start each match on a fresh table, keep their meaning. `_new_agents_no_llm` is still
   the seam tests patch for the both-switches-off path.
 - The opponent model is now wired into the engine. `Session.tracker` feeds
   the shared `OpponentTracker` as events become public; `make_players()` gives
@@ -1573,7 +1576,7 @@ gone — replaced by four neutral-named players in `meier/agents/roster.py`:
 ```bash
 # Fast, deterministic self-play (no LLM) — the default for measurement
 python3 -m meier.cli match axel berit cecilia david --count 200 \
-    --workers 4 --no-llm --out /tmp/meier_eval.jsonl
+    --no-llm --out /tmp/meier_eval.jsonl
 ```
 
 Baseline (400 matches, four players, chance 25 %): Axel 31 %, Berit 28 %,

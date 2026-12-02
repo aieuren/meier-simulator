@@ -120,7 +120,7 @@ python -m meier.cli play berit cecilia david
 python -m meier.cli session
 
 # Spela många matcher och skriv ett JSONL-protokoll för analys
-python -m meier.cli match --count 20 --out matches.jsonl --workers 3
+python -m meier.cli match --count 20 --out matches.jsonl
 
 # Sammanfatta ett tidigare protokoll
 python -m meier.cli summarize matches.jsonl
@@ -263,18 +263,18 @@ det är poängen: att välja drag med LLM men räkna bilden (eller tvärtom)
 skiljer de två posterna åt i statistiken. Med LLM på kostar en match
 ungefär 80 anrop.
 
-**Bordet minns mellan matcherna** är på som standard. Då bär spelarna med sig
-vad bordet redan avslöjat in i nästa match, och protokollet märker varje sådan
-match med `memory`. Minnet hör till bordet, så serien spelas i ordning — en
-match i taget. Kryssa av rutan för oberoende matcher, där varje match börjar på
-ett nytt bord och fältet `memory` saknas.
+**Bordet minns mellan matcherna.** Spelarna bär med sig vad bordet redan
+avslöjat in i nästa match, och protokollet märker varje sådan match med
+`memory`. Minnet hör till bordet, så serien spelas i ordning — en match i taget.
+Det finns inget val: en serie är en serie på samma bord.
 
 Protokollet är byggt för efteranalys, och formatet beskrivs i
 `meier/protocol.py`. Varje match är ett JSON-objekt med `schema` och `version`:
 
 - `mode`: `policy`, `llm` eller `mixed` – vem som fattade besluten,
-- `memory`: sant när bordet bars vidare från förra matchen i serien; saknas när
-  matcherna är oberoende,
+- `memory`: sant när bordet bars vidare från förra matchen i serien. Nya serier
+  spelar alltid med minne; äldre loggar kan sakna fältet eller ha det satt till
+  falskt, för matcher som började på ett nytt bord,
 - spelarna med roll, namn och förmågor, spelordningen och vem som började,
 - vinnaren, antalet rundor (`rounds`), kvarvarande liv och utslagsordningen,
 - `round_rows`: en rad per runda med tärningarna vid start och slut, antal slag,
@@ -457,9 +457,8 @@ framdriften med `GET /api/matches/status` (fältet `running` är `false` när al
 är klart). Fliken Matchserie pollar status var tredje sekund och visar
 matcherna vartefter de blir klara.
 
-Fältet `workers` (1–8, standard 3) spelar flera matcher samtidigt, vilket kortar
-en lång serie. Varje match har egna agenter och en egen LLM-klient, så de delar
-ingen status.
+Matcherna spelas i ordning, en i taget: bordet minns mellan matcherna, och
+minnet får inte läsas i förväg.
 
 ### Långa körningar
 
@@ -472,7 +471,7 @@ saker avgör hur länge en körning får hålla på:
 - Sandlådan har en inaktivitetsgräns. I Agent Canvas pausas en miljö som
   varit inaktiv en stund (runt 20 minuter). Pågående LLM-anrop och
   statuspollningen från en öppen flik håller den vaken. Lämna fliken öppen om du
-  vill vara säker, och använd `workers` för att korta körtiden.
+  vill vara säker.
 - Protokollet skrivs medan serien spelas. Varje klar match läggs till i
   JSONL-filen direkt, så ett avbrott mitt i serien förstör inte det som redan är
   klart. Ladda ner filen och fortsätt därifrån.
@@ -483,8 +482,7 @@ i en egen terminal (eller med `nohup`):
 
 ```bash
 export GEMINI_API_KEY=...
-python -m meier.cli match --count 60 --workers 4 \
-  --out matcher.jsonl
+python -m meier.cli match --count 60 --out matcher.jsonl
 ```
 
 Exempel:
@@ -494,9 +492,9 @@ curl -X POST http://localhost:12000/api/announce \
   -H "Content-Type: application/json" \
   -d '{"die1": 2, "die2": 5, "role": "david"}'
 
-# Starta 10 matcher i bakgrunden (3 samtidigt) och följ dem
+# Starta 10 matcher i bakgrunden och följ dem
 curl -X POST http://localhost:12000/api/matches/run \
-  -H "Content-Type: application/json" -d '{"count": 10, "workers": 3}'
+  -H "Content-Type: application/json" -d '{"count": 10}'
 curl http://localhost:12000/api/matches/status
 ```
 

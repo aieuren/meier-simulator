@@ -152,15 +152,6 @@ def test_run_matches_numbers_the_games(monkeypatch):
     assert [r.game for r in recs] == [1, 2, 3]
 
 
-def test_run_matches_parallel_workers(monkeypatch):
-    monkeypatch.setattr(match, "_new_agents", make_agents)
-    recs = list(match.run_matches(["a", "b"], 4, workers=4))
-    # Alla matcher blir klara och får var sitt matchnummer. Ordningen kan
-    # variera eftersom de spelas samtidigt.
-    assert len(recs) == 4
-    assert sorted(r.game for r in recs) == [1, 2, 3, 4]
-
-
 # -- En kraschad match får inte fälla serien ---------------------------------
 
 
@@ -671,23 +662,19 @@ def test_the_two_switches_are_independent(monkeypatch):
     assert ingen.llm is None and ingen.reader.llm is None
 
 
-def test_series_memory_hands_the_same_tracker_to_every_match(monkeypatch):
+def test_series_hands_the_same_tracker_to_every_match(monkeypatch):
     """Bordets minne ska följa med hela serien, inte byggas om per match."""
     seen: list[object] = []
 
-    def fake_play_match(role_keys, *, tracker=None, memory=False, game=1, **kwargs):
+    def fake_play_match(role_keys, *, tracker=None, game=1, **kwargs):
         seen.append(tracker)
         return f"match {game}"
 
     monkeypatch.setattr(match, "play_match", fake_play_match)
 
-    list(match.run_matches(["axel", "berit"], 3, memory=True))
-    assert all(t is not None for t in seen), "minnet ska vara på"
+    list(match.run_matches(["axel", "berit"], 3))
+    assert all(t is not None for t in seen), "bordet ska minnas"
     assert len({id(t) for t in seen}) == 1, "samma bord hela serien"
-
-    seen.clear()
-    list(match.run_matches(["axel", "berit"], 3, memory=False))
-    assert seen == [None, None, None], "utan minne börjar varje match på nytt"
 
 
 def test_memory_starts_the_match_with_what_the_table_already_knows():
@@ -703,7 +690,6 @@ def test_memory_starts_the_match_with_what_the_table_already_knows():
         decide_with_llm=False,
         read_with_llm=False,
         tracker=tracker,
-        memory=True,
     )
     d = rec.to_dict()
     assert d["memory"] is True
@@ -711,11 +697,15 @@ def test_memory_starts_the_match_with_what_the_table_already_knows():
     assert rows, "bilden av Berit ska finnas"
     assert all(p["evidence"]["revealed"] >= 20 for p in rows), "minnet ska synas"
 
-    tomorrow = match.play_match(
+    nytt_bord = match.play_match(
         ["axel", "berit", "cecilia", "david"],
         decide_with_llm=False,
         read_with_llm=False,
-        memory=False,
     )
-    fresh = [p for v in tomorrow.to_dict()["reads"] for p in v["profiles"] if p["opponent"] == "Berit"]
-    assert all(p["evidence"]["revealed"] < 20 for p in fresh), "utan minne börjar bordet tomt"
+    fresh = [
+        p
+        for v in nytt_bord.to_dict()["reads"]
+        for p in v["profiles"]
+        if p["opponent"] == "Berit"
+    ]
+    assert all(p["evidence"]["revealed"] < 20 for p in fresh), "ett nytt bord börjar tomt"
