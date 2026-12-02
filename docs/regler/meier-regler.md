@@ -119,7 +119,8 @@ Varför det kan vara värt något: en syn går hem även när tärningarna visar
 än påståendet. Den som påstår 52 utan att titta vinner synen om tärningarna visar
 52, 53, 54 och så vidare uppåt. Risken är alltså mindre än den ser ut.
 
-Samma val finns när bägaren gått ett helt varv tillbaka och hållaren måste höja.
+Samma val finns när bägaren gått ett helt varv tillbaka och den som bär
+påståendet måste höja.
 
 ## Ett förtydligande som PDF:en bara antyder
 

@@ -132,7 +132,7 @@ function playerCard(r) {
     `försiktighet ${Math.round((p.caution ?? 0) * 100)} %`,
     `statistik ${Math.round((p.statistics ?? 0) * 100)} %`,
     `oförutsägbarhet ${Math.round((p.unpredictability ?? 0) * 100)} %`,
-    `läsning ${Math.round((p.reading ?? 0) * 100)} %`,
+    `bedömning ${Math.round((p.reading ?? 0) * 100)} %`,
   ].join(" · ");
   const style = r.style_text || numbers;
   const kind = r.uses_llm ? "" : " · basmodell utan språkmodell";
@@ -938,7 +938,7 @@ function matchMetaLine(match) {
 }
 
 // Motståndarbilderna spelet hade byggt när matchen var slut. Bilder utan
-// underlag loggas inte, så en tom lista betyder att ingen hade läst av någon.
+// underlag loggas inte, så en tom lista betyder att ingen hade bedömt någon.
 function readsBlock(match) {
   const rows = (match.reads || []).filter((v) => (v.profiles || []).length > 0);
   if (!rows.length) return null;

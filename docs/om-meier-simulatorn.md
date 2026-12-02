@@ -21,16 +21,17 @@ ställa frågor om materialet.
   - hur försiktig spelaren är
   - hur mycket den räknar på sannolikheter
   - hur mycket den varierar sitt spel
-  - hur mycket den läser motståndarna.
-- **Spelarna läser av varandra.** De som läser håller reda på hur de andra synar,
-  hur ofta de bluffar och hur lätta de är att förutse. Det är en bedömning byggd
-  på vad alla spelare kan se och höra under spelet, och den styr de egna dragen.
+  - hur mycket den bedömer motståndarna.
+- **Spelarna bedömer varandra.** De som bedömer håller reda på hur de andra
+  synar, hur ofta de bluffar och hur lätta de är att genomskåda. Det är en
+  bedömning byggd på vad alla spelare kan se och höra under spelet, och den styr
+  de egna dragen.
   Bedömningarna görs om en gång per match, när matchen är slut, och följer med
   till nästa match vid samma bord.
 - **LLM:er kan användas.** Antingen görs dragen av en fast taktik eller så görs
   de av en LLM. Detsamma om en LLM ska tolka motståndarna eller om en formel gör
-  det. Alla fyra kombinationerna går att köra, så dragen och
-  läsningen kan jämföras var för sig.
+  det. Alla fyra kombinationerna går att köra, så dragen och bedömningen kan
+  jämföras var för sig.
 - **Serier, inte enstaka matcher.** En match är mest slump. Hundratals matcher
   säger något om spelstilarna och förmågan att göra bra bedömningar av andra. I
   en serie kan spelarna "lära känna" varandra över tid.
@@ -132,15 +133,15 @@ går från 0 till 1.
 - `statistics` – statistik: hur mycket spelaren styr sina beslut av
   sannolikheter
 - `unpredictability` – oförutsägbarhet: hur mycket spelaren varierar sitt spel
-  för att vara svår att läsa
-- `reading` – läsförmåga: hur mycket spelaren låter information om andras
+  för att vara svår att genomskåda
+- `reading` – bedömningsförmåga: hur mycket spelaren låter information om andras
   tidigare spel styra
 
 Bluffandet är ingen parameter. I Meier måste den som slår alltid höja över det
 som står, och då blir en del påståenden bluffar vad spelaren än vill. Bluffen är
 ett nödvändigt ont i spelet, inte en egenskap att skruva på.
 
-| Spelare | försiktighet | statistik | oförutsägbarhet | läsförmåga | LLM | Profil |
+| Spelare | försiktighet | statistik | oförutsägbarhet | bedömning | LLM | Profil |
 |---|---:|---:|---:|---:|---|---|
 | **Axel** | 0,50 | 0,50 | 0,20 | 0,00 | nej | Grundtaktik. Referens utan LLM. |
 | **Berit** | 0,50 | 0,50 | 0,20 | 0,00 | ja | Samma taktik som Axel, men med LLM. |
@@ -149,12 +150,13 @@ ett nödvändigt ont i spelet, inte en egenskap att skruva på.
 | **Elsa** | 0,50 | 0,50 | 0,80 | 0,50 | ja | Lyfter oförutsägbarheten. |
 
 Upplägget är två baslinjer och tre varianter. Axel är referensen: han har ingen
-LLM utan spelar en fast räkneregel, och han läser ingen motståndare.
+LLM utan spelar en fast räkneregel, och han bedömer ingen motståndare.
 Berit har exakt samma parametrar som Axel. Skillnaden mellan dem är bara
-beslutsmotorn, regler mot LLM. Cecilia, David och Elsa lyfter en
-dimension var, och alla tre har samma läsförmåga som varandra. Jämfört med
-Berit skiljer de sig alltså i två saker: den dimension de lyfter och
-läsförmågan.
+beslutsmotorn, regler mot LLM. Varje spelare har sin egen profil, även när talen
+sammanfaller med en annans: profilen hör till rollen, inte till siffrorna.
+Cecilia, David och Elsa lyfter en dimension var, och alla tre har samma
+bedömningsförmåga som varandra. Jämfört med Berit skiljer de sig alltså i två
+saker: den dimension de lyfter och bedömningsförmågan.
 
 Kravet på Axel är att taktiken inte innehåller någon LLM. Han lär sig
 inget om motståndarna under matchens gång och anpassar sig inte efter dem.
@@ -298,22 +300,25 @@ eller höjer över det.
 
 Det som skiljer profilerna åt är hur de hanterar tvånget. En försiktig spelare
 synar mer sällan, vilket gör att en bluff oftare får stå. En oförutsägbar spelare
-tar ibland ett större kliv än nödvändigt, så att motståndaren inte kan läsa
-mönstret. Ingen av dem har en inställning som heter "bluffa mer". Parametrarna
-säger hur spelaren brukar göra, inte vilket drag som är bäst i läget.
+tar ibland ett större kliv än nödvändigt, så att motståndaren inte kan
+genomskåda mönstret. Ingen av dem har en inställning som heter "bluffa mer".
+Parametrarna säger hur spelaren brukar göra, inte vilket drag som är bäst i
+läget.
 
 ### Vad bedömningen går ut på
 
-En spelare som inte tittar på sina motståndare spelar blint. Hen synar lika ofta
-mot en som alltid bluffar som mot en som aldrig gör det, och förlorar liv i
+En spelare som inte bedömer motståndarna spelar utan bild av dem. Hen synar lika
+ofta mot en som alltid bluffar som mot en som aldrig gör det, och förlorar liv i
 onödan.
 
-Därför håller de spelare som läser av motståndarna reda på de andra: hur ofta de
-synar, hur ofta de bluffar, och om de går att läsa. Det är en gissning, inte ett
-facit. Axel och Berit har läsförmågan noll och håller ingen bild alls.
+Därför håller de spelare som bedömer motståndarna reda på de andra: hur ofta de
+synar, hur ofta de bluffar, och om de går att genomskåda. Det är en gissning,
+inte ett facit. Axel och Berit har bedömningsförmågan noll och håller ingen bild
+alls.
 
 Gissningen styr spelarens egna drag. Tror hen att motståndaren bluffar synar hen
-oftare. Tror hen att motståndaren är lättläst höjer hen hellre än skickar vidare.
+oftare. Tror hen att motståndaren är lätt att genomskåda höjer hen hellre än
+skickar vidare.
 Utan bedömning finns bara en fast regel, och då spelar alla likadant mot alla.
 
 ### Det som bedöms är speltyp, inte personlighet
@@ -331,12 +336,12 @@ alla. Det är därifrån kunskapen kommer: en syn är ett facit.
 Sekreteraren räknar ihop vad som hänt, utan att tolka: påståenden av varje sort,
 avslöjanden, hur många av dem som var bluffar, och hur spelaren svarat.
 
-Läsaren gör om räkningen till en bild: hur ofta motståndaren synar och bluffar,
+Bedömaren gör om räkningen till en bild: hur ofta motståndaren synar och bluffar,
 hur förutsägbar hen är, en kort etikett för speltypen, och ett mått på hur säker
 bilden är.
 
-Med LLM:en påslagen är LLM:en läsare. Med den avstängd gör en fast formel samma
-sak ur samma räkning. Modellen ser aldrig dolda tärningar, så
+Med LLM:en påslagen gör LLM:en bedömningen. Med den avstängd gör en fast formel
+samma sak ur samma räkning. Modellen ser aldrig dolda tärningar, så
 uppgiften är densamma; bara sättet att lösa den skiljer.
 
 Hur säker bilden får bli sätts av hur många synar som avgjorts vid bordet – alla
@@ -406,16 +411,18 @@ som noll eller hälften.
 
 ### Förutsägbarhet är en egen storhet
 
-En ärlig spelare kan vara lättläst, och en bluffare kan vara omöjlig att förutse.
+En ärlig spelare kan vara lätt att genomskåda, och en bluffare kan vara omöjlig
+att förutse.
 Därför står förutsägbarheten som ett eget fält.
 
 Måttet är hur jämnt spelaren fördelar sina svar mellan slå, skicka och syna. Den
-som alltid synar går att läsa, den som väljer jämnt mellan alla tre går inte. Det
+som alltid synar går att genomskåda, den som väljer jämnt mellan alla tre går
+inte. Det
 fångar variation, inte om variationen är klok. Är underlaget för tunt är
 förutsägbarheten okänd.
 
 Förutsägbarheten avgör hur mycket av bilden som får användas: en spelare som
-byter spel hela tiden går inte att läsa, hur skicklig läsaren än är.
+byter spel hela tiden går inte att genomskåda, hur skicklig bedömaren än är.
 
 ### Vad som räknas som ett påstående
 
@@ -430,8 +437,8 @@ De fyra är lika mycket påståenden speltekniskt. Den som skickar vidare bär t
 och med risken, för det är den som sist sa påståendet, eller skickade vidare
 det, som förlorar livet när påståendet fälls.
 
-Sekreteraren räknar varje sort för sig, och läsaren får alla räkningarna. Hur
-mycket varje sort väger är en tolkning, och den hör till läsaren.
+Sekreteraren räknar varje sort för sig, och bedömaren får alla räkningarna. Hur
+mycket varje sort väger är en tolkning, och den hör till bedömaren.
 
 ### Full runda utan syn
 
@@ -473,12 +480,12 @@ byggde dem så.
 
 Han räknar i liv, inte i vunna rundor: att vinna en runda är inget värt i sig.
 Och han har en statistisk syn på bordet – hur ofta en syn brukar lyckas på en
-viss nivå. Han lär sig inget om övriga spelare eller deras speltyper, varken under matchen
-eller mellan matcherna i en serie.
+viss nivå. Han lär sig inget om övriga spelare eller deras speltyper, varken
+under matchen eller mellan matcherna i en serie.
 
 Tabellerna nedan gäller när hans oförutsägbarhet är noll. I simulatorn är den
 0,2, så i en riktig match tar han ibland ett annat, nästan lika bra drag. Det är
-avsiktligt: en motståndare ska inte kunna läsa honom helt.
+avsiktligt: en motståndare ska inte kunna genomskåda honom helt.
 
 #### Runda för runda: så sitter han vid bordet
 
@@ -627,16 +634,16 @@ du titta på två frågor:
 
 - Vilken spelstil som vinner oftast. Här finns bara ett mått: den som står kvar
   sist har vunnit, för den som mist tre liv är ute. Det finns ingen poängliga.
-- Om läsförmågan lönar sig. Cecilia, David och Elsa läser motståndarna, Axel och
-  Berit inte alls. Varje variant lyfter också en egen dimension, så skillnaden
-  mot Berit är inte ren läsning. Syns läsförmågan ändå, eller väger tur och
-  bordets övriga spelare tyngre?
+- Om bedömningsförmågan lönar sig. Cecilia, David och Elsa bedömer motståndarna,
+  Axel och Berit inte alls. Varje variant lyfter också en egen dimension, så
+  skillnaden mot Berit är inte ren bedömning. Syns bedömningsförmågan ändå, eller
+  väger tur och bordets övriga spelare tyngre?
 
 Om det sista: `reading` är medvetet satt lågt, och taket för hur mycket
-läsförmågan får väga är strängt. Det betyder inte att läsförmåga är värdelös –
-det betyder att LLM:en inte vill överskatta en gissning byggd på få synar. Om
-läsförmågan inte syns i siffrorna är det en upplysning om läsmodellen, inte om
-spelet.
+bedömningsförmågan får väga är strängt. Det betyder inte att det är värdelöst
+att bedöma motståndarna – det betyder att LLM:en inte vill överskatta en
+gissning byggd på få synar. Om bedömningsförmågan inte syns i siffrorna är det en
+upplysning om bedömningsmodellen, inte om spelet.
 
 En viktig varning: enstaka matcher säger nästan ingenting. Meier har hög
 slump i sig, och flera spelare med liv som tar slut gör att en enskild match kan
@@ -649,9 +656,9 @@ svara med något som inte går att tolka. Då blir det ingen match.
 
 Det gäller både dragen och bedömningen. Räkneregeln tar aldrig över åt en LLM
 som inte svarade:
-en serie där LLM:en valde dragen och en där den bara läste motståndarna har samma
-krav, att svaren kom från LLM:en. En läsning som fallerar blir alltså ett
-bortfall, inte en tyst övergång till bordets aritmetik.
+en serie där LLM:en valde dragen och en där den bara bedömde motståndarna har
+samma krav, att svaren kom från LLM:en. En bedömning som fallerar blir alltså
+ett bortfall, inte en tyst övergång till bordets aritmetik.
 
 Ett bortfall stannar inte serien. Nästa match spelas som vanligt. Bortfallet
 redovisas i stället separat, med orsak, så att du ser hur stor andel som föll
@@ -670,7 +677,7 @@ Serien kan tyst byta modell. Om den valda modellen är överbelastad prövas en
 reservmodell, och då svarar en annan modell än den du valde.
 
 Därför räknas varje lyckat svar per modell — både när LLM:en väljer dragen och
-när den läser motståndarna — och sammanfattningen visar raden
+när den bedömer motståndarna — och sammanfattningen visar raden
 *"Modeller som svarade"*. Står det bara en modell där fick hela serien svar
 från den du valde. Står det två är serien blandad, och då gäller slutsatserna
 blandningen — inte den modell du trodde du körde.
