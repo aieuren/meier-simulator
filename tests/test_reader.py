@@ -5,9 +5,11 @@ Två saker är viktiga att låsa fast:
 - **Läsaren ser bara offentligt spel.** Sammanställningen som skickas till
   modellen får inte innehålla motståndarens verkliga parametrar eller dolda
   tärningar.
-- **Utan LLM spelar matchen vidare.** Läsaren faller då tillbaka på
-  sekreterarens aritmetik, så utvärderingsläget aldrig kraschar på en trasig
-  läsning.
+- **Utan LLM räknar sekreteraren.** Läsaren faller då tillbaka på
+  sekreterarens aritmetik, så en serie med båda brytarna av går att köra.
+- **En vald LLM som inte svarar fäller matchen.** Ingen tyst formel får ta
+  över en läsning som var beställd av modellen, för då skulle protokollet visa
+  en läsning som aldrig gjordes.
 """
 
 from dataclasses import dataclass, field
@@ -15,6 +17,7 @@ from dataclasses import dataclass, field
 import pytest
 
 from meier import rules
+from meier.llm import LLMError
 from meier.agents.reader import OpponentReader
 from meier import reading
 from meier.opponents import START_BLUFF_LEVEL, OpponentProfile, OpponentTracker
@@ -43,13 +46,24 @@ class FakeLLM:
 
 
 class BrokenLLM:
-    """En LLM som alltid kastar fel. Läsningen får aldrig fälla en match."""
+    """En LLM som alltid kastar fel. En vald LLM som inte svarar fäller matchen."""
 
     calls: int = 0
 
     def complete(self, system: str, user: str, *, json_mode: bool = False) -> str:
         self.calls += 1
-        raise RuntimeError("nätverket är nere")
+        # Så här ser det ut efter LLM-klientens egna omförsök: LLMError.
+        raise LLMError("nätverket är nere")
+
+
+class GarbageLLM:
+    """En LLM som svarar med något som inte går att tolka."""
+
+    calls: int = 0
+
+    def complete(self, system: str, user: str, *, json_mode: bool = False) -> str:
+        self.calls += 1
+        return "jag vet inte riktigt"
 
 
 def _tracker_with_bluffer() -> OpponentTracker:
@@ -242,14 +256,21 @@ def test_reader_falls_back_to_statistics_without_llm():
     assert profile.confidence > 0.0
 
 
-def test_reader_survives_a_broken_llm():
+def test_a_broken_read_stops_the_match():
     tracker = _tracker_with_bluffer()
     llm = BrokenLLM()
     reader = OpponentReader(llm=llm)
-    profile = _assess(reader, tracker, "bluffare")
-    # Läsningen misslyckades, men spelet går vidare på sekreterarens siffror.
+    # Ingen tyst återgång till aritmetiken: matchen ska bli ett bortfall.
+    with pytest.raises(LLMError):
+        _assess(reader, tracker, "bluffare")
     assert llm.calls == 1
-    assert profile.source == "statistik"
+
+
+def test_an_unreadable_answer_stops_the_match():
+    tracker = _tracker_with_bluffer()
+    reader = OpponentReader(llm=GarbageLLM())
+    with pytest.raises(LLMError):
+        _assess(reader, tracker, "bluffare")
 
 
 def test_statistical_profile_is_unknown_without_data():
