@@ -102,17 +102,6 @@ def test_unknown_role_is_rejected(monkeypatch):
     assert res.status_code == 400
 
 
-def test_parallel_workers_series(monkeypatch):
-    client = _client(monkeypatch)
-    start = client.post("/api/matches/run", json={"count": 3, "workers": 3})
-    assert start.status_code == 200
-
-    data = _wait_done(client)
-    assert data["error"] is None
-    assert data["done"] == 3
-    assert sorted(r["game"] for r in data["records"]) == [1, 2, 3]
-
-
 def test_a_failing_match_does_not_stop_the_web_series(monkeypatch):
     """En kraschad match i webbappen ska bara kosta den matchen.
 
@@ -539,11 +528,11 @@ def test_series_file_name_is_a_bare_timestamp(monkeypatch, tmp_path):
 
 
 def test_records_are_listed_in_match_order(monkeypatch, tmp_path):
-    """Matcherna spelas parallellt men ska listas i matchnummer."""
+    """Matcherna ska listas i matchnummer, inte i skrivordning."""
     client = _client(monkeypatch)
     monkeypatch.setenv("MEIER_LOCAL_LOG_DIR", str(tmp_path / "serier"))
 
-    client.post("/api/matches/run", json={"count": 4, "workers": 4})
+    client.post("/api/matches/run", json={"count": 4})
     data = _wait_done(client)
 
     games = [rec["game"] for rec in data["records"]]
@@ -556,12 +545,12 @@ def test_restored_records_are_sorted(monkeypatch, tmp_path):
     client = _client(monkeypatch)
     monkeypatch.setenv("MEIER_LOCAL_LOG_DIR", str(log_dir))
 
-    client.post("/api/matches/run", json={"count": 3, "workers": 3})
+    client.post("/api/matches/run", json={"count": 3})
     done = _wait_done(client)
     path = log_dir / done["file"]
     assert path.is_file()
 
-    # Skriv om filen i "fel" ordning, som en parallell serie kan hamna på disk.
+    # Skriv om filen i "fel" ordning, som en handredigerad serie kan hamna på disk.
     rows = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line]
     with path.open("w", encoding="utf-8") as fh:
         for rec in reversed(rows):
@@ -595,9 +584,9 @@ def _empty_record(game: int) -> match.GameRecord:
 def test_live_lists_only_matches_that_are_playing(monkeypatch, tmp_path):
     """En match som spelats klart ska lämna live-listan direkt.
 
-    Skrivloopen checkar in varje match i loggrepet och kan ligga långt efter en
-    snabb serie. Låg rensningen där, stod dussintals färdiga matcher kvar som
-    pågående — det var så en serie på 100 matcher fyllde parentesen i
+    Incheckningen av varje match i loggrepet tar tid, så en färdig match kan
+    ligga kvar i kön en stund. Låg rensningen där, stod färdiga matcher kvar
+    som pågående — det var så en serie på 100 matcher fyllde parentesen i
     statusraden.
     """
     played: list[int] = []
@@ -627,24 +616,25 @@ def test_live_lists_only_matches_that_are_playing(monkeypatch, tmp_path):
         lambda self: (tmp_path / "serie.jsonl", SlowRepo()),
     )
 
-    # Utan minne får matcherna spelas samtidigt; testet handlar om skrivloopen.
     job = web_app._MatchJob(
-        ["axel", "berit"], 4, 3, 2,
-        decide_with_llm=False, read_with_llm=False, memory=False,
+        ["axel", "berit"], 4, 3,
+        decide_with_llm=False, read_with_llm=False,
     )
     job.thread.start()
     try:
         deadline = time.time() + 5
         while time.time() < deadline:
             with lock:
-                if len(played) == 4:
+                if len(played) >= 1:
                     break
             time.sleep(0.01)
 
+        # Vänta tills incheckningen av första matchen har börjat, så att en
+        # färdig match verkligen ligger i kön.
+        time.sleep(0.03)
         status = job.status()
-        # Alla fyra är färdigspelade, men skrivloopen har bara hunnit skriva en.
-        assert status["done"] < 4
-        assert status["live"] == []
+        assert status["done"] < 4, "serien ska fortfarande pågå"
+        assert status["live"] == [], "ingen färdig match får stå som pågående"
     finally:
         job.thread.join(timeout=10)
 
@@ -771,16 +761,13 @@ def test_pictures_of_the_others_are_logged_and_shown_per_match(monkeypatch):
     assert rows and all(r["text"] for r in rows)
 
 
-def test_memory_keeps_the_series_to_one_match_at_a_time():
-    """Minnet hör till bordet: då får bara en match spelas i taget."""
-    med = web_app._MatchJob(
-        ["axel", "berit"], 2, 3, 4,
-        decide_with_llm=False, read_with_llm=False, memory=True,
-    )
-    assert med.workers == 1
+def test_the_series_runs_on_one_table(monkeypatch, tmp_path):
+    """Serien ska spelas på samma bord, en match i taget."""
+    client = _client(monkeypatch)
+    monkeypatch.setenv("MEIER_LOCAL_LOG_DIR", str(tmp_path / "serier"))
 
-    utan = web_app._MatchJob(
-        ["axel", "berit"], 2, 3, 4,
-        decide_with_llm=False, read_with_llm=False, memory=False,
-    )
-    assert utan.workers == 4
+    client.post("/api/matches/run", json={"count": 3})
+    data = _wait_done(client)
+    assert data["error"] is None
+    assert [r["game"] for r in data["records"]] == [1, 2, 3]
+    assert all(r["memory"] is True for r in data["records"])

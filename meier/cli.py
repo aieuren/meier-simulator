@@ -176,10 +176,8 @@ def _cmd_match(args: argparse.Namespace) -> int:
             roles,
             args.count,
             lives=args.lives,
-            workers=args.workers,
             decide_with_llm=not (args.no_llm or args.rules_decide),
             read_with_llm=not args.no_llm,
-            memory=not args.no_memory,
             progress=progress if args.verbose else None,
         ):
             data = rec.to_dict()
@@ -273,9 +271,6 @@ def build_parser() -> argparse.ArgumentParser:
     p_match.add_argument("--out", default="matches.jsonl", help="Utfil (JSONL)")
     p_match.add_argument("--lives", type=int, default=3)
     p_match.add_argument(
-        "--workers", type=int, default=1, help="Antal matcher som spelas samtidigt"
-    )
-    p_match.add_argument(
         "--no-llm",
         action="store_true",
         help="Stäng av båda LLM-brytarna: regler väljer dragen och räknar bilden.",
@@ -284,11 +279,6 @@ def build_parser() -> argparse.ArgumentParser:
         "--rules-decide",
         action="store_true",
         help="Låt reglerna välja dragen, men låt LLM läsa motståndarna.",
-    )
-    p_match.add_argument(
-        "--no-memory",
-        action="store_true",
-        help="Låt varje match börja på ett nytt bord (inget minne mellan matcherna).",
     )
     p_match.add_argument("--verbose", action="store_true")
     p_match.set_defaults(func=_cmd_match)

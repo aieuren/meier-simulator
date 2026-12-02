@@ -542,9 +542,6 @@ class MatchRequest(BaseModel):
         description=f"Antal matcher (högst {MAX_MATCHES})",
     )
     lives: int = Field(3, ge=1, le=10)
-    workers: int = Field(
-        3, ge=1, le=8, description="Antal matcher som spelas samtidigt"
-    )
     decide_with_llm: bool = Field(
         True,
         description=(
@@ -557,13 +554,6 @@ class MatchRequest(BaseModel):
         description=(
             "Låt modellen bedöma motståndarna. False räknar sekreterarens "
             "aritmetik bilden i stället."
-        ),
-    )
-    memory: bool = Field(
-        True,
-        description=(
-            "Låt bordet minnas mellan matcherna. Då spelas serien i ordning, "
-            "eftersom bilden hör till bordet och inte till matchen."
         ),
     )
     check_in: bool = Field(
@@ -584,21 +574,16 @@ class _MatchJob:
         roles: list[str],
         count: int,
         lives: int,
-        workers: int = 1,
         check_in: bool = False,
         decide_with_llm: bool = True,
         read_with_llm: bool = True,
-        memory: bool = True,
     ):
         self.roles = roles
         self.count = count
         self.lives = lives
-        # Minnet hör till bordet, och ett bord spelar en match i taget.
-        self.workers = 1 if memory else workers
         self.check_in = check_in
         self.decide_with_llm = decide_with_llm
         self.read_with_llm = read_with_llm
-        self.memory = memory
         self.done = 0
         self.records: list[GameRecord] = []
         #: Matcher som inte kunde spelas klart. Serien fortsätter ändå.
@@ -667,10 +652,8 @@ class _MatchJob:
                     self.roles,
                     self.count,
                     lives=self.lives,
-                    workers=self.workers,
                     decide_with_llm=self.decide_with_llm,
                     read_with_llm=self.read_with_llm,
-                    memory=self.memory,
                     on_match_progress=self._on_match_progress,
                     on_match_done=self._on_match_done,
                 ):
@@ -752,8 +735,8 @@ class _MatchJob:
         listan den tunga delen, och den behövs bara när någon fäller upp den.
         """
         with self.lock:
-            # Matcherna spelas parallellt och blir klara i olika ordning.
-            # Visa dem i matchnummer, så att listan blir läsbar.
+            # Serien spelas i ordning, men en återläst fil kan ligga i en annan
+            # ordning. Visa matcherna i matchnummer, så att listan blir läsbar.
             snapshot = [rec.to_dict() for rec in sorted(self.records, key=lambda r: r.game)]
             failures = list(self.failures)
             live = sorted(self.live.values(), key=lambda m: m["game"])
@@ -800,11 +783,12 @@ def matches_run(req: MatchRequest) -> dict:
         raise HTTPException(status_code=409, detail="En matchserie kör redan.")
 
     _match_job = _MatchJob(
-        roles, req.count, req.lives, req.workers,
+        roles,
+        req.count,
+        req.lives,
         check_in=req.check_in,
         decide_with_llm=req.decide_with_llm,
         read_with_llm=req.read_with_llm,
-        memory=req.memory,
     )
     _match_job.thread.start()
     return _match_job.status()

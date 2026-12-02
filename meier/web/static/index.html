@@ -172,9 +172,6 @@
         <label>Liv per spelare
           <input type="number" id="matchLives" min="1" max="10" value="3" />
         </label>
-        <label>Samtidiga matcher
-          <input type="number" id="matchWorkers" min="1" max="8" value="3" />
-        </label>
         <label class="check">
           <input type="checkbox" id="matchDecideWithLlm" />
           LLM väljer dragen
@@ -183,18 +180,14 @@
           <input type="checkbox" id="matchReadWithLlm" />
           LLM läser motståndarna
         </label>
-        <label class="check">
-          <input type="checkbox" id="matchMemory" checked />
-          Bordet minns mellan matcherna
-        </label>
         <button id="matchRunBtn" class="primary">Spela serien</button>
       </div>
       <p class="hint" id="matchLlmHint">
         Båda LLM-rutorna är av som standard: reglerna väljer dragen och
         sekreterarens aritmetik räknar bilden, så serien går på sekunder utan
         kvotförbrukning. Kryssa i den ena för att se vad just den posten gör —
-        dragen och läsningen går att jämföra var för sig. Med minnet på spelar
-        bordet vidare mellan matcherna, och då spelas serien i ordning.
+        dragen och läsningen går att jämföra var för sig. Bordet minns mellan
+        matcherna, så serien spelas i ordning, en match i taget.
       </p>
       <p class="hint quota-line" id="quotaLine" hidden></p>
       <div id="matchStatus" class="session-status" hidden></div>

@@ -209,9 +209,11 @@ class GameRecord:
     started_at: float = field(default_factory=time.time)
     finished_at: float | None = None
     lives_per_player: int = 0
-    #: Sant när bordets minne bars vidare från förra matchen i serien. Då är
-    #: matcherna inte oberoende, och jämförelser ska göras mellan serier.
-    memory: bool = False
+    #: Sant när bordet bars vidare från förra matchen i serien. Då är
+    #: matcherna inte oberoende, och jämförelser ska göras mellan serier. Alla
+    #: nya matcher spelas på ett bord som minns; fältet finns kvar för äldre
+    #: loggar, där serier kunde spelas utan minne.
+    memory: bool = True
 
     def to_dict(self) -> dict[str, Any]:
         return protocol.compact(
@@ -261,7 +263,6 @@ def play_match(
     decide_with_llm: bool = True,
     read_with_llm: bool = True,
     tracker: "OpponentTracker | None" = None,
-    memory: bool = False,
     on_progress: "callable[[int, int], None] | None" = None,
 ) -> GameRecord:
     """Spela en hel match mellan rollerna och returnera protokollet.
@@ -273,7 +274,7 @@ def play_match(
     sig ändå.
 
     ``tracker`` är bordets minne. Ges den utifrån fortsätter matchen på samma
-    bord som förra matchen i serien, och då är ``memory`` sant.
+    bord som förra matchen i serien; annars börjar bordet tomt.
 
     ``on_progress(runda, kvar)`` anropas när en ny runda börjar. En match tar
     minuter, så utan den står en statusrad still utan att något är fel.
@@ -335,7 +336,7 @@ def play_match(
         reads=opponent_views(ordered(), with_evidence=True),
         usage=_match_usage(agents),
         lives_per_player=lives,
-        memory=memory,
+        memory=True,
         finished_at=time.time(),
     )
 
@@ -441,19 +442,17 @@ def run_matches(
     count: int,
     *,
     lives: int = 3,
-    workers: int = 1,
     decide_with_llm: bool = True,
     read_with_llm: bool = True,
-    memory: bool = True,
     progress: "callable[[int, int], None] | None" = None,
     on_match_progress: "callable[[int, int, int], None] | None" = None,
     on_match_done: "callable[[int], None] | None" = None,
 ) -> Iterator[GameRecord | FailedMatch]:
-    """Spela ``count`` matcher och ge protokollen efter hand.
+    """Spela ``count`` matcher på samma bord och ge protokollen efter hand.
 
-    Med ``workers`` > 1 spelas flera matcher samtidigt i trådar. Varje match har
-    sina egna agenter och sin egen LLM-klient, så trådarna delar ingen status.
-    Protokollen ges i den ordning matcherna blir klara.
+    Matcherna spelas i ordning, en i taget: bordet minns mellan matcherna, och
+    en gemensam motståndarmodell fylls på efter varje match. Annars skulle
+    match 3 kunna läsa facit från match 5.
 
     En match som kastar ett fel avbryter **inte** serien. Den lämnas i stället
     som en :class:`FailedMatch`, så att de matcher som redan spelats och de som
@@ -464,22 +463,15 @@ def run_matches(
     :class:`~meier.policy.BasePolicy` och räknar bilden själva: det är läget för
     utvärdering, och en serie går från minuter till millisekunder.
 
-    ``memory`` låter bordet minnas mellan matcherna: en gemensam motståndarmodell
-    följer med hela serien. Då måste matcherna spelas i ordning, så ``workers``
-    sätts ned till 1 — annars skulle match 3 läsa facit från match 5.
-
     ``on_match_progress(match, runda, kvar)`` anropas när en match byter runda.
     Statusraden kan då visa vad som händer medan matchen spelas.
-    ``on_match_done(match)`` anropas i tråden som spelade matchen, direkt när
-    den är slut (även om den föll bort). Den som visar pågående matcher ska
-    lyssna på den i stället för att vänta på protokollet: skrivloopen kan ligga
-    efter, och då ser färdiga matcher ut att spela ännu.
+    ``on_match_done(match)`` anropas direkt när matchen är slut (även om den
+    föll bort). Den som visar pågående matcher ska lyssna på den i stället för
+    att vänta på protokollet: skrivloopen kan ligga efter, och då ser färdiga
+    matcher ut att spela ännu.
     """
 
-    if memory:
-        # Minnet hör till bordet, och ett bord spelar en match i taget.
-        workers = 1
-    series = OpponentTracker() if memory else None
+    series = OpponentTracker()
 
     def _play(i: int) -> GameRecord | FailedMatch:
         kwargs = {}
@@ -498,7 +490,6 @@ def run_matches(
                 decide_with_llm=decide_with_llm,
                 read_with_llm=read_with_llm,
                 tracker=series,
-                memory=memory,
                 **kwargs,
             )
         except Exception as exc:  # noqa: BLE001 - en match får aldrig fälla serien
@@ -511,21 +502,10 @@ def run_matches(
             if on_match_done is not None:
                 on_match_done(i + 1)
 
-    if workers <= 1:
-        for i in range(count):
-            if progress is not None:
-                progress(i + 1, count)
-            yield _play(i)
-        return
-
-    from concurrent.futures import ThreadPoolExecutor, as_completed
-
-    with ThreadPoolExecutor(max_workers=workers) as pool:
-        futures = {pool.submit(_play, i): i for i in range(count)}
-        for finished, fut in enumerate(as_completed(futures), start=1):
-            if progress is not None:
-                progress(finished, count)
-            yield fut.result()
+    for i in range(count):
+        if progress is not None:
+            progress(i + 1, count)
+        yield _play(i)
 
 
 def write_jsonl(records: Iterable[GameRecord | FailedMatch], path: str | Path) -> int:
