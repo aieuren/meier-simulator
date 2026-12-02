@@ -1,7 +1,7 @@
 # Om meier-simulatorn – vad det här är
 
-En kort genomgång för dig som är nyfiken men inte ska bygga vidare på koden.
-Inga formler, ingen installation. Bara vad grejen är och vad spelarna gör.
+En kort genomgång för dig som är nyfiken på vad denna Meier-simulator är.
+Inga formler, ingen installation. Bara vad simulatorn är till för och hur upplägget är för de simulerade spelarna.
 
 Vill du köra igång själv: se [README](../README.md). Vill du ha hela tekniska
 modellen: se [agent-model.md](agent-model.md).
@@ -10,35 +10,31 @@ modellen: se [agent-model.md](agent-model.md).
 
 ## Vad är det här?
 
-Fem AI-spelare som spelar det svenska tärningsspelet Meier mot varandra. Fyra av
+Ett antal virtuella spelare spelar det svenska tärningsspelet Meier mot varandra. Fyra av
 dem kan drivas av en språkmodell; Axel spelar alltid en fast räkneregel. Du kan
 sitta bredvid och titta, mata in ett tärningsslag själv och se vad en spelare
 skulle svara, eller låta dem spela hundratals matcher i följd och sedan ställa
 frågor om materialet.
 
-Allt på en gång, innan detaljerna:
-
-- **Fem spelare med var sin stil.** Stilen sitter i fyra tal mellan 0 och 1,
-  inte i namnet: hur försiktig spelaren är, hur mycket den räknar på
-  sannolikheter, hur mycket den varierar sitt spel, och hur mycket den läser
+- **Fem spelare med var sin stil.** Stilen sitter i fyra tal mellan 0 och 1:
+  -- hur försiktig spelaren är
+  -- hur mycket den räknar på
+  sannolikheter
+  -- hur mycket den varierar sitt spel
+  -- hur mycket den läser
   motståndarna.
-  Bluffandet är ingen ratt – i Meier måste man höja, så en del påståenden blir
-  osanna vad spelaren än vill.
+  
 - **Spelarna läser av varandra.** De som läser håller reda på hur de andra
-  synar, hur ofta de bluffar och hur lätta de är att förutse. Det är en gissning
-  byggd på offentligt spel, aldrig på dolda tärningar, och den styr de egna
-  dragen. Bilden görs om en gång per match, när matchen är slut, och följer med
+  synar, hur ofta de bluffar och hur lätta de är att förutse. Det är en bedömning
+  byggd på vad alla spelare kan se och höra under spelet, och den styr de egna
+  dragen. Bedömningarna görs om en gång per match, när matchen är slut, och följer med
   till nästa match vid samma bord.
-- **Språkmodellen är två brytare, inte en förutsättning.** En brytare avgör om
-  modellen väljer dragen eller om räkneregeln gör det. En annan avgör om
-  modellen tolkar motståndarna eller om en formel gör det. Alla fyra
+- **Språkmodeller kan användas.** Antingen görs dragen av en fast taktik eller så görs de av en språkmodell. Detsamma om en LLM ska tolka motståndarna eller om en formel gör det. Alla fyra
   kombinationerna går att köra, så dragen och läsningen kan jämföras var för
   sig.
 - **Serier, inte enstaka matcher.** En match är mest slump. Hundratals matcher
-  säger något om spelstilarna. Serien kan låta bordet minnas mellan matcherna,
-  och då lär spelarna känna varandra över tid.
-- **Allt sparas och går att fråga.** Varje match skrivs som en rad i en loggfil
-  och checkas in i ett eget git-repo. Ur loggen byggs analystabeller, och du kan
+  säger något om spelstilarna och förmågan att göra bra bedömningar av andra. I en serie kan spelarna "lära känna" känna varandra över tid.
+- **Allt sparas och går att fråga.** Varje matchserie loggas och sparas. Ur loggen byggs analystabeller, och du kan
   ställa frågor om dem på svenska i webbappen och få svar med siffror och
   diagram.
 - **Ett laboratorium, inte en tävling.** Vi försöker inte hitta den bästa
