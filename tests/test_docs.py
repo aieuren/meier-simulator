@@ -182,12 +182,12 @@ def test_om_meier_describes_the_machine_not_its_results():
         assert claim not in flat, f"Om meier-simulatorn drar en slutsats om utfall: {claim!r}"
 
     # Procenttal får bara stå i konstruktionsbeskrivningar: tärningarnas vikter,
-    # läsningstaket och spelarnas parametrar. Utfall ur en spelad match hör inte
+    # bedömningstaket och spelarnas parametrar. Utfall ur en spelad match hör inte
     # hit. Listan är skiftlägesokänslig så att "Arean" räknas som "area".
     allowed = (
         "avlång",
         "vanlig kub",
-        "hur mycket får läsningen väga",
+        "hur mycket får bedömningen väga",
         "rymdvinkel",
         "area",
         "vikt",
@@ -936,7 +936,7 @@ def test_om_meier_says_a_claim_can_be_lower_higher_and_true():
 
 
 def test_om_meier_does_not_call_the_risk_bearer_hallare():
-    """Ordet hållare betydde två saker; nu står båda utskrivna i stället."""
+    """Riskbäraren hette två saker förut; nu står båda utskrivna i stället."""
     assert "hållar" not in _flat(_om()).lower()
 
 

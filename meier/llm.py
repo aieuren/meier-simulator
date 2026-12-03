@@ -31,7 +31,7 @@ from . import quota
 
 
 class LLMError(RuntimeError):
-    """Fel vid anrop mot språkmodellen."""
+    """Fel vid anrop mot LLM:en."""
 
 
 class _Transient(LLMError):

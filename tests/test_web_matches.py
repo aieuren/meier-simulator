@@ -57,7 +57,7 @@ def test_run_series_and_fetch_status(monkeypatch):
 
 
 def test_series_can_run_without_llm(monkeypatch):
-    """Utan språkmodell ska serien spelas med den mekaniska agentfabriken.
+    """Utan LLM ska serien spelas med den mekaniska agentfabriken.
 
     Kvoten på fri nivå tar slut, och då måste appen gå att använda ändå.
     """

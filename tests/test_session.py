@@ -236,13 +236,15 @@ def test_skicka_passes_claim_and_forces_raise_with_two_players():
 
     assert entry.action == "skicka"
     assert entry.claim == 44
-    # Nästa aktör är hållaren (bara två spelare) -> fullt varv utan syn.
+    # Nästa aktör är den som bär påståendet (bara två spelare) -> fullt varv
+    # utan syn.
     assert session.to_dict()["step_kind"] == "raise"
     assert session.current_player.name == players[order[0]].name
 
 
 def test_full_loop_forces_claimer_to_raise():
-    # 33 är högre än 44 i Meier-ordningen, så hållaren kan höja till 33.
+    # 33 är högre än 44 i Meier-ordningen, så den som bär påståendet kan höja
+    # till 33.
     players = [
         make_player(k, ScriptedLLM(claims=[44, 33], actions=["skicka"]))
         for k in ("a", "b")
@@ -252,7 +254,7 @@ def test_full_loop_forces_claimer_to_raise():
     session.advance()  # skicka -> fullt varv utan syn
     assert session.to_dict()["step_kind"] == "raise"
 
-    entry = session.advance()  # hållaren höjer
+    entry = session.advance()  # den som bär påståendet höjer
     assert entry.action == "höja"
     assert entry.claim == 33
     assert entry.previous_claim == 44
@@ -293,7 +295,8 @@ def test_forced_raise_rerolls_the_dice():
 
 
 def test_forced_raise_can_be_unseen():
-    # Hållaren får själv välja att påstå utan att titta på de omslagna tärningarna.
+    # Den som bär påståendet får själv välja att påstå utan att titta på de
+    # omslagna tärningarna.
     players = [
         make_player(k, ScriptedLLM(claims=[44, 33], actions=["skicka"], unseen=True))
         for k in ("a", "b")
@@ -461,7 +464,7 @@ def test_claim_never_decreases_when_slagging():
 
 
 def test_forced_raise_is_stopped_if_not_higher():
-    # Hållaren måste höja men föreslår 43, som är lägre än 44.
+    # Den som bär påståendet måste höja men föreslår 43, som är lägre än 44.
     players = [
         make_player(k, ScriptedLLM(claims=[44, 43], actions=["skicka"]))
         for k in ("a", "b")

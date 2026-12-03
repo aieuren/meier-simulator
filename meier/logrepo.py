@@ -73,7 +73,7 @@ def series_filename(now: datetime | None = None) -> str:
 
     Tidsstämpeln skrivs i UTC med flit. Containern kan stå i en annan tidszon än
     den som läser loggen, och en stämpel utan zon är då omöjlig att tolka. Med
-    UTC i namnet går den alltid att räkna om till läsarens tid.
+    UTC i namnet går den alltid att räkna om till användarens tid.
     """
     stamp = (now or datetime.now(timezone.utc)).astimezone(timezone.utc)
     return f"{stamp.strftime(_SERIES_STAMP)}.jsonl"
@@ -123,7 +123,7 @@ def parse_series_time(name: str) -> datetime | None:
 def series_epoch(name: str) -> float | None:
     """Seriens starttid som epoch-sekunder, eller None om namnet inte går att läsa.
 
-    Gränssnittet formaterar epoch i läsarens egen tidszon, så att loggens
+    Gränssnittet formaterar epoch i användarens egen tidszon, så att loggens
     etikett och övriga klockslag i appen alltid visar samma tid.
     """
     when = parse_series_time(name)
@@ -153,7 +153,7 @@ def series_label(name: str) -> str:
     """Läsbar etikett ur filnamnet: "12 november 2026, 01:48:13" (i UTC).
 
     Används bara som reserv när tiden inte kan skickas som epoch till
-    gränssnittet. Nya vyer ska formatera :func:`series_epoch` i läsarens tidszon
+    gränssnittet. Nya vyer ska formatera :func:`series_epoch` i användarens tidszon
     i stället, så att etiketten stämmer med resten av appen.
     """
     stamp = _series_stamp(name)

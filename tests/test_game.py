@@ -50,7 +50,7 @@ def test_game_call_resolution_reduces_lives():
     # Tvinga fram ett bestämt slag: 6 och 2 -> 62.
     game.roll = lambda: (6, 2)
     winner = game.play()
-    assert game.players[0].lives == 2  # A (hållaren) förlorade ett liv
+    assert game.players[0].lives == 2  # A (bar påståendet) förlorade ett liv
     assert winner in game.players
 
 
@@ -96,7 +96,7 @@ def test_forced_raise_rerolls_the_dice():
     game.play(max_rounds=1)
     log = "\n".join(game.log)
     # A slog om till 51 och höjde till 61; B synade och tärningarna (51) visade
-    # lägre än påståendet, alltså förlorar hållaren A ett liv.
+    # lägre än påståendet, alltså förlorar A, som bär påståendet, ett liv.
     assert "slår om" in log
     assert game.players[0].lives == 2
 

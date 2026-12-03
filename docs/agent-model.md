@@ -36,7 +36,7 @@ i tärningarna, aldrig i hennes beslut.
 Hon är inte bäst, och det är meningen. Hon är en referens som de andra slår
 genom att lägga till sådant hon inte har: en egen profil, bedömning av
 motståndare och anpassning. Kravet på henne är att taktiken saknar
-språkmodell, inte att varje drag är reproducerbart ner på slumpnivå.
+LLM, inte att varje drag är reproducerbart ner på slumpnivå.
 
 ---
 
@@ -86,7 +86,7 @@ simulera en verklig spelare med — och inte en dom över vad som är rätt drag
 | **Regler** (`meier/legality.py`) | Räknar upp lagliga drag, avvisar olagliga | **Ja** |
 | **Personlighet** (`meier/agents/personality.py`) | Beskriver spelaren i ord | **Ja** |
 | **Sekreterare** (`meier/opponents.py`) | Bokför offentligt spel i siffror | **Ja** |
-| **Läsare** (`meier/agents/reader.py`) | **LLM:en** tolkar siffrorna → motståndarprofil | Nej (profilen) |
+| **Bedömare** (`meier/agents/reader.py`) | **LLM:en** tolkar siffrorna → motståndarprofil | Nej (profilen) |
 | **Spelaren** (`meier/agents/strategic.py`) | **LLM:en väljer drag** bland de lagliga | Nej |
 
 Tre saker hålls isär:
@@ -483,7 +483,7 @@ får facit för det den bar.
 Facit bokförs också per påståendenivå, i `revealed_by_level` och
 `bluffs_by_level`. Det är ur den räkningen formen över nivåerna kan läras vid
 bordet. Ingen tabell behöver då mätas i förväg.
-- Läsaren (`OpponentReader`) tolkar siffrorna och sätter profilen. Här är
+- Bedömaren (`OpponentReader`) tolkar siffrorna och sätter profilen. Här är
   LLM:en den som dömer — den avgör helt själv vad beteendet betyder
   ("bluffbenägen", "försiktig", "oförutsägbar").
 
@@ -646,7 +646,7 @@ mindre lönsam, och agenten lade sig närmare sanningen. Sedan bluffen togs bort
 finns inget att skala, och grundtaktiken säger vad tärningarna visar oavsett hur
 ofta motståndaren synar.
 
-Läsningen lever kvar i en annan väg. `bluff_rate` justerar tron på att ett
+Bedömningen lever kvar i en annan väg. `bluff_rate` justerar tron på att ett
 visst påstående är sant (`_opponent_prior`), och den tron går in i
 `decide_response` som `opponent_q`. Möter agenten en känd bluffare stiger tron,
 och då flyttas gränsen nedåt: nivåer som annars skickas vidare blir värda att syna.
@@ -676,7 +676,7 @@ det än. Det gör resultaten ogiltiga.
 Modulen är byggd så att regeln inte kan brytas av misstag:
 `OpponentTracker` tar emot enbart offentliga observationer via
 `observe_bid`/`observe_decision`, och de faktiska tärningarna kommer in bara
-via `reveal`, som motorn anropar *efter* att en syn avgjorts. Läsaren matas
+via `reveal`, som motorn anropar *efter* att en syn avgjorts. Bedömaren matas
 därför bara med `tracker.evidence(...)` — aldrig med sessionens logg.
 
 ### 6.2 Invariant att testa
@@ -783,22 +783,22 @@ då spelar den en karikatyr i stället för att spela spelet — och det går in
 veta om profilen vinner på sin taktik eller på sin etikett. Beteendet styrs av
 explicita parametrar, aldrig av namnet.
 
-| Namn | Roll | Förs. | Stat. | Oförut. | Läsn. | LLM | Kort beskrivning |
+| Namn | Roll | Förs. | Stat. | Oförut. | Bedömn. | LLM | Kort beskrivning |
 |---|---|---:|---:|---:|---:|---|---|
 | Axel | `axel` | 0,50 | 0,50 | 0,20 | 0,00 | nej | Grundtaktiken; referens utan LLM |
-| Berit | `berit` | 0,50 | 0,50 | 0,20 | 0,00 | ja | Samma taktik som Axel, men med språkmodell |
+| Berit | `berit` | 0,50 | 0,50 | 0,20 | 0,00 | ja | Samma taktik som Axel, men med LLM |
 | Cecilia | `cecilia` | 0,80 | 0,50 | 0,20 | 0,50 | ja | Försiktig; undviker risk |
 | David | `david` | 0,50 | 0,80 | 0,20 | 0,50 | ja | Statistisk; håller sig till sannolikheterna |
 | Elsa | `elsa` | 0,50 | 0,50 | 0,80 | 0,50 | ja | Oförutsägbar; varierar sitt spel |
 
 Axel är basmodellen (BASE): utan bedömning och utan LLM. Han är referensen — de
 andra jämförs mot honom, och han får förlora ofta. Han är avsiktligt "good
-enough", inte optimerad. Hans taktik innehåller ingen språkmodell; däremot
+enough", inte optimerad. Hans taktik innehåller ingen LLM; däremot
 behöver hans enskilda drag inte vara reproducerbara ner på slumpnivå.
 
 Berit spelar exakt samma taktik som Axel. Skillnaden är bara att hennes beslut
-fattas av en språkmodell i stället för direkt av kärnan. Paret Axel/Berit mäter
-alltså värdet av språkmodellen och inget annat.
+fattas av en LLM i stället för direkt av kärnan. Paret Axel/Berit mäter
+alltså värdet av LLM:en och inget annat.
 
 Cecilia, David och Elsa är samma kärna med **en** dimension lyft var, och samma
 bedömningsförmåga. Deras inbördes jämförelse handlar därför bara om den dimension de

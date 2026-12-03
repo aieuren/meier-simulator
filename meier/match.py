@@ -78,7 +78,7 @@ def _new_agents(
     bedömer, och modellen kan spela medan sekreterarens aritmetik räknar bilden.
 
     Varje LLM-spelare får sin egen klient så att tokenräkningen hålls åtskild.
-    Axel får ingen besluts­klient — han är referensen utan språkmodell.
+    Axel får ingen besluts­klient — han är referensen utan LLM.
     """
     players, _tracker = make_players(
         role_keys,

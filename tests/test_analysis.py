@@ -62,7 +62,7 @@ def test_digest_text_has_overview_and_datamodel():
     assert "PER ROLL" in text
     assert "DATAMODELL" in text
     # Varje tabell och kolumn ska gå att läsa sig till i texten.
-    assert "read – en rad per läsare" in text
+    assert "read – en rad per bedömare" in text
     assert "predictability_error" in text
     assert "VAD SOM INTE FINNS I TABELLERNA" in text
 
@@ -287,7 +287,7 @@ def test_analysis_lists_logs_from_repo(monkeypatch, tmp_path):
     assert data["ready"] is True
     assert [e["name"] for e in data["logs"]] == [name]
     assert data["logs"][0]["games"] == 2
-    # Tiden skickas som epoch så att gränssnittet kan formatera den i läsarens
+    # Tiden skickas som epoch så att gränssnittet kan formatera den i bedömarens
     # tidszon i stället för att visa serverns (ofta UTC) klockslag.
     assert data["logs"][0]["started_at"] == 1767268800.0
     assert data["logs"][0]["label"] == "1 januari 2026, 12:00:00 (UTC)"

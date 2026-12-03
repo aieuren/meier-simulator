@@ -234,7 +234,7 @@ class MeierPlayerAgent(Agent):
     def announce_full_lap(
         self, dice: tuple[int, int], *, previous_claim: int, opponent: str | None = None
     ) -> Announcement:
-        """Hållaren måste höja när bägaren gått ett helt varv.
+        """Den som bär påståendet måste höja när bägaren gått ett helt varv.
 
         Tärningarna har redan slagits om av motorn. Spelaren får själv välja om
         den vill titta på dem (som vid ett vanligt påstående) eller påstå utan att titta (som

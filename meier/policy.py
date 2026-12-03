@@ -3,7 +3,7 @@
 Den här modulen är ryggraden i regelspelaren (se ``docs/agent-model.md``).
 Den räknar fram ett drag ur speltillståndet och agentens parametrar.
 
-Policyn styr bara när ingen språkmodell finns: ``axel`` spelar alltid så, och
+Policyn styr bara när ingen LLM finns: ``axel`` spelar alltid så, och
 alla roller spelar så när en serie körs med ``with_llm=False``. Finns en
 LLM-klient är det modellen som fattar besluten
 (:class:`~meier.agents.strategic.StrategicAgent`), och då anropas policyn inte
@@ -79,7 +79,7 @@ def _strength(value: int) -> float:
 class CallOdds:
     """Vad en syn på påståendet ``claim`` är värd, och när den går jämnt upp.
 
-    ``l_win``  – förväntade liv som *hållaren* förlorar, givet att synaren vinner
+    ``l_win``  – förväntade liv som *den som bär påståendet* förlorar, givet att synaren vinner
                  (tärningarna visar lägre än påståendet).
     ``l_lose`` – förväntade liv som *synaren* förlorar, givet att synaren förlorar
                  (tärningarna visar påståendet eller högre).

@@ -215,8 +215,8 @@ def opponent_views(
     """Vad varje spelare tror om de andra, i den ordning spelarna står.
 
     En agent har en ``profiles``-mapp (motståndarnamn → profil). Den fylls vid
-    matchslutet, när läsaren bedömer motståndarna, och bärs sedan med in i nästa
-    match. En agent utan läsning (Axel) får aldrig någon.
+    matchslutet, när bedömaren bedömer motståndarna, och bärs sedan med in i nästa
+    match. En agent utan bedömning (Axel) får aldrig någon.
 
     Bilder som saknar underlag (``source == "bordet"``) hoppas över: de
     säger inget om motståndaren och skulle bara skräpa i listan. ``with_text``
@@ -226,7 +226,7 @@ def opponent_views(
     ``with_evidence`` lägger till sekreterarens råa räkning per motståndare
     (antal synliga påståenden, avslöjanden, beslut). Utan den går det inte att
     skilja "bedömde fel" från "hade knappt sett något", vilket är hela poängen
-    med att mäta läsning i efterhand.
+    med att mäta bedömning i efterhand.
     """
     views: list[dict] = []
     for player in players:
@@ -444,7 +444,7 @@ class Session:
         self.step_kind = "action"
 
     def _prepare_raise(self) -> None:
-        """Hållaren måste höja efter ett helt varv."""
+        """Den som bär påståendet måste höja efter ett helt varv."""
         self.actor = self.claimer
         self.step_kind = "raise"
 
@@ -528,7 +528,7 @@ class Session:
         self._assess_opponents()
 
     def _assess_opponents(self) -> None:
-        """Låt varje läsare bedöma motståndarna. En gång, när matchen är slut.
+        """Låt varje bedömare bedöma motståndarna. En gång, när matchen är slut.
 
         Under matchen spelar läsarna på bilden de hade med sig in, för en
         människa kan inte bedöma en motståndare efter ett påstående — knappt
@@ -739,7 +739,8 @@ class Session:
         claim = self.pending_claim
         assert claim is not None
         player = self.players[self.claimer]
-        # Tärningarna slås om när bägaren gått ett helt varv. Hållaren väljer
+        # Tärningarna slås om när bägaren gått ett helt varv. Den som bär
+    # påståendet väljer
         # själv om den tittar på dem eller påstår utan att titta (som vid ett slag).
         dice = rules.roll(self.rng)
         self._log_roll(
@@ -1032,7 +1033,7 @@ class Session:
 
         Varje spelare får en rad, också den som inte läser motståndare: då står
         det att bilden saknas och varför. Att hoppa över raden skulle se ut som
-        att spelaren glömts bort, inte som att den spelar utan läsning.
+        att spelaren glömts bort, inte som att den spelar utan bedömning.
         """
         views = {v["agent"]: v for v in self._views()}
         rows: list[dict] = []

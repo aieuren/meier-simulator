@@ -38,7 +38,7 @@ RULES_PDF = Path(__file__).resolve().parents[2] / "docs" / "regler" / "meier-reg
 
 app = FastAPI(title="Meier-agenten", version="2.0.0")
 
-#: Högsta antal matcher i en serie. Utan språkmodell går 1000 matcher på en
+#: Högsta antal matcher i en serie. Utan LLM går 1000 matcher på en
 #: kvart, och statistikfliken behöver många matcher för att skilja spelstilar
 #: från slump. Taket finns för att en felskrivning inte ska fylla disken.
 MAX_MATCHES = 2000
@@ -324,12 +324,13 @@ def announce(req: AnnounceRequest) -> dict:
             # Rundans första påstående: spelaren har tittat i smyg.
             ann = agent.announce((req.die1, req.die2))
         elif rules.is_meier(req.previous_claim):
-            # Meier går inte att höja. Reglerna låter i stället hållaren slå om
+            # Meier går inte att höja. Reglerna låter i stället den som bär
+            # påståendet slå om
             # och börja en ny runda, så det finns inget slag att svara på här.
             raise HTTPException(
                 status_code=400,
                 detail=(
-                    "21 – Meier går inte att höja. I spelet slår hållaren om "
+                    "21 – Meier går inte att höja. I spelet slår den som bär påståendet om "
                     "bägaren och börjar en ny runda i stället."
                 ),
             )
@@ -838,7 +839,7 @@ def _read_status(path: Path) -> dict:
     failures: list[dict] = []
     for rec in read_jsonl(path):
         (failures if rec.get("failed") else records).append(rec)
-    # Filen skrivs i den ordning matcherna blev klara. Läsaren vill se dem i
+    # Filen skrivs i den ordning matcherna blev klara. Den som läser vill se dem i
     # matchnummer, precis som den levande listan.
     records.sort(key=lambda r: r.get("game") or 0)
     failures.sort(key=lambda r: r.get("game") or 0)

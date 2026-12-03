@@ -183,13 +183,13 @@ def _record(game: int = 1, **overrides) -> dict:
 
 
 def test_build_gives_one_row_per_thing():
-    """Tabellerna ska ha rätt korn: en rad per match, spelare, åtgärd, runda, läsning."""
+    """Tabellerna ska ha rätt korn: en rad per match, spelare, åtgärd, runda, bedömning."""
     data = tables.build([_record(1), _record(2)], source="s.jsonl")
     assert len(data["match"]) == 2
     assert len(data["player_match"]) == 4
     assert len(data["action"]) == 4
     assert len(data["round"]) == 2
-    # En läsning per match: bilden som gjordes när matchen var slut.
+    # En bedömning per match: bilden som gjordes när matchen var slut.
     assert len(data["read"]) == 2
     assert tables.counts(data)["match"] == 2
 
@@ -272,7 +272,7 @@ def test_read_rows_pair_the_profile_with_the_truth():
     assert row["predictability"] == 0.9
     assert row["true_unpredictability"] == 0.8
     assert row["true_predictability"] == 0.2
-    # Läsaren trodde 0,9, sanningen var 0,2: felet är positivt.
+    # Bedömaren trodde 0,9, sanningen var 0,2: felet är positivt.
     assert row["predictability_error"] == 0.7
     assert row["decisions_seen"] == 0
 

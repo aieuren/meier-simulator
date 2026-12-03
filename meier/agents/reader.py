@@ -1,15 +1,15 @@
-"""Motståndarläsaren: LLM:en tolkar historiken och sätter motståndarprofilen.
+"""Motståndarbedömaren: LLM:en tolkar historiken och sätter motståndarprofilen.
 
 Ansvarsfördelningen är medvetet skarp:
 
 - **Sekreteraren** (:class:`~meier.opponents.OpponentTracker`) bokför vad som
   hänt vid bordet — antal påstående, hur många som avslöjats, hur många av dem som var
   bluffar, hur spelaren svarat. Rena siffror, ingen tolkning.
-- **Läsaren** (denna modul) tolkar siffrorna och avgör **helt själv** vad de
+- **Bedömaren** (denna modul) tolkar siffrorna och avgör **helt själv** vad de
   betyder: "den här spelaren bluffar ofta", "den ger upp under press". Det är
   LLM:ens uppgift.
 
-Läsaren får **aldrig** se motståndarens verkliga parametrar — bara offentligt
+Bedömaren får **aldrig** se motståndarens verkliga parametrar — bara offentligt
 observerbart beteende. Det är inte bara en konvention: sammanställningen byggs av
 ``OpponentTracker``, som per konstruktion bara tar emot offentliga händelser
 (se modulens docstring).
@@ -132,12 +132,12 @@ class OpponentReader:
     Bilden räknas bara om vid ett **matchslut**, aldrig mitt i en match. En
     människa kan inte bedöma en motståndare efter ett påstående, och knappt
     efter en runda; hen får lära känna sina motståndare över längre tid. Under
-    matchen spelar läsaren därför på bilden hen hade med sig in, och en match
+    matchen spelar bedömaren därför på bilden hen hade med sig in, och en match
     gör som mest ett anrop per motståndare — vid slutet.
     """
 
     llm: LLMClient | None = None
-    #: Läsarens namn. Bilderna sparas per läsare i bordets minne.
+    #: Bedömarens namn. Bilderna sparas per bedömare i bordets minne.
     owner: str = ""
     #: Anropen räknas, så en serie kan rapportera hur många profiler som byggdes.
     calls: int = field(default=0, init=False)
@@ -154,7 +154,7 @@ class OpponentReader:
         )
 
     def assessed(self, tracker: OpponentTracker) -> dict[str, OpponentProfile]:
-        """Bilden som gäller nu: den läsaren gjorde vid förra matchslutet."""
+        """Bilden som gäller nu: den bedömaren gjorde vid förra matchslutet."""
         return tracker.assessed(self.owner)
 
     def profile(
@@ -162,7 +162,7 @@ class OpponentReader:
     ) -> OpponentProfile | None:
         """Motståndarprofilen för ``player``, som den löd vid förra matchslutet.
 
-        ``None`` betyder att läsaren inte har någon bild än — då gäller bordets
+        ``None`` betyder att bedömaren inte har någon bild än — då gäller bordets
         egna tal, precis som för en spelare som inte läser alls.
         """
         return tracker.assessed(self.owner).get(player)
@@ -199,7 +199,7 @@ class OpponentReader:
         ``None`` betyder att det inte fanns något att tolka, och då räknar
         sekreteraren bilden. Går anropet inte igenom kastas felet vidare:
         LLM:en är vald, och en tyst formel i stället för modellens svar skulle
-        se ut som en läsning utan att vara det.
+        se ut som en bedömning utan att vara det.
         """
         if not tracker_has_evidence(ev):
             # Inget att tolka: låt sekreteraren svara (bordet).
@@ -213,7 +213,7 @@ class OpponentReader:
         )
         data = parse_json_object(raw)
         if not data:
-            raise LLMError(f"Läsningen av {player} gav inget svar som gick att tolka")
+            raise LLMError(f"Bedömningen av {player} gav inget svar som gick att tolka")
         self.calls += 1
         # LLM:en får säga hur säker den är på sin tolkning. Men underlaget sätter
         # ett **tak**: en bild byggd på en enda syn får inte räknas som säker,

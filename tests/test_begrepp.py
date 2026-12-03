@@ -1,8 +1,8 @@
 """Begreppslistan ska vara kort, tvådelad och i ordning.
 
-Listan finns för oss, inte för läsaren av kompisdokumentet. Testerna håller den
-vid liv: nya ord ska in, gamla ord ska flyttas till andra sektionen, och ingen
-term får stå på båda ställena.
+Listan finns för oss, inte för den som läser kompisdokumentet. Testerna håller
+den vid liv: nya ord ska in, gamla ord ska flyttas till andra sektionen, och
+ingen term får stå på båda ställena.
 """
 
 import re
@@ -120,3 +120,52 @@ def test_varje_forbjudet_ord_har_en_ersattning(undviks):
     for rad in undviks:
         assert len(rad) == 2, f"raden ska ha ord och ersättning: {rad}"
         assert rad[1], f"{rad[0]!r} saknar ersättning"
+
+
+# Ord som alltid betyder samma sak och därför kan vaktas maskinellt. ``läsa``,
+# ``modell`` och ``titta`` har bokstavliga betydelser också (läsa en logg,
+# leverantörens modellnamn, egna tärningar) och kräver omdöme i stället för en
+# regel.
+_FORBJUDNA = (
+    r"blint",
+    r"brytare\w*",
+    r"hållare\w*",
+    r"läsanrop\w*",
+    r"läsförmåga\w*",
+    r"läsare\w*",
+    r"läsning\w*",
+    r"lättläst\w*",
+    r"språkmodell\w*",
+    r"utvärderingsläge\w*",
+)
+
+
+def test_orden_vi_lagt_bort_finns_inte_i_prosan():
+    """Andra sektionen ska gälla i dokument, kod, gränssnitt och tester.
+
+    Bara den här filen och de två filerna som förklarar regeln (AGENTS.md och
+    begreppslistan) får skriva orden. Kodnamn i backticks är litterala och
+    hoppas över, och sammansättningar som ``inläsning`` och ``webbläsaren``
+    träffas inte eftersom mönstren kräver ordgräns framför.
+    """
+    filer = [ROT / "README.md"]
+    filer += sorted((ROT / "docs").rglob("*.md"))
+    filer += sorted(
+        p
+        for p in (ROT / "meier").rglob("*")
+        if p.suffix in {".py", ".html", ".js", ".css"}
+    )
+    filer += sorted((ROT / "tests").glob("*.py"))
+    kvar = []
+    for path in filer:
+        if path.name in {"begrepp.md", "test_begrepp.py"}:
+            continue
+        text = re.sub(r"`[^`\n]*`", " ", path.read_text(encoding="utf-8"))
+        for mönster in _FORBJUDNA:
+            for m in re.finditer(rf"\b{mönster}", text, re.I):
+                rad = text.count("\n", 0, m.start()) + 1
+                kvar.append(f"{path.relative_to(ROT)}:{rad}: {m.group(0)}")
+    assert not kvar, (
+        "ord vi lagt bort finns kvar, se docs/begrepp.md andra sektionen:\n"
+        + "\n".join(kvar)
+    )

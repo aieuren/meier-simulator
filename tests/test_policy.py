@@ -276,7 +276,7 @@ def test_each_variant_lifts_exactly_one_dimension():
     dimensions = ("caution", "statistics", "unpredictability")
 
     readings = {v.reading for v in variants.values()}
-    assert readings == {0.5}, f"varianterna ska dela läsförmåga: {readings}"
+    assert readings == {0.5}, f"varianterna ska dela bedömningsförmåga: {readings}"
 
     for key, params in variants.items():
         differs = {

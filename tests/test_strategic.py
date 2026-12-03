@@ -115,7 +115,7 @@ def test_no_agent_passes_forever():
 
 
 def test_base_model_uses_no_llm_and_no_reading():
-    """Axel är referensen: ingen språkmodell, ingen läsning.
+    """Axel är referensen: ingen LLM, ingen bedömning.
 
     Däremot krävs inte att hans drag är reproducerbara ner på slumpnivå —
     ``unpredictability`` får variera mellan körningar.
@@ -129,7 +129,7 @@ def test_base_model_uses_no_llm_and_no_reading():
 
 
 def test_reading_changes_the_prior():
-    # Läsning ska göra något: en läsande agent ska bedöma en känd bluffare
+    # Bedömning ska göra något: en läsande agent ska bedöma en känd bluffare
     # annorlunda än en känd ärlig spelare, givet samma historik.
     tracker = OpponentTracker()
     for _ in range(20):
@@ -144,7 +144,7 @@ def test_reading_changes_the_prior():
     reader.assess_opponents(["bluffare", "ärlig"])
 
     assert tracker.bluff_ratio("bluffare") > tracker.bluff_ratio("ärlig")
-    # En agent utan läsning faller tillbaka på bordet (inget omdöme).
+    # En agent utan bedömning faller tillbaka på bordet (inget omdöme).
     assert unseen._opponent_prior(61, "bluffare") is None
     # Den läsande agenten tror mer på ett högt påstående från en känd bluffare än
     # från en känd ärlig spelare.
