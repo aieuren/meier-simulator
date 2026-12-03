@@ -174,7 +174,7 @@ Tre begrepp:
 |---|---|
 | **Egen profil** | Spelarens egna fyra parametrar. Känd för spelaren själv. |
 | **Motståndarprofil** | Spelarens gissning om en annan spelares benägenhet att syna och att bluffa, och hur förutsägbar hen är. Byggd enbart på offentligt beteende. |
-| **Motståndartyp** | Kort etikett som sammanfattar hur motståndaren spelar, till exempel "bluffbenägen". En speltyp, inte en personlighet. |
+| **Motståndartyp** | Kort etikett som sammanfattar hur motståndaren spelar, till exempel "bluffbenägen". En speltyp, inte spelarens egna parametrar. |
 
 Spelaren känner aldrig en motståndares verkliga parametrar. Den gissar, och
 gissningen kan vara fel. Det är skillnaden mellan profil och motståndarprofil.
@@ -323,10 +323,10 @@ oftare. Tror hen att motståndaren är lätt att genomskåda höjer hen hellre �
 skickar vidare.
 Utan bedömning finns bara en fast regel, och då spelar alla likadant mot alla.
 
-### Det som bedöms är speltyp, inte personlighet
+### Det som bedöms är speltyp, inte spelarens parametrar
 
 Bilden säger hur motståndaren spelar vid bordet, inte vem motståndaren är. En
-speltyp syns och ändras när spelet ändras. En personlighet syns inte, och den
+speltyp syns och ändras när spelet ändras. Parametrarna syns inte, och de
 finns inte i spelmodellen.
 
 ### Hur bedömningen går till

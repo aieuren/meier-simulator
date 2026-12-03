@@ -8,7 +8,7 @@ motorn och analysen bygger på, särskilt de som höll på att gå förlorade:
 - svaret på ett påstående har tre lagliga val (syna, skicka, slå) och ingen av dem
   tvingas fram av en regel — bara av värderingen,
 - ``caution``, ``statistics``, ``unpredictability`` och ``reading`` är de enda
-  personlighetsmåtten; bluffandet är ingen parameter,
+  profilmåtten; bluffandet är ingen parameter,
 - den påståendespecifika tron följer den frysta tabellen.
 """
 

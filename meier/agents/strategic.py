@@ -4,7 +4,7 @@ Uppdelningen är hela poängen:
 
 - :mod:`meier.agents.legality` äger reglerna. Den räknar upp vilka drag som är
   lagliga i ett givet läge.
-- :mod:`meier.agents.personality` beskriver spelaren i ord, så att ``caution``,
+- :mod:`meier.agents.profile_text` beskriver profilen i ord, så att ``caution``,
   ``statistics``, ``unpredictability`` och ``reading`` blir en människa att
   spela som — inte tal i en formel.
 - LLM:en väljer drag bland de lagliga. Den får aldrig bryta mot reglerna, men
@@ -36,7 +36,7 @@ from ..llm import LLMClient, LLMError, parse_json_object
 from ..opponents import OpponentProfile, OpponentTracker
 from ..policy import AgentParams, BasePolicy
 from .. import legality
-from . import personality
+from . import profile_text
 from .base import Agent, Role
 from .player import ActionDecision, Announcement
 from .reader import OpponentReader
@@ -121,7 +121,7 @@ class StrategicAgent(Agent):
             f"Du spelar tärningsspelet Meier som {self.role.name}.\n"
             f"{self.role.description}\n\n"
             "DIN SPELSTIL\n"
-            f"{personality.describe(self.params)}\n\n"
+            f"{profile_text.describe(self.params)}\n\n"
             "REGLER\n"
             f"{_RULES}\n\n"
             "Terminologi: säg alltid 'påstående' när du talar om "
@@ -166,7 +166,7 @@ class StrategicAgent(Agent):
         profile = self.opponent_profile(opponent)
         if profile is None:
             return ""
-        text = personality.describe_opponent(
+        text = profile_text.describe_opponent(
             kind=profile.kind,
             call_rate=profile.call_rate,
             bluff_rate=profile.bluff_rate,

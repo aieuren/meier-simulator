@@ -66,13 +66,13 @@ Agent = LLM som spelar en person (caution, statistics, unpredictability, reading
 | `unpredictability` | 0–1 | Hur mycket agenten varierar sitt spel för att vara svår att genomskåda |
 | `reading` | 0–1 | Hur mycket motståndarnas tidigare beteende får styra |
 
-Parametrarna är underlag för en personlighet, inte indata till en formel. De
+Parametrarna är underlag för en profil, inte indata till en formel. De
 beskriver hur en människa brukar spela, och beskrivningen går in i prompten
-(`meier/agents/personality.py`). Modellen får sedan spela som den personen.
+(`meier/agents/profile_text.py`). Modellen får sedan spela som den personen.
 
 Bluffandet är **inte** en parameter. I Meier måste den som slår alltid höja över
 det som står, så en del påståenden blir bluffar vad spelaren än vill. Bluffen är
-ett nödvändigt ont i spelet, inte en personlighetsegenskap att skruva på.
+ett nödvändigt ont i spelet, inte en egenskap hos profilen att skruva på.
 
 Det är en medveten ändring. En tidigare version lät `BasePolicy` räkna fram
 draget ur parametrarna och lät LLM:en formulera repliken. Då blev varje spelare
@@ -84,7 +84,7 @@ simulera en verklig spelare med — och inte en dom över vad som är rätt drag
 | Lager | Ansvar | Deterministiskt? |
 |---|---|---|
 | **Regler** (`meier/legality.py`) | Räknar upp lagliga drag, avvisar olagliga | **Ja** |
-| **Personlighet** (`meier/agents/personality.py`) | Beskriver spelaren i ord | **Ja** |
+| **Profiltext** (`meier/agents/profile_text.py`) | Beskriver profilen i ord | **Ja** |
 | **Sekreterare** (`meier/opponents.py`) | Bokför offentligt spel i siffror | **Ja** |
 | **Bedömare** (`meier/agents/reader.py`) | **LLM:en** tolkar siffrorna → motståndarprofil | Nej (profilen) |
 | **Spelaren** (`meier/agents/strategic.py`) | **LLM:en väljer drag** bland de lagliga | Nej |
@@ -94,7 +94,7 @@ Tre saker hålls isär:
 1. Reglerna — vilka påståenden och svar som är lagliga. Koden äger dem, och ett
    olagligt svar från modellen når aldrig bordet. Modellen får tre försök med
    besked om felet. Sedan avbryts matchen; det finns ingen reservpolicy.
-2. Personligheten — vem spelaren är, i ord. Parametrarna blir en människa
+2. Profilen — vem spelaren är, i ord. Parametrarna blir en människa
    att spela som, inte en tabell att räkna ur.
 3. Beslutet — vad spelaren gör. Det är modellens.
 
@@ -719,7 +719,7 @@ BASE:s *sannolikhetsmodell* härleds analytiskt ur `FACE_WEIGHTS` (avsnitt 3) �
    ska avslöja.
 
 Varför färsk data och inte de gamla loggarna: de 18 befintliga matcherna
-spelades av LLM-personas, som bluffar mer (Meier 0,44–0,53) än de strategiska
+spelades av LLM-spelare, som bluffar mer (Meier 0,44–0,53) än de strategiska
 agenterna. Kalibrerar man BASE mot dem blir den för synbenägen mot
 strategiska motståndare och vinner sämre. Detta upptäcktes under fas 1 och är ett
 konkret exempel på varför frysning + färsk kalibrering är ett krav.
@@ -809,6 +809,41 @@ självspelning utan LLM (400 matcher, fem spelare, baslinje 20 %) gav:
 Axel 31 %, Berit 28 %, Cecilia 22 %, David 19 %. Siffrorna gäller de fem
 nuvarande profilerna, med Axel och Berit på samma parametrar.
 
+### 9.1 Profil och speltaktik
+
+En **profil** är spelarens parametrar tillsammans med en **speltaktik**. Profilen
+gäller hela matchen och hela serien. Parametrar och speltaktik får ändras för en
+spelare, men det är en **konfiguration**: den görs mellan serier, aldrig under en
+match eller en pågående serie. Skälet är mätningen — en serie ska svara på hur
+profilen spelar, inte på när den ändrades.
+
+Speltaktiken är två saker:
+
+- **Mallen** — hur draget räknas fram. Det är struktur, och den bor i kod som ett
+  litet antal namngivna mallar. Dagens `BasePolicy` är mallen `ev`: den väger
+  syna, skicka och slå mot varandra.
+- **Talen** — parametrarna och mallens finjustering. De bor i en fil per profil,
+  så att en ny variant är en konfiguration och inte en kodändring.
+
+Mallen gäller båda beslutsmotorerna. För en regelspelare räknar mallen fram
+draget. För en LLM-spelare avgränsar samma mall vilka drag som bjuds: modellen
+väljer, men bara inom det mallen rymmer, och svaret prövas mot samma gräns. Då går
+det att jämföra "samma speltaktik, två motorer" — paret Axel/Berit är specialfallet
+där taktiken är `ev` och allt annat är lika.
+
+En mall deklarerar vilka parametrar den använder. `caution` betyder bara något
+inne i `ev`; en mall som alltid höjer minsta lagliga använder den inte alls.
+Analysen grupperar därför per (mall, parametrar) och slår aldrig ihop en parameter
+tvärs mallar.
+
+### 9.2 Ingen seedning
+
+Slumpen är en del av spelet och ska inte gå att spola tillbaka. Vi reproducerar
+inte enskilda matcher; underlaget är serien och statistiken över tid. En taktik
+som bara vinner med en viss slumpsvit vinner inte. Därför finns ingen seed att
+sätta, varken i CLI:t eller i protokollet, och ingen ska lägga till en för att
+"kunna köra om" en match. Testerna använder skriptade agenter i stället.
+
 ---
 
 ## 10. Gränssnitt mot agenten
@@ -855,8 +890,9 @@ publicerad text; Suspicion-Agent = Guo et al., 2023.)*
 | Fas | Innehåll | LLM behövs? |
 |---|---|---|
 | **1** | Exakt sannolikhetsmodell, BASE, parametrar + presets, läckagefri motståndarmodell | Nej |
-| 2 | LLM-lager: persona, `reasoning`, A1–A4 i prompten; LLM:en väljer draget | Ja |
+| 2 | LLM-lager: profilen i ord, `reasoning`, A1–A4 i prompten; LLM:en väljer draget | Ja |
 | 3 | Batchkörning + statistik per parameter (roterande start) | Nej |
 | 4 | Web-UI för de nya profilerna | Nej |
 | 5 | Kalibrering av presets och `q` mot färsk serie | Nej |
+| 6 | Speltaktik som fil: mallar i kod, tal i fil, konfiguration mellan serier | Nej |
 | senare | CFR / approximativ lösning som teoretisk baslinje | Nej |

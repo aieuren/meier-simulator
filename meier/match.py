@@ -1133,7 +1133,7 @@ def _abilities(per_role: dict[str, dict[str, Any]]) -> dict[str, Any]:
     varje nivå får vinstfrekvens, snitt liv kvar och beteendemått. Med få
     matcher per nivå är talen brusiga, därför redovisas ``games`` alltid.
     """
-    from .agents.personality import level_name
+    from .agents.profile_text import level_name
 
     out: dict[str, Any] = {}
     for key in ABILITY_KEYS:

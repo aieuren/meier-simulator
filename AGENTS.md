@@ -32,11 +32,25 @@ bytt ut ska inte tillbaka, och nya ord ska in i listan.
   Rader stryks aldrig.
 - `tests/test_begrepp.py` vaktar formen och de entydiga orden (språkmodell,
   utvärderingsläge, läsförmåga, läsanrop, läsa/läsare/läsning om motståndare,
-  hållare, blint, brytare, lättläst, runda) i dokument, kod, gränssnitt och
-  tester.
+  hållare, blint, brytare, lättläst, runda, persona/personlighet) i dokument,
+  kod, gränssnitt och tester.
 - Omgång är enheten. Ett varv är bara att bägaren går laget runt med samma
   påstående, och ett helt varv med Meier är ett Meier-varv — det avslutar
   omgången utan att kosta liv.
+- En **profil** är parametrarna (`caution`, `statistics`, `unpredictability`,
+  `reading`) plus en **speltaktik**: en mall och dess tal. "Persona" och
+  "personlighet" är bortlagda ord (2026-12-03), och `personality.py` heter nu
+  `profile_text.py`.
+- Profilen gäller hela matchen och hela serien. Parametrar och speltaktik får
+  ändras för en spelare, men bara som en **konfiguration** mellan serier —
+  aldrig under en match eller en pågående serie.
+- Speltaktiken gäller båda motorerna: för en regelspelare räknar mallen fram
+  draget, för en LLM-spelare avgränsar samma mall vilka drag som bjuds. Se
+  `docs/agent-model.md` 9.1.
+- **Ingen seedning.** Vi kör inte om enskilda matcher; underlaget är serien och
+  statistiken över tid. Lägg inte till `--seed` eller ett `seed`-fält i
+  protokollet, inte ens för testbarhetens skull — testerna använder skriptade
+  agenter i stället.
 - Regel-PDF:en är ett externt dokument och redigeras inte. Den använder inga av
   de bortlagda orden (kontrollerat 2026-11-26), så den står kvar som den är.
 
@@ -990,7 +1004,7 @@ Three rules that keep the companion doc honest:
 ## Conventions
 
 - Code comments and docstrings are in Swedish, matching the domain. Keep them.
-- Player personality lives in four numbers (`caution`, `statistics`,
+- A player's profile lives in four numbers (`caution`, `statistics`,
   `unpredictability`, `reading`), never in the player's name. Names are
   deliberately neutral: an evocative label makes
   the model play a caricature of the label instead of playing the game, and then
@@ -1084,7 +1098,7 @@ fallback to `BasePolicy` is gone.
   session-level correction in `Session._enforce_claim` (see `player.py`), so do
   not use it as a health signal for the LLM path. Read the 502 instead.
 
-## Personality parameters were renamed
+## Profile parameters were renamed
 
 The old names `risk` and `press` are gone. Current fields on `AgentParams` are
 `caution`, `statistics`, `unpredictability`, `reading`. On `OpponentProfile`
@@ -1465,7 +1479,7 @@ gone — replaced by four neutral-named players in `meier/agents/roster.py`:
 
 - Names are neutral on purpose. A value-laden label ("Rackar-Rakel") tells
   the model who to *be*, so it plays a caricature and you cannot tell whether a
-  profile wins on its tactics or its label. Personality lives in the params.
+  profile wins on its tactics or its label. The profile lives in the params.
 - Axel is BASE — deterministic, non-reading, no LLM. He is the fixed
   measuring stick the others are compared against. He is allowed to lose often.
 - The LLM owns the move (changed 2026-11-18). `StrategicAgent`
@@ -1474,7 +1488,7 @@ gone — replaced by four neutral-named players in `meier/agents/roster.py`:
   - `meier/legality.py` owns the rules: it enumerates the legal claims,
     responses and forced choices for a position, and rejects everything else.
     A player can never break the rules, whatever the model says.
-  - `meier/agents/personality.py` turns `caution`/`statistics`/
+  - `meier/agents/profile_text.py` turns `caution`/`statistics`/
     `unpredictability`/`reading` into prose
     for the prompt. The params describe a human to play as; they are no longer
     fed into a formula that computes the move.
