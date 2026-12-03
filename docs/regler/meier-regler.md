@@ -3,7 +3,7 @@
 Detta är regeltexten för Meier.
 
 Originalet är [`meier-regler.pdf`](meier-regler.pdf) (en sida, hämtad
-2026-11-24). Vid tvekan gäller PDF:en.
+2026-12-03, med ordet omgång). Vid tvekan gäller PDF:en.
 
 ## Om ordet "påstående"
 
@@ -57,10 +57,11 @@ Tärningarna är avlånga, inte kubiska. Det gör att sidorna 1 och 2 (ändytorn
 Lägg märke till att par slår singlar. 11 är näst bäst och 31 sämst. 44 slår
 alltså 65.
 
-## En runda
+## En omgång
 
-En runda börjar med ett påstående och slutar när någon synar. Rundan kan inte ta
-slut på något annat sätt (se undantaget om Meier nedan).
+En omgång börjar med ett påstående och slutar på ett av två sätt: någon synar,
+eller så har ett Meier-påstående gått ett helt varv utan syn (se avsnittet om
+helt varv nedan). Bara synen kostar liv.
 
 1. Första spelaren skakar två tärningar i bägaren, tittar i smyg, och påstår vad
    tärningarna visar: det sanna, ett högre värde eller ett lägre.
@@ -94,7 +95,7 @@ slut på något annat sätt (se undantaget om Meier nedan).
 
 ## Efter en livsförlust
 
-Bägaren går till föregående spelare, som slår och börjar en ny runda.
+Bägaren går till föregående spelare, som slår och börjar en ny omgång.
 
 Är spelaren ute hoppas hen över: bägaren går till närmaste aktiva spelare före i
 sittordningen.
@@ -107,7 +108,8 @@ spelaren höja.
 - Är påståendet inte Meier: tärningarna slås om, och spelaren väljer att titta på
   dem eller påstå utan att titta.
 - Är påståendet Meier: det går inte att höja. Spelaren slår i stället om och
-  börjar en ny runda. Ingen förlorar liv.
+  börjar en ny omgång. Ingen förlorar liv. Där tar omgången slut, och det är
+  det enda slutet som inte kostar liv.
 
 ## Utan att titta
 

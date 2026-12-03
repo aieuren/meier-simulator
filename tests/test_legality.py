@@ -52,7 +52,7 @@ def test_llm_that_insists_on_shaking_against_meier_aborts_the_match():
 
 
 def test_first_claim_may_be_anything_in_the_ranking():
-    # Ingen undre gräns vid rundans första påstående: även 31 är lagligt.
+    # Ingen undre gräns vid omgångens första påstående: även 31 är lagligt.
     assert legality.legal_claims(shown=52) == list(rules.RANKING)
 
 

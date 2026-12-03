@@ -67,7 +67,7 @@ ROSTER: dict[str, Profile] = {
     "axel": Profile(
         key="axel",
         name="Axel",
-        description="Grundtaktiken. Regelstyrd utan LLM, läser ingen motståndare.",
+        description="Grundtaktiken. Regelstyrd utan LLM, bedömer ingen motståndare.",
         params=_BASE,
         uses_llm=False,
     ),
@@ -178,7 +178,7 @@ def make_players(keys, *, llm_factory=None, reader_factory=None):
 
     ``reader_factory`` styr bedömningen för sig. Utan den får läsande spelare en
     bedömare som räknar (sekreterarens sammanställning), även när modellen väljer
-    dragen. Med den får de en modell som läser, även när de spelar efter regler.
+    dragen. Med den får de en modell som bedömer, även när de spelar efter regler.
 
     Antalet spelare är fritt: ``keys`` får innehålla två eller fler roller.
     """

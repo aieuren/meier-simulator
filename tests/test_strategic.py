@@ -44,7 +44,7 @@ def test_full_match_terminates():
 
 @pytest.mark.parametrize("run", range(20))
 def test_matches_always_terminate(run):
-    # Livelock-buggen: utan Meier-regeln fastnade matcherna i tusentals rundor.
+    # Livelock-buggen: utan Meier-regeln fastnade matcherna i tusentals omgångar.
     session, _ = play(["axel", "berit", "cecilia", "david"])
     assert session.finished
     assert session.round < 200

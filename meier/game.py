@@ -89,12 +89,12 @@ class Game:
         return winner
 
     def _play_round(self, starter: int) -> int:
-        """Spela en runda. Returnera index för nästa startspelare.
+        """Spela en omgång. Returnera index för nästa startspelare.
 
         Turen går i sittordning bland de spelare som är kvar. Den som sätter
         påståendet ("den som påstod") slår och säger ett påstående. När bägaren kommer tillbaka
         till den som påstod ett helt varv senare måste denne höja – eller, om påståendet
-        är Meier, slå om och börja en ny runda.
+        är Meier, slå om och börja en ny omgång.
         """
         active_idx = [i for i, p in enumerate(self.players) if not p.out]
         if starter not in active_idx:
@@ -114,7 +114,7 @@ class Game:
         )
         claim = ann.claim
         self._record(
-            f"Runda {self.rounds}: {self.players[claimer].name} slår och säger "
+            f"Omgång {self.rounds}: {self.players[claimer].name} slår och säger "
             f"{rules.name(claim)} ({ann.line}) [visar {rules.name(shown)}]"
         )
 
@@ -124,11 +124,11 @@ class Game:
         while True:
             turns += 1
             if turns > max_turns:
-                # Skyddsnät: ingen ville syna. Tvinga fram en syn så rundan tar slut.
+                # Skyddsnät: ingen ville syna. Tvinga fram en syn så omgången tar slut.
                 idx = order[pos % len(order)]
                 if idx == claimer:
                     idx = order[(pos + 1) % len(order)]
-                self._record(f"  {self.players[idx].name} tvingas syna (rundan tog för lång tid).")
+                self._record(f"  {self.players[idx].name} tvingas syna (omgången tog för lång tid).")
                 result = rules.resolve_call(claim, shown)
                 loser = holder if not result.caller_loses else idx
                 self.players[loser].lose_life(result.lives)
@@ -145,7 +145,7 @@ class Game:
                 if rules.is_meier(claim):
                     self._record(
                         f"  Bägaren tillbaka hos {self.players[claimer].name} med Meier "
-                        "– slår om och börjar ny runda."
+                        "– slår om och börjar ny omgång."
                     )
                     return claimer
                 # Tärningarna slås om; den som påstod väljer att titta eller påstå utan att titta.
@@ -183,7 +183,7 @@ class Game:
                 )
                 if self.players[loser].out:
                     self._record(f"  {self.players[loser].name} är ute!")
-                # Bägaren går till föregående spelare, som slår och börjar ny runda.
+                # Bägaren går till föregående spelare, som slår och börjar ny omgång.
                 return self._previous_active(loser)
 
             if decision.action == "slå":
@@ -211,7 +211,7 @@ class Game:
             pos += 1
 
     def _previous_active(self, player_idx: int) -> int:
-        """Föregående aktiva spelare i sittordning (för nästa rundas start)."""
+        """Föregående aktiva spelare i sittordning (för nästa omgångs start)."""
         active_idx = [i for i, p in enumerate(self.players) if not p.out]
         if player_idx in active_idx:
             pos = active_idx.index(player_idx)

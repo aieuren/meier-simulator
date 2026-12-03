@@ -11,7 +11,7 @@ Flödet följer reglerna:
 2. Nästa spelare väljer **Slå** (skakar bägaren på nytt och säger ett högre påstående),
    **Syna** (lyfter locket) eller **Skicka vidare** (samma påstående).
 3. När bägaren kommer ett helt varv tillbaka till den som påstod måste denne höja.
-   Är påståendet Meier får spelaren i stället slå om och börja en ny runda.
+   Är påståendet Meier får spelaren i stället slå om och börja en ny omgång.
 4. Vid en syn lyfts locket: visar tärningarna lägre än påståendet förlorar den
    spelare som ansvarar för påståendet (den som sa det senast, eller skickade vidare
    och därmed tog över ansvaret) ett liv, annars den som synade. Meier kostar
@@ -19,7 +19,7 @@ Flödet följer reglerna:
 
 Sessionen är grindad: varje steg (ett tärningsslag, en höjning eller ett svar)
 måste bekräftas innan nästa steg sker. Det gör det lätt att kontrollera att
-allt fungerar. ``run_to_round_end`` kör fram till rundans slut och
+allt fungerar. ``run_to_round_end`` kör fram till omgångens slut och
 ``run_to_call`` kör hela flödet fram till en syn på en gång.
 """
 
@@ -45,11 +45,14 @@ class LogEntry:
       utan att titta), ett slag, en syn eller ett skickande.
     - ``kind == "life"``: någon har förlorat ett (eller två) liv efter en syn.
       Raden ligger direkt efter synen och visar hur många liv som är kvar.
+    - ``kind == "lap"``: ett Meier-påstående gick ett helt varv utan syn.
+      Ingen spelare agerar. Raden stänger omgången och visar vilka som avstod
+      från att syna; inga liv förloras.
     - ``kind == "game_over"``: matchen är slut och en vinnare står kvar. Sista
       raden i loggen. ``winner_name`` och ``winner_role`` anger vinnaren.
     """
 
-    kind: str  # "roll", "action", "life" eller "game_over"
+    kind: str  # "roll", "action", "life", "lap" eller "game_over"
     round: int
     dice: tuple[int, int]
     shown: int
@@ -73,9 +76,11 @@ class LogEntry:
     active_players: int | None = None  # antal spelare kvar vid tillfället (analys)
     caller_loses: bool | None = None  # vid syn: förlorade den som synade? (analys)
     holder_name: str | None = None  # vid syn: den som ansvarar för påståendet (analys)
+    passes: int = 0  # vid lap: hur många som skickade vidare i stället för att syna
+    declined: list[str] = field(default_factory=list)  # vid lap: vilka de var
     winner_name: str | None = None  # vid game_over: vinnarens namn
     winner_role: str | None = None  # vid game_over: vinnarens rollnyckel
-    reroll: bool = False  # vid roll: bägaren skakas om (inte rundans första slag)
+    reroll: bool = False  # vid roll: bägaren skakas om (inte omgångens första slag)
     # -- Vad raden visar ----------------------------------------------------
     # Loggen är delad i två: det en åskådare vid bordet ser och hör (``public``)
     # och det bara spelaren – och den som läser loggen – ser (``internal``).
@@ -124,6 +129,8 @@ class LogEntry:
             "active_players": self.active_players,
             "caller_loses": self.caller_loses,
             "holder_name": self.holder_name,
+            "passes": self.passes,
+            "declined": list(self.declined),
             "winner_name": self.winner_name,
             "winner_role": self.winner_role,
             "reroll": self.reroll,
@@ -283,6 +290,14 @@ def describe_entry(entry: LogEntry) -> tuple[str, list[str]]:
         double = " (Meier kostar dubbelt)" if lost == 2 else ""
         return f"{name} förlorar {lost} liv{double} – {entry.lives_left} kvar", []
 
+    if entry.kind == "lap":
+        avstod = ", ".join(entry.declined) if entry.declined else "ingen"
+        return "Meier går ett helt varv utan syn – omgången tar slut", [
+            f"Ingen synade {_name_of_claim(entry.claim)}. {name} slår om och "
+            "börjar en ny omgång.",
+            f"Avstod: {avstod}.",
+        ]
+
     if entry.kind == "game_over":
         return f"{entry.winner_name or name} vinner matchen", []
 
@@ -373,6 +388,10 @@ class Session:
     #: Hur det stående påståendet kom till, ett av ``CLAIM_KINDS``. Följer med
     #: påståendet även när det skickas vidare, så facit hamnar rätt.
     claim_kind: str = "looked"
+    #: Namnen på dem som skickade vidare det påstående som står. Nollställs när
+    #: ett nytt påstående sätts. Vid ett Meier-varv är listan svaret på vilka
+    #: som avstod från att syna.
+    passed: list[str] = field(default_factory=list)
 
     @classmethod
     def new(
@@ -402,7 +421,7 @@ class Session:
         return self.players[idx].name
 
     def _prepare_round(self, *, starter: int) -> None:
-        """Starta en ny runda: den som börjar slår och tittar i smyg.
+        """Starta en ny omgång: den som börjar slår och tittar i smyg.
 
         Tärningsutfallet loggas direkt som en egen rad (indata). Påståendet läggs
         sedan på som en egen rad när spelaren har svarat.
@@ -413,6 +432,7 @@ class Session:
         self.claimer = starter
         self.holder = starter
         self.pending_claim = None
+        self.passed = []
         self._log_roll(
             player=self.players[starter].name,
             dice=self.pending_dice,
@@ -532,7 +552,7 @@ class Session:
 
         Under matchen spelar läsarna på bilden de hade med sig in, för en
         människa kan inte bedöma en motståndare efter ett påstående — knappt
-        efter en runda. Det är först nu underlaget för en ny bild finns.
+        efter en omgång. Det är först nu underlaget för en ny bild finns.
         """
         names = [self.name_of(i) for i in self.order]
         for idx in self.order:
@@ -580,12 +600,12 @@ class Session:
         max_steps: int = 20000,
         on_round: "callable[[int, int], None] | None" = None,
     ) -> LogEntry | None:
-        """Spela hela sessionen klart, runda för runda, utan grind.
+        """Spela hela sessionen klart, omgång för omgång, utan grind.
 
         Används för batchkörning av många matcher. Returnerar den sista
         loggposten. Ett skyddsnät stoppar efter ``max_steps`` steg.
 
-        ``on_round(runda, kvar)`` anropas när en ny runda tar vid, så att en
+        ``on_round(omgång, kvar)`` anropas när en ny omgång tar vid, så att en
         pågående match kan visas levande i stället för att se ut att ha fastnat.
         """
         last: LogEntry | None = None
@@ -616,11 +636,11 @@ class Session:
         return created
 
     def run_to_round_end(self, *, max_steps: int = 200) -> list[LogEntry]:
-        """Kör flödet fram till rundans slut.
+        """Kör flödet fram till omgångens slut.
 
-        En runda tar slut när någon synar (någon förlorar ett liv) eller när
+        En omgång tar slut när någon synar (någon förlorar ett liv) eller när
         påståendet Meier går ett helt varv tillbaka och den som påstod slår om. Båda
-        fallen startar en ny runda, så vi kör tills rundnumret ändras – eller
+        fallen startar en ny omgång, så vi kör tills omgångsnumret ändras – eller
         tills spelet tar slut.
         """
         created: list[LogEntry] = []
@@ -651,6 +671,7 @@ class Session:
         self.holder = self.actor
         self.last_announcer = self.actor
         self.claim_kind = "looked"
+        self.passed = []
         self._prepare_action(actor=self._next_actor(self.actor))
         return entry
 
@@ -697,6 +718,7 @@ class Session:
             self.holder = self.actor
             self.last_announcer = self.actor
             self.claim_kind = "unlooked" if ann.unseen else "looked"
+            self.passed = []
             self._after_claim(actor=self.actor)
             return entry
 
@@ -731,6 +753,7 @@ class Session:
         self._append(entry)
         self.holder = self.actor
         self.claim_kind = "sent_on"
+        self.passed.append(player.name)
         self._after_claim(actor=self.actor)
         return entry
 
@@ -740,8 +763,8 @@ class Session:
         assert claim is not None
         player = self.players[self.claimer]
         # Tärningarna slås om när bägaren gått ett helt varv. Den som bär
-    # påståendet väljer
-        # själv om den tittar på dem eller påstår utan att titta (som vid ett slag).
+        # påståendet väljer själv om den tittar på dem eller påstår utan att
+        # titta (som vid ett slag).
         dice = rules.roll(self.rng)
         self._log_roll(
             player=player.name, dice=dice, shown=rules.read_dice(*dice), reroll=True
@@ -750,7 +773,7 @@ class Session:
             dice, previous_claim=claim, opponent=self.name_of(self._next_actor(self.claimer))
         )
         ann = self._enforce_claim(ann, previous_claim=claim)
-        # Full runda utan syn: höjningen är påtvingad, så den räknas som egen sort.
+        # Full omgång utan syn: höjningen är påtvingad, så den räknas som egen sort.
         self._notify_claim(player.name, kind="full_lap")
         entry = self._log_entry(
             player,
@@ -768,6 +791,7 @@ class Session:
         self.holder = self.claimer
         self.last_announcer = self.claimer
         self.claim_kind = "full_lap"
+        self.passed = []
         self._after_claim(actor=self.claimer)
         return entry
 
@@ -792,7 +816,8 @@ class Session:
         nxt = self._next_actor(actor)
         if nxt == self.claimer:
             if rules.is_meier(self.pending_claim):
-                # Påståendet är Meier – den som påstod slår om och börjar en ny runda.
+                # Påståendet är Meier – den som påstod slår om och börjar en ny omgång.
+                self._log_lap()
                 starter = self.claimer
                 self.round += 1
                 self._prepare_round(starter=starter)
@@ -800,6 +825,32 @@ class Session:
                 self._prepare_raise()
         else:
             self._prepare_action(actor=nxt)
+
+    def _log_lap(self) -> LogEntry:
+        """Stäng omgången när ett Meier-påstående gått ett helt varv utan syn.
+
+        Ingen spelare agerar: raden bokför att bordet avstod, vilka som avstod
+        och vem som nu slår om. Inga liv förloras, men påståendet försvinner
+        med omslaget.
+        """
+        claim = self.pending_claim
+        dice = self.pending_dice or (1, 1)
+        player = self.players[self.claimer]
+        entry = LogEntry(
+            kind="lap",
+            round=self.round,
+            dice=dice,
+            shown=rules.read_dice(*dice),
+            action="varv",
+            player=player.role.key,
+            player_name=player.name,
+            claim=claim,
+            passes=len(self.passed),
+            declined=list(self.passed),
+            actor_lives=self.lives[self.claimer],
+            active_players=len(self._active_indices()),
+        )
+        return self._append(entry)
 
     # -- Steg 4: synen -----------------------------------------------------
     def _resolve_call(self, caller_agent: MeierPlayerAgent, decision=None) -> LogEntry:
@@ -871,8 +922,8 @@ class Session:
             self._finish()
             return entry
 
-        # Nästa runda: bägaren går till föregående spelare (före den som förlorade
-        # livet), som slår och börjar en ny runda.
+        # Nästa omgång: bägaren går till föregående spelare (före den som förlorade
+        # livet), som slår och börjar en ny omgång.
         self.round += 1
         self._prepare_round(starter=self._previous_active(loser_idx))
         return entry
@@ -972,7 +1023,7 @@ class Session:
         pending = None
         if self.step_kind:
             pending = {"kind": self.step_kind}
-            # Tärningarna är alltid med – de är indata till spelaren i rundan.
+            # Tärningarna är alltid med – de är indata till spelaren i omgången.
             if self.pending_dice is not None:
                 shown = rules.read_dice(*self.pending_dice)
                 pending["dice"] = list(self.pending_dice)
@@ -1044,7 +1095,7 @@ class Session:
             if view is not None:
                 note = ""
             elif reading <= 0.0:
-                note = "Läser ingen motståndare – spelar på grundtaktiken."
+                note = "Bedömer ingen motståndare – spelar på grundtaktiken."
             else:
                 note = "Har inte hunnit se tillräckligt för att bilda sig en uppfattning."
             rows.append(

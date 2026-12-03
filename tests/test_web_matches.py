@@ -466,7 +466,7 @@ def test_status_reports_start_and_finish_time(monkeypatch, tmp_path):
 
 
 def test_status_reports_live_round_while_running(monkeypatch, tmp_path):
-    """Medan en match spelas ska statusraden visa runda och antal kvar."""
+    """Medan en match spelas ska statusraden visa omgång och antal kvar."""
     client = _client(monkeypatch)
     monkeypatch.setenv("MEIER_LOCAL_LOG_DIR", str(tmp_path / "serier"))
 
@@ -491,7 +491,7 @@ def test_status_reports_live_round_while_running(monkeypatch, tmp_path):
         time.sleep(0.05)
     _wait_done(client)
 
-    assert seen_live, "status ska visa pågående match med runda"
+    assert seen_live, "status ska visa pågående match med omgång"
     assert seen_live[0]["game"] == 1
     assert seen_live[0]["round"] >= 1
     assert seen_live[0]["alive"] >= 1

@@ -11,7 +11,7 @@ för varje påstående. Bygger man profilen ur hela loggen läcker framtiden in 
 agenten "vet" då att ett påstående *var* en bluff, fast ingen kunde veta det än. Det
 gör resultaten ogiltiga. Här kan det inte hända.
 
-En bluff kan alltså bara räknas **efter** att rundan avslöjats genom en syn.
+En bluff kan alltså bara räknas **efter** att omgången avslöjats genom en syn.
 """
 
 from __future__ import annotations
@@ -162,13 +162,13 @@ def describe_params(
     från :meth:`OpponentProfile.describe`, som är en *gissning* om någon annan.
     """
     if reading <= 0.0:
-        reading_words = "läser ingen motståndare"
+        reading_words = "bedömer ingen motståndare"
     elif reading < 0.35:
-        reading_words = "läser motståndarna lite"
+        reading_words = "bedömer motståndarna lite"
     elif reading < 0.6:
-        reading_words = "läser motståndarna"
+        reading_words = "bedömer motståndarna"
     else:
-        reading_words = "läser motståndarna noga"
+        reading_words = "bedömer motståndarna noga"
     return (
         f"{_caution_words(caution).capitalize()}, "
         f"{_statistics_words(statistics)} och "
@@ -437,7 +437,7 @@ class OpponentTracker:
     def reveal(self, player: str, *, was_bluff: bool, kind: str, claim: int) -> None:
         """Facit efter en syn: var spelarens påstående en bluff?
 
-        Anropas **bara** när tärningarna redan är avslöjade och rundan är avgjord.
+        Anropas **bara** när tärningarna redan är avslöjade och omgången är avgjord.
         Attribueras till den som *bar* påståendet, alltså den som förlorar livet om
         det fälls — även när påståendet skickats vidare.
 

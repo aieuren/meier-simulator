@@ -63,8 +63,10 @@ faller ordningen, och par slår singlar – 44 slår alltså 65.
 > upp till det. Ett lågt påstående är tvärtom lätt att slå över, men svårt att
 > få synat.
 
-En runda går från första påståendet till dess att någon synar.
-En match är många rundor i följd. Varje spelare har tre liv, och den som
+En omgång går från första påståendet till dess att någon synar, eller till
+dess att ett Meier-påstående gått ett helt varv utan syn. Bara synen kostar
+liv; Meier-varvet kostar påståendet, och samme spelare börjar om.
+En match är många omgångar i följd. Varje spelare har tre liv, och den som
 mist sina liv är ute. Sist kvar vinner matchen. Tre är standard; antalet går att
 ändra per serie.
 
@@ -223,7 +225,7 @@ tärningar inte räcker till, alltså hur ofta du tvingas bluffa:
 | 66 | 83 % |
 
 Vid Meier finns inget högre påstående, så där kan ingen slå. Bägaren går tillbaka
-och den som satte påståendet måste slå om, och då börjar en ny runda.
+och den som satte påståendet måste slå om, och då börjar en ny omgång.
 
 Det är därför bluffen finns. Sedan kan man välja hur man bluffar: var man lägger
 sig, hur ofta man tar chansen och vad man försöker få motståndaren att tro. Det
@@ -235,7 +237,7 @@ Varje beslut är en avvägning mellan två saker: chansen att slippa bli synad o
 vad det kostar om du blir synad.
 
 Påstår du det tärningarna visar, eller lägre, och blir synad, vinner du
-rundan. Tärningarna visar då minst påståendet, så synaren förlorar. Påstår du
+omgången. Tärningarna visar då minst påståendet, så synaren förlorar. Påstår du
 högre och blir synad, förlorar du ett liv. Meier kostar dubbelt: två liv går
 förlorade om påståendet är Meier, eller om tärningarna visar Meier när någon
 synar. En avslöjad bluff kostar dig alltså ett liv, och två när Meier är med i
@@ -250,7 +252,7 @@ hellre avstår från att syna än tar den chansen.
 Bluffen är alltså sällan ett fritt val. Står bordet redan högt kan dina tärningar
 ligga under, och då finns inget sant påstående kvar att säga. Att höja är det
 enda lagliga draget, och höjningen blir en bluff vare sig du vill eller inte.
-Valet finns bara vid rundans början och när bordet står lågt. Då är tre
+Valet finns bara vid omgångens början och när bordet står lågt. Då är tre
 påståenden lagliga: det tärningarna visar, ett lägre och ett högre. Bara det
 första är sant. Ett lägre påstående är svårt att syna, för tärningarna slår det,
 och ett högre är en bluff. Vilket av dem du väljer är det som skiljer spelarna
@@ -440,7 +442,7 @@ det, som förlorar livet när påståendet fälls.
 Sekreteraren räknar varje sort för sig, och bedömaren får alla räkningarna. Hur
 mycket varje sort väger är en tolkning, och den hör till bedömaren.
 
-### Full runda utan syn
+### Full omgång utan syn
 
 När bägaren gått ett helt varv utan syn måste den som satte påståendet höja.
 Situationen ser farligare ut än den är: spelaren har samma val som annars, att
@@ -458,7 +460,7 @@ det behövs inte: det är samma simulator, bara utan LLM i ena eller båda rolle
 
 Bedömningen sker en gång per match: varje spelare som bedömer går igenom alla
 motståndare. Det kostar ett anrop per bedömare och motståndare, oavsett hur
-många rundor matchen har. När LLM:en också väljer dragen kostar varje drag ett
+många omgångar matchen har. När LLM:en också väljer dragen kostar varje drag ett
 anrop, alltså ett hundratal per match, och då tar kvoten slut fortare.
 
 Varje match i loggen bär ett läge – policy, llm eller mixed – som säger vem som
@@ -478,7 +480,7 @@ två tankar: räkna i liv, och tro samma sak om bordet varje gång. Att de sedan
 spelar hyfsat säger något om spelet. Att de inte bluffar beror bara på att vi
 byggde dem så.
 
-Han räknar i liv, inte i vunna rundor: att vinna en runda är inget värt i sig.
+Han räknar i liv, inte i vunna omgångar: att vinna en omgång är inget värt i sig.
 Och han har en statistisk syn på bordet – hur ofta en syn brukar lyckas på en
 viss nivå. Han lär sig inget om övriga spelare eller deras speltyper, varken
 under matchen eller mellan matcherna i en serie.
@@ -487,9 +489,9 @@ Tabellerna nedan gäller när hans oförutsägbarhet är noll. I simulatorn är 
 0,2, så i en riktig match tar han ibland ett annat, nästan lika bra drag. Det är
 avsiktligt: en motståndare ska inte kunna genomskåda honom helt.
 
-#### Runda för runda: så sitter han vid bordet
+#### Omgång för omgång: så sitter han vid bordet
 
-**När det är hans tur att öppna rundan** slår han tärningarna, tittar i bägaren
+**När det är hans tur att öppna omgången** slår han tärningarna, tittar i bägaren
 och säger vad tärningarna visar. Visar de 43 säger han 43. Han bluffar aldrig
 frivilligt.
 
@@ -545,7 +547,7 @@ försiktighet, och det syns i det sista svaret.
 Tre spelare: Axel, Berit och Cecilia. Alla har tre liv. Turen går Axel → Berit
 → Cecilia.
 
-**Axel öppnar rundan.** Han tittar i bägaren och ser 31. Han säger **31**, för
+**Axel öppnar omgången.** Han tittar i bägaren och ser 31. Han säger **31**, för
 det är vad tärningarna visar. Ingen bluff.
 
 **Berit får 31.** Tabellen säger **slå** på 31, så hon skakar om bägaren. Hon
@@ -577,7 +579,7 @@ Det här är Axels regel i korthet. Den som vill spela som han kan följa den
 utan att läsa tabellerna ovan. Reglerna gäller exakt när oförutsägbarheten är
 noll; med 0,2 tar han ibland ett annat, nästan lika bra drag.
 
-1. **Öppnar du rundan: säg vad tärningarna visar.** Alltid. Ingen bluff.
+1. **Öppnar du omgången: säg vad tärningarna visar.** Alltid. Ingen bluff.
 2. **Får du ett påstående på 21, 22, 33, 44, 55, 66 eller 65, syna.** Där
    ligger nästan varje slag under påståendet, så synen vinner.
 3. **Får du 11, 64, 63, 62, 61, 54, 53, 52, 51, 43 eller 42, skicka vidare.**
@@ -597,14 +599,14 @@ lägger sig. Då vinner man inget liv – man slipper bara en syn. Men den som s
 måste alltid höja, och då blir en del påståenden osanna ändå. Bluffen kommer av
 sig själv när den behövs. Det gör regeln enkel att följa och lätt att räkna på.
 
-En människa kan bluffa för att bli svårläst. Den mekanismen finns inte hos
+En människa kan bluffa för att bli svår att genomskåda. Den mekanismen finns inte hos
 Axel: han lär sig inget om dig under matchen, så det finns ingen att lura.
 
 #### Det han aldrig gör
 
 Han lär sig inget om dig under matchen, och inget mellan matcherna heller –
-samma regler gäller i runda 1 som i
-sista rundan. Han satsar inte på att vinna rundan, utan på att överleva
+samma regler gäller i omgång 1 som i
+sista omgången. Han satsar inte på att vinna omgången, utan på att överleva
 matchen. Och han bluffar aldrig för nöjes skull, bara när regeln tvingar honom.
 
 

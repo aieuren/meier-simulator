@@ -26,7 +26,7 @@ De fyra situationerna:
    hon minsta tillåtna höjning. Är hon oförutsägbar kan hon ta ett större kliv.
 3. Hon svarar på ett påstående. Hon synar om chansen att vinna är tillräckligt
    stor, annars skickar hon vidare. Ett Meier-påstående synar hon alltid, annars tar
-   rundan aldrig slut.
+   omgången aldrig slut.
 4. Hon tvingas höja. Hon väljer mellan att titta (och kunna påstå nära
    sanningen) eller påstå utan att titta (och dölja information).
 
@@ -339,7 +339,7 @@ Policy: jämför de två vägarna och välj den med högst `V`.
   sanningen och slippa risken).
 - Att inte titta är bättre när du ändå måste höja högt och tärningarna sannolikt är
   svaga — då slipper du bluffa med vetskap, och motståndaren får ingen
-  läsvinst från din tvekan.
+  bedömningsvinst från din tvekan.
 
 Beslutet fattas utan att titta (agenten väljer först, ser sedan). Det är
 regelmässigt korrekt: valet är gjort innan locket lyfts.
@@ -422,8 +422,8 @@ det en upptäckt, inte ett fel.
 ### 5.2 Meier — ett dyrt påstående, inte ett påtvingat
 
 Ett Meier-påstående har en egenhet i spelets mekanik: om ingen synar går bägaren ett
-helt varv, och den som påstår får då slå om och börja en ny runda i stället för
-att höja. En runda kan därför ta slut utan att någon förlorat ett liv.
+helt varv, och den som påstår får då slå om och börja en ny omgång i stället för
+att höja. En omgång kan därför ta slut utan att någon förlorat ett liv.
 
 BASE har ingen regel som tvingar fram en syn på Meier. Valet är ett vanligt
 EV-val bland de tre lagliga svaren. Att Meier ändå syns i praktiken beror på
@@ -437,11 +437,11 @@ avgörande för maskinen: en regel tar bort ett lagligt val, en konsekvens låte
 värderingen styra. Samma sak gäller de andra två svaren.
 
 Terminering. Utan tvångsregel måste termineringen vila på något annat.
-Den gör det: påståendet är monotont stigande inom en runda, och varje höjning närmar
+Den gör det: påståendet är monotont stigande inom en omgång, och varje höjning närmar
 sig Meier. När Meier väl står på bordet är en syn så pass mycket bättre än att
 lägga sig att den blir vald. Uppmätt över 200 matcher (1 855 livsförluster)
-kom alla livsförluster ur en syn — ingen runda tog slut på annat sätt. Motorn har
-dessutom ett skyddsnät som tvingar fram en syn om en runda drar ut på tiden.
+kom alla livsförluster ur en syn — ingen omgång tog slut på annat sätt. Motorn har
+dessutom ett skyddsnät som tvingar fram en syn om en omgång drar ut på tiden.
 
 ### 5.3 En ärlig konsekvens av designen
 
@@ -525,7 +525,7 @@ modellen får. Annars dömde de samma historik olika.
 Spelarna bedömer varandra **en gång per match**, när matchen är slut, och
 spelar matchen på den bild de hade med sig in. Det är en medveten avgränsning:
 en människa kan inte bedöma en motståndare efter ett påstående, och knappt
-efter en runda. Man får lära känna sina motståndare över längre tid.
+efter en omgång. Man får lära känna sina motståndare över längre tid.
 
 Följderna:
 
@@ -539,7 +539,7 @@ Följderna:
   ett nytt modellanrop: en motståndare som slogs ut tidigt får ingen ny bild
   bara för att matchen spelades vidare.
 
-Det gör också att en match kostar som mest ett läseanrop per motståndare, i
+Det gör också att en match kostar som mest ett bedömningsanrop per motståndare, i
 stället för ett per nytt bevis. Rutan "Motståndarbilder" i webbappen visar
 därför bilden från förra matchslutet, och slutbedömningen visar den nya.
 
@@ -661,8 +661,8 @@ Därför finns `START_CALL_RATE = 0,25` och `OpponentTracker.call_ratio()`: rati
 Profilen får aldrig använda information som inte var offentlig vid
 beslutstillfället. I synnerhet:
 
-- Bluffar kan bara räknas ur avslutade rundor, där en syn avslöjade
-  tärningarna. Den pågående rundan får aldrig bidra.
+- Bluffar kan bara räknas ur avslutade omgångar, där en syn avslöjade
+  tärningarna. Den pågående omgången får aldrig bidra.
 - Motståndarens dolda tärningar och framtida drag får aldrig ingå.
 - Ett påstående utan att titta avslöjas av en syn som alla andra, och är det
   osant är det en bluff. Det räknas som `unlooked` och vägs halvt
@@ -735,7 +735,7 @@ konkret exempel på varför frysning + färsk kalibrering är ett krav.
   `syna` eller `skicka` — och synar alltid (avsnitt 5.2).
 - Saknad motståndardata: med för få observationer faller den bedömande agenten
   tillbaka på bordets nivåtro. `reading` skalar hur snabbt profilen får genomslag.
-- Tom historik (första rundan): alla agenter spelar som BASE tills data finns.
+- Tom historik (första omgången): alla agenter spelar som BASE tills data finns.
 - LLM otillgänglig: matchen **avbryts**. En LLM-spelare får tre försök per
   beslut. Ger modellen inget användbart svar, eller faller anropet, höjs
   `LLMError` och spelet stannar. Reservpolicyn anropas aldrig, för då skulle
@@ -745,9 +745,9 @@ konkret exempel på varför frysning + färsk kalibrering är ett krav.
 ### 8.1 Fall: livelock när ingen synade
 
 Symptom: matcher med flera agenter tog aldrig slut (9 999 passningar, 1 478
-rundor) och avbröts först av en hård gräns. Orsak: med `q` strax under
+omgångar) och avbröts först av en hård gräns. Orsak: med `q` strax under
 syn-tröskeln synade ingen agent. påståendet nådde Meier, gick ett varv, och
-den som påstår slog om och började en ny runda — utan att någon förlorade liv.
+den som påstår slog om och började en ny omgång — utan att någon förlorade liv.
 
 Åtgärd: Meier-regeln (avsnitt 5.2). Den är inte en heuristik utan en direkt följd
 av spelets mekanik, och den gör terminering till en garanterad egenskap. Testet
@@ -815,7 +815,7 @@ nuvarande profilerna, med Axel och Berit på samma parametrar.
 
 Vid varje beslutspunkt får agenten:
 
-- aktuellt speltillstånd (runda, påstående, vem som bär påståendet, antal
+- aktuellt speltillstånd (omgång, påstående, vem som bär påståendet, antal
   aktiva spelare),
 - egna tärningar endast när de är kända (beslut 1 och 4-titta),
 - senaste annonserade värde,

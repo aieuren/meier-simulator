@@ -137,7 +137,7 @@ class MeierPlayerAgent(Agent):
     ) -> Announcement:
         """Bestäm spelarens påstående givet utfallet av ett tärningsslag.
 
-        ``previous_claim`` är det senaste påståendet i rundan om spelaren höjer efter
+        ``previous_claim`` är det senaste påståendet i omgången om spelaren höjer efter
         ett helt varv och alltså redan har tittat på tärningarna. Då måste påståendet
         vara strikt högre. Att **slå** mot ett påstående går i stället via
         :meth:`announce_shake`, som först låter spelaren välja om den vill titta.
@@ -467,7 +467,7 @@ class MeierPlayerAgent(Agent):
         Spelaren kan **Syna**, **Slå** (höja) eller **Skicka vidare**.
         ``opponent`` är namnet på den som håller påståendet. Den här LLM-agenten
         använder det inte, men tar emot det så att motorn kan behandla alla
-        agenttyper lika (den strategiska agenten läser det).
+        agenttyper lika (den strategiska agenten använder det).
         """
         if not rules.is_valid_value(claim):
             raise ValueError(f"{claim} är inte ett giltigt påstående")

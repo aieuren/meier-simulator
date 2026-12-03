@@ -8,7 +8,7 @@ Här viks den ut till fem tabeller som var och en har **en rad per sak**:
 ``match``           en rad per match
 ``player_match``    en rad per spelare och match
 ``action``          en rad per spelåtgärd (påstå, slå, skicka, syna)
-``round``           en rad per runda
+``round``           en rad per omgång
 ``read``            en rad per bedömare, motståndare och tidpunkt
 =================  ==========================================================
 
@@ -41,7 +41,7 @@ TABLES: dict[str, dict[str, Any]] = {
             ("game", "int", "matchens nummer i serien"),
             ("failed", "bool", "matchen spelades inte klart"),
             ("mode", "text", "policy, llm eller mixed – vem som beslutade"),
-            ("rounds", "int", "antal rundor"),
+            ("rounds", "int", "antal omgångar"),
             ("players", "int", "antal spelare"),
             ("lives_per_player", "int", "liv per spelare vid start"),
             ("winner", "text", "vinnarens namn"),
@@ -97,9 +97,9 @@ TABLES: dict[str, dict[str, Any]] = {
         "columns": [
             ("source", "text", "loggfil"),
             ("game", "int", "matchens nummer"),
-            ("round", "int", "rundans nummer"),
+            ("round", "int", "omgångens nummer"),
             ("seq", "int", "åtgärdens ordning i hela matchen"),
-            ("round_seq", "int", "åtgärdens ordning inom rundan"),
+            ("round_seq", "int", "åtgärdens ordning inom omgången"),
             ("player", "text", "vem som agerade"),
             ("role", "text", "rollens nyckel"),
             ("action", "text", "påstå, slå, höja, skicka eller syna"),
@@ -127,14 +127,14 @@ TABLES: dict[str, dict[str, Any]] = {
         ],
     },
     "round": {
-        "grain": "en rad per runda och match",
+        "grain": "en rad per omgång och match",
         "columns": [
             ("source", "text", "loggfil"),
             ("game", "int", "matchens nummer"),
-            ("round", "int", "rundans nummer"),
-            ("start_shown", "int", "tärningarna när rundan började"),
-            ("end_shown", "int", "tärningarna när rundan avgjordes"),
-            ("rolls", "int", "antal slag i rundan"),
+            ("round", "int", "omgångens nummer"),
+            ("start_shown", "int", "tärningarna när omgången började"),
+            ("end_shown", "int", "tärningarna när omgången avgjordes"),
+            ("rolls", "int", "antal slag i omgången"),
             ("actions", "int", "antal åtgärder"),
             ("claims", "int", "antal egna påståenden"),
             ("unseen", "int", "påståenden utan att titta"),
@@ -142,11 +142,13 @@ TABLES: dict[str, dict[str, Any]] = {
             ("calls", "int", "antal synar"),
             ("lives_lost", "int", "liv som förlorades"),
             ("losers", "text", "vilka som förlorade liv (kommaseparerat)"),
-            ("first_claim", "int", "rundans första påstående"),
-            ("last_claim", "int", "rundans sista påstående"),
+            ("first_claim", "int", "omgångens första påstående"),
+            ("last_claim", "int", "omgångens sista påstående"),
             ("caller", "text", "vem som synade"),
             ("caller_loses", "bool", "synaren förlorade"),
-            ("ended_by", "text", "syna, omkast, varv eller slut"),
+            ("ended_by", "text", "syna eller meier_varv"),
+            ("declined", "text", "vid meier_varv: vilka som avstod från att syna"),
+            ("sista", "bool", "matchen tog slut i omgången"),
         ],
     },
     "read": {
@@ -401,6 +403,8 @@ def _round_rows(rec: dict[str, Any], source: str) -> list[dict[str, Any]]:
             "caller": row.get("caller"),
             "caller_loses": row.get("caller_loses"),
             "ended_by": row.get("ended_by"),
+            "declined": ", ".join(row.get("declined") or []),
+            "sista": bool(row.get("sista")),
         }
         for row in rows
     ]

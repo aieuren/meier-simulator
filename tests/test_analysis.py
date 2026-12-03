@@ -382,14 +382,14 @@ def test_analysis_ask_uses_llm(monkeypatch):
     assert res.json()["answer"] == "42"
 
 
-# -- Detaljvy: match → runda → händelse -------------------------------------
+# -- Detaljvy: match → omgång → händelse -------------------------------------
 
 
 def test_group_rounds_splits_on_round_number():
     rec = _records(1)[0]
     rounds = match.group_rounds(rec["events"])
     assert len(rounds) == rec["rounds"]
-    # Alla händelser ska hamna i exakt en runda, i loggordning.
+    # Alla händelser ska hamna i exakt en omgång, i loggordning.
     assert sum(len(r["events"]) for r in rounds) == len(rec["events"])
     assert [r["round"] for r in rounds] == list(range(1, rec["rounds"] + 1))
 
@@ -437,7 +437,7 @@ def test_match_detail_marks_claim_truth_on_call_events():
 
 
 def test_group_rounds_tracks_final_dice_after_reroll():
-    """Ett slag mitt i rundan byter tärningar. Rubriken ska visa båda."""
+    """Ett slag mitt i omgången byter tärningar. Rubriken ska visa båda."""
     events = [
         {"kind": "roll", "round": 1, "shown_name": "43", "dice": [3, 4]},
         {"kind": "action", "round": 1, "action": "påstå", "shown_name": "43"},
@@ -459,7 +459,7 @@ def test_match_detail_has_rounds_and_summary():
     assert detail["events"] == len(rec["events"])
     assert len(detail["rounds_list"]) == rec["rounds"]
     assert all("events" in r for r in detail["rounds_list"])
-    # Rundorna bär händelserna, så listan ska inte ligga med en gång till.
+    # Omgångarna bär händelserna, så listan ska inte ligga med en gång till.
     assert "events_list" not in detail
 
 

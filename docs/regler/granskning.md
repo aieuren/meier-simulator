@@ -39,11 +39,11 @@ tillåter det, och LLM-agenten kan göra det.
 | 10 | Tre liv, ute vid noll | ✅ | liv: 2 → 1 → 0, `out=True` vid noll |
 | 11 | Sist kvar vinner | ✅ | 100 matcher, alltid minst en kvar |
 | 12 | Skicka vidare behåller påstående och tärningar | ✅ | 3448 skicka-händelser, tärningarna oförändrade |
-| 13 | Påståendet stiger strikt inom rundan | ✅ | 0 brott på 60 matcher |
+| 13 | Påståendet stiger strikt inom omgången | ✅ | 0 brott på 60 matcher |
 | 14 | Bägaren till föregående aktiva spelare | ✅ | 1727/1727 kontroller (100 %) |
 | 15 | Helt varv → måste höja | ✅ | 743 höjningar efter fullt varv på 40 matcher |
-| 16 | Meier-varv → slå om, ingen livsförlust | ✅ | `higher_options(21) == []`, mätt 0 av 1158 rundor |
-| 17 | En runda slutar vid syn | ✅ | 0 rundor utan syn på 1158 |
+| 16 | Meier-varv → slå om, ingen livsförlust | ✅ | `higher_options(21) == []`, mätt 0 av 1158 omgångar |
+| 17 | En omgång slutar vid syn | ✅ | 0 omgångar utan syn på 1158 |
 | 18 | **Första påståendet får vara lägre än tärningarna** | ⚠️ | Motorn: ja. Policyn: nej. Se nedan. |
 | 19 | **Skicka vidare sker utan att syna – tärningarna läcker inte** | ✅ | `decide()` tar `bid` och `lives`, aldrig tärningsvärdet. 4 anropsställen, 0 läckor. |
 

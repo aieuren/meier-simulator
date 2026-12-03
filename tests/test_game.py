@@ -92,7 +92,7 @@ def test_forced_raise_rerolls_the_dice():
     b = ScriptedAgent("B", [11], [("skicka", None), ("syna", None)])
     game = Game.new([a, b])
     rolls = iter([(6, 2), (5, 1)])  # först 62, sedan 51 vid omslaget
-    game.roll = lambda: next(rolls, (3, 1))  # därefter ny runda
+    game.roll = lambda: next(rolls, (3, 1))  # därefter ny omgång
     game.play(max_rounds=1)
     log = "\n".join(game.log)
     # A slog om till 51 och höjde till 61; B synade och tärningarna (51) visade
@@ -122,7 +122,7 @@ def test_meier_full_loop_triggers_reroll():
 
 
 def test_bag_goes_to_previous_active_player_every_round():
-    """Regeln: bägaren går till föregående spelare, som börjar nästa runda.
+    """Regeln: bägaren går till föregående spelare, som börjar nästa omgång.
 
     Utslagna spelare hoppas över. Detta mäts på riktiga matcher, så att
     ``_previous_active`` inte kan glida ifrån regeltexten.
@@ -146,8 +146,8 @@ def test_bag_goes_to_previous_active_player_every_round():
             gone = re.match(r"\s+(\w+) är ute!", line)
             if gone:
                 out.add(gone.group(1))
-            if line.startswith("Runda ") and loser:
-                starter = re.search(r"Runda \d+: (\w+) slår", line).group(1)
+            if line.startswith("Omgång ") and loser:
+                starter = re.search(r"Omgång \d+: (\w+) slår", line).group(1)
                 active = [n for n in names if n not in out]
                 if loser in active:
                     expected = active[(active.index(loser) - 1) % len(active)]
@@ -164,7 +164,7 @@ def test_bag_goes_to_previous_active_player_every_round():
                 )
                 checks += 1
                 loser = None
-    assert checks > 300, "för få rundor för att testet ska betyda något"
+    assert checks > 300, "för få omgångar för att testet ska betyda något"
 
 
 def test_engine_accepts_lower_first_claim():

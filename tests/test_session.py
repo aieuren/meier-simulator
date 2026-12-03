@@ -501,7 +501,7 @@ def test_new_round_starts_with_previous_active_before_loser():
     assert result is not None
     loser_idx = next(i for i, p in enumerate(players) if p.name == result.loser)
     expected = session._previous_active(loser_idx)
-    # Nästa runda börjar hos spelaren före den som förlorade livet.
+    # Nästa omgång börjar hos spelaren före den som förlorade livet.
     assert session.actor == expected
     last = session.to_dict()["log"][-1]
     assert last["kind"] == "roll"
@@ -580,7 +580,7 @@ def test_run_to_round_end_stops_after_a_call():
     session = Session.new(players)
     start_round = session.round
     created = session.run_to_round_end()
-    # Synen avslutar rundan och en ny runda har börjat.
+    # Synen avslutar omgången och en ny omgång har börjat.
     assert any(e.action == "syna" for e in created)
     assert session.round == start_round + 1
 
@@ -603,7 +603,7 @@ def test_run_to_end_finishes_the_whole_match():
     created = session.run_to_end()
     assert session.finished is True
     assert session.to_dict()["phase"] == "finished"
-    # Flera rundor spelades, och en vinnare står kvar.
+    # Flera omgångar spelades, och en vinnare står kvar.
     assert any(e.action == "syna" for e in created)
     state = session.to_dict()
     assert len([p for p in state["order"] if p["lives"] > 0]) == 1
@@ -746,9 +746,9 @@ def test_new_round_logs_a_fresh_roll_entry():
     ]
     session = Session.new(players)
     session.advance()  # påstående
-    session.advance()  # syn -> livsrad, ny runda, nytt tärningsutfall
+    session.advance()  # syn -> livsrad, ny omgång, nytt tärningsutfall
     kinds = [row["kind"] for row in session.to_dict()["log"]]
-    # roll, action(påstående), action(syna), life(förlorat liv), roll(ny runda)
+    # roll, action(påstående), action(syna), life(förlorat liv), roll(ny omgång)
     assert kinds == ["roll", "action", "action", "life", "roll"]
 
 
@@ -763,7 +763,7 @@ def test_run_to_call_log_is_ordered_downward():
     session.run_to_call()
     log = session.to_dict()["log"]
     rounds = [row["round"] for row in log]
-    # Rundnumret får aldrig gå bakåt: loggen byggs nedåt.
+    # Omgångsnumret får aldrig gå bakåt: loggen byggs nedåt.
     assert rounds == sorted(rounds)
     # Varje action följer efter ett tärningsutfall.
     assert log[0]["kind"] == "roll"
@@ -1160,4 +1160,54 @@ def test_assessment_explains_a_player_who_does_not_read():
     for row in session.to_dict()["assessment"]:
         assert row["reads"] is False
         assert row["profiles"] == []
-        assert "Läser ingen motståndare" in row["note"]
+        assert "Bedömer ingen motståndare" in row["note"]
+
+
+def _lap_session(claims, actions, steg=8):
+    """Session där skriptet tvingar fram ett bestämt förlopp."""
+    players = [
+        make_player(k, ScriptedLLM(claims=claims, actions=actions)) for k in "abcd"
+    ]
+    session = Session.new(players)
+    for _ in range(steg):
+        session.advance()
+    return session
+
+
+def test_meier_full_lap_ends_the_round_without_lives():
+    """Ett Meier-påstående som går ett helt varv stänger omgången utan livsförlust.
+
+    Det är det andra sättet en omgång kan sluta, vid sidan av syn. Raden ska
+    säga vad som hände och vilka som avstod, så att analysen kan svara på vem
+    som lät Meier gå vidare.
+    """
+    from meier import protocol
+
+    session = _lap_session([41, 21], ["slå"] + ["skicka"] * 40)
+    lap = [e for e in session.log if e.kind == "lap"]
+    assert len(lap) == 1, "Meier-varvet ska skrivas som en egen rad i loggen"
+    entry = lap[0]
+    assert entry.claim == rules.MEIER
+    assert entry.passes == 3
+    assert len(entry.declined) == 3
+    assert "helt varv" in entry.public
+    assert session.lives == [3, 3, 3, 3], "ett Meier-varv kostar inga liv"
+    assert session.round == 2, "omgången ska räknas upp"
+
+    index = next(i for i, e in enumerate(session.log) if e is entry)
+    efter = session.log[index + 1]
+    assert (efter.kind, efter.player_name) == ("roll", entry.player_name), (
+        "samma spelare slår om och börjar nästa omgång"
+    )
+
+    rows = protocol.round_rows([e.to_dict() for e in session.log])
+    assert rows[0]["ended_by"] == "meier_varv"
+    assert rows[0]["declined"] == entry.declined
+    assert rows[0]["sista"] is False
+
+
+def test_full_lap_below_meier_stays_in_the_same_round():
+    """Ett varv med ett lägre påstående tvingar en höjning i samma omgång."""
+    session = _lap_session([41, 52], ["skicka"] * 40)
+    assert session.round == 1, "bara Meier-varvet stänger omgången"
+    assert not [e for e in session.log if e.kind == "lap"]

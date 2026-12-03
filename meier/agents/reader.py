@@ -131,7 +131,7 @@ class OpponentReader:
 
     Bilden räknas bara om vid ett **matchslut**, aldrig mitt i en match. En
     människa kan inte bedöma en motståndare efter ett påstående, och knappt
-    efter en runda; hen får lära känna sina motståndare över längre tid. Under
+    efter en omgång; hen får lära känna sina motståndare över längre tid. Under
     matchen spelar bedömaren därför på bilden hen hade med sig in, och en match
     gör som mest ett anrop per motståndare — vid slutet.
     """
@@ -163,7 +163,7 @@ class OpponentReader:
         """Motståndarprofilen för ``player``, som den löd vid förra matchslutet.
 
         ``None`` betyder att bedömaren inte har någon bild än — då gäller bordets
-        egna tal, precis som för en spelare som inte läser alls.
+        egna tal, precis som för en spelare som inte bedömer alls.
         """
         return tracker.assessed(self.owner).get(player)
 

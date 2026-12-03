@@ -158,7 +158,7 @@ def test_run_matches_numbers_the_games(monkeypatch):
 
 
 def test_progress_reports_each_round(monkeypatch):
-    """Rundan ska rapporteras medan matchen spelas, inte bara vid start.
+    """Omgången ska rapporteras medan matchen spelas, inte bara vid start.
 
     En match tar minuter. Utan rapporter står statusraden still och ser ut att
     ha fastnat, trots att allt går som det ska.
@@ -173,7 +173,7 @@ def test_progress_reports_each_round(monkeypatch):
 
     assert seen, "progress ska rapporteras minst en gång per match"
     assert {g for g, _ in seen} == {1}
-    # Första rapporten är runda 1, och rundnumret får aldrig gå bakåt.
+    # Första rapporten är omgång 1, och rundnumret får aldrig gå bakåt.
     assert seen[0][1] == 1
     assert [r for _, r in seen] == sorted(r for _, r in seen)
 
@@ -213,7 +213,7 @@ def test_on_match_done_runs_when_a_match_is_finished(monkeypatch):
 
 
 def test_play_match_calls_on_progress_when_a_round_ends(monkeypatch):
-    """on_progress ska anropas från play_match, med runda och antal kvar."""
+    """on_progress ska anropas från play_match, med omgång och antal kvar."""
     monkeypatch.setattr(match, "_new_agents", make_agents)
     seen: list[tuple[int, int]] = []
 
@@ -396,10 +396,10 @@ def test_loggen_saknar_regelnamn_men_vyn_har_dem():
 
 
 def test_bilden_sparas_bara_vid_matchslut():
-    """En bild per bedömare och match, tagen när matchen är slut — inte per runda."""
+    """En bild per bedömare och match, tagen när matchen är slut — inte per omgång."""
     rec = match.play_match(["axel", "berit", "cecilia", "david"], decide_with_llm=False, read_with_llm=False)
     raw = rec.to_dict()
-    assert "read_snapshots" not in raw, "ingen lägesbild per runda längre"
+    assert "read_snapshots" not in raw, "ingen lägesbild per omgång längre"
     # Bilden är komplett: den bär etikett och källa.
     finals = [row for v in raw["reads"] for row in v["profiles"]]
     assert finals
@@ -821,3 +821,43 @@ def test_a_failed_reading_becomes_a_dropout(monkeypatch):
     assert len(recs) == 1
     assert recs[0].to_dict().get("failed") is True
     assert recs[0].kind == "llm"
+
+
+def test_summarize_counts_meier_varv_and_who_declined():
+    """Meier-varven ska räknas per serie och per spelare som avstod."""
+    stat = {
+        "eliminated": False,
+        "lives_lost": 0,
+        "claims": 1,
+        "unseen": 0,
+        "bluffs": 0,
+        "truths": 1,
+        "decisions": 1,
+        "raises": 0,
+        "passes": 1,
+        "calls": 0,
+        "calls_won": 0,
+        "calls_lost": 0,
+    }
+    rec = {
+        "game": 1,
+        "rounds": 2,
+        "winner_role": "axel",
+        "winner": "Axel",
+        "starter": "Axel",
+        "players": [
+            {"role": "axel", "name": "Axel", "params": None, "uses_llm": False},
+            {"role": "berit", "name": "Berit", "params": None, "uses_llm": True},
+        ],
+        "player_stats": {"Axel": dict(stat), "Berit": dict(stat)},
+        "round_rows": [
+            {"round": 1, "ended_by": "meier_varv", "declined": ["Berit"], "calls": 0},
+            {"round": 2, "ended_by": "syna", "declined": [], "calls": 1, "sista": True},
+        ],
+        "events": [],
+    }
+    summary = match.summarize([rec])
+    assert summary["meier_varv"] == 1
+    assert summary["meier_varv_share"] == 0.5
+    assert summary["roles"]["berit"]["meier_declines"] == 1
+    assert summary["roles"]["axel"]["meier_declines"] == 0
