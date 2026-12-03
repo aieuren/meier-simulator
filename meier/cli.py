@@ -205,7 +205,7 @@ def _cmd_match(args: argparse.Namespace) -> int:
     if args.no_llm:
         print("\n(utan LLM-anrop: bara mekaniska repliker, inga tokens förbrukade)")
     elif args.rules_decide:
-        print("\n(regler väljer dragen, modellen läser motståndarna)")
+        print("\n(regler väljer dragen, modellen bedömer motståndarna)")
     else:
         tok = stats["tokens"]
         print(f"\nTokenförbrukning (provider {records[0].provider}, modell {records[0].model}):")
@@ -278,7 +278,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_match.add_argument(
         "--rules-decide",
         action="store_true",
-        help="Låt reglerna välja dragen, men låt LLM läsa motståndarna.",
+        help="Låt reglerna välja dragen, men låt LLM bedöma motståndarna.",
     )
     p_match.add_argument("--verbose", action="store_true")
     p_match.set_defaults(func=_cmd_match)

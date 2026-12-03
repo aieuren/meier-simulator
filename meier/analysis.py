@@ -199,7 +199,7 @@ Svara ALLTID med ett JSON-objekt och inget annat:
 Fältet "cannot_answer":
 - Sätt det till null när resultatet räcker för att svara.
 - Sätt det annars till en kort mening om vilken uppgift som fattas, t.ex.
-  "Frågan kräver att läsbilderna finns per beslut, men de finns bara per runda".
+  "Frågan kräver att bedömningsbilderna finns per beslut, men de finns bara per runda".
   Skriv då också i "answer" vad som ändå går att säga.
 
 Diagrammet ska vara null om inget diagram passar. Annars något av:

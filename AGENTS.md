@@ -928,9 +928,9 @@ python -m meier.cli announce 2 5 --role david
 python -m meier.cli play berit cecilia david
 ```
 
-## Four documents, four audiences
+## Documents and their audiences
 
-Documentation drifts. This repo keeps four files that must agree with the
+Documentation drifts. This repo keeps the files below that must agree with the
 code, and `tests/test_docs.py` enforces it:
 
 | File | Reader | Content |
@@ -940,6 +940,7 @@ code, and `tests/test_docs.py` enforces it:
 | `docs/om-meier-simulatorn.md` | a friend who just wants to understand | what it is, rules, players, how the machine is built |
 | `docs/agent-model.md` | whoever tunes the model | formulas, calibration, measurements |
 | `docs/regler/granskning.md` | anyone doubting the engine | rule-by-rule audit with measurements |
+| `docs/begrepp.md` | whoever writes code, docs or prompts | the terms we use, and the words we do not |
 
 The rules file is canonical. If code and rules disagree, the code is wrong.
 If prose in `docs/om-meier-simulatorn.md` and the rules file disagree, the prose is wrong.

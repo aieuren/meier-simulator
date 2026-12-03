@@ -14,9 +14,9 @@ observerbart beteende. Det är inte bara en konvention: sammanställningen byggs
 ``OpponentTracker``, som per konstruktion bara tar emot offentliga händelser
 (se modulens docstring).
 
-Utan LLM i läsaren räknar sekreterarens aritmetik bilden. Är LLM:en vald
-gäller den: svarar den inte går läsningen inte att lita på, och då avbryts
-matchen i stället för att en tyst formel tar över.
+Utan LLM räknar sekreterarens aritmetik bilden. Är LLM:en vald gäller den:
+svarar den inte går bedömningen inte att lita på, och då avbryts matchen i
+stället för att en tyst formel tar över.
 """
 
 from __future__ import annotations
