@@ -1,0 +1,88 @@
+# Begreppslista
+
+Ordlistan finns för oss som bygger och skriver om simulatorn. Den håller reda på
+vilka ord vi använder och vilka vi lagt bort. Vad begreppen betyder i sitt
+sammanhang står i [om-meier-simulatorn.md](om-meier-simulatorn.md),
+[agent-model.md](agent-model.md) och [regler/meier-regler.md](regler/meier-regler.md);
+här står bara termen och en rad om vad den är.
+
+## Så underhålls listan
+
+- Två sektioner, och bara två: ord vi använder, och ord vi inte använder.
+- En term per rad med en kort mening: vad det är, inte hur det fungerar. Behöver
+  läsaren mer är det dokumenten ovan som gäller.
+- Kodnamnet står i parentes efter ordet när koden har ett eget namn, i backticks.
+  Svenska först; engelska bara som kodnamn.
+- Alfabetisk ordning i båda sektionerna, med å, ä och ö sist.
+- Ett nytt ord som vi kommer överens om i en tråd ska in här i samma ändring som
+  inför det, även när ordet bara byts i en enda fil.
+- Byter vi ord flyttas det gamla till "Ord vi inte använder" med ersättningen
+  bredvid. Raden stryks inte, för den som minns det gamla ordet ska hitta hit.
+- Bara hela begrepp får en rad. Böjningar och stavningsvarianter skrivs inte ut
+  som egna rader.
+
+## Ord vi använder
+
+| Term | Vad det är |
+|---|---|
+| Anrop (`calls`) | Ett svar från LLM:en; räknas per modell och per roll. |
+| Bedöma | Att av offentligt beteende dra slutsatser om en motståndare. |
+| Bedömare (`OpponentReader`) | Den som gör bedömningen: LLM:en när den är på, annars formeln. |
+| Bedömning (`reading`, `assess`) | Bilden av en motståndare; görs om en gång per match. |
+| Bedömningsanrop (`reader_calls`) | Den del av anropen som gick till bedömningen i stället för till dragen. |
+| Bedömningsförmåga (`reading`) | Parametern som avgör hur mycket bilden får styra dragen. |
+| Bild | Det bedömaren kommer fram till om en motståndare. |
+| Bluff | Ett påstående som är högre än tärningarna visar. |
+| Bordet | Tillståndet som följer med mellan matcherna i en serie. |
+| Bortfall (`failures`, `kind`) | En match som inte spelades klart; typen är `llm` eller `oväntat`. |
+| Bära påståendet | Att vara den som betalar om påståendet fälls. |
+| Försiktighet (`caution`) | Parametern som styr hur gärna spelaren undviker risk. |
+| Genomskåda | Att kunna förutse en spelares drag ur mönstret. |
+| Grundtaktik (`BasePolicy`) | Den fasta räkneregeln som spelar när LLM:en är av. |
+| Höja | Att säga ett strikt högre påstående än det som står. |
+| Kvot (`MEIER_MAX_RPM`) | Taket för hur många anrop per minut som får göras. |
+| Liv (`lives`) | Spelaren har tre; en fälld syn kostar ett. |
+| LLM (`llm`) | Språkmodellen som kan välja drag och göra bedömningar. |
+| LLM:en bedömer motståndarna (`read_with_llm`) | Valet att låta LLM:en göra bedömningen. |
+| LLM:en väljer dragen (`decide_with_llm`) | Valet att låta LLM:en göra dragen. |
+| Loggen (`log`) | Protokollet för en serie, som fil och i loggrepet. |
+| Läge (`mode`) | Vem som beslutade i en match: `policy`, `llm` eller `mixed`. |
+| Match | Många rundor i följd, till dess att en spelare står kvar. |
+| Meier | Påståendet 21, spelets högsta; kostar två liv. |
+| Motståndarprofil (`OpponentProfile`) | Bedömarens bild av en motståndare, i tal. |
+| Oförutsägbarhet (`unpredictability`) | Parametern som styr hur mycket spelaren varierar sig. |
+| Profil (`profile`) | Spelarens fyra tal; varje spelare har sin egen, även när talen sammanfaller. |
+| Protokoll (`protocol`) | Den loggade redogörelsen för en match. |
+| Påstående (`claim`) | Det en spelare säger att tärningarna visar. |
+| Roll (`role`) | En av de fem spelarna, med namn och profil. |
+| Runda | Från första påståendet till dess att någon synar. |
+| Sammanställning (`OpponentTracker`) | Sekreterarens räkning av vad som hänt vid bordet, utan tolkning. |
+| Sekreteraren | Den aritmetiska bokföringen som ger bedömaren underlag. |
+| Serie | Många matcher i följd vid samma bord. |
+| Skicka vidare | Att ta över påståendet utan att höja. |
+| Slå | Att skaka en ny bägare. |
+| Statistik (`statistics`) | Parametern som styr hur mycket sannolikheter får väga. |
+| Syna (`decide_call`) | Att ifrågasätta påståendet; den som har fel tappar liv. |
+| Titta | Att lyfta på locket och se sina egna tärningar. |
+| Tolka | Att LLM:en gör en bild av sammanställningen. |
+| Tärningarna visar (`shown`) | Utfallet spelaren ser när den tittat. |
+| Öppna rundan | Att säga det första påståendet i en runda. |
+
+## Ord vi inte använder
+
+| Ord | Använd i stället |
+|---|---|
+| blint, spelar blint | utan bild av motståndarna |
+| brytare, LLM-brytare | val (LLM eller inte) |
+| går att läsa, om ett mönster | går att genomskåda |
+| hållare | den som bär påståendet |
+| läsa, läser, om motståndare | bedöma, bedömer |
+| läsanrop | bedömningsanrop |
+| läsare | bedömare |
+| läsförmåga | bedömningsförmåga (`reading`) |
+| läsning | bedömning |
+| lättläst | lätt att genomskåda |
+| modell, om LLM:en | LLM; modell bara om leverantörens modellnamn, och spelmodellen om simulatorns egen modell |
+| språkmodell | LLM |
+| titta på motståndarna | bedöma motståndarna; titta gäller bara egna tärningar |
+| utvärderingsläge | utan LLM |

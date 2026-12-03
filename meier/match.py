@@ -74,8 +74,8 @@ def _new_agents(
     """Bygg spelarna för en match, med de två LLM-valen för sig.
 
     ``decide_with_llm`` styr vem som väljer draget, ``read_with_llm`` vem som
-    bedömer motståndarna. De är oberoende: regler kan spela medan modellen läser,
-    och modellen kan spela medan sekreterarens aritmetik räknar bilden.
+    bedömer motståndarna. De är oberoende: regler kan spela medan modellen
+    bedömer, och modellen kan spela medan sekreterarens aritmetik räknar bilden.
 
     Varje LLM-spelare får sin egen klient så att tokenräkningen hålls åtskild.
     Axel får ingen besluts­klient — han är referensen utan språkmodell.
@@ -100,7 +100,7 @@ def _new_agents_no_llm(role_keys: Iterable[str]):
 
 
 def _attach_tracker(agents: list) -> "OpponentTracker":
-    """Ge varje läsande spelare samma motståndarmodell. Returnera den."""
+    """Ge varje bedömande spelare samma motståndarmodell. Returnera den."""
     from .opponents import OpponentTracker
 
     tracker = OpponentTracker()
@@ -203,8 +203,8 @@ class GameRecord:
     events: list[dict[str, Any]]
     player_stats: dict[str, dict[str, Any]]
     usage: dict[str, Any] = field(default_factory=dict)
-    #: Vad spelarna trodde om varandra när matchen var slut: en rad per läsande
-    #: spelare med en profil per motståndare.
+    #: Vad spelarna trodde om varandra när matchen var slut: en rad per
+    #: bedömande spelare med en profil per motståndare.
     reads: list[dict[str, Any]] = field(default_factory=list)
     started_at: float = field(default_factory=time.time)
     finished_at: float | None = None
@@ -309,8 +309,8 @@ def play_match(
     winner_role = next(a.role.key for a in agents if a.name == winner)
 
     # Första spelaren med en LLM-klient anger provider/model (Axel har ingen).
-    # Läsarens klient räknas också: en serie där bara läsningen använder LLM:en
-    # ska inte påstå att ingen modell var inblandad.
+    # Bedömarens klient räknas också: en serie där bara bedömningen använder
+    # LLM:en ska inte påstå att ingen modell var inblandad.
     cfg = next(
         (
             getattr(client, "config", None)
@@ -385,11 +385,11 @@ def _player_entry(index: int, agent: Any, lives: int) -> dict[str, Any]:
 
 
 def _usage_clients(agent: Any) -> list[tuple[Any, bool]]:
-    """Agentens klienter, med en flagga för om klienten är läsarens.
+    """Agentens klienter, med en flagga för om klienten är bedömarens.
 
-    Läsaren har en egen klient. Räknas den inte med syns läsanropen aldrig i
-    protokollet, och en serie där bara läsningen använder LLM:en skulle
-    rapportera noll anrop och inga modeller.
+    Bedömaren har en egen klient. Räknas den inte med syns bedömningsanropen
+    aldrig i protokollet, och en serie där bara bedömningen använder LLM:en
+    skulle rapportera noll anrop och inga modeller.
     """
     pairs: list[tuple[Any, bool]] = []
     for owner, is_reader in ((agent, False), (getattr(agent, "reader", None), True)):
@@ -402,9 +402,9 @@ def _usage_clients(agent: Any) -> list[tuple[Any, bool]]:
 def _match_usage(agents: list) -> dict[str, Any]:
     """Summera LLM-förbrukningen för alla agenter i en match.
 
-    Varje LLM-spelare har sin egen klient och läsaren sin egen, så en matchs
+    Varje LLM-spelare har sin egen klient och bedömaren sin egen, så en matchs
     total är summan över dem. ``by_role`` visar hur mycket varje roll drog, och
-    ``reader_calls`` hur mycket av det som var läsning — det avslöjar om en
+    ``reader_calls`` hur mycket av det som var bedömning — det avslöjar om en
     spelare (t.ex. en som resonerar mer) är dyrare än de andra. Axel saknar
     klient och bidrar med noll.
     """
