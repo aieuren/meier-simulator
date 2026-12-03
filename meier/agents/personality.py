@@ -62,7 +62,7 @@ _UNPREDICTABILITY = {
     "mycket låg": "Du spelar likadant varje gång och är lätt att läsa.",
     "låg": "Du varierar dig sällan och håller dig till ditt invanda mönster.",
     "medel": "Du varierar ditt spel då och då så att det inte blir förutsägbart.",
-    "hög": "Du byter taktik ofta för att motståndarna inte ska kunna läsa dig.",
+    "hög": "Du byter taktik ofta för att motståndarna inte ska kunna genomskåda dig.",
     "mycket hög": "Du byter spel hela tiden; ingen ska kunna förutse vad du gör härnäst.",
 }
 
@@ -100,7 +100,7 @@ def describe_opponent(
     confidence: float,
     predictability: float | None = None,
 ) -> str:
-    """Beskriv en motståndare som spelaren har läst, i ord.
+    """Beskriv en motståndare som spelaren har bedömt, i ord.
 
     ``confidence`` styr hur säkert påståendet får låta. En bild byggd på en enda
     syn ska inte låta som en sanning. ``predictability`` får vara ``None`` när

@@ -33,7 +33,7 @@ roller kan spela hela spel mot varandra.
 - Interaktiv spelsession – spelarna möter varandra i ett fullt flöde
   fram till en syn. Slumpen avgör ordningen och vem som börjar. Varje steg
   bekräftas med Ett drag, eller så körs flödet vidare med Till syn
-  eller Till slut på runda. Varje svar sparas i en logg.
+  eller Till slut på omgång. Varje svar sparas i en logg.
 - Matchserie och statistik – spela N matcher mellan rollerna, se vinstfrekvens,
   bluffrekvens, höjningar och synar, och ladda ner hela protokollet som JSONL.
 - Spelmotor – flera oberoende agenter spelar ett fullt Meier-spel mot varandra.
@@ -55,7 +55,7 @@ roller kan spela hela spel mot varandra.
 - När man mist tre liv är man ute. Sist kvar vinner.
 - Kommer bägaren ett helt varv tillbaka till den som påstår måste denne höja.
   Tärningarna slås då om, och den som påstår får själv välja att titta på dem eller
-  påstå utan att titta. Är påståendet Meier får spelaren i stället slå om och börja en ny runda.
+  påstå utan att titta. Är påståendet Meier får spelaren i stället slå om och börja en ny omgång.
 
 Poängordning (högst först):
 21, 11, 22, 33, 44, 55, 66, 65, 64, 63, 62, 61, 54, 53, 52, 51, 43, 42, 41, 32, 31.
@@ -135,7 +135,7 @@ Namnen på parametrarna är korta; här är vad de står för:
 |---|---|---|
 | `caution` | Försiktighet | Hur gärna spelaren undviker risk. Hög försiktighet ger färre synar |
 | `statistics` | Statistik | Hur mycket spelaren styr sina beslut av sannolikheter |
-| `unpredictability` | Oförutsägbarhet | Hur mycket spelaren varierar sitt spel för att vara svår att läsa |
+| `unpredictability` | Oförutsägbarhet | Hur mycket spelaren varierar sitt spel för att vara svår att genomskåda |
 | `reading` | Bedömningsförmåga | Hur mycket spelaren använder information om andras tidigare spel |
 
 Bluffandet är **inte** en parameter, och grundtaktiken bluffar inte alls. Den
@@ -175,19 +175,19 @@ dimension de lyfter.
 Samma tabell i klartext, som webbappen visar den:
 
 - Axel – Väger risk mot vinst, väger in sannolikheter och spelar förutsägbart;
-  läser ingen motståndare
+  bedömer ingen motståndare
   (försiktighet 50 %, statistik 50 %, oförutsägbarhet 20 %, bedömning 0 %).
 - Berit – Väger risk mot vinst, väger in sannolikheter och spelar förutsägbart;
-  läser ingen motståndare
+  bedömer ingen motståndare
   (försiktighet 50 %, statistik 50 %, oförutsägbarhet 20 %, bedömning 0 %).
 - Cecilia – Undviker risk nästan alltid, väger in sannolikheter och spelar
-  förutsägbart; läser motståndarna
+  förutsägbart; bedömer motståndarna
   (försiktighet 80 %, statistik 50 %, oförutsägbarhet 20 %, bedömning 50 %).
 - David – Väger risk mot vinst, räknar hårt på sannolikheterna och spelar
-  förutsägbart; läser motståndarna
+  förutsägbart; bedömer motståndarna
   (försiktighet 50 %, statistik 80 %, oförutsägbarhet 20 %, bedömning 50 %).
 - Elsa – Väger risk mot vinst, väger in sannolikheter och byter spel hela
-  tiden; läser motståndarna
+  tiden; bedömer motståndarna
   (försiktighet 50 %, statistik 50 %, oförutsägbarhet 80 %, bedömning 50 %).
 
 Klartexten räknas fram ur siffrorna av `describe_params()`. Den är en
@@ -212,8 +212,8 @@ I webbappen finns fliken "En match":
 
 1. Klicka Ny session. Slumpen avgör spelordningen och vem som börjar.
 2. Ett steg visas i taget. Klicka Ett drag för att utföra det,
-   Till slut på runda för att köra fram till rundans slut (en syn eller en
-   ny runda), Till syn för att spela hela vägen fram till en syn, eller
+   Till slut på omgång för att köra fram till omgångens slut (en syn eller en
+   ny omgång), Till syn för att spela hela vägen fram till en syn, eller
    Hela matchen för att spela klart tills en vinnare står kvar.
 3. Flödet följer reglerna:
    - Den som börjar slår och tittar i smyg, sedan säger ett påstående.
@@ -223,12 +223,12 @@ I webbappen finns fliken "En match":
      utan att titta*, som hör till fintaktiken.
    - Kommer bägaren ett helt varv tillbaka till den som påstår måste denne höja.
      Tärningarna slås då om, och den som påstår får själv välja att titta på dem eller
-     påstå utan att titta. Är påståendet Meier slår den som påstår i stället om och börjar en ny runda.
+     påstå utan att titta. Är påståendet Meier slår den som påstår i stället om och börjar en ny omgång.
    - Vid en syn lyfts locket. Visar tärningarna lägre än påståendet förlorar
      den som ansvarar för påståendet ett liv (den som sa det senast, eller skickade
      vidare och tog över ansvaret), annars den som synade. Meier kostar dubbelt.
 
-Loggen byggs nedåt: äldst överst, nyast nederst. Varje runda börjar med en
+Loggen byggs nedåt: äldst överst, nyast nederst. Varje omgång börjar med en
 rad för tärningsutfallet (indata) med tärningssymboler. Därefter följer en rad
 per svar – bara siffran som sägs, eller Synar / Slår / Skickar vidare
 / Höjer. Inga repliker visas. Vid en syn visas resultatet och en egen rad om
@@ -242,7 +242,7 @@ Knappen "Ett drag" ligger i loggen, direkt under det senaste
 tärningsutfallet. Den utför steget så att nästa rad läggs till.
 
 > Obs: Grinden (att varje steg måste bekräftas) är till för att vi ska
-> kunna kontrollera att allt fungerar. Till syn, Till slut på runda och
+> kunna kontrollera att allt fungerar. Till syn, Till slut på omgång och
 > Hela matchen kör flera steg utan att du behöver trycka. En hel match är
 > många LLM-anrop, så Hela matchen kan ta en stund; knapparna är låsta
 > medan anropet kör.
@@ -276,13 +276,13 @@ Protokollet är byggt för efteranalys, och formatet beskrivs i
   spelar alltid med minne; äldre loggar kan sakna fältet eller ha det satt till
   falskt, för matcher som började på ett nytt bord,
 - spelarna med roll, namn och förmågor, spelordningen och vem som började,
-- vinnaren, antalet rundor (`rounds`), kvarvarande liv och utslagsordningen,
-- `round_rows`: en rad per runda med tärningarna vid start och slut, antal slag,
-  åtgärder, synar, förlorade liv, första och sista påståendet och hur rundan tog
+- vinnaren, antalet omgångar (`rounds`), kvarvarande liv och utslagsordningen,
+- `round_rows`: en rad per omgång med tärningarna vid start och slut, antal slag,
+  åtgärder, synar, förlorade liv, första och sista påståendet och hur omgången tog
   slut (`syna`, `omkast`, `varv` eller `slut`),
 - `events`: varje åtgärd med spelare, roll, tärningsutfall, påstående, om
   spelaren hade tittat (och om påståendet var sant eller en bluff), tidigare
-  påstående, livsställning och rundnummer. Regelspelare får dessutom
+  påstående, livsställning och omgångsnummer. Regelspelare får dessutom
   `options`: de drag den vägde, med väntevärde utan brus (`base`) och med
   (`value`), samt `belief`, `best_action`, `best_value` och `noise_cost` – vad
   oförutsägbarheten kostade i väntevärde,
@@ -294,7 +294,7 @@ Protokollet är byggt för efteranalys, och formatet beskrivs i
   råa räkning (synliga påståenden, avslöjanden, beslut). Utan den går det inte
   att skilja "bedömde fel" från "hade knappt sett något". Det är den enda bilden
   som sparas: spelarna bedömer varandra en gång per match, vid slutet, så det
-  finns ingen lägesbild per runda att spara.
+  finns ingen lägesbild per omgång att spara.
 
 Fält som betyder "inget" skrivs inte alls. Det halverar filstorleken, och den
 som läser ska tolka en saknad nyckel som just "inget". `False` och `0` behålls,
@@ -388,7 +388,7 @@ under Datamodellen – vad du kan fråga om.
 | `match` | match | `mode`, `rounds`, `winner`, `starter_won`, `calls`, `caller_wins`, `bluffs`, `tokens` |
 | `player_match` | spelare och match | `role`, `position`, `caution`/`statistics`/`unpredictability`/`reading`, `bluff_rate`, `call_rate`, `call_success_rate` |
 | `action` | spelåtgärd | `round`, `round_seq`, `action`, `claim`, `claim_steps`, `shown`, `claim_true`, `bluff`, `actor_lives`, `belief`, `ev_syna`, `ev_skicka`, `ev_sla`, `noise_cost` |
-| `round` | runda | `start_shown`, `end_shown`, `rolls`, `claims`, `calls`, `lives_lost`, `ended_by` |
+| `round` | omgång | `start_shown`, `end_shown`, `rolls`, `claims`, `calls`, `lives_lost`, `ended_by` |
 | `read` | bedömare, motståndare och match | `predictability`, `confidence`, `true_predictability`, `predictability_error`, `decisions_seen` |
 
 Två kolumner är värda att peka på: `read.predictability_error` (skattning minus
@@ -436,7 +436,7 @@ Fyra saker är värda att veta:
 | POST | `/api/session/new` | Ny session: slumpad ordning, första slaget |
 | GET | `/api/session` | Hela sessionens tillstånd och logg |
 | POST | `/api/session/advance` | Ett drag: utför aktuellt steg |
-| POST | `/api/session/round` | Kör flödet fram till rundans slut |
+| POST | `/api/session/round` | Kör flödet fram till omgångens slut |
 | POST | `/api/session/run` | Kör hela flödet fram till en syn |
 | POST | `/api/session/end` | Spela hela matchen klart till en vinnare |
 | POST | `/api/session/stop` | Avsluta sessionen |
@@ -560,7 +560,7 @@ meier/
   game.py             Spelmotor för flera oberoende agenter
   session.py          Interaktiv session: fullt flöde och logg
   match.py            Batchkörning av många matcher + statistik (JSONL)
-  protocol.py         Protokollformatet: schema, version, kompaktering, rundrader
+  protocol.py         Protokollformatet: schema, version, kompaktering, omgångsrader
   tables.py           Analystabeller ur protokollen + SQLite/CSV-export
   query.py            Frågespråket: filter, grupperingar och mått mot tabellerna
   export.py           Kommando: protokoll → SQLite eller CSV
@@ -574,7 +574,7 @@ meier/
     roster.py         De fem spelarna och deras parametrar
     strategic.py      Spelaren: LLM:en väljer bland lagliga drag
     personality.py    Spelarprofilen som text till prompten
-    reader.py         Läser motståndarna med LLM
+    reader.py         Bedömer motståndarna med LLM
     player.py         Meier-spelaragenten (enkelt gränssnitt)
   web/
     app.py            FastAPI-app

@@ -75,11 +75,11 @@ Ett varv:
      slå. Du tar då över ansvaret för påståendet och ser inte tärningarna.
 3. Den som slår måste alltid säga ett strikt högre påstående, vad tärningarna än visar.
 4. Kommer bägaren ett helt varv tillbaka till den som påstod måste denne höja. Är
-   påståendet Meier slår spelaren i stället om och börjar en ny runda.
+   påståendet Meier slår spelaren i stället om och börjar en ny omgång.
 5. Meier kostar dubbelt: om påståendet är Meier, eller om tärningarna visar Meier vid
    en syn, förlorar man två liv i stället för ett.
 6. När någon förlorat ett liv går bägaren till föregående spelare, som slår och
-   börjar en ny runda. Den som först mist tre liv är ute. Sist kvar vinner.""".format(
+   börjar en ny omgång. Den som först mist tre liv är ute. Sist kvar vinner.""".format(
     rang=", ".join(rules.name(v) for v in rules.RANKING)
 )
 
@@ -173,7 +173,7 @@ class StrategicAgent(Agent):
             confidence=profile.confidence,
             predictability=profile.predictability,
         )
-        # En spelare som läser noga får också veta hur mycket bilden bör väga.
+        # En spelare som bedömer noga får också veta hur mycket bilden bör väga.
         # Utan den raden behandlar modellen en tunn gissning som ett faktum.
         if self.params.reading < 0.35:
             text += " Du litar mest på ditt eget spel och tar hennes vanor med en nypa salt."
@@ -331,7 +331,7 @@ class StrategicAgent(Agent):
             self._opponent_note(opponent),
         ]
         if previous_claim is None:
-            lines += ["", "DET ÄR DU SOM BÖRJAR RUNDAN."]
+            lines += ["", "DET ÄR DU SOM BÖRJAR OMGÅNGEN."]
         else:
             lines += [
                 "",
@@ -510,7 +510,7 @@ class StrategicAgent(Agent):
             raise ValueError(f"{previous_claim} är inte ett giltigt påstående")
         choices = legality.full_lap_choices(previous_claim=previous_claim)
         if not choices:
-            # Påståendet är Meier. Motorn slår om och börjar en ny runda i stället.
+            # Påståendet är Meier. Motorn slår om och börjar en ny omgång i stället.
             raise ValueError(
                 f"Kan inte höja: {rules.name(previous_claim)} är högst, det finns inget högre påstående"
             )

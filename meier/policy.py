@@ -18,9 +18,9 @@ Tre delar:
   ur ``rules.FACE_WEIGHTS`` (de avlånga tärningarna). Ingen skattning.
 - ``CallOdds`` – förväntade liv vid en syn på ett givet påstående, plus tröskeln ``q*``
   där en syn går jämnt upp.
-- ``BasePolicy`` – en stark, fryst, icke-läsande referensagent som maximerar
-  förväntad överlevnad. Den har en tro ``q`` per påståendenivå, lärd ur bordets
-  facit, och läser aldrig enskilda motståndare.
+- ``BasePolicy`` – en stark, fryst referensagent som maximerar förväntad
+  överlevnad. Den har en tro ``q`` per påståendenivå, lärd ur bordets facit, och
+  bedömer aldrig enskilda motståndare.
 
 Meier har inga poäng per steg — bara liv. Målet är därför förväntade kvarvarande
 liv, inte "poäng nästa steg".
@@ -229,10 +229,10 @@ CALL_SLOPE = 0.40
 
 @dataclass
 class BasePolicy:
-    """Stark, icke-läsande referensagent.
+    """Stark referensagent som inte bedömer motståndarna.
 
     Den maximerar förväntad överlevnad och har en tro ``q`` per påståendenivå,
-    lärd ur bordets facit. Den läser aldrig enskilda motståndare.
+    lärd ur bordets facit. Den bedömer aldrig enskilda motståndare.
 
     ``rng`` styr bara hur mycket agenten varierar sitt spel
     (``unpredictability``). Varje policy får en egen slumptalare.
@@ -283,7 +283,7 @@ class BasePolicy:
         utgångsvärdet enligt ``statistics``.
 
         Synen avgörs av det förväntade livsöverskottet, med en liten
-        tröghetströskel: att skicka vidare ger noll chans att vinna rundan, så
+        tröghetströskel: att skicka vidare ger noll chans att vinna omgången, så
         en syn som nästan går jämnt upp är värd att ta.
 
         Den här metoden ser bara två val. Spelaren har tre — se
@@ -294,7 +294,7 @@ class BasePolicy:
         ev = odds.ev_call(q)
         # En syn är bara värd att ta om livsöverskottet är klart positivt. En syn
         # som ligger nära break-even är ett lotteri om livet, och i Meier är det
-        # *att överleva* som räknas — inte att vinna enskilda rundor. Tröskeln
+        # *att överleva* som räknas — inte att vinna enskilda omgångar. Tröskeln
         # ``inertia`` gör agenten konservativ, och ``caution`` höjer den.
         inertia = self.inertia()
         if ev > -inertia:
@@ -378,7 +378,7 @@ class BasePolicy:
 
         Påståendet synas med sannolikheten ``p_called``. Blir det synat vinner jag
         om tärningarna visar lägre än påståendet — då förlorar synaren liv. Annars
-        förlorar jag. Blir det inte synat händer ingenting i den här rundan.
+        förlorar jag. Blir det inte synat händer ingenting i den här omgången.
         """
         odds = CALL_ODDS[claim]
         p_called = self._p_called(claim)

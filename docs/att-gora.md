@@ -6,8 +6,9 @@ Vad som återstår att göra, och vad som redan beslutats. Inget under "Inte nu"
 Bakåtkompatibilitet behövs inte. Loggarna kan slängas och matcherna köras om, så
 ett ändrat loggformat är fritt fram.
 
-Ordlistan är satt: skickat vidare och fullt varv, runda betyder spel fram till en
-syn, bluff i stället för lögn, och bordet i stället för population eller global.
+Ordlistan är satt: skickat vidare och fullt varv, omgång betyder spel fram till
+en syn eller ett Meier-varv, bluff i stället för lögn, och bordet i stället för
+population eller global.
 Utgångsvärdet är det valda talet, bordets nivå är vad bordet visat, och bordets
 summa är antalet gånger något hänt.
 
@@ -21,9 +22,12 @@ vad som beslutades, inte som arbete som återstår.
   inte mellan enskilda matcher.
 - **Två LLM-val per serie.** `decide_with_llm` och `read_with_llm` styr
   dragen och bedömningen för sig, och valet gäller en hel serie.
+- **Omgången är enheten.** En omgång slutar med en syn, eller med att ett
+  Meier-påstående gått ett helt varv utan syn (Meier-varv). Bara synen kostar
+  liv, och matchens slut är ingen egen sort: den sista omgången slutar med syn.
 - **När bedömningen görs.** Spelarna bedömer motståndarna en gång per match,
   när matchen är slut, och spelar matchen på bilden de hade med sig in. Ingen
-  ombedömning efter ett påstående eller en runda. Se `docs/agent-model.md`,
+  ombedömning efter ett påstående eller en omgång. Se `docs/agent-model.md`,
   avsnitt 6.02.
 
 ## Inte nu

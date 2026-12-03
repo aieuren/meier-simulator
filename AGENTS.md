@@ -32,7 +32,11 @@ bytt ut ska inte tillbaka, och nya ord ska in i listan.
   Rader stryks aldrig.
 - `tests/test_begrepp.py` vaktar formen och de entydiga orden (språkmodell,
   utvärderingsläge, läsförmåga, läsanrop, läsa/läsare/läsning om motståndare,
-  hållare, blint, brytare, lättläst) i dokument, kod, gränssnitt och tester.
+  hållare, blint, brytare, lättläst, runda) i dokument, kod, gränssnitt och
+  tester.
+- Omgång är enheten. Ett varv är bara att bägaren går laget runt med samma
+  påstående, och ett helt varv med Meier är ett Meier-varv — det avslutar
+  omgången utan att kosta liv.
 - Regel-PDF:en är ett externt dokument och redigeras inte. Den använder inga av
   de bortlagda orden (kontrollerat 2026-11-26), så den står kvar som den är.
 
@@ -58,7 +62,7 @@ hjälper ingen väntan på minuter. Google skriver själv hur länge det är kva
 5 tim 38 min". Ser du det meddelandet är det bara att vänta.
 
 Räkna med att en match med språkmodell gör **ca 80 anrop** (mätt i loggarna:
-76, 80 och 88 anrop för 11–12 rundor med fyra LLM-spelare, ~97 000 tokens per
+76, 80 och 88 anrop för 11–12 omgångar med fyra LLM-spelare, ~97 000 tokens per
 match). 500 anrop per dygn räcker alltså till ungefär **6 matcher**. Den äldre
 siffran "ca 20 anrop per match" var per spelare, inte per match. Kör då
 `--no-llm` (snabb, deterministisk, ingen kvot) eller färre matcher.
@@ -203,12 +207,18 @@ lower claim). Multiple agents with distinct roles can also play full games.
   (the claim the player answers) next to `claim` (the claim they then say), so the UI
   can show "Slår över X, säger Y" as separate parts. `to_dict` also reports
   `order` and `starter` so the UI can show the seating and who begins.
+  A Meier claim that comes back a full lap un-called closes the round without
+  a life change: `_log_lap()` appends one `kind="lap"` entry (the claim, who
+  now re-shakes, and `declined` — everyone who passed instead of calling), and
+  the next round starts with the same player. An omgång therefore ends in
+  exactly two ways, `syna` or `meier_varv`; the match's end is a flag on the
+  round row (`sista`), not a third ending.
   `advance()` does one gated step;
   `run_to_round_end()` runs to the end of the current round (a call, or a new
   round after Meier), `run_to_call()` runs the whole flow to the next call, and
   `run_to_end()` plays the whole match to a winner.
   The web UI moves the *Ett drag* button into the log so it sits under the
-  latest dice roll; the *Till slut på runda*, *Till syn* and *Hela matchen*
+  latest dice roll; the *Till slut på omgång*, *Till syn* and *Hela matchen*
   buttons run multiple steps at once (all four controls are disabled while a
   call runs). When a raise is not strictly higher than the previous claim,
   `_enforce_claim` replaces it with the smallest legal raise.
@@ -261,29 +271,10 @@ lower claim). Multiple agents with distinct roles can also play full games.
   (`accepted_claim`, `proposed`, `corrected`, `unseen`, `lives_lost`, `lives_left`,
   `actor_lives`, `active_players`, `caller_loses`). Tests swap the module-level
   `_new_agents` factory for scripted agents.
-- `meier/legacy.py` – reads protocols written before the rename (`bid`, `bud`,
-  `bids`, `blind`). `upgrade_record` rewrites an old record to the current keys
-  at load time, so historical JSONL files keep working and are never rewritten
-  on disk. Both `read_jsonl` and `analysis.parse_jsonl_text` call it. Do not
-  delete it while old logs exist under `meier-logs/`.
-
-  Three log formats exist in practice, and all three must stay readable:
-
-  | Format | Markers | In the repo |
-  |---|---|---|
-  | 1, pre-rename | `bid`, `bid_name`, `blind`, `player_stats` keyed `bids`/`blinds`, action `"bud"`, role keys like `arling` | `meier-matcher-2026-11-12-*.jsonl` |
-  | 2, post-rename, pre-version | `claim`, `unseen`, `player_stats` still a dict | `2026-11-25-*.jsonl`, `2026-11-26-005458.jsonl` |
-  | 3, current | `format: 2` plus `params`/`uses_llm` per player | new runs |
-
-  Only format 3 has the players' abilities. Formats 1 and 2 load fine and
-  analyse fine except for the "FÖRMÅGA MOT UTFALL" table, which needs
-  `params`. `normalize_record` accepts a record without `format` and tags it
-  `format: 0` **in memory only**; `build_digest` then reports `legacy_games`
-  and `render_digest_text` writes an `OBS:` line explaining the empty
-  abilities table. Files on disk are never rewritten. `tests/test_legacy.py`
-  covers all three; it exists because an earlier change required `format` at
-  load time, which silently dropped every old log and crashed `summarize`
-  with `KeyError: 'claims'`.
+- Äldre protokoll läses inte. `meier/legacy.py` är borttagen, `format`-fältet
+  finns inte, och poster med annan `version` hoppas över (se avsnittet
+  "Protokoll v3 och analysmaskineriet" nedan). Skriv inte tillbaka en
+  migrering utan att först fråga: loggen är arbetsmaterial.
 - `meier/cli.py` – command line entry points (`announce`, `decide`, `play`,
   `session`, `match`, `summarize`).
 - `meier/analysis.py` – analysis of collected match protocols. `build_digest`
@@ -423,7 +414,7 @@ reintroduce it. In code the field is `claim`, the action label is `"påstå"`, a
 the actor is `claimer`. Unrelated verbs (`bjuda`, `erbjuda`, `förbjuda`) are
 ordinary Swedish and stay as they are.
 
-The current rules PDF (fetched 2026-11-24) lists the three answers in the order
+The current rules PDF (fetched 2026-12-03) lists the three answers in the order
 **syna, slå, skicka vidare**, and that order is the presentation order in
 `legality.RESPONSES`, in the prompts and in the UI. It also states that the
 player who *slår* may always lift the lid and look at their own dice; not looking
@@ -753,7 +744,7 @@ med en profil per motståndare (`call_rate`, `bluff_rate`,
   isär mellan loggen och vyn.
 * `reads` står i `_LIST_OMIT` i `meier/web/app.py`: matchlistan ska förbi lätt,
   och bilderna hämtas per match när raden fälls upp. Detaljvyn ritar dem i en
-  `readsBlock` ovanför rundorna.
+  `readsBlock` ovanför omgångarna.
 * Utan språkmodell sätter sekreteraren `kind = "okänd"`; etiketten är alltså
   bara en tolkning när LLM-läsaren svarar. Siffrorna och `source` finns i båda
   fallen.
@@ -761,7 +752,7 @@ med en profil per motståndare (`call_rate`, `bluff_rate`,
 ## Bedömningen görs en gång per match (2026-11-26)
 
 Spelarna bedömer motståndarna **när matchen är slut**, inte löpande. En människa
-kan inte bedöma en motståndare efter ett påstående, och knappt efter en runda;
+kan inte bedöma en motståndare efter ett påstående, och knappt efter en omgång;
 man får lära känna sina motståndare över längre tid. Ändra inte tillbaka till en
 bild som räknas om vid varje nytt bevis utan att väga in det.
 
@@ -777,7 +768,7 @@ bild som räknas om vid varje nytt bevis utan att väga in det.
   utslagen motståndare inte köper ett nytt modellanrop varje match.
 * Följden för protokollet: `read_snapshots` (bilden per rundbyte) är borta, och
   `read`-tabellen har ingen `stage`/`round` längre — en rad per läsare,
-  motståndare och match. Lägg inte tillbaka en lägesbild per runda utan att
+  motståndare och match. Lägg inte tillbaka en lägesbild per omgång utan att
   först ändra regeln ovan.
 
 ## Protokoll v3 och analysmaskineriet (2026-11-28)
@@ -799,7 +790,7 @@ något i `protocol.py`, `tables.py`, `query.py` eller `analysis.py`.
   gav plats åt de nya fälten. Läsare måste använda `.get()` överallt: en saknad
   nyckel betyder "inget".
 * Nytt i posten: `mode` (`policy`/`llm`/`mixed`), `players_count`,
-  `round_rows` (en rad per runda, `rounds` är fortfarande antalet),
+  `round_rows` (en rad per omgång, `rounds` är fortfarande antalet),
   `evidence` per läsning, samt
   beslutsunderlaget per regelspelardrag: `options` (`base` utan brus, `value`
   med), `belief`, `best_action`, `best_value`, `noise_cost`.
@@ -815,7 +806,7 @@ något i `protocol.py`, `tables.py`, `query.py` eller `analysis.py`.
   `read`. `TABLES` är både schemat, SQLite-ddl:en och datamodellen som
   analysmodellen får se — ändrar du en kolumn ändras allt tre på en gång.
   `tests/test_tables.py::test_columns_match_the_declared_schema` kräver att
-  raderna har kolumnerna i deklarerad ordning (därför byggs runda rader
+  raderna har kolumnerna i deklarerad ordning (därför byggs omgång rader
   explicit i stället för med en dict-comprehension).
 * `read` bär både skattningen och sanningen (`true_*`, `predictability_error`),
   annars går "bedömer spelarna varandra rätt" inte att svara på.

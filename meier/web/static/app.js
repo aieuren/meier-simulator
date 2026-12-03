@@ -78,7 +78,7 @@ async function boot() {
   $("decideBtn").onclick = doDecide;
   $("newSessionBtn").onclick = newSession;
   $("okBtn").onclick = advanceSession;
-  $("roundBtn").onclick = () => runSession("/api/session/round", "roundBtn", "Spelar…", "Till slut på runda");
+  $("roundBtn").onclick = () => runSession("/api/session/round", "roundBtn", "Spelar…", "Till slut på omgång");
   $("runBtn").onclick = () => runSession("/api/session/run", "runBtn", "Spelar…", "Till syn");
   $("endBtn").onclick = () => runSession("/api/session/end", "endBtn", "Spelar klart…", "Hela matchen");
   $("matchRunBtn").onclick = runMatchSeries;
@@ -420,7 +420,7 @@ async function advanceSession() {
   }
 }
 
-// Kör flödet vidare med ett anrop: till en syn, till rundans slut eller hela matchen.
+// Kör flödet vidare med ett anrop: till en syn, till omgångens slut eller hela matchen.
 async function runSession(path, btnId, busyLabel, idleLabel) {
   const btn = $(btnId);
   setSessionBusy(true);
@@ -707,12 +707,12 @@ function renderLog(entries, result, assessment) {
   let prevRound = null;
 
   entries.forEach((e, i) => {
-    // Ny runda: en tydlig avdelare så att man ser var rundan börjar.
+    // Ny omgång: en tydlig avdelare så att man ser var omgången börjar.
     if (prevRound !== null && e.round !== prevRound) {
       const sep = document.createElement("div");
       sep.className = "log-round";
       const starter = e.kind === "roll" && e.player_name ? ` · ${e.player_name} börjar` : "";
-      sep.innerHTML = `<span class="log-round-label">Runda ${e.round}${starter}</span>`;
+      sep.innerHTML = `<span class="log-round-label">Omgång ${e.round}${starter}</span>`;
       frag.appendChild(sep);
     }
     prevRound = e.round;
@@ -754,7 +754,10 @@ function renderLog(entries, result, assessment) {
     }
 
     // Spelarens svar: det öppna på raden, det interna i parentes under.
-    row.className = "log-row is-action" + (e.action === "syna" ? " is-call" : "");
+    row.className =
+      "log-row is-action" +
+      (e.action === "syna" ? " is-call" : "") +
+      (e.kind === "lap" ? " is-lap" : "");
     row.innerHTML = `
       <div class="log-head">
         <span class="log-action">${escapeHtml(textOr(e.public, "?"))}</span>
@@ -799,7 +802,7 @@ function matchRow(rec, source) {
     <summary>
       <span class="match-no">Match ${rec.game}</span>
       <span class="match-winner">Vinnare: ${rec.winner}</span>
-      <span class="match-meta">${rec.rounds} rundor</span>
+      <span class="match-meta">${rec.rounds} omgångar</span>
     </summary>
     <div class="match-body">
       <p class="match-order"><strong>Spelordning:</strong> ${order}. <strong>Börjar:</strong> ${rec.starter}.</p>
@@ -811,7 +814,7 @@ function matchRow(rec, source) {
   return div;
 }
 
-// -- Utvikning: match → runda → händelse ------------------------------------
+// -- Utvikning: match → omgång → händelse ------------------------------------
 //
 // Händelserna hämtas först när matchen fälls upp, så att en serie på 200
 // matcher inte skickar 15 000 händelser till webbläsaren i onödan.
@@ -886,8 +889,8 @@ function attachDrill(box, rec, source) {
   const details = drillDetails(
     key,
     "drill-row drill-match",
-    `<span class="drill-title">Rundor</span>` +
-      `<span class="drill-meta">${rec.rounds} rundor · händelser rad för rad</span>`,
+    `<span class="drill-title">Omgångar</span>` +
+      `<span class="drill-meta">${rec.rounds} omgångar · händelser rad för rad</span>`,
     (d) => loadMatchRounds(d, source, rec.game)
   );
   box.appendChild(details);
@@ -897,7 +900,7 @@ async function loadMatchRounds(details, source, game) {
   const body = drillBody(details);
   if (details.dataset.loaded === "1" || details.dataset.loading === "1") return;
   details.dataset.loading = "1";
-  body.innerHTML = '<p class="hint">Hämtar rundor …</p>';
+  body.innerHTML = '<p class="hint">Hämtar omgångar …</p>';
   let data;
   try {
     const url =
@@ -964,7 +967,7 @@ function readsBlock(match) {
 function roundRow(round, source, game) {
   const bits = [`${round.events.length} händelser`];
   if (round.shown) {
-    // Vid flera slag byts tärningarna mitt i rundan. Visa då både start och
+    // Vid flera slag byts tärningarna mitt i omgången. Visa då både start och
     // slut, så att rubriken inte påstår fel värde.
     bits.push(
       round.rolls > 1 && round.final_shown && round.final_shown !== round.shown
@@ -976,11 +979,18 @@ function roundRow(round, source, game) {
   if (round.lives_lost) {
     bits.push(`${round.losers.join(", ")} −${round.lives_lost} liv`);
   }
+  if (round.ended_by === "meier_varv") {
+    bits.push(
+      round.declined && round.declined.length
+        ? `Meier utan syn (avstod: ${round.declined.join(", ")})`
+        : "Meier utan syn"
+    );
+  }
   const key = drillKey("r", source, game, round.round);
   const details = drillDetails(
     key,
     "drill-row drill-round",
-    `<span class="drill-title">Runda ${round.round}</span>` +
+    `<span class="drill-title">Omgång ${round.round}</span>` +
       `<span class="drill-meta">${escapeHtml(bits.join(" · "))}</span>`
   );
   const body = drillBody(details);
@@ -1002,6 +1012,7 @@ const _ACTION_LABEL = {
   skicka: "skickar vidare",
   syna: "synar",
   liv: "förlorar liv",
+  varv: "fick inget svar på",
   slut: "matchen slut",
 };
 
@@ -1024,6 +1035,9 @@ function eventRow(event, source, game, roundNo, index) {
   }
   if (event.unseen === true) bits.push("utan att titta");
   if (event.lives_lost) bits.push(`−${event.lives_lost} liv`);
+  if (event.declined && event.declined.length) {
+    bits.push(`avstod: ${event.declined.join(", ")}`);
+  }
   if (event.corrected) bits.push("rättat bud");
 
   const key = drillKey("e", source, game, roundNo, index);
@@ -1054,6 +1068,7 @@ function eventDetail(event) {
     ["line", "Replik"],
     ["choice_line", "Val"],
     ["reasoning", "Motivering"],
+    ["declined", "Avstod"],
     ["choice_reasoning", "Motivering till valet"],
   ].forEach(([field, label]) => {
     if (event[field]) add(label, String(event[field]));
@@ -1161,8 +1176,14 @@ function renderMatchSummary(summary, data) {
   box.innerHTML = `
     ${seriesTimeLine(status)}
     <p class="hint">
-      ${summary.games} matcher, i snitt ${summary.avg_rounds} rundor per match.
+      ${summary.games} matcher, i snitt ${summary.avg_rounds} omgångar per match.
       Startspelaren vinner ${pct(summary.starter_win_rate)} av matcherna.
+      ${
+        summary.meier_varv
+          ? `Meier gick ett helt varv utan syn ${summary.meier_varv} gånger ` +
+            `(${pct(summary.meier_varv_share)} av omgångarna).`
+          : "Inget Meier-påstående gick ett helt varv utan syn."
+      }
     </p>
     ${failLine}
     ${setupLine(summary.setup)}
@@ -1470,21 +1491,21 @@ async function resumeMatchSeries() {
 
 function matchProgressText(data) {
   const base = `${data.done} av ${data.count} matcher klara`;
-  // En match tar minuter, så `done` står still länge. Visa rundan som spelas
+  // En match tar minuter, så `done` står still länge. Visa omgången som spelas
   // just nu och tiden som gått, annars ser raden ut att ha fastnat.
   const live = liveMatchText(data);
   const elapsed = data.started_at ? ` · ${formatDuration(Date.now() / 1000 - data.started_at)}` : "";
   return `${base}${live}${elapsed}…`;
 }
 
-// "match 2: runda 5, 3 spelare kvar" för de matcher som körs just nu.
+// "match 2: omgång 5, 3 spelare kvar" för de matcher som körs just nu.
 function liveMatchText(data) {
   const live = data.live || [];
   if (!live.length) return "";
   const parts = live.map((m) => {
-    const runda = m.round ? `runda ${m.round}` : "startar";
+    const omgång = m.round ? `omgång ${m.round}` : "startar";
     const kvar = m.alive !== undefined ? `, ${m.alive} spelare kvar` : "";
-    return `match ${m.game}: ${runda}${kvar}`;
+    return `match ${m.game}: ${omgång}${kvar}`;
   });
   return ` (${parts.join(" · ")})`;
 }
@@ -1833,14 +1854,14 @@ async function deleteLog(log, row) {
   await refreshAnalysisData();
 }
 
-// En hopfälld rad per logg: match → runda → händelse, hämtat lat.
+// En hopfälld rad per logg: match → omgång → händelse, hämtat lat.
 function logDrill(log) {
   const key = drillKey("s", log.name);
   const details = drillDetails(
     key,
     "drill-row drill-source",
     `<span class="drill-title">Visa matcher</span>` +
-      `<span class="drill-meta">fäll ut för att bläddra i rundor och händelser</span>`,
+      `<span class="drill-meta">fäll ut för att bläddra i omgångar och händelser</span>`,
     (d) => loadSourceMatches(d, log.name)
   );
   return details;
@@ -1874,7 +1895,7 @@ function sourceMatchRow(m, source) {
     key,
     "drill-row drill-match",
     `<span class="drill-title">Match ${m.game}</span>` +
-      `<span class="drill-meta">vinnare ${escapeHtml(m.winner)} · ${m.rounds} rundor · ` +
+      `<span class="drill-meta">vinnare ${escapeHtml(m.winner)} · ${m.rounds} omgångar · ` +
       `${escapeHtml(bits.join(" · "))}</span>`,
     (d) => loadMatchRounds(d, source, m.game)
   );

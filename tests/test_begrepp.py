@@ -135,6 +135,7 @@ _FORBJUDNA = (
     r"läsare\w*",
     r"läsning\w*",
     r"lättläst\w*",
+    r"runda\w*",
     r"språkmodell\w*",
     r"utvärderingsläge\w*",
 )

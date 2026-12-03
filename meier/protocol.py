@@ -5,9 +5,9 @@ skrivs när matchen är klar, filen går att läsa med ögat, diffa i git och l�
 direkt av SQLite eller DuckDB utan konvertering (se ``meier/export.py``).
 
 Posten är **källan**. De städade analystabellerna – en rad per match, spelare,
-åtgärd, runda och bedömning – byggs ur den av ``meier/tables.py``. Därför lagras
+åtgärd, omgång och bedömning – byggs ur den av ``meier/tables.py``. Därför lagras
 bara det som inte går att räkna fram: händelserna, spelarnas förmågor,
-statistiken, rundraderna och motståndarbilderna. Åtgärdsraderna lämnas åt
+statistiken, omgångsraderna och motståndarbilderna. Åtgärdsraderna lämnas åt
 analyslagret, som kan härleda dem ur händelserna utan att loggen blir dubbelt
 så stor.
 
@@ -88,15 +88,17 @@ def mode_of(players: Any) -> str:
 
 
 def round_rows(events: Any) -> list[dict[str, Any]]:
-    """Sammanfatta händelserna till **en rad per runda**.
+    """Sammanfatta händelserna till **en rad per omgång**.
 
-    Raderna är byggda för analys: tal i stället för text, så att en runda går
+    Raderna är byggda för analys: tal i stället för text, så att en omgång går
     att gruppera och jämföra utan att gå igenom händelselistan. Tärningsnamn och
     klartext finns kvar i händelserna.
 
-    ``ended_by`` säger hur rundan tog slut: ``syna`` (någon synade),
-    ``omkast`` (bägaren gick ett varv och slogs om), ``slut`` (matchen tog slut
-    i rundan) eller ``varv`` (ett varv utan syn och utan omkast).
+    ``ended_by`` säger hur omgången tog slut, och det finns bara två sätt:
+    ``syna`` (någon synade) eller ``meier_varv`` (ett Meier-påstående gick ett
+    helt varv utan syn). Att matchen tog slut är ingen egen sort: den sista
+    omgången slutar med en syn och får ``sista`` satt. ``declined`` listar dem
+    som avstod från att syna vid ett Meier-varv.
     """
     rows: list[dict[str, Any]] = []
     for event in events or []:
@@ -123,6 +125,8 @@ def round_rows(events: Any) -> list[dict[str, Any]]:
                     "caller": None,
                     "caller_loses": None,
                     "ended_by": None,
+                    "declined": [],
+                    "sista": False,
                 }
             )
         row = rows[-1]
@@ -137,8 +141,12 @@ def round_rows(events: Any) -> list[dict[str, Any]]:
             if loser and loser not in row["losers"]:
                 row["losers"].append(loser)
             continue
+        if kind == "lap":
+            row["ended_by"] = "meier_varv"
+            row["declined"] = list(event.get("declined") or [])
+            continue
         if kind == "game_over":
-            row["ended_by"] = "slut"
+            row["sista"] = True
             continue
         if kind != "action":
             continue
@@ -162,8 +170,7 @@ def round_rows(events: Any) -> list[dict[str, Any]]:
             row["caller_loses"] = bool(event.get("caller_loses"))
 
     for row in rows:
-        if row["calls"]:
-            row["ended_by"] = "syna"
-        elif row["ended_by"] is None:
-            row["ended_by"] = "omkast" if row["rolls"] > 1 else "varv"
+        if row["ended_by"] is None:
+            # En omgång utan syn kan bara ha stängts av ett Meier-varv.
+            row["ended_by"] = "syna" if row["calls"] else "meier_varv"
     return rows

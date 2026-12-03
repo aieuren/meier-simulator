@@ -105,7 +105,7 @@ def test_announce_endpoint_marks_the_unseen_choice(monkeypatch):
 def test_announce_rejects_raising_over_meier(monkeypatch):
     """21 – Meier går inte att höja. API:t ska säga det, inte krascha.
 
-    Reglerna låter den som bär påståendet slå om och börja en ny runda i stället.
+    Reglerna låter den som bär påståendet slå om och börja en ny omgång i stället.
     """
     role = Role(key="k", name="K", description="test", style="spela")
     agent = MeierPlayerAgent(role=role, llm=ScriptedLLM(claims=[11], seen=True))
@@ -165,11 +165,11 @@ def test_index_links_to_the_rules_pdf():
 
 
 def test_previous_claim_offers_start_of_round_as_default():
-    """Flik 2 ska ha ett val för rundans början, inte en tom "inget"-post."""
+    """Flik 2 ska ha ett val för omgångens början, inte en tom "inget"-post."""
     client = TestClient(web_app.app)
     html = client.get("/").text
 
-    assert "Start på runda" in html
+    assert "Start på omgång" in html
     assert 'value="" selected' in html
     assert "Avancerat: slår efter ett tidigare påstående" not in html
 

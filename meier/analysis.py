@@ -80,6 +80,8 @@ def build_digest(sources: dict[str, list[dict[str, Any]]]) -> dict[str, Any]:
         "sources": sorted(sources),
         "modes": dict(modes),
         "avg_rounds": summary.get("avg_rounds", 0.0),
+        "meier_varv": summary.get("meier_varv", 0),
+        "meier_varv_share": summary.get("meier_varv_share", 0.0),
         "starter_win_rate": summary.get("starter_win_rate", 0.0),
         "call_outcomes": summary.get("call_outcomes", {}),
         "roles": summary.get("roles", {}),
@@ -109,7 +111,11 @@ def render_digest_text(digest: dict[str, Any]) -> str:
     lines.append(
         "Tabeller: " + ", ".join(f"{name} {count} rader" for name, count in rows.items())
     )
-    lines.append(f"Snitt antal rundor per match: {digest.get('avg_rounds', 0)}")
+    lines.append(f"Snitt antal omgångar per match: {digest.get('avg_rounds', 0)}")
+    lines.append(
+        f"Meier-varv (Meier utan syn ett helt varv): {digest.get('meier_varv', 0)}"
+        f" av omgångarna ({digest.get('meier_varv_share', 0)})"
+    )
     lines.append(
         f"Startspelaren vinner: {digest.get('starter_win_rate', 0)} av matcherna"
     )
@@ -125,6 +131,13 @@ def render_digest_text(digest: dict[str, Any]) -> str:
                 f"bluff% {b.get('bluff_rate')}, syn% {b.get('call_rate')}, "
                 f"syn lyckas {b.get('call_success_rate')}"
             )
+        avstod = [
+            f"{b.get('name')} {b['meier_declines']}"
+            for b in roles.values()
+            if b.get("meier_declines")
+        ]
+        if avstod:
+            lines.append("Avstod från att syna Meier: " + ", ".join(avstod))
 
     co = digest.get("call_outcomes") or {}
     if co:
@@ -199,7 +212,7 @@ Svara ALLTID med ett JSON-objekt och inget annat:
 Fältet "cannot_answer":
 - Sätt det till null när resultatet räcker för att svara.
 - Sätt det annars till en kort mening om vilken uppgift som fattas, t.ex.
-  "Frågan kräver att bedömningsbilderna finns per beslut, men de finns bara per runda".
+  "Frågan kräver att bedömningsbilderna finns per beslut, men de finns bara per omgång".
   Skriv då också i "answer" vad som ändå går att säga.
 
 Diagrammet ska vara null om inget diagram passar. Annars något av:

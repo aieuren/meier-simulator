@@ -373,23 +373,27 @@ def test_om_meier_bluffs_are_always_the_smallest_raise():
 
 
 def test_om_meier_round_terminology_matches_the_engine():
-    """En runda tar slut vid syn, inte vid matchslut.
+    """En omgång tar slut vid syn, inte vid matchslut.
 
-    Dokumentet säger: "En runda går från första påståendet till dess att någon
-    synar." Testet spelar riktiga matcher och kontrollerar att varje runda
+    Dokumentet säger: "En omgång går från första påståendet till dess att någon
+    synar, eller till dess att ett Meier-påstående gått ett helt varv utan
+    syn." Testet spelar riktiga matcher och kontrollerar att varje omgång
     slutar med en livsförlust (undantaget Meier-varvet, som startar en ny
-    runda utan syn). Det fångar både feldelade rundor och en text som lovar
-    fel slut på rundan.
+    omgång utan syn). Det fångar både feldelade omgångar och en text som lovar
+    fel slut på omgången.
     """
     from meier.agents.roster import make_players
     from meier.game import Game
 
     text = _om()
     assert "till dess att någon synar" in text, (
-        "Om meier-simulatorn måste definiera att en runda slutar vid syn"
+        "Om meier-simulatorn måste definiera att en omgång slutar vid syn"
     )
-    assert "En match är många rundor" in text, (
-        "Om meier-simulatorn måste skilja runda från match"
+    assert "Meier-påstående gått ett helt varv utan syn" in text, (
+        "Om meier-simulatorn måste nämna Meier-varvet som det andra slutet"
+    )
+    assert "En match är många omgångar" in text, (
+        "Om meier-simulatorn måste skilja omgång från match"
     )
 
     rounds_without_call = 0
@@ -399,16 +403,16 @@ def test_om_meier_round_terminology_matches_the_engine():
         game = Game.new(players)
         game.play()
         for line in game.log:
-            if line.startswith("Runda "):
+            if line.startswith("Omgång "):
                 total_rounds += 1
-            if "slår om och börjar ny runda" in line:
+            if "slår om och börjar ny omgång" in line:
                 rounds_without_call += 1
 
-    assert total_rounds > 300, "för få rundor för att testet ska betyda något"
+    assert total_rounds > 300, "för få omgångar för att testet ska betyda något"
     # Meier-varvet är det enda undantaget, och det är sällsynt.
     assert rounds_without_call / total_rounds < 0.05, (
-        f"{rounds_without_call} av {total_rounds} rundor slutade utan syn; "
-        "då är 'en runda slutar vid syn' fel"
+        f"{rounds_without_call} av {total_rounds} omgångar slutade utan syn; "
+        "då är 'en omgång slutar vid syn' fel"
     )
 
 
@@ -863,7 +867,7 @@ def test_axel_section_example_part_moves_match_the_policy():
     assert axel.decide_response(64).action == "skicka"
     assert axel.decide_response(65).action == "syna"
     assert axel.decide_claim(31, previous_claim=64).claim == 65
-    # Runda 1: påståendet 65 mot tärningarna 31 -> påståendet förlorar.
+    # Omgång 1: påståendet 65 mot tärningarna 31 -> påståendet förlorar.
     assert rules.is_higher(65, 31)
 
 

@@ -42,7 +42,7 @@ def legal_claims(*, shown: int, previous_claim: int | None = None) -> list[int]:
     """Alla påståenden spelaren får säga, givet vad tärningarna visar.
 
     ``shown`` är det spelaren ser i bägaren. ``previous_claim`` är påståendet som ligger
-    (``None`` vid rundans första påstående). Regeln är att påståendet måste vara **strikt
+    (``None`` vid omgångens första påstående). Regeln är att påståendet måste vara **strikt
     högre** än det som ligger, och att det alltid måste vara ett giltigt utfall.
 
     Vid första påståendet finns ingen undre gräns utöver utfallen själva, så hela
@@ -75,7 +75,7 @@ def full_lap_choices(*, previous_claim: int) -> list[str]:
     Bägaren har gått ett helt varv tillbaka till den som påstod, som måste höja.
     Finns ett högre påstående kan spelaren välja att titta på de nya tärningarna eller
     att påstå utan att titta. Är påståendet redan Meier finns inget högre: då slår spelaren om
-    och börjar en ny runda, och valet faller bort.
+    och börjar en ny omgång, och valet faller bort.
     """
     if not rules.is_valid_value(previous_claim):
         raise ValueError(f"{previous_claim} är inte ett giltigt påstående")

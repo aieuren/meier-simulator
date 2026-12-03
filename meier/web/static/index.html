@@ -60,11 +60,11 @@
       <h2>3. Tidigare påstående</h2>
       <p class="hint">
         Står bordet redan på ett påstående måste spelarens bud vara strikt högre.
-        Välj <em>Start på runda</em> när spelaren börjar rundan själv.
+        Välj <em>Start på omgång</em> när spelaren börjar omgången själv.
       </p>
       <label class="inline">Bordet står på
         <select id="previousClaim">
-          <option value="" selected>Start på runda</option>
+          <option value="" selected>Start på omgång</option>
         </select>
       </label>
 
@@ -101,7 +101,7 @@
       <h2 id="sessionHeading">En match</h2>
       <p class="hint">
         Slumpen avgör ordningen och vem som börjar. <strong>Ett drag</strong>
-        kör ett steg, <strong>Till slut på runda</strong> kör fram till rundans
+        kör ett steg, <strong>Till slut på omgång</strong> kör fram till omgångens
         slut, <strong>Till syn</strong> kör hela flödet fram till en syn och
         <strong>Hela matchen</strong> spelar klart tills en vinnare står kvar.
       </p>
@@ -148,7 +148,7 @@
         <span class="pending-what" id="pendingWhat"></span>
         <button id="okBtn">Ett drag</button>
         <button id="runBtn">Till syn</button>
-        <button id="roundBtn">Till slut på runda</button>
+        <button id="roundBtn">Till slut på omgång</button>
         <button id="endBtn">Hela matchen</button>
       </div>
     </section>
@@ -236,7 +236,7 @@
       <h2>Ställ frågor</h2>
       <p class="hint">
         Frågan besvaras genom att modellen ställer frågor mot materialets
-        analystabeller (matcher, spelare, åtgärder, rundor och läsbilder).
+        analystabeller (matcher, spelare, åtgärder, omgångar och bedömningar).
         Siffrorna räknas alltid fram ur hela materialet – modellen hittar inte på
         dem – och du ser vilka frågor som kördes under svaret. Du kan också be om
         ett diagram.

@@ -656,4 +656,4 @@ def test_describe_params_reads_as_a_character():
     # Siffrorna finns kvar i parentesen.
     assert "80 %" in cautious and "10 %" in bold
     # Ingen bedömning ska sägas rakt ut, inte som "0 %".
-    assert "läser ingen motståndare" in describe_params(0.5, 0.5, 0.2, 0.0)
+    assert "bedömer ingen motståndare" in describe_params(0.5, 0.5, 0.2, 0.0)

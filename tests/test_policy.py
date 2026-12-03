@@ -207,7 +207,7 @@ def test_response_picks_the_best_available_option():
 
 def test_forced_choice_is_titta_or_unseen(base):
     # Vid Meier finns inget högre påstående; då återstår bara att syna (motorn slår
-    # annars om och startar en ny runda). För alla andra påståenden är valet titta eller inte titta.
+    # annars om och startar en ny omgång). För alla andra påståenden är valet titta eller inte titta.
     for claim in rules.RANKING:
         if rules.is_meier(claim):
             continue

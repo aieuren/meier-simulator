@@ -183,7 +183,7 @@ def _record(game: int = 1, **overrides) -> dict:
 
 
 def test_build_gives_one_row_per_thing():
-    """Tabellerna ska ha rätt korn: en rad per match, spelare, åtgärd, runda, bedömning."""
+    """Tabellerna ska ha rätt korn: en rad per match, spelare, åtgärd, omgång, bedömning."""
     data = tables.build([_record(1), _record(2)], source="s.jsonl")
     assert len(data["match"]) == 2
     assert len(data["player_match"]) == 4
@@ -326,7 +326,7 @@ def test_write_sqlite_replaces_an_old_export(tmp_path):
 
 
 def test_record_without_round_rows_derives_them():
-    """Äldre poster i samma version kan sakna rundrader; då räknas de fram."""
+    """Äldre poster i samma version kan sakna omgångsrader; då räknas de fram."""
     rec = _record()
     rec.pop("round_rows")
     [row] = tables.build([rec])["round"]

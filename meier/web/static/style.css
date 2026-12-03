@@ -415,6 +415,13 @@ footer { text-align: center; color: var(--muted); font-size: 0.82rem; padding: 1
 .log-internal::before { content: "("; }
 .log-internal::after { content: ")"; }
 
+/* Ett Meier-varv: ingen spelare agerar, så raden markeras i stället för att
+   se ut som ett svar. */
+.log-row.is-lap {
+  border-left: 3px solid var(--warn, #b8860b);
+  background: rgba(184, 134, 11, 0.08);
+}
+
 /* Slutbedömningen: spelarnas bild av varandra, sist i loggen. */
 .log-row.is-assessment {
   border-left: 4px solid var(--good, #6f9c74);
@@ -447,7 +454,7 @@ footer { text-align: center; color: var(--muted); font-size: 0.82rem; padding: 1
   font-size: 0.92rem;
 }
 
-/* Rundavdelare: visar var en ny runda tar vid. */
+/* Omgångsavdelare: visar var en ny omgång tar vid. */
 .log-round {
   display: flex;
   align-items: center;
@@ -619,7 +626,7 @@ footer { text-align: center; color: var(--muted); font-size: 0.82rem; padding: 1
 }
 .match-download a { color: var(--accent-2); }
 
-/* -- Utvikning: match → runda → händelse -- */
+/* -- Utvikning: match → omgång → händelse -- */
 /* Raderna ligger inuti varandra, så indraget visar djupet. Vänsterkanten
    gör det tydligt vilken nivå man tittar på. */
 .drill-row {

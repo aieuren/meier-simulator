@@ -3,7 +3,7 @@
 Modulen spelar många matcher mellan LLM-baserade agenter och samlar varje
 match i ett strukturerat, JSON-serialiserbart protokoll. Protokollet är byggt
 för efteranalys: varje åtgärd sparas med spelare, roll, tärningsutfall, påstående,
-om påståendet var sant eller en bluff, livsställning och rundnummer. Därutöver
+om påståendet var sant eller en bluff, livsställning och omgångsnummer. Därutöver
 sammanfattas varje match och hela serien med aggregerad statistik.
 
 Poängen är att kunna köra hundratals matcher och sedan undersöka vilka
@@ -238,9 +238,9 @@ class GameRecord:
                 "lives": self.lives,
                 "players": self.players,
                 "player_stats": self.player_stats,
-                # Rundraderna sparas: de är få, och de gör loggen redo att
+                # Omgångsraderna sparas: de är få, och de gör loggen redo att
                 # läsas in i en databas utan att någon behöver räkna om dem.
-                # Nyckeln heter round_rows; "rounds" är antalet rundor.
+                # Nyckeln heter round_rows; "rounds" är antalet omgångar.
                 "round_rows": protocol.round_rows(self.events),
                 "usage": self.usage,
                 "reads": self.reads,
@@ -276,7 +276,7 @@ def play_match(
     ``tracker`` är bordets minne. Ges den utifrån fortsätter matchen på samma
     bord som förra matchen i serien; annars börjar bordet tomt.
 
-    ``on_progress(runda, kvar)`` anropas när en ny runda börjar. En match tar
+    ``on_progress(omgång, kvar)`` anropas när en ny omgång börjar. En match tar
     minuter, så utan den står en statusrad still utan att något är fel.
 
     Antalet spelare är fritt: ``role_keys`` får innehålla två eller fler roller.
@@ -490,7 +490,7 @@ def run_matches(
     :class:`~meier.policy.BasePolicy` och räknar bilden själva: det är läget för
     utvärdering, och en serie går från minuter till millisekunder.
 
-    ``on_match_progress(match, runda, kvar)`` anropas när en match byter runda.
+    ``on_match_progress(match, omgång, kvar)`` anropas när en match byter omgång.
     Statusraden kan då visa vad som händer medan matchen spelas.
     ``on_match_done(match)`` anropas direkt när matchen är slut (även om den
     föll bort). Den som visar pågående matcher ska lyssna på den i stället för
@@ -564,7 +564,7 @@ def read_jsonl(path: str | Path) -> list[dict[str, Any]]:
     return records
 
 
-# -- Detaljvy: match, runda, händelse ---------------------------------------
+# -- Detaljvy: match, omgång, händelse ---------------------------------------
 
 
 def match_brief(index: int, rec: dict[str, Any]) -> dict[str, Any]:
@@ -591,10 +591,10 @@ def match_brief(index: int, rec: dict[str, Any]) -> dict[str, Any]:
 
 
 def group_rounds(events: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """Dela in händelserna i rundor, i loggordning.
+    """Dela in händelserna i omgångar, i loggordning.
 
-    En runda kan innehålla flera slag: när budet går runt ett varv slås nya
-    tärningar mitt i rundan. Tärningarna tas därför från rundans första
+    En omgång kan innehålla flera slag: när budet går runt ett varv slås nya
+    tärningar mitt i omgången. Tärningarna tas därför från omgångens första
     händelse, och ``rolls`` räknar hur många slag som gjordes.
     """
     rounds: list[dict[str, Any]] = []
@@ -613,8 +613,8 @@ def group_rounds(events: list[dict[str, Any]]) -> list[dict[str, Any]]:
                 }
             )
         bucket = rounds[-1]
-        # Tärningarna kan bytas mitt i rundan. Rubriken visar startvärdet, och
-        # ``final_shown`` vad bordet stod på när rundan avgjordes.
+        # Tärningarna kan bytas mitt i omgången. Rubriken visar startvärdet, och
+        # ``final_shown`` vad bordet stod på när omgången avgjordes.
         bucket["final_shown"] = event.get("shown_name")
         bucket["events"].append(event)
         kind = event.get("kind")
@@ -626,6 +626,14 @@ def group_rounds(events: list[dict[str, Any]]) -> list[dict[str, Any]]:
             name = event.get("player_name")
             if name and name not in bucket["losers"]:
                 bucket["losers"].append(name)
+    # Slutet kommer från samma sammanfattning som analystabellen använder, så
+    # att vyn och tabellen aldrig kan säga olika saker.
+    avslut = {row["round"]: row for row in protocol.round_rows(events)}
+    for bucket in rounds:
+        rad = avslut.get(bucket["round"]) or {}
+        bucket["ended_by"] = rad.get("ended_by")
+        bucket["declined"] = list(rad.get("declined") or [])
+        bucket["sista"] = bool(rad.get("sista"))
     return rounds
 
 
@@ -648,7 +656,7 @@ def claim_truth(event: dict[str, Any]) -> bool | None:
 
 
 def match_detail(rec: dict[str, Any]) -> dict[str, Any]:
-    """En match med händelserna grupperade per runda, för utvikning."""
+    """En match med händelserna grupperade per omgång, för utvikning."""
     events = [
         # ``claim_truth`` räknar budet mot tärningarna och gäller alla rader som
         # bär ett bud – även syn och skicka. Loggens egen ``truth`` gör inte det.
@@ -748,6 +756,7 @@ def summarize(records: list[dict[str, Any]]) -> dict[str, Any]:
     role_params: dict[str, set[tuple]] = {}
     total_games = len(played)
     total_rounds = 0
+    meier_varv = 0
     winner_counts: dict[str, int] = {}
     starter_wins = 0
     call_outcomes = {"caller_wins": 0, "caller_loses": 0}
@@ -791,6 +800,7 @@ def summarize(records: list[dict[str, Any]]) -> dict[str, Any]:
                     "calls": 0,
                     "calls_won": 0,
                     "calls_lost": 0,
+                    "meier_declines": 0,
                 },
             )
             bucket["games"] += 1
@@ -827,6 +837,17 @@ def summarize(records: list[dict[str, Any]]) -> dict[str, Any]:
             ):
                 bucket[key] += s[key]
 
+        # Meier-varven räknas ur omgångsraderna: de säger vilka som avstod.
+        role_of = {p["name"]: p["role"] for p in rec.get("players") or []}
+        for row in rec.get("round_rows") or []:
+            if row.get("ended_by") != "meier_varv":
+                continue
+            meier_varv += 1
+            for who in row.get("declined") or []:
+                role = role_of.get(who)
+                if role in per_role:
+                    per_role[role]["meier_declines"] += 1
+
         for event in rec.get("events") or []:
             if event.get("action") == "syna":
                 if event.get("caller_loses"):
@@ -857,6 +878,10 @@ def summarize(records: list[dict[str, Any]]) -> dict[str, Any]:
             "messages": _failed_messages(failed),
         },
         "avg_rounds": round(total_rounds / total_games, 3) if total_games else 0.0,
+        # Ett Meier-påstående som ingen synade. Sällsynt, och därför intressant:
+        # det säger att hela bordet trodde mer än break-even på påståendet.
+        "meier_varv": meier_varv,
+        "meier_varv_share": _rate(meier_varv, total_rounds),
         "winner_counts": winner_counts,
         # Liten eller stor skillnad i vinster? Bara en indikation, aldrig ett bevis.
         "win_difference": win_difference(
@@ -1025,7 +1050,7 @@ def _tactic_rates(acc: dict[str, Any]) -> dict[str, Any]:
         "meier_share": _rate(acc["meier_claims"], claims),
         "calls": call_rows,
         # Synar per påstående. Antalet synar i sig går inte att jämföra mellan
-        # vinnare och förlorare: den som överlever längre spelar fler rundor och
+        # vinnare och förlorare: den som överlever längre spelar fler omgångar och
         # hinner därför syna fler gånger. Kvoten normaliserar för det.
         "calls_per_claim": round(call_rows / (claims or 1), 2),
         "call_height": round(acc["call_rank_total"] / (call_rows or 1), 2),

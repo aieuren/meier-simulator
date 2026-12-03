@@ -321,17 +321,17 @@ def announce(req: AnnounceRequest) -> dict:
     agent = _get_agent(req.role)
     try:
         if req.previous_claim is None:
-            # Rundans första påstående: spelaren har tittat i smyg.
+            # Omgångens första påstående: spelaren har tittat i smyg.
             ann = agent.announce((req.die1, req.die2))
         elif rules.is_meier(req.previous_claim):
             # Meier går inte att höja. Reglerna låter i stället den som bär
             # påståendet slå om
-            # och börja en ny runda, så det finns inget slag att svara på här.
+            # och börja en ny omgång, så det finns inget slag att svara på här.
             raise HTTPException(
                 status_code=400,
                 detail=(
                     "21 – Meier går inte att höja. I spelet slår den som bär påståendet om "
-                    "bägaren och börjar en ny runda i stället."
+                    "bägaren och börjar en ny omgång i stället."
                 ),
             )
         else:
@@ -493,7 +493,7 @@ def session_run() -> dict:
 
 @app.post("/api/session/round")
 def session_round() -> dict:
-    """Kör flödet fram till rundans slut (en syn eller en ny runda)."""
+    """Kör flödet fram till omgångens slut (en syn eller en ny omgång)."""
     session = _require_session()
     try:
         session.run_to_round_end()
@@ -681,7 +681,7 @@ class _MatchJob:
             self.running = False
 
     def _on_match_progress(self, game: int, round_no: int, alive: int) -> None:
-        """En match har bytt runda. Spara läget så statusraden kan visa det."""
+        """En match har bytt omgång. Spara läget så statusraden kan visa det."""
         with self.lock:
             self.live[game] = {"game": game, "round": round_no, "alive": alive}
 
@@ -874,7 +874,7 @@ def _read_status(path: Path) -> dict:
 
 
 #: Fält som bara hör hemma i protokollet, inte i matchningslistan. Raderna i
-#: listan behöver bara vinnare, rundor och siffror; händelserna och
+#: listan behöver bara vinnare, omgångar och siffror; händelserna och
 #: motståndarbilderna hämtas per match när raden fälls upp.
 _LIST_OMIT = ("events", "reads")
 
@@ -887,7 +887,7 @@ def _list_row(rec: dict) -> dict:
 def matches_list() -> dict:
     """Matcherna i serien, en rad per match, utan händelselistan.
 
-    Listan i fliken behöver bara vinnare, rundor och spelarsiffror; händelserna
+    Listan i fliken behöver bara vinnare, omgångar och spelarsiffror; händelserna
     hämtas per match när raden fälls upp (/api/analysis/match). Skickas allt
     blir en serie på 1000 matcher omkring 70 MB, och webbläsaren orkar inte
     bygga listan.
@@ -1074,7 +1074,7 @@ def analysis_matches(source: str) -> dict:
 
 @app.get("/api/analysis/match")
 def analysis_match(source: str, game: int) -> dict:
-    """En match med alla sina händelser, för utvikning till runda och händelse."""
+    """En match med alla sina händelser, för utvikning till omgång och händelse."""
     records = _source_records(source)
     if not records:
         raise HTTPException(status_code=404, detail=f"Källan finns inte: {source}")

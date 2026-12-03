@@ -47,15 +47,16 @@ här står bara termen och en rad om vad den är.
 | LLM:en väljer dragen (`decide_with_llm`) | Valet att låta LLM:en göra dragen. |
 | Loggen (`log`) | Protokollet för en serie, som fil och i loggrepet. |
 | Läge (`mode`) | Vem som beslutade i en match: `policy`, `llm` eller `mixed`. |
-| Match | Många rundor i följd, till dess att en spelare står kvar. |
+| Match | Många omgångar i följd, till dess att en spelare står kvar. |
 | Meier | Påståendet 21, spelets högsta; kostar två liv. |
+| Meier-varv (`lap`) | Meier utan syn ett helt varv; omgången tar slut utan livsförlust. |
 | Motståndarprofil (`OpponentProfile`) | Bedömarens bild av en motståndare, i tal. |
 | Oförutsägbarhet (`unpredictability`) | Parametern som styr hur mycket spelaren varierar sig. |
+| Omgång (`round`) | Från första påståendet till syn, eller till ett Meier-varv. |
 | Profil (`profile`) | Spelarens fyra tal; varje spelare har sin egen, även när talen sammanfaller. |
 | Protokoll (`protocol`) | Den loggade redogörelsen för en match. |
 | Påstående (`claim`) | Det en spelare säger att tärningarna visar. |
 | Roll (`role`) | En av de fem spelarna, med namn och profil. |
-| Runda | Från första påståendet till dess att någon synar. |
 | Sammanställning (`OpponentTracker`) | Sekreterarens räkning av vad som hänt vid bordet, utan tolkning. |
 | Sekreteraren | Den aritmetiska bokföringen som ger bedömaren underlag. |
 | Serie | Många matcher i följd vid samma bord. |
@@ -66,7 +67,8 @@ här står bara termen och en rad om vad den är.
 | Titta | Att lyfta på locket och se sina egna tärningar. |
 | Tolka | Att LLM:en gör en bild av sammanställningen. |
 | Tärningarna visar (`shown`) | Utfallet spelaren ser när den tittat. |
-| Öppna rundan | Att säga det första påståendet i en runda. |
+| Varv | Bägarens väg laget runt med samma påstående. |
+| Öppna omgången | Att säga det första påståendet i en omgång. |
 
 ## Ord vi inte använder
 
@@ -83,6 +85,7 @@ här står bara termen och en rad om vad den är.
 | läsning | bedömning |
 | lättläst | lätt att genomskåda |
 | modell, om LLM:en | LLM; modell bara om leverantörens modellnamn, och spelmodellen om simulatorns egen modell |
+| runda | omgång (`round`) |
 | språkmodell | LLM |
 | titta på motståndarna | bedöma motståndarna; titta gäller bara egna tärningar |
 | utvärderingsläge | utan LLM |
