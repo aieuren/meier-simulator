@@ -105,7 +105,7 @@ def test_announce_endpoint_marks_the_unseen_choice(monkeypatch):
 def test_announce_rejects_raising_over_meier(monkeypatch):
     """21 – Meier går inte att höja. API:t ska säga det, inte krascha.
 
-    Reglerna låter hållaren slå om och börja en ny runda i stället.
+    Reglerna låter den som bär påståendet slå om och börja en ny runda i stället.
     """
     role = Role(key="k", name="K", description="test", style="spela")
     agent = MeierPlayerAgent(role=role, llm=ScriptedLLM(claims=[11], seen=True))

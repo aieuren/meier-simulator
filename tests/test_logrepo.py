@@ -46,7 +46,7 @@ def test_series_filename_is_a_bare_timestamp_in_utc():
 
     En stämpel utan zon gick att läsa som lokal tid, och då blev etiketten i
     gränssnittet två timmar fel. Namnet ska alltid vara UTC, då går det att
-    räkna om till läsarens tid.
+    räkna om till användarens tid.
     """
     name = logrepo.series_filename(datetime(2026, 11, 12, 1, 48, 13))
     assert name == "2026-11-12-014813.jsonl"

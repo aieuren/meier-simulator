@@ -1,4 +1,4 @@
-"""Läsarens vikter: hur tungt ett avslöjat påstående väger.
+"""Bedömarens vikter: hur tungt ett avslöjat påstående väger.
 
 Sekreteraren (:class:`meier.opponents.OpponentTracker`) räknar facit per sort,
 utan att väga något. Vikten är en tolkning och hör därför hit, inte till

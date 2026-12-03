@@ -19,6 +19,23 @@ Exempel: "hur många matcher går det på kvoten?" ska ge en uträkning och ett
 svar. Stämmer inte siffrorna i den här filen med mätningarna ska svaret säga
 det, inte filen skrivas om.
 
+## Terminologi: `docs/begrepp.md` gäller innan du skriver
+
+Användaren bad om den här regeln uttryckligen (2026-11-26): orden vi en gång
+bytt ut ska inte tillbaka, och nya ord ska in i listan.
+
+- Läs `docs/begrepp.md` innan du skriver prosa, promptar, gränssnittstext eller
+  commit-meddelanden. Står ordet i andra sektionen använder du ersättningen.
+- Ett ord vi kommer överens om i en tråd åker in i listan i samma ändring som
+  inför det, även när det bara byts på ett ställe.
+- Byter vi ord flyttas det gamla till andra sektionen med ersättningen bredvid.
+  Rader stryks aldrig.
+- `tests/test_begrepp.py` vaktar formen och de entydiga orden (språkmodell,
+  utvärderingsläge, läsförmåga, läsanrop, läsa/läsare/läsning om motståndare,
+  hållare, blint, brytare, lättläst) i dokument, kod, gränssnitt och tester.
+- Regel-PDF:en är ett externt dokument och redigeras inte. Den använder inga av
+  de bortlagda orden (kontrollerat 2026-11-26), så den står kvar som den är.
+
 ## LLM-provider: Gemini only (beslut, läs detta först)
 
 **Gemini är den enda LLM-leverantören. Anthropic/Claude används inte.**

@@ -27,7 +27,7 @@ from .policy import START_BLUFF_LEVEL
 PRIOR_STRENGTH = 4.0
 
 #: Sätten ett påstående kan komma till. Sekreteraren räknar dem var för sig och
-#: lägger ingen vikt vid dem; hur tungt ett slag väger är läsarens sak.
+#: lägger ingen vikt vid dem; hur tungt ett slag väger är bedömarens sak.
 CLAIM_KINDS = ("looked", "unlooked", "sent_on", "full_lap")
 
 #: Minsta antal svar innan :meth:`OpponentTracker.decision_variety` säger något.
@@ -174,7 +174,7 @@ def describe_params(
         f"{_statistics_words(statistics)} och "
         f"{_unpredictability_words(unpredictability)}; {reading_words} "
         f"(försiktighet {pct(caution)}, statistik {pct(statistics)}, "
-        f"oförutsägbarhet {pct(unpredictability)}, läsning {pct(reading)})."
+        f"oförutsägbarhet {pct(unpredictability)}, bedömning {pct(reading)})."
     )
 
 
@@ -375,8 +375,8 @@ class OpponentTracker:
     prior_q: float = START_BLUFF_LEVEL
     prior_strength: float = PRIOR_STRENGTH
     stats: dict[str, OpponentStats] = field(default_factory=dict)
-    #: Vad varje läsare kom fram till vid förra matchslutet:
-    #: läsare → motståndare → (underlagets signatur, profil). Bilden räknas bara
+    #: Vad varje bedömare kom fram till vid förra matchslutet:
+    #: bedömare → motståndare → (underlagets signatur, profil). Bilden räknas bara
     #: om när en match är slut, så det här är bordets minne av bilderna. Med
     #: ``memory`` följer den med mellan matcherna; annars börjar varje match utan.
     assessments: dict[str, dict[str, tuple[tuple, OpponentProfile]]] = field(
@@ -386,7 +386,7 @@ class OpponentTracker:
     def _bucket(self, player: str) -> OpponentStats:
         return self.stats.setdefault(player, OpponentStats())
 
-    # -- Bilderna, en per läsare och matchslut ---------------------------
+    # -- Bilderna, en per bedömare och matchslut ---------------------------
     def assessed(self, reader: str) -> dict[str, OpponentProfile]:
         """Bilderna ``reader`` hade med sig in i matchen."""
         return {
@@ -410,7 +410,7 @@ class OpponentTracker:
         """En spelare säger ett påstående. Alla räknas, var för sig.
 
         ``kind`` är ett av :data:`CLAIM_KINDS`. Sekreteraren räknar sorterna och
-        lägger ingen vikt vid dem; vad ett slag väger är läsarens tolkning.
+        lägger ingen vikt vid dem; vad ett slag väger är bedömarens tolkning.
         """
         if kind not in CLAIM_KINDS:
             raise ValueError(f"okänd påståendetyp: {kind}")
@@ -443,7 +443,7 @@ class OpponentTracker:
 
         Alla sorter räknas, och samma facit bokförs per påståendenivå. Det är ur
         den räkningen formen över nivåerna kan läras, i stället för att mätas i
-        förväg. Hur tungt varje sort väger är läsarens sak, se
+        förväg. Hur tungt varje sort väger är bedömarens sak, se
         :data:`meier.reading.REVEAL_WEIGHTS`.
         """
         if kind not in CLAIM_KINDS:
@@ -531,7 +531,7 @@ class OpponentTracker:
     def bluff_ratio(self, player: str) -> float:
         """Spelarens bluffbenägenhet **relativt** bordet, kring 1,0.
 
-        Detta är nyckeln till läsningen. Att byta ut den påståendespecifika tron mot
+        Detta är nyckeln till bedömningen. Att byta ut den påståendespecifika tron mot
         spelarens *absoluta* bluff-frekvens vore ett fel: ett lågt påstående (där
         nästan ingen bluffar, nivåns bluff-frekvens är nära noll) skulle då plötsligt
         bedömas med t.ex. 0,4 och agenten skulle syna påståenden som nästan alltid är
@@ -547,7 +547,7 @@ class OpponentTracker:
     def effective_prior(self, claim: int, player: str, *, reading: float) -> float:
         """Påståendespecifik tro på att en syn vinner, justerad för spelaren.
 
-        ``reading = 0`` ger bordets inlärda nivå (ingen läsning av spelaren).
+        ``reading = 0`` ger bordets inlärda nivå (ingen bedömning av spelaren).
         ``reading = 1`` ger spelarens relativa benägenhet fullt ut. Resultatet
         hålls inom rimliga gränser så en liten urvalsstorlek inte kan slå över.
         """
@@ -595,7 +595,7 @@ class OpponentTracker:
         kunnat räkna upp; inga dolda tärningar ingår.
 
         ``bluff_rate`` är rå: alla avslöjade påståenden väger lika. Den viktade
-        frekvensen räknas av läsaren ur samma räkning
+        frekvensen räknas av bedömaren ur samma räkning
         (:func:`meier.reading.bluff_rate`), så att LLM-spåret och aritmetiken
         dömer samma historik lika.
         """
@@ -675,7 +675,7 @@ class OpponentTracker:
         ev = self.evidence(player)
         if not self.has_evidence(player):
             return OpponentProfile()
-        # Samma tak som LLM-läsningen: underlaget över hela bordet sätter
+        # Samma tak som LLM-bedömningen: underlaget över hela bordet sätter
         # konfidensen, så en bild byggd på en enda syn inte räknas som säker.
         confidence = self.evidence_strength()
         # Talen är absoluta: spelarens egen frekvens, inte en benägenhet på en
@@ -699,18 +699,18 @@ class OpponentTracker:
         )
 
     def read_trust(self, profile: OpponentProfile, reading: float) -> float:
-        """Hur mycket en läsning får styra, 0–1.
+        """Hur mycket en bedömning får styra, 0–1.
 
         ``reading`` säger hur duktig spelaren är på att läsa motståndare.
         ``predictability`` säger hur läsbar **den här** motståndaren är. De två
-        verkar tillsammans: en skicklig läsare har ingen nytta av sin skicklighet
+        verkar tillsammans: en skicklig bedömare har ingen nytta av sin skicklighet
         mot en motståndare som byter spel hela tiden, och en oläsbar motståndare
-        ger en svag läsare nästan ingenting.
+        ger en svag bedömare nästan ingenting.
 
         Skalan är centrerad så att ``predictability = 0,5`` ger exakt samma
         vikt som ``reading`` ensamt. Det gör att en **omätt** förutsägbarhet
         (``None``) inte ändrar något: då är ``scale`` 1,0 och beteendet är det
-        gamla. Ett uppmätt värde drar däremot läsningen uppåt eller nedåt.
+        gamla. Ett uppmätt värde drar däremot bedömningen uppåt eller nedåt.
         """
         if profile.predictability is None:
             scale = 1.0

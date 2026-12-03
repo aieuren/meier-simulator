@@ -9,7 +9,7 @@ Här viks den ut till fem tabeller som var och en har **en rad per sak**:
 ``player_match``    en rad per spelare och match
 ``action``          en rad per spelåtgärd (påstå, slå, skicka, syna)
 ``round``           en rad per runda
-``read``            en rad per läsare, motståndare och tidpunkt
+``read``            en rad per bedömare, motståndare och tidpunkt
 =================  ==========================================================
 
 Tabellerna byggs i minnet ur de inlästa protokollen. De är också det som går
@@ -67,7 +67,7 @@ TABLES: dict[str, dict[str, Any]] = {
             ("player", "text", "spelarens namn"),
             ("role", "text", "rollens nyckel"),
             ("position", "int", "plats i spelordningen från början"),
-            ("uses_llm", "bool", "spelaren är en språkmodell"),
+            ("uses_llm", "bool", "spelaren använder en LLM"),
             ("won", "bool", "spelaren vann matchen"),
             ("caution", "float", "förmåga: försiktighet 0–1"),
             ("statistics", "float", "förmåga: hur mycket påståendenivån vägs in"),
@@ -150,7 +150,7 @@ TABLES: dict[str, dict[str, Any]] = {
         ],
     },
     "read": {
-        "grain": "en rad per läsare, motståndare och match",
+        "grain": "en rad per bedömare, motståndare och match",
         "columns": [
             ("source", "text", "loggfil"),
             ("game", "int", "matchens nummer"),
@@ -159,7 +159,7 @@ TABLES: dict[str, dict[str, Any]] = {
             ("call_rate", "float", "målets synfrekvens, andel av sina svar (0–1)"),
             ("bluff_rate", "float", "målets blufffrekvens, andel av avslöjade påståenden (0–1)"),
             ("predictability", "float", "tror att målet går att läsa (0–1)"),
-            ("label", "text", "läsarens etikett på målet"),
+            ("label", "text", "bedömarens etikett på målet"),
             ("confidence", "float", "hur säker bilden är"),
             ("method", "text", "statistik, llm eller bordet – hur bilden togs"),
             ("claims_looked", "int", "påståenden efter egen titt"),
@@ -170,8 +170,8 @@ TABLES: dict[str, dict[str, Any]] = {
             ("revealed_bluffs", "int", "avslöjade bluffar"),
             ("revealed_by_level", "text", "facit per påståendenivå och sort"),
             ("bluffs_by_level", "text", "bluffar per påståendenivå och sort"),
-            ("decisions_seen", "int", "beslut läsaren har sett"),
-            ("calls_seen", "int", "synar läsaren har sett"),
+            ("decisions_seen", "int", "beslut bedömaren har sett"),
+            ("calls_seen", "int", "synar bedömaren har sett"),
             ("true_predictability", "float", "målets sanna läsbarhet (1 − oförutsägbarhet)"),
             ("true_caution", "float", "målets försiktighet"),
             ("true_statistics", "float", "målets statistikvikt"),

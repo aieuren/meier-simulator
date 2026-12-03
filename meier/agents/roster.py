@@ -11,12 +11,12 @@ Fem profiler, byggda som **två baslinjer och tre varianter**:
   mätstickan de andra jämförs mot.
 - **Berit** har exakt samma parametrar som Axel men använder LLM. Skillnaden
   mellan dem visar effekten av att byta beslutsmotor från regler till
-  språkmodell — inget annat skiljer dem.
+  LLM — inget annat skiljer dem.
 - **Cecilia**, **David** och **Elsa** lyfter en dimension var: försiktighet,
   statistik respektive oförutsägbarhet. Alla tre har ``reading = 0,5``, alltså
-  samma läsförmåga som varandra. De jämförs med varandra, inte med baslinjen,
+  samma bedömningsförmåga som varandra. De jämförs med varandra, inte med baslinjen,
   eftersom de skiljer sig från baslinjen i två avseenden (den lyfta dimensionen
-  *och* läsförmågan).
+  *och* bedömningsförmågan).
 
 ``reading = 0`` betyder att agenten inte använder motståndarnas historik alls.
 Det är därför Axel och Berit får ``reading = 0`` och varianterna ``0,5``.
@@ -54,12 +54,12 @@ class Profile:
         return Role(key=self.key, name=self.name, description=self.description, style="")
 
 
-#: Baslinjen: grundtaktiken utan LLM, ingen läsning.
+#: Baslinjen: grundtaktiken utan LLM, ingen bedömning.
 _BASE = AgentParams(
     caution=0.50, statistics=0.50, unpredictability=0.20, reading=0.00
 )
 
-#: Varianternas gemensamma läsförmåga. Lika för alla tre, så att deras inbördes
+#: Varianternas gemensamma bedömningsförmåga. Lika för alla tre, så att deras inbördes
 #: jämförelse bara handlar om den dimension de lyfter.
 _READING = 0.50
 
@@ -67,14 +67,14 @@ ROSTER: dict[str, Profile] = {
     "axel": Profile(
         key="axel",
         name="Axel",
-        description="Grundtaktiken. Regelstyrd utan språkmodell, läser ingen motståndare.",
+        description="Grundtaktiken. Regelstyrd utan LLM, läser ingen motståndare.",
         params=_BASE,
         uses_llm=False,
     ),
     "berit": Profile(
         key="berit",
         name="Berit",
-        description="Samma grundtaktik som Axel, men besluten fattas av en språkmodell.",
+        description="Samma grundtaktik som Axel, men besluten fattas av en LLM.",
         params=_BASE,
     ),
     "cecilia": Profile(
@@ -127,7 +127,7 @@ def make_player(key: str, *, llm=None):
     fel, så felet syns direkt i stället för i resultatet.
 
     Repliken byggs alltid lokalt ur draget. Axel får aldrig en LLM — han är
-    referensen utan språkmodell.
+    referensen utan LLM.
 
     Slumpen bakom ``unpredictability`` skapas inuti agenten. Den behöver ingen
     yttre styrning: varje spelare ska bete sig olika från gång till gång.
@@ -138,7 +138,7 @@ def make_player(key: str, *, llm=None):
     if not profile.uses_llm:
         if llm is not None:
             raise ValueError(
-                f"{profile.name} spelar utan språkmodell och kan inte få en LLM-klient."
+                f"{profile.name} spelar utan LLM och kan inte få någon LLM-klient."
             )
         return StrategicAgent(profile.role, profile.params)
 
@@ -151,7 +151,7 @@ def make_player(key: str, *, llm=None):
 
 
 def make_rule_player(key: str):
-    """Bygg en **regelspelare** för ``key``: ``BasePolicy``, ingen språkmodell.
+    """Bygg en **regelspelare** för ``key``: ``BasePolicy``, ingen LLM.
 
     Alla roller kan spelas så. Det är ett uttalat val (serien utan LLM
     ``--no-llm``), inte en reservväg: en LLM-spelare som inte svarar avbryter
@@ -176,8 +176,8 @@ def make_players(keys, *, llm_factory=None, reader_factory=None):
     ``llm_factory`` byggs **regelspelare** för alla roller: det är uttalat
     utan LLM, inte en reservväg.
 
-    ``reader_factory`` styr läsningen för sig. Utan den får läsande spelare en
-    läsare som räknar (sekreterarens sammanställning), även när modellen väljer
+    ``reader_factory`` styr bedömningen för sig. Utan den får läsande spelare en
+    bedömare som räknar (sekreterarens sammanställning), även när modellen väljer
     dragen. Med den får de en modell som läser, även när de spelar efter regler.
 
     Antalet spelare är fritt: ``keys`` får innehålla två eller fler roller.
@@ -196,8 +196,8 @@ def make_players(keys, *, llm_factory=None, reader_factory=None):
             from .reader import OpponentReader
 
             player.tracker = tracker
-            # Läsaren sätts alltid om, så att en spelare som väljer drag med
-            # modellen ändå kan få en läsare som räknar — och tvärtom.
+            # Bedömaren sätts alltid om, så att en spelare som väljer drag med
+            # modellen ändå kan få en bedömare som räknar — och tvärtom.
             player.reader = OpponentReader(
                 llm=reader_factory() if reader_factory is not None else None,
                 owner=player.name,

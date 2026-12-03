@@ -30,7 +30,7 @@ vad som beslutades, inte som arbete som återstår.
 
 Punkter som vi medvetet skjuter upp.
 
-Ordningen i historiken. Läsaren ser summor, inte i vilken ordning sakerna
+Ordningen i historiken. Bedömaren ser summor, inte i vilken ordning sakerna
 hände, så en motståndare som bluffade tidigt och skärpte sig sent ser likadan ut
 som en som gjorde tvärtom. Att väga in ändrat beteende över tid är för svårt
 just nu.

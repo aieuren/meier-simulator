@@ -87,7 +87,7 @@ def describe(params: AgentParams) -> str:
         f"{_STATISTICS[statistics]}\n"
         f"- Oförutsägbarhet: {unpredictability} "
         f"({_scale(params.unpredictability)} av 100). {_UNPREDICTABILITY[unpredictability]}\n"
-        f"- Läsning av motståndare: {reading} ({_scale(params.reading)} av 100). "
+        f"- Bedömning av motståndare: {reading} ({_scale(params.reading)} av 100). "
         f"{_READING[reading]}"
     )
 

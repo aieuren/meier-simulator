@@ -63,7 +63,8 @@ def test_higher_options():
 
 
 def test_resolve_call_claimer_loses_when_shown_lower():
-    # Påstående 65, tärningarna visar 62 (lägre) -> hållaren förlorar ett liv.
+    # Påstående 65, tärningarna visar 62 (lägre) -> den som bär påståendet
+    # förlorar ett liv.
     result = rules.resolve_call(claim=65, shown=62)
     assert result.caller_loses is False
     assert result.lives == 1
@@ -84,7 +85,7 @@ def test_resolve_call_caller_loses_when_shown_equal_or_higher():
 def test_meier_costs_double_as_claim():
     result = rules.resolve_call(claim=21, shown=11)
     assert result.lives == 2
-    assert result.caller_loses is False  # visar lägre -> hållaren förlorar
+    assert result.caller_loses is False  # visar lägre -> bäraren förlorar
 
 
 def test_meier_costs_double_when_shown():

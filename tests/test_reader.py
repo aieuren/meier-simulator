@@ -1,15 +1,15 @@
-"""Tester för motståndarläsaren: LLM:en tolkar, sekreteraren bokför.
+"""Tester för motståndarbedömaren: LLM:en tolkar, sekreteraren bokför.
 
 Två saker är viktiga att låsa fast:
 
-- **Läsaren ser bara offentligt spel.** Sammanställningen som skickas till
+- **Bedömaren ser bara offentligt spel.** Sammanställningen som skickas till
   modellen får inte innehålla motståndarens verkliga parametrar eller dolda
   tärningar.
-- **Utan LLM räknar sekreteraren.** Läsaren faller då tillbaka på
+- **Utan LLM räknar sekreteraren.** Bedömaren faller då tillbaka på
   sekreterarens aritmetik, så en serie med båda brytarna av går att köra.
 - **En vald LLM som inte svarar fäller matchen.** Ingen tyst formel får ta
-  över en läsning som var beställd av modellen, för då skulle protokollet visa
-  en läsning som aldrig gjordes.
+  över en bedömning som var beställd av modellen, för då skulle protokollet visa
+  en bedömning som aldrig gjordes.
 """
 
 from dataclasses import dataclass, field
@@ -137,7 +137,7 @@ def test_evidence_is_public_only():
     assert ev["revealed_bluffs"] == 6
     assert ev["bluff_rate"] == 1.0
     assert ev["call_rate"] == 1.0
-    # Inga fält läcker motståndarens interna parametrar eller läsarens omdöme.
+    # Inga fält läcker motståndarens interna parametrar eller bedömarens omdöme.
     assert not {"caution", "statistics", "unpredictability", "reading"} & set(ev)
     assert not {"kind", "confidence", "predictability"} & set(ev)
 
@@ -150,7 +150,7 @@ def test_evidence_is_empty_for_unknown_player():
     assert not tracker.has_evidence("okänd")
 
 
-# -- Läsaren med LLM --------------------------------------------------------
+# -- Bedömaren med LLM --------------------------------------------------------
 
 def test_reader_uses_the_llm_when_available():
     tracker = _tracker_with_bluffer()
@@ -332,11 +332,11 @@ def test_call_factor_is_damped_by_confidence():
 
 
 def test_call_tendency_does_not_reach_the_claim():
-    """Läsning av *synbenägenhet* styr inte längre påståendet.
+    """Bedömning av *synbenägenhet* styr inte längre påståendet.
 
     Den vägen gick via bluffen: en motståndare som synar ofta gjorde bluffen
     dyrare. Utan frivillig bluff finns inget att skala, så påståendet är detsamma
-    oavsett hur ofta motståndaren synar. Läsningen lever kvar i svaren
+    oavsett hur ofta motståndaren synar. Bedömningen lever kvar i svaren
     (``opponent_q``), inte i påståendet.
     """
     from meier.policy import AgentParams, BasePolicy
@@ -371,11 +371,11 @@ def test_call_ratio_is_relative_to_the_table():
 
 
 def test_read_bluff_tendency_reaches_the_response():
-    """Läsning av *bluffbenägenhet* ska styra svaren, inte bara räknas ut.
+    """Bedömning av *bluffbenägenhet* ska styra svaren, inte bara räknas ut.
 
     Det är den väg som finns kvar sedan den frivilliga bluffen togs bort. Möter
     agenten en notorisk bluffare höjs ``q``, och då blir 61-63 värda att syna.
-    Utan läsning skickas de vidare.
+    Utan bedömning skickas de vidare.
     """
     from meier.agents.base import Role
     from meier.agents.strategic import StrategicAgent
@@ -411,16 +411,16 @@ def test_read_bluff_tendency_reaches_the_response():
     assert svar(bluffare, 63) == "syna", "läste inte bluffaren"
     assert svar(ärlig, 63) == "skicka", "läste den ärlige som bluffare"
 
-    # Utan läsning ska de båda svara likadant: läsningen är det som skiljer.
+    # Utan bedömning ska de båda svara likadant: bedömningen är det som skiljer.
     utan = agent_for(bluff_was_true=False, reading=0.0)
-    assert svar(utan, 63) == svar(ärlig, 63), "läsning påverkade trots reading=0.0"
+    assert svar(utan, 63) == svar(ärlig, 63), "bedömning påverkade trots reading=0.0"
 
 
 def test_predictability_scales_how_much_reading_is_trusted():
-    """Hur mycket en läsning får styra beror på hur läsbar motståndaren är.
+    """Hur mycket en bedömning får styra beror på hur läsbar motståndaren är.
 
     ``reading`` är spelarens skicklighet. ``predictability`` är motståndarens
-    läsbarhet. De verkar tillsammans: en skicklig läsare har ingen nytta av sin
+    läsbarhet. De verkar tillsammans: en skicklig bedömare har ingen nytta av sin
     skicklighet mot en motståndare som byter spel hela tiden.
     """
     from meier.opponents import OpponentProfile, OpponentTracker
@@ -431,7 +431,8 @@ def test_predictability_scales_how_much_reading_is_trusted():
         p = OpponentProfile(predictability=predictability, source="llm")
         return tracker.read_trust(p, reading)
 
-    # En oläsbar motståndare ger lägre förtroende än en lättläst, vid samma skicklighet.
+    # En svårgenomskådad motståndare ger lägre förtroende än en lätt, vid samma
+    # skicklighet.
     assert trust(0.8, 0.1) < trust(0.8, 0.5) < trust(0.8, 0.9)
     # Utan skicklighet hjälper ingen läsbarhet.
     assert trust(0.0, 0.9) == 0.0
@@ -442,7 +443,7 @@ def test_predictability_scales_how_much_reading_is_trusted():
 
 
 def test_an_unmeasured_predictability_leaves_the_old_behaviour_alone():
-    """Regression: ``None`` får inte tyst ändra hur mycket läsningen väger."""
+    """Regression: ``None`` får inte tyst ändra hur mycket bedömningen väger."""
     from meier.opponents import OpponentProfile, OpponentTracker
     from meier.policy import START_BLUFF_LEVEL
 
@@ -464,7 +465,7 @@ def test_a_readable_opponent_moves_the_belief_more_than_an_unreadable_one():
     from meier.policy import AgentParams
 
     class FixedReader:
-        """Läsare som alltid ger samma profil, så bara predictability varierar."""
+        """Bedömare som alltid ger samma profil, så bara predictability varierar."""
 
         def __init__(self, predictability):
             self.predictability = predictability
@@ -488,7 +489,7 @@ def test_a_readable_opponent_moves_the_belief_more_than_an_unreadable_one():
 
     oläsbar = prior_for(0.0)
     läsbar = prior_for(1.0)
-    assert läsbar > oläsbar, "en lättläst bluffare ska höja tron mer än en oläsbar"
+    assert läsbar > oläsbar, "en lätt att genomskåda bluffare ska höja tron mer än en svår"
 
 
 def test_decision_variety_separates_a_machine_from_a_varied_player():
@@ -520,7 +521,7 @@ def test_variety_is_centred_on_the_table_normal():
 
     Första versionen använde ``1 - variety``. Eftersom entropin nästan alltid
     ligger på 0,8–1,0 blev varje normal spelare "svår att läsa" — måttet blev en
-    konstant som dämpade all läsning lika mycket. Nu centreras det mot
+    konstant som dämpade all bedömning lika mycket. Nu centreras det mot
     ``START_VARIETY``, och då ska en typisk spelare landa kring 0,5.
     """
     from meier.opponents import START_VARIETY, OpponentTracker
@@ -654,5 +655,5 @@ def test_describe_params_reads_as_a_character():
     assert "ar stora risker" in bold
     # Siffrorna finns kvar i parentesen.
     assert "80 %" in cautious and "10 %" in bold
-    # Ingen läsning ska sägas rakt ut, inte som "0 %".
+    # Ingen bedömning ska sägas rakt ut, inte som "0 %".
     assert "läser ingen motståndare" in describe_params(0.5, 0.5, 0.2, 0.0)

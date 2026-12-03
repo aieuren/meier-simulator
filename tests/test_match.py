@@ -396,7 +396,7 @@ def test_loggen_saknar_regelnamn_men_vyn_har_dem():
 
 
 def test_bilden_sparas_bara_vid_matchslut():
-    """En bild per läsare och match, tagen när matchen är slut — inte per runda."""
+    """En bild per bedömare och match, tagen när matchen är slut — inte per runda."""
     rec = match.play_match(["axel", "berit", "cecilia", "david"], decide_with_llm=False, read_with_llm=False)
     raw = rec.to_dict()
     assert "read_snapshots" not in raw, "ingen lägesbild per runda längre"
@@ -652,9 +652,9 @@ def test_the_two_switches_are_independent(monkeypatch):
     båda = player(True, True)
     assert båda.llm is not None and båda.reader.llm is not None
 
-    bara_läsning = player(False, True)
-    assert bara_läsning.llm is None, "reglerna ska välja draget"
-    assert bara_läsning.reader.llm is not None, "modellen ska läsa"
+    bara_bedömning = player(False, True)
+    assert bara_bedömning.llm is None, "reglerna ska välja draget"
+    assert bara_bedömning.reader.llm is not None, "modellen ska bedöma"
 
     bara_drag = player(True, False)
     assert bara_drag.llm is not None
@@ -728,7 +728,7 @@ class CountingClient:
 
 
 class ReadingClient(CountingClient):
-    """Klient som svarar som en läsare: en giltig bedömning."""
+    """Klient som svarar som en bedömare: en giltig bedömning."""
 
     def __init__(self):
         super().__init__()
@@ -758,7 +758,7 @@ def test_usage_counts_the_reader_client():
     agent = Agent(llm=CountingClient(2, "gemini-x", 20), reader=Reader(CountingClient(3, "gemini-x", 30)))
     usage = match._match_usage([agent])
 
-    assert usage["calls"] == 5, "både beslut och läsning ska räknas"
+    assert usage["calls"] == 5, "både beslut och bedömning ska räknas"
     assert usage["models"] == {"gemini-x": 5}
     assert usage["total"]["total_tokens"] == 50
     assert usage["by_role"]["cecilia"]["reader_calls"] == 3
@@ -783,7 +783,7 @@ def test_a_reading_only_match_reports_its_calls(monkeypatch):
     )
     usage = rec.to_dict()["usage"]
 
-    # Läsningen är hela LLM-användningen i den här serien, och den ska synas.
+    # Bedömningen är hela LLM-användningen i den här serien, och den ska synas.
     assert usage["calls"] > 0
     assert usage["models"] == {"reserv-y": usage["calls"]}
     assert sum(row["reader_calls"] for row in usage["by_role"].values()) == usage["calls"]

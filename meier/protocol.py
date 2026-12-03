@@ -5,14 +5,14 @@ skrivs när matchen är klar, filen går att läsa med ögat, diffa i git och l�
 direkt av SQLite eller DuckDB utan konvertering (se ``meier/export.py``).
 
 Posten är **källan**. De städade analystabellerna – en rad per match, spelare,
-åtgärd, runda och läsning – byggs ur den av ``meier/tables.py``. Därför lagras
+åtgärd, runda och bedömning – byggs ur den av ``meier/tables.py``. Därför lagras
 bara det som inte går att räkna fram: händelserna, spelarnas förmågor,
 statistiken, rundraderna och motståndarbilderna. Åtgärdsraderna lämnas åt
 analyslagret, som kan härleda dem ur händelserna utan att loggen blir dubbelt
 så stor.
 
 Fält som betyder "inget" (``None`` eller tom sträng) skrivs inte alls. Det
-halverar filstorleken. En läsare ska därför använda ``.get(...)`` och tolka en
+halverar filstorleken. Den som läser ska därför använda ``.get(...)`` och tolka en
 saknad nyckel som just "inget värt att spara". ``False`` och ``0`` behålls: de
 är påståenden om världen, inte tomma fält.
 """

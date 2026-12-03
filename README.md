@@ -136,7 +136,7 @@ Namnen på parametrarna är korta; här är vad de står för:
 | `caution` | Försiktighet | Hur gärna spelaren undviker risk. Hög försiktighet ger färre synar |
 | `statistics` | Statistik | Hur mycket spelaren styr sina beslut av sannolikheter |
 | `unpredictability` | Oförutsägbarhet | Hur mycket spelaren varierar sitt spel för att vara svår att läsa |
-| `reading` | Läsförmåga | Hur mycket spelaren använder information om andras tidigare spel |
+| `reading` | Bedömningsförmåga | Hur mycket spelaren använder information om andras tidigare spel |
 
 Bluffandet är **inte** en parameter, och grundtaktiken bluffar inte alls. Den
 säger vad tärningarna visar. Bluffar förekommer bara när regeln tvingar fram dem:
@@ -152,14 +152,14 @@ Skilj på tre saker:
 - Motståndartyp — kort etikett som sammanfattar motståndarprofilen,
   exempelvis "bluffbenägen".
 
-En spelare får aldrig veta en motståndares verkliga parametrar. Läsaren
+En spelare får aldrig veta en motståndares verkliga parametrar. Bedömaren
 (`OpponentReader`) gissar, och gissningen kan vara fel.
 
-`BASE` kallas grundtaktik: den kalla grundstrategin utan läsning.
+`BASE` kallas grundtaktik: den kalla grundstrategin utan bedömning.
 
 Registret (`ROSTER`) sätter värdena. Det är två baslinjer och tre varianter:
 
-| Nyckel | Namn | Försiktighet | Statistik | Oförutsägbarhet | Läsning | LLM | Profil |
+| Nyckel | Namn | Försiktighet | Statistik | Oförutsägbarhet | Bedömning | LLM | Profil |
 |---|---|---:|---:|---:|---:|---|---|
 | `axel` | Axel | 0,50 | 0,50 | 0,20 | 0,00 | nej | Grundtaktiken; referens utan LLM |
 | `berit` | Berit | 0,50 | 0,50 | 0,20 | 0,00 | ja | Samma taktik som Axel, men med LLM |
@@ -168,27 +168,27 @@ Registret (`ROSTER`) sätter värdena. Det är två baslinjer och tre varianter:
 | `elsa` | Elsa | 0,50 | 0,50 | 0,80 | 0,50 | ja | Lyfter oförutsägbarheten |
 
 Axel och Berit har exakt samma parametrar. Skillnaden mellan dem är bara
-beslutsmotorn: regler mot språkmodell. Cecilia, David och Elsa har samma
-läsförmåga som varandra, så deras inbördes jämförelse handlar bara om den
+beslutsmotorn: regler mot LLM. Cecilia, David och Elsa har samma
+bedömningsförmåga som varandra, så deras inbördes jämförelse handlar bara om den
 dimension de lyfter.
 
 Samma tabell i klartext, som webbappen visar den:
 
 - Axel – Väger risk mot vinst, väger in sannolikheter och spelar förutsägbart;
   läser ingen motståndare
-  (försiktighet 50 %, statistik 50 %, oförutsägbarhet 20 %, läsning 0 %).
+  (försiktighet 50 %, statistik 50 %, oförutsägbarhet 20 %, bedömning 0 %).
 - Berit – Väger risk mot vinst, väger in sannolikheter och spelar förutsägbart;
   läser ingen motståndare
-  (försiktighet 50 %, statistik 50 %, oförutsägbarhet 20 %, läsning 0 %).
+  (försiktighet 50 %, statistik 50 %, oförutsägbarhet 20 %, bedömning 0 %).
 - Cecilia – Undviker risk nästan alltid, väger in sannolikheter och spelar
   förutsägbart; läser motståndarna
-  (försiktighet 80 %, statistik 50 %, oförutsägbarhet 20 %, läsning 50 %).
+  (försiktighet 80 %, statistik 50 %, oförutsägbarhet 20 %, bedömning 50 %).
 - David – Väger risk mot vinst, räknar hårt på sannolikheterna och spelar
   förutsägbart; läser motståndarna
-  (försiktighet 50 %, statistik 80 %, oförutsägbarhet 20 %, läsning 50 %).
+  (försiktighet 50 %, statistik 80 %, oförutsägbarhet 20 %, bedömning 50 %).
 - Elsa – Väger risk mot vinst, väger in sannolikheter och byter spel hela
   tiden; läser motståndarna
-  (försiktighet 50 %, statistik 50 %, oförutsägbarhet 80 %, läsning 50 %).
+  (försiktighet 50 %, statistik 50 %, oförutsägbarhet 80 %, bedömning 50 %).
 
 Klartexten räknas fram ur siffrorna av `describe_params()`. Den är en
 presentation av tabellen, inte en egen sanning: ändrar du en parameter ändras
@@ -200,7 +200,7 @@ hur en människa brukar spela, och beskrivningen går in i LLM:ens prompt
 dragen. Reglerna ägs av koden (`meier/legality.py`); taktiken ägs av modellen.
 
 Axel har ingen LLM med flit — han är referensen som de andra mäts mot. Hans
-taktik innehåller ingen språkmodell. Däremot behöver hans enskilda drag inte
+taktik innehåller ingen LLM. Däremot behöver hans enskilda drag inte
 vara reproducerbara ner på slumpnivå.
 
 Hela modellen, med formler och mätvärden, står i
@@ -296,8 +296,8 @@ Protokollet är byggt för efteranalys, och formatet beskrivs i
   som sparas: spelarna bedömer varandra en gång per match, vid slutet, så det
   finns ingen lägesbild per runda att spara.
 
-Fält som betyder "inget" skrivs inte alls. Det halverar filstorleken, och en
-läsare ska tolka en saknad nyckel som just "inget". `False` och `0` behålls,
+Fält som betyder "inget" skrivs inte alls. Det halverar filstorleken, och den
+som läser ska tolka en saknad nyckel som just "inget". `False` och `0` behålls,
 eftersom de är påståenden om världen.
 
 JSONL är valt med flit: en post per rad går att skriva medan serien pågår, går
@@ -389,7 +389,7 @@ under Datamodellen – vad du kan fråga om.
 | `player_match` | spelare och match | `role`, `position`, `caution`/`statistics`/`unpredictability`/`reading`, `bluff_rate`, `call_rate`, `call_success_rate` |
 | `action` | spelåtgärd | `round`, `round_seq`, `action`, `claim`, `claim_steps`, `shown`, `claim_true`, `bluff`, `actor_lives`, `belief`, `ev_syna`, `ev_skicka`, `ev_sla`, `noise_cost` |
 | `round` | runda | `start_shown`, `end_shown`, `rolls`, `claims`, `calls`, `lives_lost`, `ended_by` |
-| `read` | läsare, motståndare och match | `predictability`, `confidence`, `true_predictability`, `predictability_error`, `decisions_seen` |
+| `read` | bedömare, motståndare och match | `predictability`, `confidence`, `true_predictability`, `predictability_error`, `decisions_seen` |
 
 Två kolumner är värda att peka på: `read.predictability_error` (skattning minus
 sanning, alltså hur rätt spelarna bedömer varandra) och `action.noise_cost` (vad

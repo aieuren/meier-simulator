@@ -132,10 +132,10 @@ class StrategicAgent(Agent):
 
     # -- Motståndarbild ---------------------------------------------------
     def opponent_profile(self, opponent: str | None) -> OpponentProfile | None:
-        """Motståndarprofilen för ``opponent``, eller ``None`` om ingen läsning.
+        """Motståndarprofilen för ``opponent``, eller ``None`` om ingen bedömning.
 
         Utan läsande agent (``axel``), utan motståndare eller utan tracker finns
-        ingen bild. ``reading = 0`` stänger också av läsningen.
+        ingen bild. ``reading = 0`` stänger också av bedömningen.
 
         Bilden är den spelaren hade med sig in i matchen. Den räknas aldrig om
         mitt i partiet; det görs i :meth:`assess_opponents` när matchen är slut.
@@ -297,7 +297,7 @@ class StrategicAgent(Agent):
         legal = legality.legal_claims(shown=shown, previous_claim=previous_claim)
         context = self._claim_context(dice, shown, previous_claim, legal, opponent)
         if self.llm is None:
-            # Regelspelaren (axel): taktiken är BasePolicy, ingen språkmodell.
+            # Regelspelaren (axel): taktiken är BasePolicy, ingen LLM.
             decision = self.policy.decide_claim(shown, previous_claim=previous_claim)
             claim, reason = decision.claim, decision.reason
         else:
@@ -446,7 +446,7 @@ class StrategicAgent(Agent):
     def announce_unseen(
         self, dice: tuple[int, int], *, previous_claim: int, opponent: str | None = None
     ) -> Announcement:
-        """Fintaktikens väg: spelaren har valt bort titten och påstår högre blint."""
+        """Fintaktikens väg: spelaren har valt bort titten och påstår högre utan att ha tittat."""
         if not rules.is_valid_value(previous_claim):
             raise ValueError(f"{previous_claim} är inte ett giltigt påstående")
         legal = legality.unseen_claims(previous_claim=previous_claim)

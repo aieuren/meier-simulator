@@ -82,7 +82,7 @@ async function boot() {
   $("runBtn").onclick = () => runSession("/api/session/run", "runBtn", "Spelar…", "Till syn");
   $("endBtn").onclick = () => runSession("/api/session/end", "endBtn", "Spelar klart…", "Hela matchen");
   $("matchRunBtn").onclick = runMatchSeries;
-  // Kvotraden gäller bara när serien använder språkmodellen i någon av
+  // Kvotraden gäller bara när serien använder LLM:en i någon av
   // rollerna. Kryssar man i en ruta ska raden komma tillbaka direkt.
   const onLlmSwitch = () => {
     if (_quota) renderQuotaLine(_quota);
@@ -135,7 +135,7 @@ function playerCard(r) {
     `bedömning ${Math.round((p.reading ?? 0) * 100)} %`,
   ].join(" · ");
   const style = r.style_text || numbers;
-  const kind = r.uses_llm ? "" : " · basmodell utan språkmodell";
+  const kind = r.uses_llm ? "" : " · basmodell utan LLM";
   div.innerHTML = `
     <div class="player-head">
       <div class="player-name">${r.name}</div>
@@ -167,10 +167,10 @@ function renderPlayers(data) {
   const intro = $("playersIntro");
   if (intro) {
     const modelText = llm === 0
-      ? "Ingen av dem använder språkmodell"
+      ? "Ingen av dem använder LLM"
       : llm === 1
-        ? "En av dem fattar sina beslut med en språkmodell"
-        : `${llm} av dem fattar sina beslut med en språkmodell`;
+        ? "En av dem fattar sina beslut med en LLM"
+        : `${llm} av dem fattar sina beslut med en LLM`;
     intro.textContent =
       `${active.length} av ${roles.length} spelare är med. Kryssa för vilka som ska ` +
       `spela – valet gäller hela simulatorn, både sessioner och matchserier. ` +
@@ -1708,7 +1708,7 @@ function renderQuotaLine(q) {
   if (q.exhausted_hint) {
     text += ` Google uppgav vid 429: kvoten fylls på om ${q.exhausted_hint}.`;
   }
-  // Utan språkmodellen förbrukas ingen kvot, så då är raden bara brus.
+  // Utan LLM:en förbrukas ingen kvot, så då är raden bara brus.
   line.hidden = !($("matchDecideWithLlm").checked || $("matchReadWithLlm").checked);
   line.className = "hint quota-line" + (left ? "" : " warn");
   line.textContent = text;
