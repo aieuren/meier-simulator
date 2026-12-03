@@ -23,7 +23,7 @@ Det är därför Axel och Berit får ``reading = 0`` och varianterna ``0,5``.
 
 Bluffandet finns inte som parameter. I Meier måste den som slår alltid höja över
 det som står, och då blir en del påståenden bluffar vad spelaren än vill. Bluffen
-är ett nödvändigt ont i spelet, inte en personlighetsegenskap att skruva på.
+är ett nödvändigt ont i spelet, inte en egenskap hos profilen att skruva på.
 
 Alla fem går genom samma :class:`~meier.agents.strategic.StrategicAgent`. LLM:en,
 när den finns, äger draget. Repliken byggs i stället lokalt ur draget, så att

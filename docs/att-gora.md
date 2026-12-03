@@ -8,9 +8,10 @@ ett ändrat loggformat är fritt fram.
 
 Ordlistan är satt: skickat vidare och fullt varv, omgång betyder spel fram till
 en syn eller ett Meier-varv, bluff i stället för lögn, och bordet i stället för
-population eller global.
-Utgångsvärdet är det valda talet, bordets nivå är vad bordet visat, och bordets
-summa är antalet gånger något hänt.
+population eller global. Utgångsvärdet är det valda talet, bordets nivå är vad
+bordet visat, och bordets summa är antalet gånger något hänt. En profil är
+parametrarna plus en speltaktik, och orden för en spelares inre är bortlagda
+till förmån för profil.
 
 ## Klart
 
@@ -29,6 +30,24 @@ vad som beslutades, inte som arbete som återstår.
   när matchen är slut, och spelar matchen på bilden de hade med sig in. Ingen
   ombedömning efter ett påstående eller en omgång. Se `docs/agent-model.md`,
   avsnitt 6.02.
+
+## Beslutat, inte byggt
+
+- **Profil = parametrar + speltaktik.** Profilen gäller hela matchen och hela
+  serien. Ett byte av parametrar eller speltaktik är en konfiguration mellan
+  serier, aldrig under en match eller en pågående serie.
+- **Speltaktiken gäller båda motorerna.** Regelspelaren räknar draget ur mallen;
+  LLM-spelaren får samma mall som ram för vilka drag som bjuds, och svaret prövas
+  mot samma gräns.
+- **Ingen seedning.** Vi kör inte om enskilda matcher; underlaget är serien och
+  statistiken över tid. Ingen `--seed`, inget seed-fält i protokollet.
+- **Speltaktiken bryts ut i fyra steg.** (1) Speltaktiken får ett namn i
+  protokollet, så att analysen kan gruppera per taktik. (2) Dagens `BasePolicy`
+  blir mallen `ev`, med talen i en fil per profil och beteendet oförändrat.
+  (3) Två–tre strukturella mallar till: `troskel` (syna när tron går över
+  tröskeln), `min_hojning` (höjer alltid minsta lagliga) och `alltid_sanning`
+  (säger vad tärningarna visar). (4) Promptarna blir filer med en delad
+  regeltext som ett test vaktar mot `legality.py`.
 
 ## Inte nu
 

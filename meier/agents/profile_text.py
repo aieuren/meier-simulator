@@ -1,4 +1,4 @@
-"""Spelarpersonlighet som **prosa**, inte som formel.
+"""Profilen som **prosa**, inte som formel.
 
 Parametrarna ``caution``, ``statistics``, ``unpredictability`` och ``reading``
 beskriver en människa. Tidigare matades de in i en formel som räknade fram

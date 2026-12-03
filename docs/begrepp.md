@@ -40,6 +40,7 @@ här står bara termen och en rad om vad den är.
 | Genomskåda | Att kunna förutse en spelares drag ur mönstret. |
 | Grundtaktik (`BasePolicy`) | Den fasta räkneregeln som spelar när LLM:en är av. |
 | Höja | Att säga ett strikt högre påstående än det som står. |
+| Konfiguration | Ett byte av parametrar eller speltaktik för en spelare; sker mellan serier. |
 | Kvot (`MEIER_MAX_RPM`) | Taket för hur många anrop per minut som får göras. |
 | Liv (`lives`) | Spelaren har tre; en fälld syn kostar ett. |
 | LLM (`llm`) | Språkmodellen som kan välja drag och göra bedömningar. |
@@ -53,7 +54,7 @@ här står bara termen och en rad om vad den är.
 | Motståndarprofil (`OpponentProfile`) | Bedömarens bild av en motståndare, i tal. |
 | Oförutsägbarhet (`unpredictability`) | Parametern som styr hur mycket spelaren varierar sig. |
 | Omgång (`round`) | Från första påståendet till syn, eller till ett Meier-varv. |
-| Profil (`profile`) | Spelarens fyra tal; varje spelare har sin egen, även när talen sammanfaller. |
+| Profil (`profile`) | Parametrarna och speltaktiken; gäller hela matchen och hela serien. |
 | Protokoll (`protocol`) | Den loggade redogörelsen för en match. |
 | Påstående (`claim`) | Det en spelare säger att tärningarna visar. |
 | Roll (`role`) | En av de fem spelarna, med namn och profil. |
@@ -62,6 +63,7 @@ här står bara termen och en rad om vad den är.
 | Serie | Många matcher i följd vid samma bord. |
 | Skicka vidare | Att ta över påståendet utan att höja. |
 | Slå | Att skaka en ny bägare. |
+| Speltaktik (`tactic`) | Hur spelaren väljer drag: mallen och dess tal. En del av profilen. |
 | Statistik (`statistics`) | Parametern som styr hur mycket sannolikheter får väga. |
 | Syna (`decide_call`) | Att ifrågasätta påståendet; den som har fel tappar liv. |
 | Titta | Att lyfta på locket och se sina egna tärningar. |
@@ -85,6 +87,8 @@ här står bara termen och en rad om vad den är.
 | läsning | bedömning |
 | lättläst | lätt att genomskåda |
 | modell, om LLM:en | LLM; modell bara om leverantörens modellnamn, och spelmodellen om simulatorns egen modell |
+| persona | profil (`profile`) |
+| personlighet | profil (`profile`) |
 | runda | omgång (`round`) |
 | språkmodell | LLM |
 | titta på motståndarna | bedöma motståndarna; titta gäller bara egna tärningar |

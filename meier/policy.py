@@ -7,7 +7,7 @@ Policyn styr bara när ingen LLM finns: ``axel`` spelar alltid så, och
 alla roller spelar så när en serie körs med ``with_llm=False``. Finns en
 LLM-klient är det modellen som fattar besluten
 (:class:`~meier.agents.strategic.StrategicAgent`), och då anropas policyn inte
-alls. Profilens parametrar följer ändå med: de beskrivs som personlighet i
+alls. Profilens parametrar följer ändå med: de beskrivs som profil i
 systemprompten, och ``reading`` styr hur motståndarhistoriken vägs in.
 
 Slumpen i spelarens egna val är liten och styrs av ``unpredictability``.
@@ -138,7 +138,7 @@ class AgentParams:
 
     Bluffandet är **inte** en parameter. I Meier måste man höja över det som
     står, och då blir en del påståenden bluffar vad man än vill. Bluffen är ett
-    nödvändigt ont i spelet, inte en personlighetsegenskap att skruva på.
+    nödvändigt ont i spelet, inte en egenskap hos profilen att skruva på.
     """
 
     caution: float = 0.5

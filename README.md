@@ -194,9 +194,9 @@ Klartexten räknas fram ur siffrorna av `describe_params()`. Den är en
 presentation av tabellen, inte en egen sanning: ändrar du en parameter ändras
 meningen.
 
-Siffrorna är ett underlag för en personlighet, inte en formel. De beskriver
+Siffrorna är ett underlag för en profil, inte en formel. De beskriver
 hur en människa brukar spela, och beskrivningen går in i LLM:ens prompt
-(`meier/agents/personality.py`). Modellen väljer sedan själv bland de lagliga
+(`meier/agents/profile_text.py`). Modellen väljer sedan själv bland de lagliga
 dragen. Reglerna ägs av koden (`meier/legality.py`); taktiken ägs av modellen.
 
 Axel har ingen LLM med flit — han är referensen som de andra mäts mot. Hans
@@ -573,7 +573,7 @@ meier/
     base.py           Agent-grundklass och roll
     roster.py         De fem spelarna och deras parametrar
     strategic.py      Spelaren: LLM:en väljer bland lagliga drag
-    personality.py    Spelarprofilen som text till prompten
+    profile_text.py   Profilen som text till prompten
     reader.py         Bedömer motståndarna med LLM
     player.py         Meier-spelaragenten (enkelt gränssnitt)
   web/

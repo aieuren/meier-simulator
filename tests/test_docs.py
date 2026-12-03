@@ -598,7 +598,7 @@ def test_agent_model_does_not_claim_the_policy_makes_the_decisions():
     for claim in (
         "draget ägs helt av policyn",
         "draget som spelas ägs av policyn",
-        "llm:en är persona och motivering, inte den som avgör draget",
+        "llm:en formulerar bara repliken, inte draget",
     ):
         assert claim not in flat, (
             f"agent-model.md påstår {claim!r}. LLM:en fattar besluten; koden äger "
