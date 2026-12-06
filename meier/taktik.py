@@ -57,17 +57,19 @@ class TaktikFel(ValueError):
 class Tal:
     """De sju tal som styr :class:`~meier.policy.BasePolicy`.
 
+    Fyra är andelar mellan 0 och 1. Tre är liv: ett förväntat livsöverskott, där
+    bara skillnaden mellan två drag betyder något — nollpunkten är godtycklig.
     Standardvärdet är dagens spel, så en fil som utelämnar ett tal beter sig som
     förut.
     """
 
-    utgångstro: float = 0.4
-    tröghet_bas: float = 0.13
-    tröghet_per_försiktighet: float = 0.10
-    synchans_golv: float = 0.10
-    synchans_lutning: float = 0.40
-    brus_spann: float = 0.15
-    fullt_varv_andel: float = 0.5
+    blufftro_utan_bedömning: float = 0.4
+    synmarginal: float = 0.13
+    synmarginal_per_försiktighet: float = 0.10
+    synchans_lägst: float = 0.10
+    synchans_högst: float = 0.50
+    svaj_i_liv: float = 0.15
+    avstå_titt_andel: float = 0.5
 
     def __post_init__(self) -> None:
         for fält in fields(self):
@@ -76,9 +78,19 @@ class Tal:
                 raise TaktikFel(f"talet {fält.name!r} ska vara ett tal, inte {värde!r}")
             if värde < 0:
                 raise TaktikFel(f"talet {fält.name!r} får inte vara negativt")
-        for namn in ("utgångstro", "fullt_varv_andel"):
+        for namn in (
+            "blufftro_utan_bedömning",
+            "avstå_titt_andel",
+            "synchans_lägst",
+            "synchans_högst",
+        ):
             if getattr(self, namn) > 1.0:
                 raise TaktikFel(f"talet {namn!r} ska ligga mellan 0 och 1")
+        if self.synchans_lägst > self.synchans_högst:
+            raise TaktikFel(
+                "synchans_lägst får inte vara högre än synchans_högst: "
+                "högre påståenden synas oftare, inte tvärtom"
+            )
 
 
 @dataclass(frozen=True)
@@ -331,5 +343,78 @@ def ladda_profilfil(path: str | Path) -> dict:
         "namn": str(data["namn"]),
         "beskrivning": str(data.get("beskrivning") or "").strip(),
         "params": params,
-        "taktik": str(data.get("speltaktik") or "ev"),
+        "taktik": str(data.get("speltaktik") or "default"),
     }
+
+
+#: En mening per tal, så att siffran går att förstå utan att läsa formeln.
+#: Enheten står först, meningen sedan; ``{v}`` blir talet, ``{p}`` samma tal i procent.
+MENINGAR: dict[str, tuple[str, str]] = {
+    "blufftro_utan_bedömning": (
+        "andel",
+        "När spelaren inte vet något tror hon att {p} % av påståendena är bluffar.",
+    ),
+    "synchans_lägst": (
+        "andel",
+        "Det lägsta påståendet blir synat i {p} % av fallen.",
+    ),
+    "synchans_högst": (
+        "andel",
+        "Meier blir synat i {p} % av fallen.",
+    ),
+    "avstå_titt_andel": (
+        "andel",
+        "På fullt varv avstår hon titten med sannolikheten oförutsägbarhet × {p} %.",
+    ),
+    "synmarginal": (
+        "liv",
+        "Synen måste se {v} liv bättre ut än att skicka vidare.",
+    ),
+    "synmarginal_per_försiktighet": (
+        "liv",
+        "Marginalen växer med {v} liv per steg i försiktighet.",
+    ),
+    "svaj_i_liv": (
+        "liv",
+        "Värderingarna får svaja {v} liv vid full oförutsägbarhet.",
+    ),
+}
+
+
+def svenskt_tal(värde: float, enhet: str) -> str:
+    """Talet som en svensk skriver det, med enhet."""
+    if enhet == "andel":
+        return f"{round(värde * 100)} %"
+    return f"{värde:.2f}".replace(".", ",") + " liv"
+
+
+#: Presentationsordningen: andelarna först, sedan liven, i den ordning
+#: beslutet fattas. Gränssnittet visar talen i den här ordningen.
+ORDNING = (
+    "blufftro_utan_bedömning",
+    "synchans_lägst",
+    "synchans_högst",
+    "avstå_titt_andel",
+    "synmarginal",
+    "synmarginal_per_försiktighet",
+    "svaj_i_liv",
+)
+
+
+def tal_rader(tal: Tal) -> list[dict]:
+    """Talen som rader till gränssnittet: namn, värde, enhet och en mening."""
+    rader: list[dict] = []
+    for nyckel in ORDNING:
+        värde = getattr(tal, nyckel)
+        enhet, mening = MENINGAR[nyckel]
+        tal_text = f"{värde:.2f}".replace(".", ",")
+        rader.append(
+            {
+                "nyckel": nyckel,
+                "värde": värde,
+                "enhet": enhet,
+                "visas": svenskt_tal(värde, enhet),
+                "mening": mening.format(v=tal_text, p=round(värde * 100)),
+            }
+        )
+    return rader

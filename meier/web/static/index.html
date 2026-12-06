@@ -37,6 +37,22 @@
       <div id="playerList" class="players"></div>
       <p class="active-line" id="activePlayersLine"></p>
     </section>
+
+    <section class="card" id="taktikCard">
+      <h2>Speltaktiken</h2>
+      <p class="hint" id="taktikIntro">
+        Regelspelaren följer en speltaktik som ligger i en fil. Talen nedan styr
+        uträkningen, och räkneregeln bor i koden.
+      </p>
+      <p class="hint" id="taktikEnhet">
+        Ett värde i liv är ett förväntat livsöverskott: hur många liv draget i
+        genomsnitt ger jämfört med ett annat drag. Bara skillnaden mellan två
+        drag betyder något – nollpunkten är godtycklig. 0,13 liv är drygt en
+        åttondels liv, alltså ungefär 4 % av de tre spelaren har.
+      </p>
+      <ul class="taktik-tal" id="taktikTal"></ul>
+      <p class="hint" id="taktikUndantag"></p>
+    </section>
   </div>
 
   <!-- Flik 2: en enskild spelare svarar på ett tärningsutfall -->

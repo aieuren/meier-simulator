@@ -822,3 +822,39 @@ footer { text-align: center; color: var(--muted); font-size: 0.82rem; padding: 1
 }
 .analysis-query-error { color: var(--bad); font-size: 0.82rem; }
 .analysis-answer p:first-child { margin-top: 0; }
+
+/* Speltaktiken: talen som meningar, i den ordning beslutet fattas. */
+.taktik-tal {
+  list-style: none;
+  margin: 0 0 0.9rem;
+  padding: 0;
+  display: grid;
+  gap: 0.5rem;
+}
+
+.taktik-rad {
+  display: grid;
+  grid-template-columns: 6rem 1fr;
+  gap: 0.15rem 0.9rem;
+  align-items: baseline;
+  padding-bottom: 0.45rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.taktik-rad:last-child { border-bottom: 0; padding-bottom: 0; }
+
+.taktik-varde {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.taktik-mening { color: var(--text); }
+
+.taktik-nyckel {
+  grid-column: 2;
+  color: var(--muted);
+  font-size: 0.76rem;
+  background: none;
+  padding: 0;
+}

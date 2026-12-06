@@ -46,6 +46,10 @@ async function boot() {
 
   renderPlayers(data);
   renderRoleCards(data);
+  fetch("/api/taktik")
+    .then((r) => r.json())
+    .then(renderTaktik)
+    .catch(() => {});
 
   // Tidigare påstående + motståndarens påstående. Meier går inte att höja,
   // så det erbjuds inte som tidigare påstående.
@@ -150,6 +154,40 @@ function playerCard(r) {
   const box = div.querySelector("input");
   box.onchange = () => togglePlayer(r.key, box.checked, box);
   return div;
+}
+
+function renderTaktik(data) {
+  const list = $("taktikTal");
+  if (!list) return;
+  list.innerHTML = "";
+  for (const rad of data.tal || []) {
+    const li = document.createElement("li");
+    li.className = "taktik-rad";
+    const varde = document.createElement("span");
+    varde.className = "taktik-varde";
+    varde.textContent = rad.visas;
+    const mening = document.createElement("span");
+    mening.className = "taktik-mening";
+    mening.textContent = rad.mening;
+    const nyckel = document.createElement("code");
+    nyckel.className = "taktik-nyckel";
+    nyckel.textContent = rad.nyckel;
+    li.append(varde, mening, nyckel);
+    list.appendChild(li);
+  }
+  const intro = $("taktikIntro");
+  if (intro) {
+    intro.textContent =
+      `${data.beskrivning} Taktiken heter ${data.taktik} och står i ${data.fil}; ` +
+      `räkneregeln bor i koden, och filen läses om när servern startar.`;
+  }
+  const und = $("taktikUndantag");
+  if (und) {
+    const undantag = data.undantag || [];
+    und.textContent = undantag.length
+      ? "Undantag: " + undantag.map((u) => `${u.när} → ${u.gör}`).join("; ")
+      : "Inga undantag: formeln gäller i alla lägen.";
+  }
 }
 
 function renderPlayers(data) {

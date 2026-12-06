@@ -452,7 +452,7 @@ link out for detail.
 
 ## The tactic files are the source for the numbers (gotcha)
 
-`taktiker/ev.yaml` owns the seven numbers that steer `BasePolicy`, plus the
+`taktiker/default.yaml` owns the seven numbers that steer `BasePolicy`, plus the
 `undantag` list. `profiler/<nyckel>.yaml` owns name, description, the four
 parameters and the tactic choice. The formula stays in `meier/policy.py`, and
 that is deliberate: a parser for a single formula costs more than it gives.

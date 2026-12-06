@@ -37,8 +37,8 @@ def _taktik(tmp_path, text: str):
 
 
 def test_den_medfoljande_taktiken_ger_dagens_tal():
-    """ev.yaml ska vara dagens spel, inte ett ungefär."""
-    taktik = ladda_taktik(TAKTIKER / "ev.yaml")
+    """default.yaml ska vara dagens spel, inte ett ungefär."""
+    taktik = ladda_taktik(TAKTIKER / "default.yaml")
     assert taktik.tal == Tal()
     assert taktik.undantag == ()
     assert taktik.regler == REGLER
@@ -61,7 +61,7 @@ def test_profilerna_kommer_ur_filerna():
 
 def test_filen_ger_samma_beslut_som_dagens_konstanter():
     """Samma slumpsvit ska ge beslut för beslut identiskt, för alla påståenden."""
-    taktik = ladda_taktik(TAKTIKER / "ev.yaml")
+    taktik = ladda_taktik(TAKTIKER / "default.yaml")
     for claim in rules.RANKING:
         gammal = policy.BasePolicy(AXELS_PARAMS, rng=random.Random(11))
         ny = policy.BasePolicy(AXELS_PARAMS, rng=random.Random(11), tal=taktik.tal)
@@ -84,9 +84,9 @@ def test_filen_ger_samma_beslut_som_dagens_konstanter():
 
 
 def test_ett_annat_tal_ger_ett_annat_spel(tmp_path):
-    """Högre tröghet ska syna oftare. Det är hela poängen med att talen bor i filen."""
-    text = (TAKTIKER / "ev.yaml").read_text(encoding="utf-8").replace(
-        "tröghet_bas:              0.13", "tröghet_bas:              0.60"
+    """Högre synmarginal ska syna oftare. Det är hela poängen med att talen bor i filen."""
+    text = (TAKTIKER / "default.yaml").read_text(encoding="utf-8").replace(
+        "synmarginal:              0.13", "synmarginal:              0.60"
     )
     generös = _taktik(tmp_path, text)
 
@@ -103,39 +103,39 @@ def test_ett_annat_tal_ger_ett_annat_spel(tmp_path):
 
 
 def test_okand_nyckel_faller(tmp_path):
-    text = "taktik: ev\ntall:\n  utgångstro: 0.4\n"
+    text = "taktik: default\ntall:\n  blufftro_utan_bedömning: 0.4\n"
     with pytest.raises(TaktikFel, match="okända nycklar"):
         _taktik(tmp_path, text)
 
 
 def test_okant_tal_faller(tmp_path):
-    text = "taktik: ev\ntal:\n  utgångstro: 0.4\n  piff: 1\n"
+    text = "taktik: default\ntal:\n  blufftro_utan_bedömning: 0.4\n  piff: 1\n"
     with pytest.raises(TaktikFel, match="okända nycklar i tal"):
         _taktik(tmp_path, text)
 
 
 def test_talet_maste_vara_ett_tal(tmp_path):
-    text = "taktik: ev\ntal:\n  utgångstro: mycket\n"
+    text = "taktik: default\ntal:\n  blufftro_utan_bedömning: mycket\n"
     with pytest.raises(TaktikFel):
         _taktik(tmp_path, text)
 
 
 def test_dubblettnyckel_faller(tmp_path):
     """PyYAML tar annars tyst den sista, och en rad försvinner."""
-    text = "taktik: ev\ntal:\n  utgångstro: 0.4\n  utgångstro: 0.9\n"
+    text = "taktik: default\ntal:\n  blufftro_utan_bedömning: 0.4\n  blufftro_utan_bedömning: 0.9\n"
     with pytest.raises(TaktikFel, match="dubblettnyckel"):
         _taktik(tmp_path, text)
 
 
 def test_fel_regelversion_faller(tmp_path):
-    text = "taktik: ev\nregler: meier-1999-01\n"
+    text = "taktik: default\nregler: meier-1999-01\n"
     with pytest.raises(TaktikFel, match="meier-1999-01"):
         _taktik(tmp_path, text)
 
 
 def test_undantaget_slar_igenom(tmp_path):
     text = (
-        "taktik: ev\n"
+        "taktik: default\n"
         "undantag:\n"
         "  - när: liv är 1 och påståendet är 11\n"
         "    gör: syna\n"
@@ -163,7 +163,7 @@ def test_undantaget_slar_igenom(tmp_path):
 
 def test_undantag_ordningen_spelar_roll(tmp_path):
     text = (
-        "taktik: ev\n"
+        "taktik: default\n"
         "undantag:\n"
         "  - när: påståendet är 31\n"
         "    gör: syna\n"
@@ -177,7 +177,7 @@ def test_undantag_ordningen_spelar_roll(tmp_path):
 
 def test_undantag_med_okant_namn_faller(tmp_path):
     text = (
-        "taktik: ev\n"
+        "taktik: default\n"
         "undantag:\n"
         "  - när: tärningarna är 11\n"
         "    gör: syna\n"
@@ -188,7 +188,7 @@ def test_undantag_med_okant_namn_faller(tmp_path):
 
 def test_undantag_med_okand_handling_faller(tmp_path):
     text = (
-        "taktik: ev\n"
+        "taktik: default\n"
         "undantag:\n"
         "  - när: liv är 1\n"
         "    gör: satsa\n"
@@ -199,7 +199,7 @@ def test_undantag_med_okand_handling_faller(tmp_path):
 
 def test_undantag_som_slar_mot_meier_faller(tmp_path):
     text = (
-        "taktik: ev\n"
+        "taktik: default\n"
         "undantag:\n"
         "  - när: påståendet är Meier\n"
         "    gör: slå\n"
@@ -210,7 +210,7 @@ def test_undantag_som_slar_mot_meier_faller(tmp_path):
 
 def test_undantag_som_slar_utan_att_binda_pastaendet_faller(tmp_path):
     text = (
-        "taktik: ev\n"
+        "taktik: default\n"
         "undantag:\n"
         "  - när: liv är 1\n"
         "    gör: slå\n"
@@ -221,7 +221,7 @@ def test_undantag_som_slar_utan_att_binda_pastaendet_faller(tmp_path):
 
 def test_undantag_som_slar_ar_lagligt(tmp_path):
     text = (
-        "taktik: ev\n"
+        "taktik: default\n"
         "undantag:\n"
         "  - när: påståendet är 31\n"
         "    gör: slå\n"
@@ -250,3 +250,38 @@ def test_profil_med_parameter_utanfor_skalan_faller(tmp_path):
     path.write_text("profil: x\nnamn: X\nförsiktighet: 1.5\n", encoding="utf-8")
     with pytest.raises(TaktikFel, match="mellan 0 och 1"):
         ladda_profilfil(path)
+
+
+def test_synchansen_ar_samma_som_golv_och_lutning_gav():
+    """Två ändpunkter ska ge exakt den chans som golv + lutning gjorde förut."""
+    pol = policy.BasePolicy(AXELS_PARAMS)
+    for claim in rules.RANKING:
+        förväntat = 0.10 + 0.40 * policy._strength(claim)
+        assert pol._p_called(claim) == pytest.approx(förväntat)
+    assert pol._p_called(rules.RANKING[-1]) == pytest.approx(0.10)
+    assert pol._p_called(rules.MEIER) == pytest.approx(0.50)
+
+
+def test_synchanserna_far_inte_byta_plats(tmp_path):
+    text = (
+        "taktik: default\ntal:\n"
+        "  synchans_lägst: 0.6\n  synchans_högst: 0.3\n"
+    )
+    with pytest.raises(TaktikFel, match="högre påståenden synas oftare"):
+        _taktik(tmp_path, text)
+
+
+def test_varje_tal_har_en_mening():
+    """Ett nytt tal får inte smyga in utan en mening i gränssnittet."""
+    from dataclasses import fields
+
+    from meier.taktik import MENINGAR, ORDNING, tal_rader
+
+    namn = {f.name for f in fields(Tal)}
+    assert set(MENINGAR) == namn
+    assert set(ORDNING) == namn
+    rader = tal_rader(Tal())
+    assert [r["nyckel"] for r in rader] == list(ORDNING)
+    assert rader[4]["visas"] == "0,13 liv"
+    assert "0,13 liv" in rader[4]["mening"]
+    assert rader[1]["visas"] == "10 %"

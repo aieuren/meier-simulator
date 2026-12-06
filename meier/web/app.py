@@ -31,6 +31,7 @@ from ..match import (
 )
 from ..opponents import OpponentTracker, describe_params
 from ..session import Session
+from ..taktik import tal_rader
 from .. import analysis, logrepo, quota, tables
 
 STATIC_DIR = Path(__file__).parent / "static"
@@ -283,6 +284,22 @@ def list_roles() -> dict:
         ],
         "ranking": [{"value": v, "name": rules.name(v)} for v in rules.RANKING],
         "active": active,
+    }
+
+
+@app.get("/api/taktik")
+def list_taktik() -> dict:
+    """Speltaktiken som styr regelspelaren, med talen utskrivna som meningar."""
+    taktik = ROSTER[role_keys()[0]].taktik
+    return {
+        "taktik": taktik.namn,
+        "regler": taktik.regler,
+        "beskrivning": taktik.beskrivning,
+        "fil": f"taktiker/{taktik.namn}.yaml",
+        "tal": tal_rader(taktik.tal),
+        "undantag": [
+            {"när": u.text, "gör": u.gör} for u in taktik.undantag
+        ],
     }
 
 
