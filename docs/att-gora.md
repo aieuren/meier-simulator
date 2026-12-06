@@ -48,6 +48,11 @@ vad som beslutades, inte som arbete som återstår.
   tröskeln), `min_hojning` (höjer alltid minsta lagliga) och `alltid_sanning`
   (säger vad tärningarna visar). (4) Promptarna blir filer med en delad
   regeltext som ett test vaktar mot `legality.py`.
+- **Ta bort den döda syn-grenen** i `BasePolicy.decide_full_lap`. Vid ett fullt
+  varv med Meier frågas spelaren aldrig: `announce_full_lap` kastar fel innan
+  policyn anropas, och `Session._after_claim` loggar ett Meier-varv och slår om.
+  Raden `Decision("syna", ...)` kan alltså aldrig nås. Den ska bort innan
+  taktiken blir en fil, så att ingen död gren flyttar in i en mall.
 
 ## Inte nu
 
