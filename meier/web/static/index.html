@@ -59,11 +59,29 @@
       <p>
         Speltaktiken styrs av sju tal. De är taktikens attribut: varje tal är en
         inställning som påverkar hur hon väljer. De fyra första är andelar,
-        mellan 0 och 1. De tre sista mäts i liv, och ett liv är det som står på
-        spel i en syn. En marginal i liv går att räkna om till hur säker hon
-        måste vara: 0,13 liv är ungefär sex procentenheters skillnad i blufftro.
-        Marginalen är liten — hon synar när hon tror klart mer på bluff än
-        annars, inte när dragen är jämna.
+        mellan 0 och 1. De tre sista mäts i liv, och liv är det som står på spel
+        i en syn.
+      </p>
+      <p>
+        Så räknas ett livsvärde fram: det hon vinner om hon har rätt, minus det
+        hon förlorar om hon har fel, viktat med hur ofta hon tror att vartdera
+        händer. Med ett liv på vardera sidan och 40 % tro på bluff blir det
+        0,40 × 1 − 0,60 × 1 = −0,20 liv. Vid 50 % blir värdet noll, och vid
+        56 % blir det +0,13.
+      </p>
+      <p>
+        Varje drag får ett sådant pris, och priset räknas olika för de tre.
+        Synen avgör omgången, och priset är formeln ovan. Att skicka vidare
+        kostar inget om ingen synar, så priset är samma formel från andra sidan,
+        viktat med hur ofta påståendet blir synat. Att slå ger nya tärningar,
+        och priset är att bära det högre påstående hon tvingas till. Den högsta
+        av de tre vinner.
+      </p>
+      <p>
+        Synen får ett försprång på 0,13 liv innan den jämförs med de andra. Det
+        är talet synmarginal, och det är valt när taktiken kalibrerades — inte
+        framräknat ur spelet. Utan försprång skulle en syn som ligger precis på
+        jämnt avgöras av en slantsingling om ett liv.
       </p>
       <p>
         Synchansen stiger med påståendets höjd: den som synar ett högt påstående
