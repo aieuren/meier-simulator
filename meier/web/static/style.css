@@ -850,11 +850,13 @@ footer { text-align: center; color: var(--muted); font-size: 0.82rem; padding: 1
   font-weight: 600;
 }
 .taktik-tabell td:nth-child(3) { text-align: left; }
-.taktik-tabell code {
-  color: var(--text);
-  font-size: 0.85rem;
-  background: none;
-  padding: 0;
+.taktik-attribut { line-height: 1.25; }
+.taktik-namn { display: block; }
+.taktik-nyckel {
+  display: block;
+  color: var(--muted);
+  font-size: 0.72rem;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 .taktik-tabell .taktik-grupp th {
   text-align: left;

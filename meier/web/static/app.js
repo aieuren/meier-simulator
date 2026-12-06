@@ -176,9 +176,14 @@ function renderTaktik(data) {
     }
     const tr = document.createElement("tr");
     const namn = document.createElement("td");
-    const kod = document.createElement("code");
+    namn.className = "taktik-attribut";
+    const etikett = document.createElement("span");
+    etikett.className = "taktik-namn";
+    etikett.textContent = rad.namn || rad.nyckel;
+    const kod = document.createElement("span");
+    kod.className = "taktik-nyckel";
     kod.textContent = rad.nyckel;
-    namn.appendChild(kod);
+    namn.append(etikett, kod);
     const varde = document.createElement("td");
     varde.className = "taktik-varde";
     varde.textContent = rad.visas;
@@ -188,15 +193,13 @@ function renderTaktik(data) {
     tr.append(namn, varde, mening);
     body.appendChild(tr);
   }
-  const namn = $("taktikNamn");
-  if (namn) namn.textContent = data.taktik;
   const beskrivning = $("taktikBeskrivning");
   if (beskrivning) beskrivning.textContent = data.beskrivning;
   const fil = $("taktikFil");
   if (fil) {
     fil.textContent =
-      `Filen heter ${data.fil}. Ändrar du ett tal spelar taktiken annorlunda ` +
-      `vid nästa serie.`;
+      `Den heter ${data.taktik} och står i ${data.fil}. Ändrar du ett tal ` +
+      `spelar taktiken annorlunda vid nästa serie.`;
   }
   const und = $("taktikUndantag");
   if (und) {

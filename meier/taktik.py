@@ -347,34 +347,42 @@ def ladda_profilfil(path: str | Path) -> dict:
     }
 
 
-#: En mening per tal, så att siffran går att förstå utan att läsa formeln.
-#: Enheten står först, meningen sedan; ``{v}`` blir talet, ``{p}`` samma tal i procent.
-MENINGAR: dict[str, tuple[str, str]] = {
+#: Läsbart namn, enhet och en mening per tal, så att siffran går att förstå
+#: utan att läsa formeln. ``{v}`` blir talet, ``{p}`` samma tal i procent.
+MENINGAR: dict[str, tuple[str, str, str]] = {
     "blufftro_utan_bedömning": (
+        "Blufftro utan bedömning",
         "andel",
-        "När spelaren inte vet något tror hon att {p} % av påståendena är bluffar.",
+        "Utan bild av motståndaren tror hon att {p} % av påståendena är bluffar.",
     ),
     "synchans_lägst": (
+        "Synchans, lägst",
         "andel",
         "Det lägsta påståendet blir synat i {p} % av fallen.",
     ),
     "synchans_högst": (
+        "Synchans, högst",
         "andel",
         "Meier blir synat i {p} % av fallen.",
     ),
     "avstå_titt_andel": (
+        "Avstå titt, andel",
         "andel",
-        "På fullt varv avstår hon titten med sannolikheten oförutsägbarhet × {p} %.",
+        "På ett fullt varv får hon titta på tärningarna. Hon avstår ibland för "
+        "att vara svårläst: chansen är hennes oförutsägbarhet gånger {p} %.",
     ),
     "synmarginal": (
+        "Synmarginal",
         "liv",
         "Synen måste se {v} liv bättre ut än att skicka vidare.",
     ),
     "synmarginal_per_försiktighet": (
+        "Synmarginal per försiktighet",
         "liv",
         "Marginalen växer med {v} liv per steg i försiktighet.",
     ),
     "svaj_i_liv": (
+        "Svaj i liv",
         "liv",
         "Värderingarna får svaja {v} liv vid full oförutsägbarhet.",
     ),
@@ -406,11 +414,12 @@ def tal_rader(tal: Tal) -> list[dict]:
     rader: list[dict] = []
     for nyckel in ORDNING:
         värde = getattr(tal, nyckel)
-        enhet, mening = MENINGAR[nyckel]
+        namn, enhet, mening = MENINGAR[nyckel]
         tal_text = f"{värde:.2f}".replace(".", ",")
         rader.append(
             {
                 "nyckel": nyckel,
+                "namn": namn,
                 "värde": värde,
                 "enhet": enhet,
                 "visas": svenskt_tal(värde, enhet),
