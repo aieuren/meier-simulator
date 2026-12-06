@@ -63,12 +63,14 @@ här står bara termen och en rad om vad den är.
 | Serie | Många matcher i följd vid samma bord. |
 | Skicka vidare | Att ta över påståendet utan att höja. |
 | Slå | Att skaka en ny bägare. |
-| Speltaktik (`tactic`) | Hur spelaren väljer drag: mallen och dess tal. En del av profilen. |
+| Speltaktik (`tactic`) | Hur spelaren väljer drag: formeln bor i koden, talen och undantagen i taktikfilen. |
 | Statistik (`statistics`) | Parametern som styr hur mycket sannolikheter får väga. |
 | Syna (`decide_call`) | Att ifrågasätta påståendet; den som har fel tappar liv. |
+| Tal (`tal`) | De sju tal i taktikfilen som styr formeln. |
 | Titta | Att lyfta på locket och se sina egna tärningar. |
 | Tolka | Att LLM:en gör en bild av sammanställningen. |
 | Tärningarna visar (`shown`) | Utfallet spelaren ser när den tittat. |
+| Undantag (`undantag`) | Regel i taktikfilen som prövas före formeln; första träffen gäller. |
 | Varv | Bägarens väg laget runt med samma påstående. |
 | Öppna omgången | Att säga det första påståendet i en omgång. |
 

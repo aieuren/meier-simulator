@@ -138,6 +138,13 @@ Namnen på parametrarna är korta; här är vad de står för:
 | `unpredictability` | Oförutsägbarhet | Hur mycket spelaren varierar sitt spel för att vara svår att genomskåda |
 | `reading` | Bedömningsförmåga | Hur mycket spelaren använder information om andras tidigare spel |
 
+Spelarna själva står i `profiler/<nyckel>.yaml`: namn, beskrivning, de fyra
+parametrarna och vilken speltaktik de följer. Speltaktiken står i
+`taktiker/ev.yaml`, och där ligger också de sju tal som styr uträkningen. Ändrar
+du ett tal där ändras spelet vid nästa serie, utan kodändring; räkneregeln själv
+bor i `meier/policy.py`. Ett test kräver att filen och koden ger samma beslut, så
+att de inte kan glida isär.
+
 Bluffandet är **inte** en parameter, och grundtaktiken bluffar inte alls. Den
 säger vad tärningarna visar. Bluffar förekommer bara när regeln tvingar fram dem:
 den som slår måste höja över det som står, och då blir en del påståenden osanna
@@ -568,10 +575,11 @@ meier/
   cli.py              Kommandoradsgränssnitt
   opponents.py        Motståndarprofilen: statistik och klartext
   legality.py         Reglerna: vilka påståenden och svar som är lagliga
-  policy.py           Reservstrategin när ingen LLM svarar (Axels läge)
+  policy.py           Räkneregeln för regelspelaren (Axels läge)
+  taktik.py           Läser och prövar profiler/ och taktiker/
   agents/
     base.py           Agent-grundklass och roll
-    roster.py         De fem spelarna och deras parametrar
+    roster.py         De fem spelarna, inlästa ur profiler/
     strategic.py      Spelaren: LLM:en väljer bland lagliga drag
     profile_text.py   Profilen som text till prompten
     reader.py         Bedömer motståndarna med LLM
@@ -579,5 +587,7 @@ meier/
   web/
     app.py            FastAPI-app
     static/           Frontend (HTML/CSS/JS)
+profiler/             En fil per spelare: parametrar och taktikval
+taktiker/             Speltaktik: talen och undantagen
 tests/                Enhetstester
 ```

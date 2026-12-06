@@ -15,6 +15,12 @@ till förmån för profil.
 
 ## Klart
 
+- **Talen styr spelet.** `taktiker/ev.yaml` äger de sju talen och undantagen;
+  `profiler/<nyckel>.yaml` äger namn, beskrivning, parametrar och taktikval.
+  `meier/taktik.py` läser och prövar filerna, `roster.py` bygger registret ur
+  dem. Ett test kör filens tal mot dagens konstanter och kräver beslut för beslut
+  samma svar.
+
 Punkterna som stod här är införda. De står kvar som en kort minneslista över
 vad som beslutades, inte som arbete som återstår.
 
@@ -41,13 +47,13 @@ vad som beslutades, inte som arbete som återstår.
   mot samma gräns.
 - **Ingen seedning.** Vi kör inte om enskilda matcher; underlaget är serien och
   statistiken över tid. Ingen `--seed`, inget seed-fält i protokollet.
-- **Speltaktiken bryts ut i fyra steg.** (1) Speltaktiken får ett namn i
-  protokollet, så att analysen kan gruppera per taktik. (2) Dagens `BasePolicy`
-  blir mallen `ev`, med talen i en fil per profil och beteendet oförändrat.
-  (3) Två–tre strukturella mallar till: `troskel` (syna när tron går över
-  tröskeln), `min_hojning` (höjer alltid minsta lagliga) och `alltid_sanning`
-  (säger vad tärningarna visar). (4) Promptarna blir filer med en delad
-  regeltext som ett test vaktar mot `legality.py`.
+- **Två mallar till, när `ev` sitter.** `troskel` (syna när tron går över
+  tröskeln) och `min_hojning` (höjer alltid minsta lagliga). Med dem behövs en
+  andra formel, och först då är det värt att bygga ett uttrycksspråk i filen.
+- **Spelrum per serie.** `ingen`, `visa` och `följ`, se `agent-model.md` 9.2.
+  `ingen` är dagens beteende, så inget ändras förrän läget slås på.
+- **Promptarna blir filer** med en delad regeltext som ett test vaktar mot
+  `legality.py`, och `{spelstil}` renderat ur parametrarna.
 - **Ta bort den döda syn-grenen** i `BasePolicy.decide_full_lap`. Vid ett fullt
   varv med Meier frågas spelaren aldrig: `announce_full_lap` kastar fel innan
   policyn anropas, och `Session._after_claim` loggar ett Meier-varv och slår om.
