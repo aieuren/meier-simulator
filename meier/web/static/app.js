@@ -200,7 +200,8 @@ function renderTaktik(data) {
     const undantag = data.undantag || [];
     und.textContent = undantag.length
       ? "Undantag: " + undantag.map((u) => `${u.när} → ${u.gör}`).join("; ")
-      : "Inga undantag: formeln gäller i alla lägen.";
+      : "Inga undantag i taktikfilen, alltså inget svar där priset räknas på " +
+        "annat sätt. En LLM-spelare väljer sina drag själv och räknar inte alls.";
   }
 }
 

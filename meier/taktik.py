@@ -353,38 +353,39 @@ MENINGAR: dict[str, tuple[str, str, str]] = {
     "blufftro_utan_bedömning": (
         "Blufftro utan bedömning",
         "andel",
-        "Utan bild av motståndaren tror hon att {p} % av påståendena är bluffar.",
+        "Utan bild av motståndaren räknar spelaren med att {p} % av påståendena "
+        "är bluffar.",
     ),
     "synchans_lägst": (
         "Synchans, lägst",
         "andel",
-        "Det lägsta påståendet blir synat i {p} % av fallen.",
+        "Spelaren räknar med att det lägsta påståendet blir synat i {p} % av fallen.",
     ),
     "synchans_högst": (
         "Synchans, högst",
         "andel",
-        "Meier blir synat i {p} % av fallen.",
+        "Spelaren räknar med att Meier blir synat i {p} % av fallen.",
     ),
     "avstå_titt_andel": (
         "Avstå titt, andel",
         "andel",
-        "På ett fullt varv får hon titta på tärningarna. Hon avstår ibland för "
-        "att vara svårläst: chansen är hennes oförutsägbarhet gånger {p} %.",
+        "På ett fullt varv får spelaren titta på tärningarna. Spelaren avstår "
+        "ibland för att vara svårläst: chansen är oförutsägbarheten gånger {p} %.",
     ),
     "synmarginal": (
         "Synmarginal",
         "liv",
-        "Synen måste se {v} liv bättre ut än att skicka vidare.",
+        "Synen får {v} liv i försprång innan den jämförs med de andra svaren.",
     ),
     "synmarginal_per_försiktighet": (
         "Synmarginal per försiktighet",
         "liv",
-        "Marginalen växer med {v} liv per steg i försiktighet.",
+        "Försprånget minskar med {v} liv för varje steg försiktigheten stiger.",
     ),
     "svaj_i_liv": (
         "Svaj i liv",
         "liv",
-        "Värderingarna får svaja {v} liv vid full oförutsägbarhet.",
+        "Priserna får svaja {v} liv när oförutsägbarheten är full.",
     ),
 }
 

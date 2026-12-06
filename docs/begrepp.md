@@ -66,6 +66,7 @@ här står bara termen och en rad om vad den är.
 | Slå | Att skaka en ny bägare. |
 | Speltaktik (`tactic`) | Hur spelaren väljer drag: formeln bor i koden, talen och undantagen i taktikfilen. |
 | Statistik (`statistics`) | Parametern som styr hur mycket sannolikheter får väga. |
+| Svar (`response`) | Det spelaren svarar på ett påstående med: syna, skicka vidare eller slå. |
 | Syna (`decide_call`) | Att ifrågasätta påståendet; den som har fel tappar liv. |
 | Tal (`tal`) | De sju tal i taktikfilen som styr formeln. |
 | Titta | Att lyfta på locket och se sina egna tärningar. |
