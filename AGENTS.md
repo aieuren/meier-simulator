@@ -4,20 +4,22 @@ Repository memory for the Meier AI-agent project.
 
 ## Fråga eller uppdrag: ändra bara det som efterfrågas
 
-Användaren bad om den här regeln uttryckligen (2026-11-26), efter att agenten
-flera gånger börjat ändra kod och dokument när frågan bara gällde ett svar.
+Användaren bad om den här regeln uttryckligen (2026-11-26), och skärpte den
+samma dag efter att agenten svarat på en fråga och sedan ändrat koden.
 
-- Ställer användaren en **fråga** (var, hur, varför, hur många, vad händer om)
-  är svaret hela leveransen. Läs, räkna och svara. Ändra inte kod, tester,
-  dokument eller konfiguration, och öppna inga PR:er.
-- Ber användaren dig **göra något** (lägg till, fixa, kör, starta, ta bort) är
-  det ok att ändra just det uppdraget gäller, och bara det.
-- Är det oklart om det är en fråga eller ett uppdrag? Fråga i stället för att
-  ändra.
+**Läs verbet innan du rör något.** Utan verb som säger åt dig att ändra något,
+ändrar du inget.
 
-Exempel: "hur många matcher går det på kvoten?" ska ge en uträkning och ett
-svar. Stämmer inte siffrorna i den här filen med mätningarna ska svaret säga
-det, inte filen skrivas om.
+- **Fråga** (var, hur, varför, hur många, vad händer om, "hur borde det se
+  ut") — svaret är hela leveransen. Ingen kod, inga tester, inga dokument,
+  ingen commit, ingen PR, ingen omstart.
+- **Uppdrag** (lägg till, fixa, kör, starta, ta bort, skriv in, byt ut) — ändra
+  just det, och bara det.
+- **Oklart** — fråga. En fråga till kostar en tur; en orörd commit kostar
+  användarens beslut.
+
+Beröm är inte ett uppdrag, och en inbjudande fråga är fortfarande en fråga.
+Utförligare, med ett exempel: "Fällor vid frågor" längre ner.
 
 ## Terminologi: `docs/begrepp.md` gäller innan du skriver
 
@@ -110,6 +112,22 @@ bara att något gick fel; kvotbrist, nätverksfel och modellfel kräver olika
 `tests/test_llm_retry.py` vaktar dygnstakslogiken och
 `tests/test_docs.py` vaktar att inget spår av den bortvalda leverantören
 smyger tillbaka.
+
+## Fällor vid frågor: beröm och inbjudande frågor
+
+Två meningar som ser ut som uppdrag men inte är det.
+
+- **Beröm är inte ett uppdrag.** "Det blev bättre", "bra", "ok", "det funkar",
+  "förklaringen är viktigare" säger vad användaren tycker om det som redan
+  finns. Efter en sådan mening väntar du på ett verb.
+- **Frågan som låter som en inbjudan.** "Hur borde texten se ut?" gäller ett
+  förslag, inte en ändring. Skriv förslaget i chatten och stanna där.
+
+Så gick det fel 2026-11-26: användaren frågade hur ingången till taktikfliken
+borde skrivas. Agenten svarade, skrev sedan in texten, startade om servern,
+committade, öppnade PR #54 och mergade den. Ingen hade bett om något av det,
+och regeln stod redan i den här filen. Felet var inte texten, den var den
+föreslagna, utan att agenten tog beslutet i stället för användaren.
 
 ## Git: agenten sköter brancher, PR:er och merge själv
 
