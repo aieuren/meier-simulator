@@ -1,194 +1,269 @@
-# Styrfiler för Meier-simulatorn — förslag version 2
+# Styrfiler för Meier-simulatorn — förslag version 3
 
-**Status:** förslag för second opinion. Inget är infört, ingen kod är ändrad.
-Ersätter version 1 (tabellförslaget); ändringarna listas sist i filen.
+**Status:** beslutad form. Byggs enligt avsnitt 14. Ersätter version 2.
 
-## Utgångspunkt
+## 1. Utgångspunkt
 
-Styrfilerna är källan. Att ändra i en fil ska ändra spelet, utan kodändring.
-Tre sorters filer:
+Styrfilerna är källan för **tal, undantag och beskrivning**. Formeln bor kvar i
+koden. Att ändra ett tal i en fil ska ändra spelet, utan kodändring; att byta ut
+själva räkneregeln är en kodändring, och det är avsiktligt.
+
+| Filen äger | Koden äger |
+|---|---|
+| Talen som styr uträkningen | Hur talen kombineras (formeln) |
+| Undantagen från formeln | Spelfakta: `vinst`, `förlust`, `vinstchans`, `styrka`, `nivå` |
+| Beskrivningen, i ord | Ordningen mellan besluten |
+| Profilens parametrar och taktikval | Reglerna, legaliteten, slumpen |
+
+Skälet att formeln stannar i koden: den finns bara i en variant. Ett
+uttrycksspråk för en enda formel kostar mer än det ger, och det kan växa till ett
+programspråk som vi sedan måste underhålla. När en andra formel behövs är det
+dags att ta frågan igen.
+
+## 2. Tre sorters filer
 
 | Fil | Svarar på | Exempel |
 |---|---|---|
-| Profil | Vilka värden spelaren har | `profiler/axel.yaml` |
-| Speltaktik | Hur spelaren väljer drag | `taktiker/ev.yaml` |
-| Prompt | Hur spelaren talar och tänker (bara LLM) | `prompts/roll/cecilia.md` |
+| Profil | Vem spelaren är: namn, beskrivning, parametrar, taktik | `profiler/axel.yaml` |
+| Speltaktik | Vilka tal som styr, och undantagen | `taktiker/ev.yaml` |
+| Prompt | Hur en LLM-spelare talar (bara LLM) | `prompts/profiler/cecilia.md` |
 
 Profil och speltaktik byts bara mellan serier, aldrig under en match eller en
-pågående serie. Taktikens namn säger vad den gör (`ev`, `syna-högt`), inte vem
-som använder den.
+pågående serie. Taktikens namn säger vad den gör (`ev`), inte vem som använder
+den.
 
-## 1. Taktikfilen beskriver regeln, inte resultatet
-
-Dagens taktik är en uträkning, inte en tabell. Filen skriver därför ut räkningen
-med namngivna deluttryck:
+## 3. Taktikfilen
 
 ```yaml
 taktik: ev
 regler: meier-2026-12
-spelrum: fritt                 # strikt | nära | fritt, se punkt 5
 beskrivning: >
-  Väger syna, skicka och slå mot varandra i förväntade liv.
+  Väger syna, skicka och slå mot varandra i förväntade liv. Utan bedömning
+  tror spelaren att fyra påståenden av tio är bluffar.
 
-parametrar: [försiktighet, statistik, oförutsägbarhet]
+tal:
+  utgångstro:               0.4
+  tröghet_bas:              0.13
+  tröghet_per_försiktighet: 0.10
+  synchans_golv:            0.10
+  synchans_lutning:         0.40
+  brus_spann:               0.15
+  fullt_varv_andel:         0.5
 
-beräkna:
-  tröghet:  0.13 + 0.10 * (0.5 - försiktighet)
-  tro:      statistik * nivå + (1 - statistik) * 0.4
-  synchans: 0.10 + 0.40 * styrka
-  brus:     0.15 * oförutsägbarhet
-  syna:     tro * vinst - (1 - tro) * förlust + tröghet
-  skicka:   synchans * ((1 - vinstchans) * förlust - vinstchans * vinst)
-  slå:      skicka vid minsta höjning
-
-öppna omgången:
-  påstå: det tärningarna visar, annars minsta höjning
-
-svara på påstående:
-  välj störst: [syna, skicka, slå]
-
-slå:
-  titta: alltid
-  påstå: det tärningarna visar, annars minsta höjning
-  ibland: { sannolikhet: oförutsägbarhet, gör: slumpvis högre höjning }
-
-fullt varv:
-  titta: alltid
-  ibland: { sannolikhet: 0.5 * oförutsägbarhet, gör: påstå utan att titta }
+undantag: []
 ```
 
-Talen som i dag ligger i koden flyttar in i filen: `START_BLUFF_LEVEL`,
-`CALL_INERTIA_BASE`, `CALL_INERTIA_CAUTION`, `CALL_FLOOR`, `CALL_SLOPE`,
-`UNPREDICTABILITY_SPAN`, plus de fyra parametrarna. Ändrar man ett tal får man
-ett annat spel — det är hela poängen.
+Alla sju talen har dagens värden som standard, så en fil som utelämnar ett tal
+spelar som i dag.
 
-Två rader är lätta att missa och måste med för att filen ska ge dagens Axel:
-`ibland` under `slå` (annars slår han oftare på låga påståenden) och faktorn
-`0.5` på fullt varv (annars tittar han bort dubbelt så ofta som i dag).
+## 4. Talen
 
-## 2. Tabellen utgår
-
-Version 1 föreslog en tabell med ett drag per påstående plus gränsfall. Den
-stryks, av tre skäl: den kan inte uttrycka en regel (bara dess resultat), den
-gör `försiktighet` och `statistik` betydelselösa, och en tabellrad kan vara fel
-utan att något larmar. `gränsfall` och `huvudval` utgår som begrepp.
-
-## 3. Omfång i stället för checklista
-
-Varje beslutspunkt har de namn den får läsa. Ett okänt namn = filen laddar inte.
-
-| Beslutspunkt | Finns | Finns inte |
+| Tal | I dag | Vad det gör |
 |---|---|---|
-| Öppna omgången | `tärningarna`, `lagliga` | `påståendet` |
-| Svara på påstående | `påståendet`, `vinst`, `förlust`, `vinstchans`, `styrka`, `nivå`, `liv`, `spelare_kvar` | `tärningarna` |
-| Slå | `påståendet`, `lagliga`, sedan `tärningarna` om hon tittar | — |
-| Fullt varv | `påståendet`, `lagliga` | `tärningarna` |
+| `utgångstro` | 0,4 | Hur ofta ett påstående antas vara bluff när ingen bedömning finns |
+| `tröghet_bas` | 0,13 | Synens försprång i liv vid `försiktighet = 0,5` |
+| `tröghet_per_försiktighet` | 0,10 | Hur mycket försprånget ändras per steg i försiktighet |
+| `synchans_golv` | 0,10 | Lägsta chans att ett påstående blir synat |
+| `synchans_lutning` | 0,40 | Hur mycket synchansen stiger med påståendets styrka |
+| `brus_spann` | 0,15 | Bruset i liv vid `oförutsägbarhet = 1` |
+| `fullt_varv_andel` | 0,5 | Andel av `oförutsägbarhet` som gäller på fullt varv |
 
-Kravet "inget villkor får nämna tärningarna när spelaren svarar" blir därmed
-maskinellt: namnet finns inte i omfånget.
+## 5. Formeln, som koden äger
 
-## 4. Spelfakta i kod, taktik i fil
+Skrivs här så att talen i filen går att tolka. `q` är tron att påståendet är
+bluff, `nivå` är bordets eller motståndarens inlärda nivå, och `styrka` är
+påståendets plats i ordningen (Meier = 1,0, lägst = 0,0).
 
-`vinst`, `förlust`, `vinstchans`, `styrka` och `nivå` räknas fram som i dag ur
-`CALL_ODDS` och `legality`. Filen får bara använda dem. Fallbacks — till exempel
-att `nivå` faller tillbaka på 0,4 när ingen bedömning finns — bor i koden, inte
-i varje fil.
-
-## 5. Spelrum: hur mycket modellen får bestämma själv
-
-En taktik ger en **rekommendation**. Hur mycket frihet motorn ger en LLM-spelare
-avgörs av en rad i filen:
-
-| Spelrum | Modellen får välja | Vad det mäter |
-|---|---|---|
-| `strikt` | bara rekommendationen | Hur väl en LLM följer en skriven taktik |
-| `nära` | rekommendationen + drag inom en marginal (`marginal: 0.05` liv) | Hur den väljer där taktiken är osäker |
-| `fritt` | **alla lagliga drag**; rekommendationen visas som "din instinkt" | Hur en LLM spelar när den får tänka själv |
-
-`fritt` är standard, för det är dagens beteende. `strikt` är det nya
-experimentet, inte en inskränkning av det gamla. För en regelspelare spelar raden
-ingen roll: hon följer rekommendationen.
-
-Det här är lösningen på att version 1 låste LLM:en till två förvalda drag. Med
-`fritt` är modellen guidad av prompten och bunden bara av reglerna — vilket är
-förutsättningen för att kunna spela mindre rigoröst än en uträkning.
-
-## 6. Avvikelsen bokförs
-
-När modellen får avvika måste avvikelsen synas. Varje LLM-beslut loggar
-rekommendation, valt drag, om det avvek, och modellens skäl. Då blir "mindre
-rigorös" en siffra: **avvikelsefrekvens per profil**, och om avvikelserna vinner
-eller förlorar liv.
-
-## 7. Prompten som fil
-
-```markdown
-<!-- prompts/roll/cecilia.md -->
-Du undviker att förlora liv och synar helst när du är ganska säker.
-{spelstil}
+```
+tröghet  = tröghet_bas + tröghet_per_försiktighet * (0,5 - försiktighet)
+q        = statistik * nivå + (1 - statistik) * utgångstro
+synchans = synchans_golv + synchans_lutning * styrka(påståendet)
+brus     = likformig(-1, 1) * oförutsägbarhet * brus_spann      # en dragning per beslut
 ```
 
-`{spelstil}` renderas ur parametrarna, så siffrorna i texten kan aldrig säga
-emot siffrorna i profilen. Resten av filen är fri att skriva om — det är där en
-"mindre rigorös" spelstil kan bo, i ord. Regeltexten delas av alla promptar och
-vaktas av ett test mot `legality.py`; de lagliga dragen genereras ur koden och
-skrivs aldrig för hand.
+De tre svaren värderas som spelarens eget förväntade livsöverskott:
 
-## 8. Undantag, för det formeln inte klarar
+```
+syna    = q * l_win - (1 - q) * l_lose + tröghet + brus
+skicka  = synchans * ((1 - vinstchans) * l_lose - vinstchans * l_win) - brus
+slå     = hållvärdet för den höjning som slå-valet avser        + brus
+```
+
+Tre saker som är lätta att få fel, och som därför står uttryckligen:
+
+1. **Bruset är en enda dragning per beslut.** Samma tal läggs på `syna` och
+   `slå` och dras av från `skicka`. Drar man tre olika blir spelaren mer
+   slumpmässig än i dag.
+2. **Höjningen som `slå` värderas mot är oftast den minsta.** Fyra gånger av fem
+   värderas slå mot minsta lagliga höjning, en gång av fem mot en slumpvis högre.
+   Det påverkar bara *värdet* av att slå, aldrig påståendet: efter ett slag tittar
+   spelaren alltid, och säger då det tärningarna visar, annars minsta höjning.
+3. **Fullt varv utan titt säger minsta höjning fyra gånger av fem** och en
+   slumpvis högre en gång av fem. Sannolikheten att avstå titten är
+   `fullt_varv_andel * oförutsägbarhet`, alltså 0,1 i dag.
+
+Talens namn är tagna ur synarens perspektiv: `l_win` är vad synaren vinner och
+`l_lose` vad synaren förlorar. I `skicka` bär spelaren själv påståendet, och
+formeln vänder tecknet — därför är det viktigt att namnen säger vems liv det
+gäller.
+
+## 6. Undantag
+
+En platt lista ovanpå formeln, för det formeln inte kan uttrycka:
 
 ```yaml
 undantag:
-  - när: påståendet är Meier
-    gör: syna
   - när: liv är 1 och påståendet är 11
     gör: syna
 ```
 
-Samma uttrycksspråk som formlerna. Ger också livsberoende och "alltid Meier"
-utan ny maskin.
+Regler:
 
-## 9. Kontroller vid inläsning
+- Villkoret är `namn operator tal`, sammanfogat med `och`. Operatorerna är
+  `är`, `är inte`, `<`, `>`, `<=`, `>=`.
+- Ingen nästning, ingen `eller`, ingen slump, ingen hänvisning till tärningarna.
+- Listan läses uppifrån och ned, och **den första regeln som stämmer gäller**.
+- Namnen är desamma som i omfånget för den beslutspunkten.
 
-Filen laddar inte om något är fel: giltig YAML, schema, dubblettnycklar
-(PyYAML skriver annars tyst över), okända namn i förhållande till omfånget,
-olagliga drag prövade mot `legality.py`, och `regler:` som tvingar fram en
-granskning när regeltexten ändras.
+Ett undantag som ger samma svar som formeln redan ger är onödigt och tas inte
+med som exempel.
 
-## 10. Vad det kostar
+## 7. Profilfilen
 
-Cirka 250 rader utvärderare (tokenizer, parser, utvärdering mot ett namnområde)
-plus inläsare. Ingen `eval`. Strukturen — vilka beslut som finns — stannar i
-koden; filen får ändra tal, formler, undantag och spelrum, men inte lägga till
-egna beslut.
+```yaml
+profil: axel
+namn: Axel
+beskrivning: Grundtaktiken. Regelstyrd utan LLM, bedömer ingen motståndare.
+försiktighet: 0.5
+statistik: 0.5
+oförutsägbarhet: 0.2
+bedömningsförmåga: 0.0
+speltaktik: ev
+```
 
-## 11. Behålls från version 1
+De fem profilerna i dag: Axel och Berit `(0,5, 0,5, 0,2, 0)`, Cecilia
+`(0,8, 0,5, 0,2, 0,5)`, David `(0,5, 0,8, 0,2, 0,5)`, Elsa `(0,5, 0,5, 0,8, 0,5)`.
 
-YAML, svenska nycklar, en sektion per beslut, profil och speltaktik i skilda
-filer, namn som säger vad taktiken gör, kontroll vid inläsning, och att taktiken
-gäller båda motorerna.
+Filen äger namn, beskrivning, parametrar och taktikval. **Valet av LLM hör inte
+hit** — det görs per serie, som `decide_with_llm` i `docs/att-gora.md`.
 
-## Ändringar sedan version 1
+`statistik` gör ingenting när `bedömningsförmåga` är 0: då faller `nivå`
+tillbaka på `utgångstro`, och formeln blandar 0,4 med 0,4. Det gäller Axel och
+Berit, och det ska stå i beskrivningen av parametern i stället för att
+upptäckas på kuppen.
 
-1. Tabellen ersätts av formler; tabellen och begreppen `gränsfall` och
-   `huvudval` utgår.
-2. Talen flyttar in i filen, så `försiktighet` och `statistik` får tillbaka sin
-   betydelse.
-3. `spelrum` tillkommer, och standarden för LLM-spelare är `fritt` i stället för
-   "bara två drag".
-4. Avvikelsebokföring tillkommer som mått på hur väl en LLM följer en taktik.
-5. Prompten blir en fil med `{spelstil}` som platshållare, så text och tal inte
-   kan glida isär.
+## 8. Promptfilen
 
-## Frågor jag vill ha synpunkter på
+```markdown
+<!-- prompts/profiler/cecilia.md -->
+Du undviker att förlora liv och synar helst när du är ganska säker.
+{spelstil}
+```
 
-1. Blir uttrycksspråket för stort (ett halvt programspråk) eller för litet (kan
-   inte uttrycka det man vill)? Min gräns: ingen tilldelning, inga funktioner,
-   inga egna beslut.
-2. `undantag` är en bakdörr. Ska den begränsas — max antal rader, inga nästlade
-   villkor, ingen slump i villkoren?
-3. Är gränsen "struktur i kod, tal och formler i fil" rätt?
-4. Är `spelrum` rätt sätt att ge LLM:en frihet, eller borde friheten vara global
-   i stället för per taktik?
-5. Ska `nära` finnas från början, eller räcker `strikt` och `fritt`?
-6. Profilens två hem: `roster.py` äger i dag namn, beskrivning och LLM-val; filen
-   föreslås äga parametrarna. Vem äger vad?
+`{spelstil}` renderas ur parametrarna, så siffrorna i texten inte kan säga emot
+siffrorna i profilen. Den fria texten kan fortfarande säga emot taktiken — den
+risken går inte att stänga maskinellt, och därför är **taktikens beskrivning
+rättelse**: står det olika, gäller taktiken. Regeltexten delas av alla promptar
+och vaktas av ett test mot `legality.py`; de lagliga dragen genereras ur koden
+och skrivs aldrig för hand.
+
+## 9. Omfång per delsteg
+
+Informationsregeln gäller varje **delsteg**, inte varje beslutspunkt. Vid slå
+får valet att titta inte se tärningarna, men påståendet efteråt får det.
+
+| Delsteg | Finns | Finns inte |
+|---|---|---|
+| Öppna omgången | `tärningarna`, `lagliga` | `påståendet` |
+| Svara på påstående | `påståendet`, `vinst`, `förlust`, `vinstchans`, `styrka`, `nivå`, `liv`, `spelare_kvar` | `tärningarna` |
+| Slå: titta eller inte | `påståendet`, `lagliga` | `tärningarna` |
+| Slå: påståendet efteråt | `påståendet`, `lagliga`, `tärningarna` | — |
+| Fullt varv: titta eller inte | `påståendet`, `lagliga` | `tärningarna` |
+| Fullt varv: påståendet efteråt | `påståendet`, `lagliga` | `tärningarna` |
+
+Ett undantag som nämner ett namn utanför delstegets omfång gör att filen inte
+laddar.
+
+## 10. Validering vid inläsning
+
+Filen laddar inte om något är fel:
+
+- Giltig YAML, och alla nycklar kända (ett stavfel får inte bli en tyst
+  standard).
+- Inga dubblettnycklar — PyYAML skriver annars tyst över den första.
+- `tal` bara med kända namn, och bara tal.
+- `undantag` med kända namn i delstegets omfång, kända operatorer, och ett drag
+  som är lagligt i den beslutspunkten (prövat mot `legality.py`).
+- `speltaktik` i profilen pekar på en fil som finns.
+- `regler:` jämförs med simulatorns egen version. Ändras regeltexten tvingas
+  varje taktikfil granskas i stället för att tolkas tyst mot nya regler.
+
+## 11. Spelrum: en serieinställning, inte en takegenskap
+
+Hur mycket en LLM-spelare får bestämma själv hör till serien, på samma sätt som
+valet av LLM. Samma taktik ska kunna köras med och utan frihet utan att filen
+kopieras.
+
+| Läge | Vad modellen ser | Vad det mäter |
+|---|---|---|
+| `ingen` (standard i dag) | bara de lagliga dragen | Dagens beteende. Ingen rekommendation alls. |
+| `visa` | de lagliga dragen + taktikens rekommendation | Om en rekommendation hjälper eller stör |
+| `följ` | samma som `visa`, med instruktionen att följa rekommendationen | Hur väl modellen följer en skriven taktik, när den inte tvingas |
+
+`följ` är **ombedd, inte tvingad**. Tvingar motorn fram draget följer modellen
+det per konstruktion, och då mäter läget ingenting. Ett läge `nära` (rekommendationen
+plus drag inom en marginal) skjuts upp tills `visa` och `följ` är mätta.
+
+## 12. Avvikelsen mäts i värde, inte i utfall
+
+Varje LLM-beslut loggar rekommendation, valt drag och de två dragets värden.
+Loggen har redan fälten `base` och `value` per alternativ. Skillnaden mellan
+valt och rekommenderat drag är vad avvikelsen kostar i förväntade liv — det går
+att mäta direkt. Om avvikelsen sedan vann eller förlorade partiet går inte att
+avgöra för ett enskilt drag, eftersom ingen vet vad som hade hänt annars.
+
+## 13. Medvetet uppskjutet
+
+- **Uttrycksspråk i filen.** Formler stannar i koden tills en andra formel
+  behövs.
+- **`nära`.** Se avsnitt 11.
+- **Tabellvy ur filen.** Stryks. Den visar det brusfria förstahandsvalet, inte
+  vad spelaren gör, och inbjuder till samma misstag som en gång gjorde att
+  slå-värdet lästes fel.
+- **Villkor på fler saker** (antal spelare kvar, om den som påstod tittade).
+  Omfånget i avsnitt 9 är förberett för dem.
+
+## 14. Vad som byggs nu
+
+1. `meier/taktik.py`: `Tal`, `Taktik`, `Undantag` och inläsning med validering.
+2. `taktiker/ev.yaml` och `profiler/*.yaml` för de fem spelarna, med dagens
+   värden.
+3. `roster.py` läser profilerna ur filerna. `uses_llm` stannar i koden.
+4. `BasePolicy` tar emot talen i stället för att läsa modulkonstanter, och
+   prövar undantagen före formeln.
+5. Tester: filens tal ger beslut för beslut samma som dagens konstanter;
+   valideringen fångar stavfel, dubblettnycklar, okända namn och olagliga drag;
+   ett undantag slår igenom där det ska och inte annars.
+
+Serieinställningen i avsnitt 11 byggs efteråt: den ändrar inget beteende i dag,
+eftersom `ingen` är standard.
+
+## 15. Ändringar sedan version 2
+
+1. Inga uttryck i filen. Talen är tal; formeln bor i koden.
+2. Bruset in i alla tre formlerna, som **en** dragning per beslut.
+3. Höjningen som slå värderas mot står på rätt plats: i värderingen, inte i
+   påståendet efteråt.
+4. Fullt varv utan titt får sitt påstående utskrivet.
+5. `spelrum` flyttar från taktikfilen till serien, och `följ` är ombedd, inte
+   tvingad.
+6. `statistik` påstås inte få tillbaka någon betydelse: den gör inget när
+   bedömningsförmågan är 0.
+7. Omfånget gäller per delsteg.
+8. Avvikelsen mäts i värde, inte i utfall.
+
+## 16. Öppna frågor
+
+1. Ska `undantag` få hänvisa till `spelare_kvar` redan nu, eller vänta tills
+   fler än fem spelare kan mötas?
+2. Ska `regler:` vara en daterad etikett eller en hash av regeltexten?
