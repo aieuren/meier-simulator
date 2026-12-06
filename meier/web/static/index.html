@@ -45,48 +45,61 @@
     <section class="card" id="taktikCard">
       <h2>Speltaktiken</h2>
       <p>
-        När det är spelarens tur ska hon säga vad tärningarna visar. När någon
-        annan har sagt något ska hon svara: tro på det, syna, eller höja. Hur
-        hon väljer i de lägena är hennes speltaktik.
+        När spelaren öppnar en omgång säger spelaren vad tärningarna visar. När
+        någon annan har sagt något ska spelaren svara, och svaret är alltid en av
+        tre: syna, skicka vidare eller slå. Hur spelaren väljer bland de tre
+        svaren är speltaktiken.
       </p>
       <p>
         Profilen är spelarens inställningar: fyra parametrar och en speltaktik,
-        och den gäller hela serien. Parametrarna säger hur hon spelar —
-        försiktig, statistisk, oförutsägbar, bra på att läsa motståndare. Alla
-        fem spelarna har samma speltaktik i dag; det är parametrarna som
-        skiljer dem.
+        och profilen gäller hela serien. Parametrarna säger hur spelaren spelar —
+        försiktig, statistisk, oförutsägbar, bra på att bedöma motståndare. Alla
+        fem spelarna har samma speltaktik i dag; det är parametrarna som skiljer
+        dem.
       </p>
       <p>
         Speltaktiken styrs av sju tal. De är taktikens attribut: varje tal är en
-        inställning som påverkar hur hon väljer. De fyra första är andelar,
+        inställning som påverkar hur spelaren väljer. De fyra första är andelar,
         mellan 0 och 1. De tre sista mäts i liv, och liv är det som står på spel
         i en syn.
       </p>
       <p>
-        Så räknas ett livsvärde fram: det hon vinner om hon har rätt, minus det
-        hon förlorar om hon har fel, viktat med hur ofta hon tror att vartdera
-        händer. Med ett liv på vardera sidan och 40 % tro på bluff blir det
-        0,40 × 1 − 0,60 × 1 = −0,20 liv. Vid 50 % blir värdet noll, och vid
-        56 % blir det +0,13.
+        Så räknas ett livsvärde fram: vinsten om spelaren har rätt, minus
+        förlusten om spelaren har fel, viktat med hur ofta vartdera händer. Med
+        ett liv på vardera sidan och 40 % tro på bluff blir det
+        0,40 × 1 − 0,60 × 1 = −0,20 liv. Vid 50 % blir värdet noll. Varje
+        procentenhet över 50 är värd 0,02 liv, för då ökar vinsten med 0,01
+        samtidigt som förlusten minskar med 0,01. 0,13 liv är därför 6,5
+        procentenheter över jämnt, alltså 56,5 %.
       </p>
       <p>
-        Varje drag får ett sådant pris, och priset räknas olika för de tre.
-        Synen avgör omgången, och priset är formeln ovan. Att skicka vidare
-        kostar inget om ingen synar, så priset är samma formel från andra sidan,
-        viktat med hur ofta påståendet blir synat. Att slå ger nya tärningar,
-        och priset är att bära det högre påstående hon tvingas till. Den högsta
-        av de tre vinner.
+        Varje svar får ett sådant pris, och priset räknas olika för de tre.
+        Synen avgör omgången, så priset är formeln ovan. Att skicka vidare
+        kostar inget om ingen synar, och priset är därför samma formel från
+        andra sidan, viktat med hur ofta påståendet blir synat. Att slå ger nya
+        tärningar, och priset är att bära det högre påstående spelaren tvingas
+        till.
       </p>
       <p>
-        Synen får ett försprång på 0,13 liv innan den jämförs med de andra. Det
-        är talet synmarginal, och det är valt när taktiken kalibrerades — inte
-        framräknat ur spelet. Utan försprång skulle en syn som ligger precis på
-        jämnt avgöras av en slantsingling om ett liv.
+        Priserna står i samma enhet, liv, så de går att jämföra direkt: spelaren
+        väljer det svar som har det högsta priset. Alla tre kan vara negativa,
+        och då väljs det minst dåliga — att göra ingenting finns inte som svar.
+        Två saker händer innan jämförelsen: synen får ett försprång, och alla
+        tre priserna får ett litet svaj.
       </p>
       <p>
-        Synchansen stiger med påståendets höjd: den som synar ett högt påstående
-        vinner oftare, så fler vågar. De två synchans-talen är ändpunkterna, och
-        däremellan räknas chansen fram.
+        Försprånget är talet synmarginal, och det är kalibrerat — inte
+        framräknat ur spelet. Det är valt så att spelaren tvekar inför en syn som
+        ligger på jämnt: utan försprång skulle en sådan syn avgöras av en
+        slantsingling om ett liv.
+      </p>
+      <p>
+        Hur ofta ett påstående blir synat går inte att veta i förväg, så
+        spelaren gissar. Gissningen stiger med påståendets höjd: det lägsta
+        påståendet 10 %, Meier 50 %, och däremellan rakt av. Högre påståenden
+        synas oftare därför att de är billigare att syna — spelaren som synar
+        vinner oftare. Gissningen behövs för priset på att skicka vidare, som bara
+        kostar något de gånger påståendet blir synat.
       </p>
       <table class="stat-table taktik-tabell">
         <thead>
