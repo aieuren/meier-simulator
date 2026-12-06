@@ -44,15 +44,27 @@
   <div class="tab-panel" id="tab-taktik" hidden>
     <section class="card" id="taktikCard">
       <h2>Speltaktiken</h2>
-      <p class="hint" id="taktikIntro">
-        Regelspelaren följer en speltaktik som ligger i en fil. Talen nedan styr
-        uträkningen, och räkneregeln bor i koden.
+      <p>
+        När det är spelarens tur ska hon säga vad tärningarna visar. När någon
+        annan har sagt något ska hon svara: tro på det, syna, eller höja. En
+        speltaktik är regeln hon följer i båda fallen.
       </p>
-      <p class="hint" id="taktikEnhet">
-        Ett värde i liv är ett förväntat livsöverskott: hur många liv draget i
-        genomsnitt ger jämfört med ett annat drag. Bara skillnaden mellan två
-        drag betyder något – nollpunkten är godtycklig. 0,13 liv är drygt en
-        åttondels liv, alltså ungefär 4 % av de tre spelaren har.
+      <div class="taktik-kloss">
+        <h3 id="taktikNamn">default</h3>
+        <p id="taktikBeskrivning"></p>
+      </div>
+      <p>
+        Profilen säger vem spelaren är: försiktig, statistisk, oförutsägbar, bra
+        på att läsa motståndare. Taktiken säger hur hon räknar. Alla fem
+        spelarna följer samma taktik i dag – det är profilerna som skiljer dem.
+      </p>
+      <p>
+        Talen nedan är regeln utskriven i siffror. De fyra första är andelar,
+        mellan 0 och 1. De tre sista mäts i liv, och ett liv är en tredjedel av
+        allt spelaren har. Ett värde i liv är ett förväntat överskott: draget
+        ger i genomsnitt så många liv mer än näst bästa drag, och 0,13 liv är
+        ungefär 4 % av allt hon har. Bara skillnaden mellan två drag betyder
+        något.
       </p>
       <table class="stat-table taktik-tabell">
         <thead>
@@ -65,6 +77,7 @@
         <tbody id="taktikRader"></tbody>
       </table>
       <p class="hint" id="taktikUndantag"></p>
+      <p class="hint" id="taktikFil"></p>
     </section>
   </div>
 

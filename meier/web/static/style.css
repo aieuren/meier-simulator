@@ -824,6 +824,23 @@ footer { text-align: center; color: var(--muted); font-size: 0.82rem; padding: 1
 .analysis-query-error { color: var(--bad); font-size: 0.82rem; }
 .analysis-answer p:first-child { margin-top: 0; }
 
+/* Taktikens egen kloss: namnet och texten som kommer ur taktikfilen. */
+.taktik-kloss {
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--accent);
+  border-radius: 10px;
+  padding: 0.8rem 1rem;
+}
+
+.taktik-kloss h3 {
+  margin: 0 0 0.35rem;
+  font-size: 1rem;
+  letter-spacing: 0.3px;
+}
+
+.taktik-kloss p { margin: 0; color: var(--text); }
+
 /* Speltaktiken: namn, värde och en mening per tal, grupperade efter enhet. */
 .taktik-tabell { margin-top: 1rem; }
 .taktik-tabell td:nth-child(2) {
