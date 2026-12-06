@@ -188,11 +188,15 @@ function renderTaktik(data) {
     tr.append(namn, varde, mening);
     body.appendChild(tr);
   }
-  const intro = $("taktikIntro");
-  if (intro) {
-    intro.textContent =
-      `${data.beskrivning} Taktiken heter ${data.taktik} och står i ${data.fil}; ` +
-      `räkneregeln bor i koden, och filen läses om när servern startar.`;
+  const namn = $("taktikNamn");
+  if (namn) namn.textContent = data.taktik;
+  const beskrivning = $("taktikBeskrivning");
+  if (beskrivning) beskrivning.textContent = data.beskrivning;
+  const fil = $("taktikFil");
+  if (fil) {
+    fil.textContent =
+      `Filen heter ${data.fil}. Ändrar du ett tal spelar taktiken annorlunda ` +
+      `vid nästa serie.`;
   }
   const und = $("taktikUndantag");
   if (und) {

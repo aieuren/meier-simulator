@@ -39,8 +39,10 @@ den.
 taktik: default
 regler: meier-2026-12
 beskrivning: >
-  Väger syna, skicka och slå mot varandra i förväntade liv. Utan bedömning
-  tror spelaren att fyra påståenden av tio är bluffar.
+  Väger de tre svaren mot varandra och tar det som ger mest i förväntade liv.
+  På sin egen tur säger den vad tärningarna visar så länge det är lagligt, och
+  bluffar bara när reglerna tvingar fram en höjning. Den är bastaktiken som nya
+  taktiker jämförs mot.
 
 tal:
   # Andelar, 0–1.
