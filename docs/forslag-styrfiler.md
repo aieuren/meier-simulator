@@ -25,30 +25,34 @@ dags att ta frågan igen.
 | Fil | Svarar på | Exempel |
 |---|---|---|
 | Profil | Vem spelaren är: namn, beskrivning, parametrar, taktik | `profiler/axel.yaml` |
-| Speltaktik | Vilka tal som styr, och undantagen | `taktiker/ev.yaml` |
+| Speltaktik | Vilka tal som styr, och undantagen | `taktiker/default.yaml` |
 | Prompt | Hur en LLM-spelare talar (bara LLM) | `prompts/profiler/cecilia.md` |
 
 Profil och speltaktik byts bara mellan serier, aldrig under en match eller en
-pågående serie. Taktikens namn säger vad den gör (`ev`), inte vem som använder
+pågående serie. Taktikens namn säger vad den gör (`default` är bastaktiken som
+nya taktiker jämförs mot), inte vem som använder
 den.
 
 ## 3. Taktikfilen
 
 ```yaml
-taktik: ev
+taktik: default
 regler: meier-2026-12
 beskrivning: >
   Väger syna, skicka och slå mot varandra i förväntade liv. Utan bedömning
   tror spelaren att fyra påståenden av tio är bluffar.
 
 tal:
-  utgångstro:               0.4
-  tröghet_bas:              0.13
-  tröghet_per_försiktighet: 0.10
-  synchans_golv:            0.10
-  synchans_lutning:         0.40
-  brus_spann:               0.15
-  fullt_varv_andel:         0.5
+  # Andelar, 0–1.
+  blufftro_utan_bedömning:      0.4
+  synchans_lägst:               0.10
+  synchans_högst:               0.50
+  avstå_titt_andel:             0.5
+
+  # Liv. Ett värde är ett förväntat livsöverskott; bara skillnader betyder något.
+  synmarginal:                  0.13
+  synmarginal_per_försiktighet: 0.10
+  svaj_i_liv:                   0.15
 
 undantag: []
 ```
@@ -58,15 +62,20 @@ spelar som i dag.
 
 ## 4. Talen
 
-| Tal | I dag | Vad det gör |
-|---|---|---|
-| `utgångstro` | 0,4 | Hur ofta ett påstående antas vara bluff när ingen bedömning finns |
-| `tröghet_bas` | 0,13 | Synens försprång i liv vid `försiktighet = 0,5` |
-| `tröghet_per_försiktighet` | 0,10 | Hur mycket försprånget ändras per steg i försiktighet |
-| `synchans_golv` | 0,10 | Lägsta chans att ett påstående blir synat |
-| `synchans_lutning` | 0,40 | Hur mycket synchansen stiger med påståendets styrka |
-| `brus_spann` | 0,15 | Bruset i liv vid `oförutsägbarhet = 1` |
-| `fullt_varv_andel` | 0,5 | Andel av `oförutsägbarhet` som gäller på fullt varv |
+| Tal | Enhet | I dag | Vad det betyder |
+|---|---|---|---|
+| `blufftro_utan_bedömning` | andel | 0,4 | Fyra av tio påståenden är bluffar, när spelaren inte vet något |
+| `synchans_lägst` | andel | 0,10 | Så ofta blir det lägsta påståendet synat |
+| `synchans_högst` | andel | 0,50 | Så ofta blir Meier synat |
+| `avstå_titt_andel` | andel | 0,5 | Hur stor del av oförutsägbarheten som styr chansen att avstå titten |
+| `synmarginal` | liv | 0,13 | Så mycket bättre än alternativen synen måste se ut |
+| `synmarginal_per_försiktighet` | liv | 0,10 | Hur mycket marginalen växer per steg i försiktighet |
+| `svaj_i_liv` | liv | 0,15 | Så mycket får värderingarna svaja vid full oförutsägbarhet |
+
+Ett värde i liv är ett förväntat livsöverskott: hur många liv draget i genomsnitt
+ger jämfört med ett annat drag. Bara skillnaden mellan två drag betyder något;
+nollpunkten är godtycklig. `synmarginal = 0,13` betyder alltså inte "13 % chans"
+utan "synen måste se drygt en åttondels liv bättre ut än att skicka vidare".
 
 ## 5. Formeln, som koden äger
 
@@ -75,23 +84,23 @@ bluff, `nivå` är bordets eller motståndarens inlärda nivå, och `styrka` är
 påståendets plats i ordningen (Meier = 1,0, lägst = 0,0).
 
 ```
-tröghet  = tröghet_bas + tröghet_per_försiktighet * (0,5 - försiktighet)
-q        = statistik * nivå + (1 - statistik) * utgångstro
-synchans = synchans_golv + synchans_lutning * styrka(påståendet)
-brus     = likformig(-1, 1) * oförutsägbarhet * brus_spann      # en dragning per beslut
+marginal = synmarginal + synmarginal_per_försiktighet * (0,5 - försiktighet)
+q        = statistik * nivå + (1 - statistik) * blufftro_utan_bedömning
+synchans = synchans_lägst + (synchans_högst - synchans_lägst) * styrka(påståendet)
+svaj     = likformig(-1, 1) * oförutsägbarhet * svaj_i_liv      # en dragning per beslut
 ```
 
 De tre svaren värderas som spelarens eget förväntade livsöverskott:
 
 ```
-syna    = q * l_win - (1 - q) * l_lose + tröghet + brus
-skicka  = synchans * ((1 - vinstchans) * l_lose - vinstchans * l_win) - brus
-slå     = hållvärdet för den höjning som slå-valet avser        + brus
+syna    = q * l_win - (1 - q) * l_lose + marginal + svaj
+skicka  = synchans * ((1 - vinstchans) * l_lose - vinstchans * l_win) - svaj
+slå     = hållvärdet för den höjning som slå-valet avser       + svaj
 ```
 
 Tre saker som är lätta att få fel, och som därför står uttryckligen:
 
-1. **Bruset är en enda dragning per beslut.** Samma tal läggs på `syna` och
+1. **Svajet är en enda dragning per beslut.** Samma tal läggs på `syna` och
    `slå` och dras av från `skicka`. Drar man tre olika blir spelaren mer
    slumpmässig än i dag.
 2. **Höjningen som `slå` värderas mot är oftast den minsta.** Fyra gånger av fem
@@ -100,7 +109,7 @@ Tre saker som är lätta att få fel, och som därför står uttryckligen:
    spelaren alltid, och säger då det tärningarna visar, annars minsta höjning.
 3. **Fullt varv utan titt säger minsta höjning fyra gånger av fem** och en
    slumpvis högre en gång av fem. Sannolikheten att avstå titten är
-   `fullt_varv_andel * oförutsägbarhet`, alltså 0,1 i dag.
+   `avstå_titt_andel * oförutsägbarhet`, alltså 0,1 i dag.
 
 Talens namn är tagna ur synarens perspektiv: `l_win` är vad synaren vinner och
 `l_lose` vad synaren förlorar. I `skicka` bär spelaren själv påståendet, och
@@ -138,7 +147,7 @@ försiktighet: 0.5
 statistik: 0.5
 oförutsägbarhet: 0.2
 bedömningsförmåga: 0.0
-speltaktik: ev
+speltaktik: default
 ```
 
 De fem profilerna i dag: Axel och Berit `(0,5, 0,5, 0,2, 0)`, Cecilia
@@ -148,7 +157,7 @@ Filen äger namn, beskrivning, parametrar och taktikval. **Valet av LLM hör int
 hit** — det görs per serie, som `decide_with_llm` i `docs/att-gora.md`.
 
 `statistik` gör ingenting när `bedömningsförmåga` är 0: då faller `nivå`
-tillbaka på `utgångstro`, och formeln blandar 0,4 med 0,4. Det gäller Axel och
+tillbaka på `blufftro_utan_bedömning`, och formeln blandar 0,4 med 0,4. Det gäller Axel och
 Berit, och det ska stå i beskrivningen av parametern i stället för att
 upptäckas på kuppen.
 
@@ -236,7 +245,7 @@ avgöra för ett enskilt drag, eftersom ingen vet vad som hade hänt annars.
 ## 14. Vad som byggs nu
 
 1. `meier/taktik.py`: `Tal`, `Taktik`, `Undantag` och inläsning med validering.
-2. `taktiker/ev.yaml` och `profiler/*.yaml` för de fem spelarna, med dagens
+2. `taktiker/default.yaml` och `profiler/*.yaml` för de fem spelarna, med dagens
    värden.
 3. `roster.py` läser profilerna ur filerna. `uses_llm` stannar i koden.
 4. `BasePolicy` tar emot talen i stället för att läsa modulkonstanter, och

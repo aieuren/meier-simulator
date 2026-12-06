@@ -140,7 +140,7 @@ Namnen på parametrarna är korta; här är vad de står för:
 
 Spelarna själva står i `profiler/<nyckel>.yaml`: namn, beskrivning, de fyra
 parametrarna och vilken speltaktik de följer. Speltaktiken står i
-`taktiker/ev.yaml`, och där ligger också de sju tal som styr uträkningen. Ändrar
+`taktiker/default.yaml`, och där ligger också de sju tal som styr uträkningen. Ändrar
 du ett tal där ändras spelet vid nästa serie, utan kodändring; räkneregeln själv
 bor i `meier/policy.py`. Ett test kräver att filen och koden ger samma beslut, så
 att de inte kan glida isär.

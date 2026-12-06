@@ -820,8 +820,9 @@ profilen spelar, inte på när den ändrades.
 Speltaktiken är tre saker:
 
 - **Formeln** — hur draget räknas fram. Den bor i koden. Dagens `BasePolicy` är
-  formeln `ev`: den väger syna, skicka och slå mot varandra.
-- **Talen** — sju tal som styr formeln, i `taktiker/ev.yaml`. Ändra ett tal och
+  bastaktiken `default`: den väger syna, skicka och slå mot varandra.
+- **Talen** — sju tal som styr formeln, i `taktiker/default.yaml`. Fyra är
+  andelar, tre är liv. Ändra ett tal och
   spelet ändras, utan kodändring. Ett uttrycksspråk i filen sköts upp: det finns
   bara en formel, och en parser för en formel kostar mer än den ger.
 - **Undantagen** — en platt lista i samma fil, för det formeln inte kan uttrycka
@@ -834,10 +835,10 @@ Formeln gäller båda beslutsmotorerna, men på olika sätt. För en regelspelar
 räknar den fram draget. För en LLM-spelare är den en rekommendation, och hur
 mycket modellen får se och följa är en serieinställning (9.3), inte en
 takegenskap. Då går "samma speltaktik, två motorer" att jämföra — paret
-Axel/Berit är specialfallet där taktiken är `ev` och allt annat är lika.
+Axel/Berit är specialfallet där taktiken är `default` och allt annat är lika.
 
 En formel använder inte alla parametrar. `caution` betyder bara något inne i
-`ev`, och `statistics` gör ingenting när `reading` är noll: då blandas
+`default`, och `statistics` gör ingenting när `reading` är noll: då blandas
 utgångsvärdet med sig självt. Analysen grupperar därför per (formel, parametrar)
 och slår aldrig ihop en parameter tvärs formler.
 

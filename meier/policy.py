@@ -205,7 +205,7 @@ class Decision:
 #: bordet, och som förhandstro innan en spelare avslöjats.
 _STANDARD = Tal()
 
-START_BLUFF_LEVEL = _STANDARD.utgångstro
+START_BLUFF_LEVEL = _STANDARD.blufftro_utan_bedömning
 
 #: Tröghetströskel för synen, i liv:
 #: ``inertia = CALL_INERTIA_BASE + CALL_INERTIA_CAUTION * (0.5 - caution)``.
@@ -214,20 +214,20 @@ START_BLUFF_LEVEL = _STANDARD.utgångstro
 #: tal betyder att agenten synar oftare. En försiktig agent ska syna *mindre*,
 #: alltså får ``caution`` dra åt andra hållet. Vid ``caution = 0,5`` blir värdet
 #: exakt ``CALL_INERTIA_BASE``, så baslinjen spelar som förut.
-CALL_INERTIA_BASE = _STANDARD.tröghet_bas
-CALL_INERTIA_CAUTION = _STANDARD.tröghet_per_försiktighet
+CALL_INERTIA_BASE = _STANDARD.synmarginal
+CALL_INERTIA_CAUTION = _STANDARD.synmarginal_per_försiktighet
 
 #: Hur stort bruset från ``unpredictability`` är, i liv, vid värdet 1,0.
 #:
 #: Värdena som jämförs ligger typiskt mellan −0,5 och +0,5 liv. Bruset måste vara
 #: stort nog att byta ut två nästan lika bra drag, men litet nog att aldrig göra
 #: ett uppenbart dåligt drag. 0,15 liv gör precis det.
-UNPREDICTABILITY_SPAN = _STANDARD.brus_spann
+UNPREDICTABILITY_SPAN = _STANDARD.svaj_i_liv
 
 #: Golv och lutning för ``P(påståendet blir synat)``. Högre påståenden synas oftare. Golvet
 #: hindrar att ett lågt påstående ser ut att vara gratis att bluffa till.
-CALL_FLOOR = _STANDARD.synchans_golv
-CALL_SLOPE = _STANDARD.synchans_lutning
+CALL_FLOOR = _STANDARD.synchans_lägst
+CALL_SLOPE = _STANDARD.synchans_högst
 
 
 @dataclass
@@ -258,9 +258,9 @@ class BasePolicy:
         ``statistics = 0`` ger utgångsvärdet: agenten struntar i vilket påstående
         som står och tror samma sak varje gång. Däremellan blandas de linjärt.
         """
-        specific = self.tal.utgångstro if opponent_q is None else opponent_q
+        specific = self.tal.blufftro_utan_bedömning if opponent_q is None else opponent_q
         weight = self.params.statistics
-        return weight * specific + (1.0 - weight) * self.tal.utgångstro
+        return weight * specific + (1.0 - weight) * self.tal.blufftro_utan_bedömning
 
     def _situation(self, claim: int, lives: int, q: float) -> dict[str, float]:
         """Namnen som ett undantag får läsa. Tärningarna finns med flit inte med."""
@@ -277,7 +277,7 @@ class BasePolicy:
 
     def inertia(self) -> float:
         """Försprånget en syn får. ``caution`` minskar det, alltså synas mindre."""
-        return self.tal.tröghet_bas + self.tal.tröghet_per_försiktighet * (
+        return self.tal.synmarginal + self.tal.synmarginal_per_försiktighet * (
             0.5 - self.params.caution
         )
 
@@ -295,7 +295,7 @@ class BasePolicy:
         return (
             self.rng.uniform(-1.0, 1.0)
             * self.params.unpredictability
-            * self.tal.brus_spann
+            * self.tal.svaj_i_liv
         )
 
     # -- Beslut 3: syna eller skicka ------------------------------------
@@ -496,14 +496,13 @@ class BasePolicy:
         """Uppskattad sannolikhet att ett påstående blir synat.
 
         Fryst heuristik, kalibrerad mot empirin: högre påståenden synas oftare eftersom
-        de är billigare att syna (synaren vinner oftare). Låga påståenden synas sällan
-        men aldrig *aldrig* — därför ett golv. Utan golvet ser ett lågt påstående ut
-        att vara gratis att bära, och agenten underskattar risken.
+        de är billigare att syna (synaren vinner oftare). Talen är två ändpunkter —
+        chansen för det lägsta påståendet och för Meier — och däremellan vägs de
+        linjärt. Låga påståenden synas sällan men aldrig *aldrig*; utan ett golv ser
+        ett lågt påstående ut att vara gratis att bära, och agenten underskattar risken.
         """
-        return min(
-            1.0,
-            self.tal.synchans_golv + self.tal.synchans_lutning * _strength(claim),
-        )
+        lägst = self.tal.synchans_lägst
+        return lägst + (self.tal.synchans_högst - lägst) * _strength(claim)
 
     # -- Beslut 4: fullt varv utan syn (titta eller inte titta) ------------------
     def decide_full_lap(self, claim: int) -> Decision:
@@ -516,7 +515,7 @@ class BasePolicy:
         if not rules.higher_options(claim):
             return Decision("syna", reason="Meier är högst; kan inte höja.")
         if self.params.unpredictability > 0.0:
-            andel = self.params.unpredictability * self.tal.fullt_varv_andel
+            andel = self.params.unpredictability * self.tal.avstå_titt_andel
             if self.rng.random() < andel:
                 return Decision("unseen", reason="Oförutsägbar profil: påstår utan att titta.")
         return Decision("titta", reason="Försiktig profil: tittar på tärningarna.")

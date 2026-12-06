@@ -1,0 +1,21 @@
+# Bastaktiken: väger syna, skicka och slå mot varandra i förväntade liv.
+# Räkneregeln bor i meier/policy.py; den här filen äger talen.
+taktik: default
+regler: meier-2026-12
+beskrivning: >
+  Väger syna, skicka och slå mot varandra i förväntade liv. Utan bedömning tror
+  spelaren att fyra påståenden av tio är bluffar.
+
+tal:
+  # Andelar, 0–1.
+  blufftro_utan_bedömning:  0.4    # fyra av tio påståenden är bluffar när inget är känt
+  synchans_lägst:           0.10   # så ofta synas ett lågt påstående
+  synchans_högst:           0.50   # så ofta synas Meier
+  avstå_titt_andel:         0.5    # andel av oförutsägbarheten som styr chansen att avstå titten
+
+  # Liv. Ett värde är ett förväntat livsöverskott; bara skillnader betyder något.
+  synmarginal:              0.13   # så mycket bättre än alternativen synen måste se ut
+  synmarginal_per_försiktighet: 0.10   # ...och marginalen växer per steg i försiktighet
+  svaj_i_liv:               0.15   # så mycket får värderingarna svaja vid full oförutsägbarhet
+
+undantag: []

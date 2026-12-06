@@ -15,7 +15,7 @@ till förmån för profil.
 
 ## Klart
 
-- **Talen styr spelet.** `taktiker/ev.yaml` äger de sju talen och undantagen;
+- **Talen styr spelet.** `taktiker/default.yaml` äger de sju talen och undantagen;
   `profiler/<nyckel>.yaml` äger namn, beskrivning, parametrar och taktikval.
   `meier/taktik.py` läser och prövar filerna, `roster.py` bygger registret ur
   dem. Ett test kör filens tal mot dagens konstanter och kräver beslut för beslut
@@ -47,7 +47,7 @@ vad som beslutades, inte som arbete som återstår.
   mot samma gräns.
 - **Ingen seedning.** Vi kör inte om enskilda matcher; underlaget är serien och
   statistiken över tid. Ingen `--seed`, inget seed-fält i protokollet.
-- **Två mallar till, när `ev` sitter.** `troskel` (syna när tron går över
+- **Två taktiker till, när `default` sitter.** `troskel` (syna när tron går över
   tröskeln) och `min_hojning` (höjer alltid minsta lagliga). Med dem behövs en
   andra formel, och först då är det värt att bygga ett uttrycksspråk i filen.
 - **Spelrum per serie.** `ingen`, `visa` och `följ`, se `agent-model.md` 9.2.
