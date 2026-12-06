@@ -177,13 +177,7 @@ function renderTaktik(data) {
     const tr = document.createElement("tr");
     const namn = document.createElement("td");
     namn.className = "taktik-attribut";
-    const etikett = document.createElement("span");
-    etikett.className = "taktik-namn";
-    etikett.textContent = rad.namn || rad.nyckel;
-    const kod = document.createElement("span");
-    kod.className = "taktik-nyckel";
-    kod.textContent = rad.nyckel;
-    namn.append(etikett, kod);
+    namn.textContent = rad.namn || rad.nyckel;
     const varde = document.createElement("td");
     varde.className = "taktik-varde";
     varde.textContent = rad.visas;
