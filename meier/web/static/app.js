@@ -157,23 +157,36 @@ function playerCard(r) {
 }
 
 function renderTaktik(data) {
-  const list = $("taktikTal");
-  if (!list) return;
-  list.innerHTML = "";
+  const body = $("taktikRader");
+  if (!body) return;
+  body.innerHTML = "";
+  const grupper = { andel: "Andelar", liv: "Liv" };
+  let senaste = null;
   for (const rad of data.tal || []) {
-    const li = document.createElement("li");
-    li.className = "taktik-rad";
-    const varde = document.createElement("span");
+    if (rad.enhet !== senaste) {
+      senaste = rad.enhet;
+      const grupp = document.createElement("tr");
+      grupp.className = "taktik-grupp";
+      const cell = document.createElement("th");
+      cell.colSpan = 3;
+      cell.scope = "rowgroup";
+      cell.textContent = grupper[rad.enhet] || rad.enhet;
+      grupp.appendChild(cell);
+      body.appendChild(grupp);
+    }
+    const tr = document.createElement("tr");
+    const namn = document.createElement("td");
+    const kod = document.createElement("code");
+    kod.textContent = rad.nyckel;
+    namn.appendChild(kod);
+    const varde = document.createElement("td");
     varde.className = "taktik-varde";
     varde.textContent = rad.visas;
-    const mening = document.createElement("span");
+    const mening = document.createElement("td");
     mening.className = "taktik-mening";
     mening.textContent = rad.mening;
-    const nyckel = document.createElement("code");
-    nyckel.className = "taktik-nyckel";
-    nyckel.textContent = rad.nyckel;
-    li.append(varde, mening, nyckel);
-    list.appendChild(li);
+    tr.append(namn, varde, mening);
+    body.appendChild(tr);
   }
   const intro = $("taktikIntro");
   if (intro) {

@@ -15,6 +15,7 @@
 
 <nav class="tabs" role="tablist" aria-label="Flikar">
   <button class="tab active" data-tab="tab-spelarna" role="tab" aria-selected="true">Spelarna</button>
+  <button class="tab" data-tab="tab-taktik" role="tab" aria-selected="false">Speltaktiken</button>
   <button class="tab" data-tab="tab-spelare" role="tab" aria-selected="false">Enskild spelare</button>
   <button class="tab" data-tab="tab-agenter" role="tab" aria-selected="false">En match</button>
   <button class="tab" data-tab="tab-spel" role="tab" aria-selected="false">Matchserie</button>
@@ -37,7 +38,10 @@
       <div id="playerList" class="players"></div>
       <p class="active-line" id="activePlayersLine"></p>
     </section>
+  </div>
 
+  <!-- Flik 2: speltaktiken som styr regelspelaren -->
+  <div class="tab-panel" id="tab-taktik" hidden>
     <section class="card" id="taktikCard">
       <h2>Speltaktiken</h2>
       <p class="hint" id="taktikIntro">
@@ -50,12 +54,21 @@
         drag betyder något – nollpunkten är godtycklig. 0,13 liv är drygt en
         åttondels liv, alltså ungefär 4 % av de tre spelaren har.
       </p>
-      <ul class="taktik-tal" id="taktikTal"></ul>
+      <table class="stat-table taktik-tabell">
+        <thead>
+          <tr>
+            <th scope="col">Parameter</th>
+            <th scope="col">Värde</th>
+            <th scope="col">Vad det betyder</th>
+          </tr>
+        </thead>
+        <tbody id="taktikRader"></tbody>
+      </table>
       <p class="hint" id="taktikUndantag"></p>
     </section>
   </div>
 
-  <!-- Flik 2: en enskild spelare svarar på ett tärningsutfall -->
+  <!-- Flik 3: en enskild spelare svarar på ett tärningsutfall -->
   <div class="tab-panel" id="tab-spelare" hidden>
     <section class="card">
       <h2>1. Tärningsslaget</h2>
@@ -111,7 +124,7 @@
     </section>
   </div>
 
-  <!-- Flik 3: en match, steg för steg -->
+  <!-- Flik 4: en match, steg för steg -->
   <div class="tab-panel" id="tab-agenter" hidden>
     <section class="card" id="sessionCard">
       <h2 id="sessionHeading">En match</h2>
@@ -170,7 +183,7 @@
     </section>
   </div>
 
-  <!-- Flik 4: matchserie och statistik -->
+  <!-- Flik 5: matchserie och statistik -->
   <div class="tab-panel" id="tab-spel" hidden>
     <section class="card">
       <h2>Matchserie och statistik</h2>
@@ -230,7 +243,7 @@
     </section>
   </div>
 
-  <!-- Flik 5: analys – ställ frågor mot insamlade matchprotokoll -->
+  <!-- Flik 6: analys – ställ frågor mot insamlade matchprotokoll -->
   <div class="tab-panel" id="tab-analys" hidden>
     <section class="card">
       <h2>Välj datakällor</h2>
