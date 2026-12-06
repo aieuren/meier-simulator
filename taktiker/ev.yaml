@@ -1,0 +1,18 @@
+# Väger syna, skicka och slå mot varandra i förväntade liv.
+# Räkneregeln bor i meier/policy.py; den här filen äger talen.
+taktik: ev
+regler: meier-2026-12
+beskrivning: >
+  Väger syna, skicka och slå mot varandra i förväntade liv. Utan bedömning tror
+  spelaren att fyra påståenden av tio är bluffar.
+
+tal:
+  utgångstro:               0.4    # blufftron när ingen bedömning finns
+  tröghet_bas:              0.13   # synens försprång i liv vid försiktighet 0,5
+  tröghet_per_försiktighet: 0.10   # hur mycket försprånget ändras per steg
+  synchans_golv:            0.10   # lägsta chans att ett påstående blir synat
+  synchans_lutning:         0.40   # hur mycket synchansen stiger med styrkan
+  brus_spann:               0.15   # bruset i liv vid oförutsägbarhet 1
+  fullt_varv_andel:         0.5    # andel av oförutsägbarhet som gäller på fullt varv
+
+undantag: []

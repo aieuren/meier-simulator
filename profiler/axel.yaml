@@ -1,0 +1,10 @@
+# Grundtaktiken: regelstyrd, ingen LLM, bedömer ingen motståndare.
+# LLM-valet hör till serien och står därför inte här.
+profil: axel
+namn: Axel
+beskrivning: Grundtaktiken. Regelstyrd utan LLM, bedömer ingen motståndare.
+försiktighet: 0.5
+statistik: 0.5
+oförutsägbarhet: 0.2
+bedömningsförmåga: 0.0
+speltaktik: ev

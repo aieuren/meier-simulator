@@ -175,7 +175,7 @@ får valet att titta inte se tärningarna, men påståendet efteråt får det.
 | Delsteg | Finns | Finns inte |
 |---|---|---|
 | Öppna omgången | `tärningarna`, `lagliga` | `påståendet` |
-| Svara på påstående | `påståendet`, `vinst`, `förlust`, `vinstchans`, `styrka`, `nivå`, `liv`, `spelare_kvar` | `tärningarna` |
+| Svara på påstående | `påståendet`, `vinst`, `förlust`, `vinstchans`, `styrka`, `nivå`, `liv` (`spelare_kvar` är inte inkopplat än) | `tärningarna` |
 | Slå: titta eller inte | `påståendet`, `lagliga` | `tärningarna` |
 | Slå: påståendet efteråt | `påståendet`, `lagliga`, `tärningarna` | — |
 | Fullt varv: titta eller inte | `påståendet`, `lagliga` | `tärningarna` |

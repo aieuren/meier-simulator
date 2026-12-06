@@ -450,6 +450,20 @@ which lists the open choices (passing without a look, raising without a look, bl
 die shape) as choices, not rules. Keep that section to a handful of bullets and
 link out for detail.
 
+## The tactic files are the source for the numbers (gotcha)
+
+`taktiker/ev.yaml` owns the seven numbers that steer `BasePolicy`, plus the
+`undantag` list. `profiler/<nyckel>.yaml` owns name, description, the four
+parameters and the tactic choice. The formula stays in `meier/policy.py`, and
+that is deliberate: a parser for a single formula costs more than it gives.
+Do not move the formula into the file without a second formula to justify it.
+
+Two things follow. Changing a number is a configuration change, not a code
+change, so the tests must not hardcode 0.13 anywhere — read it from `Tal`. And
+`tests/test_taktik.py` compares the file's numbers against the defaults and
+demands identical decisions for every claim; run it whenever you touch the
+formula, the numbers, or the exception list.
+
 ## The friend doc is `docs/om-meier-simulatorn.md`
 
 It used to be `docs/om-meier.md`, which readers mistook for a document about

@@ -35,73 +35,64 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from ..policy import AgentParams
+from ..policy import AgentParams, BasePolicy
+from ..taktik import TAKTIKER, PROFILER, Taktik, ladda_profilfil, ladda_taktik
 from .base import Role
 
 
 @dataclass(frozen=True)
 class Profile:
-    """En spelares identitet: namn, egen profil (parametrar) och LLM-val."""
+    """En spelares identitet: namn, parametrar, speltaktik och LLM-val.
+
+    Namn, beskrivning, parametrar och taktikval läses ur ``profiler/<nyckel>.yaml``.
+    Valet av LLM står kvar i koden: det hör till serien, inte till profilen.
+    """
 
     key: str
     name: str
     description: str
     params: AgentParams
+    taktik: Taktik
     uses_llm: bool = True
 
     @property
     def role(self) -> Role:
         return Role(key=self.key, name=self.name, description=self.description, style="")
 
+    def policy(self) -> BasePolicy:
+        """Policyn med taktikens tal och undantag. Räkneregeln bor i koden."""
+        return BasePolicy(self.params, tal=self.taktik.tal, undantag=self.taktik.undantag)
 
-#: Baslinjen: grundtaktiken utan LLM, ingen bedömning.
-_BASE = AgentParams(
-    caution=0.50, statistics=0.50, unpredictability=0.20, reading=0.00
-)
 
-#: Varianternas gemensamma bedömningsförmåga. Lika för alla tre, så att deras inbördes
-#: jämförelse bara handlar om den dimension de lyfter.
-_READING = 0.50
+#: Presentationordningen. Filerna läses i den här ordningen, inte i
+#: bokstavsordning, så att listan i gränssnittet håller sig stabil.
+_ORDNING = ("axel", "berit", "cecilia", "david", "elsa")
 
-ROSTER: dict[str, Profile] = {
-    "axel": Profile(
-        key="axel",
-        name="Axel",
-        description="Grundtaktiken. Regelstyrd utan LLM, bedömer ingen motståndare.",
-        params=_BASE,
-        uses_llm=False,
-    ),
-    "berit": Profile(
-        key="berit",
-        name="Berit",
-        description="Samma grundtaktik som Axel, men besluten fattas av en LLM.",
-        params=_BASE,
-    ),
-    "cecilia": Profile(
-        key="cecilia",
-        name="Cecilia",
-        description="Försiktig. Undviker risk och låter andra ta besluten.",
-        params=AgentParams(
-            caution=0.80, statistics=0.50, unpredictability=0.20, reading=_READING
-        ),
-    ),
-    "david": Profile(
-        key="david",
-        name="David",
-        description="Statistisk. Håller sig hårt till sannolikheterna.",
-        params=AgentParams(
-            caution=0.50, statistics=0.80, unpredictability=0.20, reading=_READING
-        ),
-    ),
-    "elsa": Profile(
-        key="elsa",
-        name="Elsa",
-        description="Oförutsägbar. Varierar sitt spel för att vara svår att läsa.",
-        params=AgentParams(
-            caution=0.50, statistics=0.50, unpredictability=0.80, reading=_READING
-        ),
-    ),
-}
+#: Rollerna som spelar utan LLM. Alla andra kräver en klient.
+_USES_LLM = {"axel": False}
+
+
+def _bygg_roster() -> dict[str, Profile]:
+    ut: dict[str, Profile] = {}
+    for nyckel in _ORDNING:
+        data = ladda_profilfil(PROFILER / f"{nyckel}.yaml")
+        if data["nyckel"] != nyckel:
+            raise ValueError(
+                f"{nyckel}.yaml säger profil {data['nyckel']!r}; filnamnet och "
+                "profilnamnet måste stämma"
+            )
+        ut[nyckel] = Profile(
+            key=nyckel,
+            name=data["namn"],
+            description=data["beskrivning"],
+            params=AgentParams(**data["params"]),
+            taktik=ladda_taktik(TAKTIKER / f"{data['taktik']}.yaml"),
+            uses_llm=_USES_LLM.get(nyckel, True),
+        )
+    return ut
+
+
+ROSTER: dict[str, Profile] = _bygg_roster()
 
 
 def role_keys() -> list[str]:
@@ -140,14 +131,14 @@ def make_player(key: str, *, llm=None):
             raise ValueError(
                 f"{profile.name} spelar utan LLM och kan inte få någon LLM-klient."
             )
-        return StrategicAgent(profile.role, profile.params)
+        return StrategicAgent(profile.role, profile.params, policy=profile.policy())
 
     if llm is None:
         raise ValueError(
             f"{profile.name} är en LLM-spelare och kräver en LLM-klient. "
             f"Vill du spela rollen som regelspelare använder du make_rule_player()."
         )
-    return StrategicAgent(profile.role, profile.params, llm=llm)
+    return StrategicAgent(profile.role, profile.params, policy=profile.policy(), llm=llm)
 
 
 def make_rule_player(key: str):
@@ -160,7 +151,7 @@ def make_rule_player(key: str):
     from .strategic import StrategicAgent
 
     profile = get_profile(key)
-    return StrategicAgent(profile.role, profile.params)
+    return StrategicAgent(profile.role, profile.params, policy=profile.policy())
 
 
 def make_players(keys, *, llm_factory=None, reader_factory=None):

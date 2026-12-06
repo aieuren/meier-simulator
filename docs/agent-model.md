@@ -817,26 +817,44 @@ spelare, men det är en **konfiguration**: den görs mellan serier, aldrig under
 match eller en pågående serie. Skälet är mätningen — en serie ska svara på hur
 profilen spelar, inte på när den ändrades.
 
-Speltaktiken är två saker:
+Speltaktiken är tre saker:
 
-- **Mallen** — hur draget räknas fram. Det är struktur, och den bor i kod som ett
-  litet antal namngivna mallar. Dagens `BasePolicy` är mallen `ev`: den väger
-  syna, skicka och slå mot varandra.
-- **Talen** — parametrarna och mallens finjustering. De bor i en fil per profil,
-  så att en ny variant är en konfiguration och inte en kodändring.
+- **Formeln** — hur draget räknas fram. Den bor i koden. Dagens `BasePolicy` är
+  formeln `ev`: den väger syna, skicka och slå mot varandra.
+- **Talen** — sju tal som styr formeln, i `taktiker/ev.yaml`. Ändra ett tal och
+  spelet ändras, utan kodändring. Ett uttrycksspråk i filen sköts upp: det finns
+  bara en formel, och en parser för en formel kostar mer än den ger.
+- **Undantagen** — en platt lista i samma fil, för det formeln inte kan uttrycka
+  ("ett liv kvar mot 11: syna"). Den första regeln som stämmer gäller.
 
-Mallen gäller båda beslutsmotorerna. För en regelspelare räknar mallen fram
-draget. För en LLM-spelare avgränsar samma mall vilka drag som bjuds: modellen
-väljer, men bara inom det mallen rymmer, och svaret prövas mot samma gräns. Då går
-det att jämföra "samma speltaktik, två motorer" — paret Axel/Berit är specialfallet
-där taktiken är `ev` och allt annat är lika.
+Profilen bor i `profiler/<nyckel>.yaml`: namn, beskrivning, de fyra parametrarna
+och taktikvalet. Valet av LLM hör inte dit; det görs per serie.
 
-En mall deklarerar vilka parametrar den använder. `caution` betyder bara något
-inne i `ev`; en mall som alltid höjer minsta lagliga använder den inte alls.
-Analysen grupperar därför per (mall, parametrar) och slår aldrig ihop en parameter
-tvärs mallar.
+Formeln gäller båda beslutsmotorerna, men på olika sätt. För en regelspelare
+räknar den fram draget. För en LLM-spelare är den en rekommendation, och hur
+mycket modellen får se och följa är en serieinställning (9.3), inte en
+takegenskap. Då går "samma speltaktik, två motorer" att jämföra — paret
+Axel/Berit är specialfallet där taktiken är `ev` och allt annat är lika.
 
-### 9.2 Ingen seedning
+En formel använder inte alla parametrar. `caution` betyder bara något inne i
+`ev`, och `statistics` gör ingenting när `reading` är noll: då blandas
+utgångsvärdet med sig självt. Analysen grupperar därför per (formel, parametrar)
+och slår aldrig ihop en parameter tvärs formler.
+
+### 9.2 Spelrum för en LLM
+
+Hur mycket en LLM-spelare får bestämma själv hör till **serien**, inte till
+taktikfilen: samma taktik ska kunna köras med och utan frihet utan att filen
+kopieras. Tre lägen är tänkta — `ingen` (bara de lagliga dragen, som i dag),
+`visa` (dragen plus taktikens rekommendation) och `följ` (samma sak, med
+instruktionen att följa rekommendationen). `följ` är ombedd, inte tvingad: tvingar
+motorn fram draget följer modellen det per konstruktion, och då mäter läget
+ingenting. Avvikelsen mäts i värde — skillnaden mellan valt och rekommenderat
+drags förväntade liv — inte i utfall, eftersom ingen vet vad som hade hänt annars.
+
+Lägena är beslutade men inte byggda; `ingen` är dagens beteende.
+
+### 9.3 Ingen seedning
 
 Slumpen är en del av spelet och ska inte gå att spola tillbaka. Vi reproducerar
 inte enskilda matcher; underlaget är serien och statistiken över tid. En taktik

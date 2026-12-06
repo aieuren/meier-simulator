@@ -33,6 +33,7 @@ from dataclasses import dataclass, field
 from itertools import product
 
 from . import legality, rules
+from .taktik import Tal, Undantag
 
 # -- Exakt sannolikhetsmodell ------------------------------------------------
 
@@ -202,7 +203,9 @@ class Decision:
 #:
 #: Talet används också som nämnare när en motståndares benägenhet mäts relativt
 #: bordet, och som förhandstro innan en spelare avslöjats.
-START_BLUFF_LEVEL = 0.4
+_STANDARD = Tal()
+
+START_BLUFF_LEVEL = _STANDARD.utgångstro
 
 #: Tröghetströskel för synen, i liv:
 #: ``inertia = CALL_INERTIA_BASE + CALL_INERTIA_CAUTION * (0.5 - caution)``.
@@ -211,20 +214,20 @@ START_BLUFF_LEVEL = 0.4
 #: tal betyder att agenten synar oftare. En försiktig agent ska syna *mindre*,
 #: alltså får ``caution`` dra åt andra hållet. Vid ``caution = 0,5`` blir värdet
 #: exakt ``CALL_INERTIA_BASE``, så baslinjen spelar som förut.
-CALL_INERTIA_BASE = 0.13
-CALL_INERTIA_CAUTION = 0.10
+CALL_INERTIA_BASE = _STANDARD.tröghet_bas
+CALL_INERTIA_CAUTION = _STANDARD.tröghet_per_försiktighet
 
 #: Hur stort bruset från ``unpredictability`` är, i liv, vid värdet 1,0.
 #:
 #: Värdena som jämförs ligger typiskt mellan −0,5 och +0,5 liv. Bruset måste vara
 #: stort nog att byta ut två nästan lika bra drag, men litet nog att aldrig göra
 #: ett uppenbart dåligt drag. 0,15 liv gör precis det.
-UNPREDICTABILITY_SPAN = 0.15
+UNPREDICTABILITY_SPAN = _STANDARD.brus_spann
 
 #: Golv och lutning för ``P(påståendet blir synat)``. Högre påståenden synas oftare. Golvet
 #: hindrar att ett lågt påstående ser ut att vara gratis att bluffa till.
-CALL_FLOOR = 0.10
-CALL_SLOPE = 0.40
+CALL_FLOOR = _STANDARD.synchans_golv
+CALL_SLOPE = _STANDARD.synchans_lutning
 
 
 @dataclass
@@ -241,6 +244,10 @@ class BasePolicy:
     params: AgentParams = field(default_factory=AgentParams)
     q: float = START_BLUFF_LEVEL
     rng: random.Random = field(default_factory=random.Random)
+    #: Talen ur taktikfilen. Standardvärdet är dagens spel.
+    tal: Tal = field(default_factory=Tal)
+    #: Undantagen ur taktikfilen, prövade i ordning före formeln.
+    undantag: tuple[Undantag, ...] = ()
 
     # -- Trons beroende av påståendenivån ----------------------------------
     def belief(self, claim: int, opponent_q: float | None = None) -> float:
@@ -251,13 +258,28 @@ class BasePolicy:
         ``statistics = 0`` ger utgångsvärdet: agenten struntar i vilket påstående
         som står och tror samma sak varje gång. Däremellan blandas de linjärt.
         """
-        specific = START_BLUFF_LEVEL if opponent_q is None else opponent_q
+        specific = self.tal.utgångstro if opponent_q is None else opponent_q
         weight = self.params.statistics
-        return weight * specific + (1.0 - weight) * START_BLUFF_LEVEL
+        return weight * specific + (1.0 - weight) * self.tal.utgångstro
+
+    def _situation(self, claim: int, lives: int, q: float) -> dict[str, float]:
+        """Namnen som ett undantag får läsa. Tärningarna finns med flit inte med."""
+        odds = CALL_ODDS[claim]
+        return {
+            "påståendet": claim,
+            "liv": lives,
+            "vinst": odds.l_win,
+            "förlust": odds.l_lose,
+            "vinstchans": odds.p_win,
+            "styrka": _strength(claim),
+            "nivå": q,
+        }
 
     def inertia(self) -> float:
         """Försprånget en syn får. ``caution`` minskar det, alltså synas mindre."""
-        return CALL_INERTIA_BASE + CALL_INERTIA_CAUTION * (0.5 - self.params.caution)
+        return self.tal.tröghet_bas + self.tal.tröghet_per_försiktighet * (
+            0.5 - self.params.caution
+        )
 
     # -- Oförutsägbarhet ---------------------------------------------------
     def jitter(self) -> float:
@@ -270,7 +292,11 @@ class BasePolicy:
         """
         if self.params.unpredictability <= 0.0:
             return 0.0
-        return self.rng.uniform(-1.0, 1.0) * self.params.unpredictability * UNPREDICTABILITY_SPAN
+        return (
+            self.rng.uniform(-1.0, 1.0)
+            * self.params.unpredictability
+            * self.tal.brus_spann
+        )
 
     # -- Beslut 3: syna eller skicka ------------------------------------
     def decide_call(
@@ -334,6 +360,12 @@ class BasePolicy:
         """
         odds = CALL_ODDS[claim]
         q = self.belief(claim, opponent_q)
+
+        for regel in self.undantag:
+            if regel.stämmer(self._situation(claim, lives, q)):
+                return Decision(
+                    regel.gör, reason=f"Undantag: {regel.text}", belief=q
+                )
 
         call_ev = odds.ev_call(q)
         inertia = self.inertia()
@@ -468,7 +500,10 @@ class BasePolicy:
         men aldrig *aldrig* — därför ett golv. Utan golvet ser ett lågt påstående ut
         att vara gratis att bära, och agenten underskattar risken.
         """
-        return min(1.0, CALL_FLOOR + CALL_SLOPE * _strength(claim))
+        return min(
+            1.0,
+            self.tal.synchans_golv + self.tal.synchans_lutning * _strength(claim),
+        )
 
     # -- Beslut 4: fullt varv utan syn (titta eller inte titta) ------------------
     def decide_full_lap(self, claim: int) -> Decision:
@@ -481,6 +516,7 @@ class BasePolicy:
         if not rules.higher_options(claim):
             return Decision("syna", reason="Meier är högst; kan inte höja.")
         if self.params.unpredictability > 0.0:
-            if self.rng.random() < self.params.unpredictability * 0.5:
+            andel = self.params.unpredictability * self.tal.fullt_varv_andel
+            if self.rng.random() < andel:
                 return Decision("unseen", reason="Oförutsägbar profil: påstår utan att titta.")
         return Decision("titta", reason="Försiktig profil: tittar på tärningarna.")
