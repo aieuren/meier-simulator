@@ -14,8 +14,10 @@
 </header>
 
 <nav class="tabs" role="tablist" aria-label="Flikar">
-  <button class="tab active" data-tab="tab-spelarna" role="tab" aria-selected="true">Spelarna</button>
+  <button class="tab active" data-tab="tab-om" role="tab" aria-selected="true">Om simulatorn</button>
+  <button class="tab" data-tab="tab-profil" role="tab" aria-selected="false">Profilen</button>
   <button class="tab" data-tab="tab-taktik" role="tab" aria-selected="false">Speltaktiken</button>
+  <button class="tab" data-tab="tab-spelarna" role="tab" aria-selected="false">Spelarna</button>
   <button class="tab" data-tab="tab-spelare" role="tab" aria-selected="false">Enskild spelare</button>
   <button class="tab" data-tab="tab-agenter" role="tab" aria-selected="false">En match</button>
   <button class="tab" data-tab="tab-spel" role="tab" aria-selected="false">Matchserie</button>
@@ -23,24 +25,149 @@
 </nav>
 
 <main>
-  <!-- Flik 1: spelarna och deras profiler -->
-  <div class="tab-panel" id="tab-spelarna">
+  <!-- Flik 1: vad simulatorn är, del för del -->
+  <div class="tab-panel" id="tab-om">
     <section class="card">
-      <h2 id="playersHeading">Spelarna</h2>
-      <p class="hint" id="playersIntro">
-        Oberoende AI-agenter spelar mot varandra. Var och en har sin egen
-        profil och spelstil, och ser bara den information en riktig spelare
-        skulle ha. Kryssa för vilka som ska vara med – valet gäller hela
-        simulatorn, både sessioner och matchserier. Repliken byggs alltid
-        lokalt ur draget.
+      <h2>Om simulatorn</h2>
+      <p>
+        Fem virtuella spelare spelar tärningsspelet Meier mot varandra. Fyra av
+        dem kan låta en LLM fatta besluten; Axel spelar alltid en fast
+        räkneregel. Du kan titta på, mata in ett tärningsslag själv, låta dem
+        spela hundratals matcher och ställa frågor om materialet efteråt.
       </p>
-      <p class="active-line warn" id="playersError" hidden></p>
-      <div id="playerList" class="players"></div>
-      <p class="active-line" id="activePlayersLine"></p>
+      <p>
+        Simulatorn mäter ingenting åt dig och utser ingen bästa strategi. Den är
+        en maskin för att förstå Meier: går att köra, går att upprepa och går att
+        fråga.
+      </p>
+      <table class="stat-table text-tabell">
+        <thead>
+          <tr>
+            <th scope="col">Del</th>
+            <th scope="col">Vad det är</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Simulatorn</td>
+            <td>Regelmotorn: poängordning, lagliga drag, tärningsslag och liv.
+              Ingen spelare kan bryta mot reglerna.</td>
+          </tr>
+          <tr>
+            <td>Spelare</td>
+            <td>Fem roller med var sin profil. Fyra kan använda en LLM, Axel
+              spelar räkneregel.</td>
+          </tr>
+          <tr>
+            <td>Profil</td>
+            <td>Spelarens fyra parametrar och dess speltaktik. Gäller hela
+              serien.</td>
+          </tr>
+          <tr>
+            <td>Speltaktik</td>
+            <td>Hur spelaren väljer bland de tre svaren. Talen står i en
+              taktikfil, räkningen i koden.</td>
+          </tr>
+          <tr>
+            <td>Match</td>
+            <td>Många omgångar i följd till dess att en spelare står kvar. Tre
+              liv var.</td>
+          </tr>
+          <tr>
+            <td>Matchserie</td>
+            <td>Många matcher vid samma bord. Bordet minns vad som hänt, och
+              statistiken samlas per serie.</td>
+          </tr>
+          <tr>
+            <td>Analys</td>
+            <td>Varje serie loggas. Ur loggen byggs tabeller som går att ställa
+              frågor mot.</td>
+          </tr>
+        </tbody>
+      </table>
+      <p class="hint">
+        Varje flik tar en sak i taget. Reglerna i sin helhet står i
+        <a href="/regler.pdf" target="_blank" rel="noopener">PDF:en</a>.
+      </p>
     </section>
   </div>
 
-  <!-- Flik 2: speltaktiken som styr regelspelaren -->
+  <!-- Flik 2: profilen, som är parametrarna plus speltaktiken -->
+  <div class="tab-panel" id="tab-profil" hidden>
+    <section class="card">
+      <h2>Profilen</h2>
+      <p>
+        Profilen är spelarens inställningar. Den består av fyra parametrar och
+        en speltaktik, och den gäller hela serien: byter du profil gör du det
+        mellan serier, inte mitt i en match.
+      </p>
+      <p>
+        Parametrarna är tal mellan 0 och 1, och de säger hur spelaren spelar,
+        inte vad spelaren vet. Varje parameter är en egen dimension.
+      </p>
+      <table class="stat-table text-tabell">
+        <thead>
+          <tr>
+            <th scope="col">Parameter</th>
+            <th scope="col">Vad den styr</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Försiktighet</td>
+            <td>Hur gärna spelaren undviker risk. Hög försiktighet ger färre
+              synar, och krymper försprånget som synen får.</td>
+          </tr>
+          <tr>
+            <td>Statistik</td>
+            <td>Hur mycket sannolikheter får väga. Noll ger en fast tro på
+              bordet, ett ger full hänsyn till påståendets nivå.</td>
+          </tr>
+          <tr>
+            <td>Oförutsägbarhet</td>
+            <td>Hur mycket spelaren varierar sitt spel för att vara svår att
+              genomskåda.</td>
+          </tr>
+          <tr>
+            <td>Bedömningsförmåga</td>
+            <td>Hur mycket bilden av motståndarna får styra dragen. Noll betyder
+              att spelaren inte bedömer någon.</td>
+          </tr>
+        </tbody>
+      </table>
+      <p>
+        Bluffandet finns inte som parameter. I Meier måste den som slår höja
+        över det som står, och då blir en del påståenden osanna vad spelaren än
+        vill. Bluffen är ett nödvändigt ont i spelet, inte en egenskap att skruva
+        på.
+      </p>
+      <p>
+        Speltaktiken är profilens andra halva och beskrivs i fliken
+        Speltaktiken. Alla fem spelarna har samma speltaktik i dag; det är
+        parametrarna som skiljer dem.
+      </p>
+      <h3>Spelarnas profiler i dag</h3>
+      <table class="stat-table profil-tabell">
+        <thead>
+          <tr>
+            <th scope="col">Spelare</th>
+            <th scope="col">Försiktighet</th>
+            <th scope="col">Statistik</th>
+            <th scope="col">Oförutsägbarhet</th>
+            <th scope="col">Bedömning</th>
+          </tr>
+        </thead>
+        <tbody id="profilRader"></tbody>
+      </table>
+      <p class="hint">
+        Axel och Berit har samma tal; skillnaden är att Berit kan låta en LLM
+        fatta besluten. Cecilia, David och Elsa lyfter en dimension var och har
+        samma bedömningsförmåga som varandra.
+      </p>
+    </section>
+  </div>
+
+  <!-- Flik 3: speltaktiken som styr regelspelaren -->
   <div class="tab-panel" id="tab-taktik" hidden>
     <section class="card" id="taktikCard">
       <h2>Speltaktiken</h2>
@@ -51,11 +178,9 @@
         svaren är speltaktiken.
       </p>
       <p>
-        Profilen är spelarens inställningar: fyra parametrar och en speltaktik,
-        och profilen gäller hela serien. Parametrarna säger hur spelaren spelar —
-        försiktig, statistisk, oförutsägbar, bra på att bedöma motståndare. Alla
-        fem spelarna har samma speltaktik i dag; det är parametrarna som skiljer
-        dem.
+        Profilen håller spelarens fyra parametrar och beskrivs i fliken
+        Profilen. Här är speltaktiken, som ligger i profilen och som alla fem
+        spelarna delar i dag.
       </p>
       <p>
         Speltaktiken styrs av sju tal. De är taktikens attribut: varje tal är en
@@ -120,7 +245,24 @@
     </section>
   </div>
 
-  <!-- Flik 3: en enskild spelare svarar på ett tärningsutfall -->
+  <!-- Flik 4: spelarna och valet av vilka som är med -->
+  <div class="tab-panel" id="tab-spelarna" hidden>
+    <section class="card">
+      <h2 id="playersHeading">Spelarna</h2>
+      <p class="hint" id="playersIntro">
+        Oberoende AI-agenter spelar mot varandra. Var och en har sin egen
+        profil och spelstil, och ser bara den information en riktig spelare
+        skulle ha. Kryssa för vilka som ska vara med – valet gäller hela
+        simulatorn, både sessioner och matchserier. Repliken byggs alltid
+        lokalt ur draget.
+      </p>
+      <p class="active-line warn" id="playersError" hidden></p>
+      <div id="playerList" class="players"></div>
+      <p class="active-line" id="activePlayersLine"></p>
+    </section>
+  </div>
+
+  <!-- Flik 5: en enskild spelare svarar på ett tärningsutfall -->
   <div class="tab-panel" id="tab-spelare" hidden>
     <section class="card">
       <h2>1. Tärningsslaget</h2>
@@ -176,7 +318,7 @@
     </section>
   </div>
 
-  <!-- Flik 4: en match, steg för steg -->
+  <!-- Flik 6: en match, steg för steg -->
   <div class="tab-panel" id="tab-agenter" hidden>
     <section class="card" id="sessionCard">
       <h2 id="sessionHeading">En match</h2>
@@ -235,7 +377,7 @@
     </section>
   </div>
 
-  <!-- Flik 5: matchserie och statistik -->
+  <!-- Flik 7: matchserie och statistik -->
   <div class="tab-panel" id="tab-spel" hidden>
     <section class="card">
       <h2>Matchserie och statistik</h2>
@@ -295,7 +437,7 @@
     </section>
   </div>
 
-  <!-- Flik 6: analys – ställ frågor mot insamlade matchprotokoll -->
+  <!-- Flik 8: analys – ställ frågor mot insamlade matchprotokoll -->
   <div class="tab-panel" id="tab-analys" hidden>
     <section class="card">
       <h2>Välj datakällor</h2>

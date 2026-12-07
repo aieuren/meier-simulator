@@ -45,6 +45,7 @@ async function boot() {
   state.active = data.active || (data.roles || []).filter((r) => r.active).map((r) => r.key);
 
   renderPlayers(data);
+  renderProfiler(data);
   renderRoleCards(data);
   fetch("/api/taktik")
     .then((r) => r.json())
@@ -202,6 +203,29 @@ function renderTaktik(data) {
       ? "Undantag: " + undantag.map((u) => `${u.när} → ${u.gör}`).join("; ")
       : "Inga undantag i taktikfilen, alltså inget svar där priset räknas på " +
         "annat sätt. En LLM-spelare väljer sina drag själv och räknar inte alls.";
+  }
+}
+
+function renderProfiler(data) {
+  const body = $("profilRader");
+  if (!body) return;
+  body.innerHTML = "";
+  const pct = (v) => `${Math.round((v ?? 0) * 100)} %`;
+  for (const r of data.roles || []) {
+    const p = r.params || {};
+    const tr = document.createElement("tr");
+    for (const text of [
+      r.name,
+      pct(p.caution),
+      pct(p.statistics),
+      pct(p.unpredictability),
+      pct(p.reading),
+    ]) {
+      const td = document.createElement("td");
+      td.textContent = text;
+      tr.appendChild(td);
+    }
+    body.appendChild(tr);
   }
 }
 

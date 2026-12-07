@@ -20,8 +20,11 @@ roller kan spela hela spel mot varandra.
 
 ## Vad som finns
 
-- Webbapp med fem flikar:
-  - Spelarna – de fem spelarna och deras profilbeskrivningar.
+- Webbapp med åtta flikar:
+  - Om simulatorn – vad simulatorn är, del för del.
+  - Profilen – de fyra parametrarna, och talen spelarna har i dag.
+  - Speltaktiken – hur regelspelaren väljer bland de tre svaren.
+  - Spelarna – de fem spelarna och valet av vilka som är med.
   - Enskild spelare – skriv in tärningsutfallet (två tärningar) och se spelarens svar.
   - En match – spelarna spelar mot varandra i ett fullt flöde fram till en syn.
   - Matchserie – kör många matcher och få statistik + ett JSONL-protokoll för analys.
