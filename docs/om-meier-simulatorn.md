@@ -612,6 +612,9 @@ matchen. Och han bluffar aldrig för nöjes skull, bara när regeln tvingar hono
 
 ## Vad du kan göra i webbappen
 
+- Om simulatorn – vad simulatorn är, del för del, för den som är ny.
+- Profilen – de fyra parametrarna, och talen de fem spelarna har i dag.
+- Speltaktiken – hur regelspelaren väljer bland de tre svaren, och varför.
 - Spelarna – de fem spelarna, deras profiler, och en kryssruta för vilka som ska
   vara med.
 - Enskild spelare – skriv in två tärningar och se vad en spelare svarar, eller

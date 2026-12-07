@@ -842,6 +842,12 @@ footer { text-align: center; color: var(--muted); font-size: 0.82rem; padding: 1
 .taktik-kloss p { margin: 0; color: var(--text); }
 
 /* Speltaktiken: namn, värde och en mening per tal, grupperade efter enhet. */
+/* Tvåkolumnstabell där andra kolumnen är löptext, inte tal. */
+.text-tabell td:nth-child(2) { text-align: left; }
+.text-tabell td:first-child { white-space: nowrap; }
+.profil-tabell { margin-top: 0.6rem; }
+.profil-tabell td:first-child { white-space: nowrap; }
+
 .taktik-tabell { margin-top: 1rem; }
 .taktik-tabell td:nth-child(2) {
   text-align: right;
