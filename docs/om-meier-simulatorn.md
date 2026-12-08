@@ -628,8 +628,9 @@ matchen. Och han bluffar aldrig för nöjes skull, bara när regeln tvingar hono
   låt spelaren möta ett påstående och se vad hen gör då.
 - En match – spelarna spelar mot varandra, ett steg i taget eller
   hela matchen. Loggen visar varje påstående, varje syn och vem som förlorade
-  liv, och när matchen är slut en slutbedömning där de spelare som bedömer de
-  andra säger vad de kom fram till.
+  liv, och under varje svar står varför spelaren valde det: vad synen, att skicka
+  vidare och att slå var värda i liv. När matchen är slut kommer en
+  slutbedömning där de spelare som bedömer de andra säger vad de kom fram till.
 - Matchserie – kör många matcher och få statistik. Per serie väljer du om
   LLM:en ska välja dragen och om den ska sköta bedömningen av
   motståndarna. Bordet minns alltid mellan matcherna, så serien spelas i ordning.

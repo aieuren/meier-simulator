@@ -268,6 +268,57 @@ def _name_of_claim(value: int | None) -> str:
     return rules.name(value) if value is not None else "?"
 
 
+#: De tre svaren som de skrivs i en motivering.
+_SVARSNAMN = {"syna": "synen", "skicka": "att skicka vidare", "slå": "slaget"}
+
+
+def _tal(värde: float) -> str:
+    """Talet som en svensk skriver det, utan enhet."""
+    if round(värde, 2) == 0:
+        return "0,00"
+    return f"{värde:.2f}".replace(".", ",").replace("-", "−")
+
+
+def svarsmotivering(entry: LogEntry) -> str:
+    """Kort motivering till ett svar: varför just syna, skicka eller slå.
+
+    Regelspelaren har inga egna ord, men den vägde tre tal mot varandra. Raden
+    säger vilket som vägde tyngst och vad det näst bästa gav. Avgjorde bruset
+    (``oförutsägbarhet``) sägs det rakt ut, för då är det valda talet inte det
+    högsta.
+    """
+    alternativ = [
+        o for o in (entry.options or []) if o.get("action") in _SVARSNAMN
+    ]
+    valt = next((o for o in alternativ if o["action"] == entry.action), None)
+    if valt is None:
+        return ""
+    andra = [o for o in alternativ if o["action"] != entry.action]
+    if not andra:
+        return ""
+    bästa = max(andra, key=lambda o: o["base"])
+    valt_tal = _tal(valt["base"])
+    bästa_tal = _tal(bästa["base"])
+    valt_namn = _SVARSNAMN[entry.action]
+    bästa_namn = _SVARSNAMN[bästa["action"]]
+    # Jämför de tal som skrivs ut, inte de osynliga decimalerna: annars kan
+    # raden säga att bruset avgjorde mellan två tal som ser lika ut.
+    if valt_tal == bästa_tal:
+        return (
+            f"Motivering: {valt_namn} och {bästa_namn} vägde jämnt "
+            f"({valt_tal} liv); bruset avgjorde."
+        )
+    if valt["base"] < bästa["base"]:
+        return (
+            f"Motivering: bruset avgjorde. {valt_namn.capitalize()} gav "
+            f"{valt_tal} liv mot {bästa_tal} för {bästa_namn}."
+        )
+    return (
+        f"Motivering: {valt_namn} vägde tyngst "
+        f"({valt_tal} liv mot {bästa_tal} för {bästa_namn})."
+    )
+
+
 def describe_entry(entry: LogEntry) -> tuple[str, list[str]]:
     """Dela en loggpost i det öppna och det interna.
 
@@ -304,15 +355,20 @@ def describe_entry(entry: LogEntry) -> tuple[str, list[str]]:
     claim = _name_of_claim(entry.claim)
 
     if entry.action == "syna":
-        # Facit och synarens motivering visas i synrutan som följer raden.
-        return f"{name} synar {claim}", []
+        # Facit visas i synrutan som följer raden; varför spelaren synade hör hit.
+        motivering = svarsmotivering(entry)
+        return f"{name} synar {claim}", ([motivering] if motivering else [])
 
     if entry.action == "skicka":
         verdict = "påståendet stämmer" if entry.truth else "påståendet är en bluff"
-        return f"{name} skickar vidare {claim}", [
+        notes = [
             f"Skickar vidare utan att titta. Tärningarna visar "
             f"{rules.faces(*entry.dice)} {_name_of_claim(entry.shown)} – {verdict}.",
         ]
+        motivering = svarsmotivering(entry)
+        if motivering:
+            notes.append(motivering)
+        return f"{name} skickar vidare {claim}", notes
 
     # påstå, slå och höja: spelaren säger ett påstående.
     if entry.unseen:
@@ -354,6 +410,11 @@ def describe_entry(entry: LogEntry) -> tuple[str, list[str]]:
 
     if entry.reasoning:
         notes.append(f"Motivering: {entry.reasoning}")
+
+    if entry.action == "slå":
+        motivering = svarsmotivering(entry)
+        if motivering:
+            notes.append(motivering)
 
     return public, notes
 

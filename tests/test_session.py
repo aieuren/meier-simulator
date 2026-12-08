@@ -1058,6 +1058,71 @@ def _entry(**kw):
     return LogEntry(**base)
 
 
+def _alternativ(**värden) -> list[dict]:
+    """Beslutsunderlaget som det ligger i loggen: handling, påstående, tal."""
+    return [
+        {"action": handling, "claim": claim, "base": tal, "value": tal}
+        for handling, claim, tal in (
+            ("syna", None, värden.get("syna")),
+            ("skicka", 63, värden.get("skicka")),
+            ("slå", 64, värden.get("slå")),
+        )
+        if värden.get(handling) is not None
+    ]
+
+
+def test_a_call_says_why_it_was_made():
+    public, internal = describe_entry(
+        _entry(action="syna", options=_alternativ(syna=1.04, skicka=0.12, slå=-0.21))
+    )
+    assert public == "Cecilia synar 63"
+    assert internal == [
+        "Motivering: synen vägde tyngst (1,04 liv mot 0,12 för att skicka vidare)."
+    ]
+
+
+def test_a_pass_says_why_it_was_made():
+    _, internal = describe_entry(
+        _entry(action="skicka", options=_alternativ(syna=-0.45, skicka=0.05))
+    )
+    assert (
+        "Motivering: att skicka vidare vägde tyngst (0,05 liv mot −0,45 för synen)."
+        in internal
+    )
+
+
+def test_a_shake_says_why_it_was_made():
+    _, internal = describe_entry(
+        _entry(
+            action="slå",
+            reasoning="Visar 63; påstår 64.",
+            accepted_claim=63,
+            options=_alternativ(syna=-0.83, skicka=-0.30, slå=0.05),
+        )
+    )
+    # Påståendets egen motivering står kvar, och valet får en egen rad.
+    assert "Motivering: Visar 63; påstår 64." in internal
+    assert "Motivering: slaget vägde tyngst (0,05 liv mot −0,30 för att skicka vidare)." in internal
+
+
+def test_noise_is_named_when_it_decided():
+    # Bruset valde ett sämre drag: då sägs det rakt ut i stället för att låtsas
+    # att det valda draget var bäst.
+    _, internal = describe_entry(
+        _entry(action="slå", accepted_claim=63, options=_alternativ(syna=-0.10, skicka=-0.00, slå=-0.30))
+    )
+    assert (
+        "Motivering: bruset avgjorde. Slaget gav −0,30 liv mot 0,00 för att skicka vidare."
+        in internal
+    )
+
+
+def test_a_response_without_decision_basis_says_nothing_extra():
+    # Öppningspåståendet vägde inga alternativ; då ska ingen motivering hittas på.
+    _, internal = describe_entry(_entry())
+    assert not any(n.startswith("Motivering: ") and "liv" in n for n in internal)
+
+
 def test_roll_row_hides_the_dice_in_the_parenthesis():
     public, internal = describe_entry(_entry(kind="roll", action="slag"))
     assert public == "Cecilia slår"
