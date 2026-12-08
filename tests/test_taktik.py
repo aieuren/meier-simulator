@@ -122,7 +122,7 @@ def test_talet_maste_vara_ett_tal(tmp_path):
 
 def test_dubblettnyckel_faller(tmp_path):
     """PyYAML tar annars tyst den sista, och en rad försvinner."""
-    text = "taktik: default\ntal:\n  blufftro_utan_bedömning: 0.4\n  blufftro_utan_bedömning: 0.9\n"
+    text = "taktik: default\ntal:\n  synmarginal: 0.13\n  synmarginal: 0.20\n"
     with pytest.raises(TaktikFel, match="dubblettnyckel"):
         _taktik(tmp_path, text)
 
@@ -137,7 +137,7 @@ def test_undantaget_slar_igenom(tmp_path):
     text = (
         "taktik: default\n"
         "undantag:\n"
-        "  - när: liv är 1 och påståendet är 11\n"
+        "  - när: liv är 1 och påståendet är 41\n"
         "    gör: syna\n"
     )
     taktik = _taktik(tmp_path, text)
@@ -147,18 +147,16 @@ def test_undantaget_slar_igenom(tmp_path):
         modig = policy.BasePolicy(
             AXELS_PARAMS, rng=random.Random(frö), tal=taktik.tal, undantag=taktik.undantag
         )
-        beslut = modig.decide_response(11, lives=1)
+        beslut = modig.decide_response(41, lives=1)
         assert beslut.action == "syna"
         assert "liv är 1" in beslut.reason
 
-    # Med tre liv kvar gäller formeln, och då skickar han vidare ibland.
-    handlingar = set()
+    # Med tre liv kvar gäller formeln, och då synar han inte.
     for frö in range(30):
         vanlig = policy.BasePolicy(
             AXELS_PARAMS, rng=random.Random(frö), tal=taktik.tal, undantag=taktik.undantag
         )
-        handlingar.add(vanlig.decide_response(11, lives=3).action)
-    assert "skicka" in handlingar
+        assert vanlig.decide_response(41, lives=3).action != "syna"
 
 
 def test_undantag_ordningen_spelar_roll(tmp_path):
@@ -282,6 +280,8 @@ def test_varje_tal_har_en_mening():
     assert set(ORDNING) == namn
     rader = tal_rader(Tal())
     assert [r["nyckel"] for r in rader] == list(ORDNING)
-    assert rader[4]["visas"] == "0,13 liv"
-    assert "0,13 liv" in rader[4]["mening"]
-    assert rader[1]["visas"] == "10 %"
+    rad = {r["nyckel"]: r for r in rader}
+    assert rad["synmarginal"]["visas"] == "0,13 liv"
+    assert "0,13 liv" in rad["synmarginal"]["mening"]
+    assert rad["synchans_lägst"]["visas"] == "10 %"
+    assert rad["annans_liv_vikt"]["visas"] == "50 %"

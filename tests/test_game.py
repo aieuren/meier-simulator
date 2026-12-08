@@ -132,7 +132,7 @@ def test_bag_goes_to_previous_active_player_every_round():
     from meier.agents.roster import make_players
 
     checks = 0
-    for _ in range(40):
+    for _ in range(60):
         players, _ = make_players(["axel", "berit", "cecilia", "david"])
         game = Game.new(players)
         game.play()

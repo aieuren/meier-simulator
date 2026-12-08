@@ -10,10 +10,10 @@ beskrivning: >
 
 tal:
   # Andelar, 0–1.
-  blufftro_utan_bedömning:  0.4    # fyra av tio påståenden är bluffar när inget är känt
   synchans_lägst:           0.10   # så ofta synas ett lågt påstående
   synchans_högst:           0.50   # så ofta synas Meier
   avstå_titt_andel:         0.5    # andel av oförutsägbarheten som styr chansen att avstå titten
+  annans_liv_vikt:          0.5    # en motståndares liv väger hälften av ett eget
 
   # Liv. Ett värde är ett förväntat livsöverskott; bara skillnader betyder något.
   synmarginal:              0.13   # så mycket bättre än alternativen synen måste se ut

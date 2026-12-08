@@ -85,6 +85,9 @@ class CallOdds:
     ``l_lose`` – förväntade liv som *synaren* förlorar, givet att synaren förlorar
                  (tärningarna visar påståendet eller högre).
     ``q_star`` – minsta bluff-sannolikhet där synen ger positivt livsöverskott.
+
+    ``annans_liv`` är vad en motståndares liv väger mot ett eget. Bara spelarens
+    egna liv kan slå ut spelaren, så vinstsidan räknas ned med vikten.
     """
 
     claim: int
@@ -92,20 +95,20 @@ class CallOdds:
     l_win: float
     l_lose: float
 
-    @property
-    def q_star(self) -> float:
-        denom = self.l_win + self.l_lose
+    def q_star(self, annans_liv: float = 1.0) -> float:
+        """Minsta bluff-tro där synen ger positivt livsöverskott."""
+        denom = annans_liv * self.l_win + self.l_lose
         return self.l_lose / denom if denom else 1.0
 
-    def ev_call(self, q: float) -> float:
+    def ev_call(self, q: float, annans_liv: float = 1.0) -> float:
         """Förväntat livsöverskott för synaren, givet blufftron ``q``.
 
         Positivt värde betyder att synen är lönsam i förväntade liv.
         """
-        return q * self.l_win - (1.0 - q) * self.l_lose
+        return q * annans_liv * self.l_win - (1.0 - q) * self.l_lose
 
-    def call_is_profitable(self, q: float) -> bool:
-        return self.ev_call(q) > 0.0
+    def call_is_profitable(self, q: float, annans_liv: float = 1.0) -> bool:
+        return self.ev_call(q, annans_liv) > 0.0
 
 
 def _call_odds(claim: int) -> CallOdds:
@@ -192,20 +195,14 @@ class Decision:
         }
 
 
-#: Utgångsvärdet för hur ofta ett påstående är en bluff, innan bordet visat
-#: något alls. Ansatt, inte mätt: fyra av tio.
-#:
-#: Talet är platt över alla påståendenivåer, med flit. Att låta höga påståenden
-#: se mer misstänkta ut än låga kräver ett antagande om hur den som bluffar
-#: väljer nivå, och ett sådant antagande är beteende, inte regelverk. Formen över
-#: nivåerna lärs i stället vid bordet, ur facit per nivå (se
-#: :meth:`meier.opponents.OpponentTracker.level_bluff_rate`).
-#:
-#: Talet används också som nämnare när en motståndares benägenhet mäts relativt
-#: bordet, och som förhandstro innan en spelare avslöjats.
-_STANDARD = Tal()
+#: Bordets samlade bluff-frekvens innan något avslöjats, som förhandstro för
+#: sekreterarens räkning. Det är **inte** spelarens bild av ett påstående — den
+#: bilden kommer ur tärningarna (se :meth:`BasePolicy.belief`). Talet används
+#: bara där en frekvens över hela bordet ska mätas, och som nämnare när en
+#: motståndares benägenhet mäts relativt bordet; i den kvoten tar den ut sig.
+START_BLUFF_LEVEL = 0.4
 
-START_BLUFF_LEVEL = _STANDARD.blufftro_utan_bedömning
+_STANDARD = Tal()
 
 #: Tröghetströskel för synen, i liv:
 #: ``inertia = CALL_INERTIA_BASE + CALL_INERTIA_CAUTION * (0.5 - caution)``.
@@ -251,16 +248,21 @@ class BasePolicy:
 
     # -- Trons beroende av påståendenivån ----------------------------------
     def belief(self, claim: int, opponent_q: float | None = None) -> float:
-        """Tron på att en syn vinner, vägd enligt ``statistics``.
+        """Tron på att en syn vinner: hur ofta påståendet är falskt.
 
-        ``statistics = 1`` ger fullt ut den påståendespecifika tron (bordets
-        inlärda nivå, eller motståndarens skattning om en sådan finns).
-        ``statistics = 0`` ger utgångsvärdet: agenten struntar i vilket påstående
-        som står och tror samma sak varje gång. Däremellan blandas de linjärt.
+        Utan bedömning svarar tärningarna. Hur ofta når de inte upp till
+        påståendet? Det är den enda bild som inte är en gissning om hur
+        motståndaren väljer nivå — se ``docs/bluffbilden.md``.
+
+        En bedömning flyttar bilden mot vad spelaren sett vid bordet, och
+        ``statistics`` avgör hur tungt den väger: 0 ger tärningarna, 1 ger
+        bedömningen fullt ut.
         """
-        specific = self.tal.blufftro_utan_bedömning if opponent_q is None else opponent_q
+        tärningar = CALL_ODDS[claim].p_win
+        if opponent_q is None:
+            return tärningar
         weight = self.params.statistics
-        return weight * specific + (1.0 - weight) * self.tal.blufftro_utan_bedömning
+        return weight * opponent_q + (1.0 - weight) * tärningar
 
     def _situation(self, claim: int, lives: int, q: float) -> dict[str, float]:
         """Namnen som ett undantag får läsa. Tärningarna finns med flit inte med."""
@@ -317,7 +319,7 @@ class BasePolicy:
         """
         odds = CALL_ODDS[claim]
         q = self.belief(claim, opponent_q)
-        ev = odds.ev_call(q)
+        ev = odds.ev_call(q, self.tal.annans_liv_vikt)
         # En syn är bara värd att ta om livsöverskottet är klart positivt. En syn
         # som ligger nära break-even är ett lotteri om livet, och i Meier är det
         # *att överleva* som räknas — inte att vinna enskilda omgångar. Tröskeln
@@ -367,11 +369,11 @@ class BasePolicy:
                     regel.gör, reason=f"Undantag: {regel.text}", belief=q
                 )
 
-        call_ev = odds.ev_call(q)
+        call_ev = odds.ev_call(q, self.tal.annans_liv_vikt)
         inertia = self.inertia()
         noise = self.jitter()
 
-        hold_ev = self._hold_value(claim)
+        hold_ev = self._hold_value(claim, q)
 
         options: list[tuple[str, int | None, float, float]] = [
             ("syna", None, call_ev + inertia, call_ev + inertia + noise),
@@ -380,7 +382,7 @@ class BasePolicy:
 
         shake = self.decide_raise(claim)
         if shake.action == "slå" and shake.claim is not None:
-            shake_ev = self._hold_value(shake.claim)
+            shake_ev = self._hold_value(shake.claim, self.belief(shake.claim, opponent_q))
             options.append(("slå", shake.claim, shake_ev, shake_ev + noise))
 
         action, _, _, value = max(options, key=lambda opt: opt[3])
@@ -405,17 +407,21 @@ class BasePolicy:
             belief=round(q, 4),
         )
 
-    def _hold_value(self, claim: int) -> float:
+    def _hold_value(self, claim: int, q: float) -> float:
         """Mitt förväntade livsöverskott av att bära påståendet ``claim``.
 
         Påståendet synas med sannolikheten ``p_called``. Blir det synat vinner jag
-        om tärningarna visar lägre än påståendet — då förlorar synaren liv. Annars
-        förlorar jag. Blir det inte synat händer ingenting i den här omgången.
+        om påståendet håller — då förlorar synaren liv. Annars förlorar jag. Blir
+        det inte synat händer ingenting i den här omgången.
+
+        ``q`` är samma bild som synen döms med: hur ofta påståendet är falskt.
+        Synarens liv vägs med ``annans_liv_vikt``, mitt eget med full vikt.
         """
         odds = CALL_ODDS[claim]
         p_called = self._p_called(claim)
-        win = (1.0 - odds.p_win) * odds.l_lose
-        lose = odds.p_win * odds.l_win
+        # Synarens förlust är någon annans liv, min egen förlust är mitt.
+        win = (1.0 - q) * odds.l_lose * self.tal.annans_liv_vikt
+        lose = q * odds.l_win
         return p_called * (win - lose)
 
     # -- Beslut 2: slå (ser tärningarna, om spelaren inte väljer bort det) ----

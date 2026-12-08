@@ -46,7 +46,6 @@ beskrivning: >
 
 tal:
   # Andelar, 0–1.
-  blufftro_utan_bedömning:      0.4
   synchans_lägst:               0.10
   synchans_högst:               0.50
   avstå_titt_andel:             0.5
@@ -66,7 +65,6 @@ spelar som i dag.
 
 | Tal | Enhet | I dag | Vad det betyder |
 |---|---|---|---|
-| `blufftro_utan_bedömning` | andel | 0,4 | Fyra av tio påståenden är bluffar, när spelaren inte vet något |
 | `synchans_lägst` | andel | 0,10 | Så ofta blir det lägsta påståendet synat |
 | `synchans_högst` | andel | 0,50 | Så ofta blir Meier synat |
 | `avstå_titt_andel` | andel | 0,5 | Hur stor del av oförutsägbarheten som styr chansen att avstå titten |
@@ -87,7 +85,7 @@ påståendets plats i ordningen (Meier = 1,0, lägst = 0,0).
 
 ```
 marginal = synmarginal + synmarginal_per_försiktighet * (0,5 - försiktighet)
-q        = statistik * nivå + (1 - statistik) * blufftro_utan_bedömning
+q        = statistik * nivå + (1 - statistik) * tärningarna   # utan bedömning: q = tärningarna
 synchans = synchans_lägst + (synchans_högst - synchans_lägst) * styrka(påståendet)
 svaj     = likformig(-1, 1) * oförutsägbarhet * svaj_i_liv      # en dragning per beslut
 ```
@@ -158,10 +156,9 @@ De fem profilerna i dag: Axel och Berit `(0,5, 0,5, 0,2, 0)`, Cecilia
 Filen äger namn, beskrivning, parametrar och taktikval. **Valet av LLM hör inte
 hit** — det görs per serie, som `decide_with_llm` i `docs/att-gora.md`.
 
-`statistik` gör ingenting när `bedömningsförmåga` är 0: då faller `nivå`
-tillbaka på `blufftro_utan_bedömning`, och formeln blandar 0,4 med 0,4. Det gäller Axel och
-Berit, och det ska stå i beskrivningen av parametern i stället för att
-upptäckas på kuppen.
+`statistik` gör ingenting när `bedömningsförmåga` är 0: då finns ingen `nivå` att
+blanda in, och `q` är tärningarna. Det gäller Axel och Berit, och det ska stå i
+beskrivningen av parametern i stället för att upptäckas på kuppen.
 
 ## 8. Promptfilen
 

@@ -41,6 +41,7 @@ här står bara termen och en rad om vad den är.
 | Genomskåda | Att kunna förutse en spelares drag ur mönstret. |
 | Grundtaktik (`BasePolicy`) | Den fasta räkneregeln som spelar när LLM:en är av. |
 | Höja | Att säga ett strikt högre påstående än det som står. |
+| Kliv | Hur många steg över det som stod ett påstående ligger. Synligt för alla. |
 | Konfiguration | Ett byte av parametrar eller speltaktik för en spelare; sker mellan serier. |
 | Kvot (`MEIER_MAX_RPM`) | Taket för hur många anrop per minut som får göras. |
 | Liv (`lives`) | Spelaren har tre; en fälld syn kostar ett. |
@@ -68,11 +69,12 @@ här står bara termen och en rad om vad den är.
 | Statistik (`statistics`) | Parametern som styr hur mycket sannolikheter får väga. |
 | Svar (`response`) | Det spelaren svarar på ett påstående med: syna, skicka vidare eller slå. |
 | Syna (`decide_call`) | Att ifrågasätta påståendet; den som har fel tappar liv. |
-| Tal (`tal`) | De sju tal i taktikfilen som styr formeln. |
+| Tal (`tal`) | De sju talen i taktikfilen som styr formeln. |
 | Titta | Att lyfta på locket och se sina egna tärningar. |
 | Tolka | Att LLM:en gör en bild av sammanställningen. |
 | Tärningarna visar (`shown`) | Utfallet spelaren ser när den tittat. |
 | Undantag (`undantag`) | Regel i taktikfilen som prövas före formeln; första träffen gäller. |
+| Underspel | Ett påstående under spelarens egna tärningar: sant, men svagare än handen. |
 | Varv | Bägarens väg laget runt med samma påstående. |
 | Öppna omgången | Att säga det första påståendet i en omgång. |
 

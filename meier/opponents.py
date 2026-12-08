@@ -20,7 +20,7 @@ import math
 from dataclasses import dataclass, field
 
 from . import reading
-from .policy import START_BLUFF_LEVEL
+from .policy import CALL_ODDS, START_BLUFF_LEVEL
 
 #: Styrka på förhandstron. Med ``alpha`` "låtsas" vi ha sett ``alpha`` påstående som
 #: betett sig som den globala tron. Högre värde = trögare inlärning.
@@ -513,9 +513,11 @@ class OpponentTracker:
     def level_bluff_rate(self, claim: int) -> float:
         """Bordets bluff-frekvens på en påståendenivå.
 
-        ``START_BLUFF_LEVEL`` väger som ``prior_strength`` avslöjanden, och bordets egna
-        facit på nivån tar över gradvis. Det är så formen över nivåerna lärs: ingen
-        tabell mäts i förväg, och innan något avslöjats är tron platt.
+        Förhandstron är tärningarna: innan något avslöjats är tron hur ofta
+        tärningarna inte når upp till påståendet (se
+        :meth:`meier.policy.BasePolicy.belief`). Den väger som
+        ``prior_strength`` avslöjanden, och bordets egna facit på nivån tar
+        över gradvis.
         """
         count = 0.0
         hits = 0.0
@@ -526,7 +528,7 @@ class OpponentTracker:
             count += weighted.count
             hits += weighted.bluffs
         n = count + self.prior_strength
-        return (hits + self.prior_strength * START_BLUFF_LEVEL) / n
+        return (hits + self.prior_strength * CALL_ODDS[claim].p_win) / n
 
     def bluff_ratio(self, player: str) -> float:
         """Spelarens bluffbenägenhet **relativt** bordet, kring 1,0.
