@@ -567,12 +567,12 @@ det hon måste höja över. Men regeln säger att den som slår måste säga hö
 hon säger **42**. Här är hon tvingad att bluffa.
 
 Så går det varv efter varv. Ingen synar ett påstående som tärningarna nästan
-alltid når, och varje varv tvingar Berit att höja ett steg. Till slut står
-påståendet på **63**, och då **synar** Cecilia: där ligger tärningarna under i
-58 fall av 100, och synen är värd mer än att bära påståendet vidare.
+alltid når, och varje varv tvingar Berit att höja ett steg. När påståendet når
+**63** **synar** Cecilia: där ligger tärningarna under i 58 fall av 100, och
+synen är värd mer än att bära påståendet vidare.
 
-Berit var tvingad att höja över 62, så hennes tärningar ligger under 63.
-Påståendet håller inte, och **Berit förlorar ett liv**.
+Berit slog om och såg 31, långt under de 62 hon måste höja över. Hennes 63 är
+alltså en bluff som regeln tvingade fram, och **Berit förlorar ett liv**.
 
 Lägg märke till tre saker. Axel bluffade aldrig i det här partiet – han sa 31
 när han hade 31. Berit bluffade, men bara när regeln tvingade henne att höja, och
