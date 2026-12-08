@@ -158,6 +158,30 @@ committade, öppnade PR #54 och mergade den. Ingen hade bett om något av det,
 och regeln stod redan i den här filen. Felet var inte texten, den var den
 föreslagna, utan att agenten tog beslutet i stället för användaren.
 
+## Chatten: säg bara det du kontrollerat
+
+Användaren bad om den här regeln uttryckligen (2026-11-26), efter att agenten
+skrivit tre påståenden i chatten som inte höll.
+
+**Ett påstående i chatten kräver samma kontroll som ett påstående i
+dokumentationen.** Har du inte läst koden eller texten i samma tur, säg att det
+är okontrollerat — eller säg ingenting. En sammanfattning som är skarpare än
+underlaget är värre än ingen sammanfattning: användaren kan inte veta vilka
+meningar som går att lita på, och då blir varje mening en gissning.
+
+Det som gick fel samma dag, tre gånger:
+
+- "Det lilla klivet är där den påtvingade bluffen syns" — en spelare som
+  verkligen har nästa värde höjer också ett steg, så steget skiljer dem inte åt.
+- "En påtvingad höjning är alltid falsk" — den är falsk när tärningarna inte når
+  upp till påståendet, och sann när de gör det.
+- "Regeln är läsbar därför att den höjer minsta möjliga" — läsbarheten kommer av
+  att regeln säger vad tärningarna visar när det är lagligt, och "alltid" gäller
+  bara den som tittat.
+
+Mönstret i alla tre: en förklaring kortades till en slagfras som lät bra. Skriv
+hellre färre meningar, och kontrollera dem.
+
 ## Git: agenten sköter brancher, PR:er och merge själv
 
 Användaren har gett stående tillstånd (2026-11-26) att agenten på eget bevåg
