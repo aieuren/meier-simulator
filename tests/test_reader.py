@@ -412,8 +412,11 @@ def test_read_bluff_tendency_reaches_the_response():
     assert svar(ärlig, 63) == "skicka", "läste den ärlige som bluffare"
 
     # Utan bedömning ska de båda svara likadant: bedömningen är det som skiljer.
-    utan = agent_for(bluff_was_true=False, reading=0.0)
-    assert svar(utan, 63) == svar(ärlig, 63), "bedömning påverkade trots reading=0.0"
+    utan_bluffare = agent_for(bluff_was_true=False, reading=0.0)
+    utan_ärlig = agent_for(bluff_was_true=True, reading=0.0)
+    assert svar(utan_bluffare, 63) == svar(utan_ärlig, 63), (
+        "bedömning påverkade trots reading=0.0"
+    )
 
 
 def test_predictability_scales_how_much_reading_is_trusted():

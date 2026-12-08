@@ -68,17 +68,21 @@ def test_bluff_ratio_tracks_a_serial_bluffer():
     assert tracker.bluff_ratio("a") > 1.0
 
 
-def test_effective_prior_is_flat_at_reading_zero_without_facit():
-    from meier.policy import START_BLUFF_LEVEL
+def test_effective_prior_starts_from_the_dice():
+    from meier.policy import CALL_ODDS
 
     tracker = OpponentTracker()
     for _ in range(10):
         tracker.reveal("a", was_bluff=True, kind="looked", claim=41)
     # reading = 0 ska ge bordets nivå, oavsett motståndare. Utan facit på nivån
-    # är den platt på utgångsvärdet, och där facit finns har den flyttats.
+    # är den tärningarna, och där facit finns har den flyttats uppåt.
     for claim in (21, 64):
-        assert tracker.effective_prior(claim, "a", reading=0.0) == pytest.approx(START_BLUFF_LEVEL)
-    assert tracker.effective_prior(41, "a", reading=0.0) > START_BLUFF_LEVEL
+        # Taket på 0,95 gäller även förhandstron, så Meier landar strax under
+        # tärningarnas 0,97.
+        assert tracker.effective_prior(claim, "a", reading=0.0) == pytest.approx(
+            min(0.95, CALL_ODDS[claim].p_win)
+        )
+    assert tracker.effective_prior(41, "a", reading=0.0) > CALL_ODDS[41].p_win
 
 
 def test_effective_prior_scales_relative_not_absolute():

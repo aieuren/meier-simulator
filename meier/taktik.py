@@ -55,21 +55,21 @@ class TaktikFel(ValueError):
 
 @dataclass(frozen=True)
 class Tal:
-    """De sju tal som styr :class:`~meier.policy.BasePolicy`.
+    """De åtta tal som styr :class:`~meier.policy.BasePolicy`.
 
-    Fyra är andelar mellan 0 och 1. Tre är liv: ett förväntat livsöverskott, där
+    Fem är andelar mellan 0 och 1. Tre är liv: ett förväntat livsöverskott, där
     bara skillnaden mellan två drag betyder något — nollpunkten är godtycklig.
     Standardvärdet är dagens spel, så en fil som utelämnar ett tal beter sig som
     förut.
     """
 
-    blufftro_utan_bedömning: float = 0.4
     synmarginal: float = 0.13
     synmarginal_per_försiktighet: float = 0.10
     synchans_lägst: float = 0.10
     synchans_högst: float = 0.50
     svaj_i_liv: float = 0.15
     avstå_titt_andel: float = 0.5
+    annans_liv_vikt: float = 0.5
 
     def __post_init__(self) -> None:
         for fält in fields(self):
@@ -79,13 +79,17 @@ class Tal:
             if värde < 0:
                 raise TaktikFel(f"talet {fält.name!r} får inte vara negativt")
         for namn in (
-            "blufftro_utan_bedömning",
             "avstå_titt_andel",
             "synchans_lägst",
             "synchans_högst",
         ):
             if getattr(self, namn) > 1.0:
                 raise TaktikFel(f"talet {namn!r} ska ligga mellan 0 och 1")
+        if not 0.0 < self.annans_liv_vikt <= 1.0:
+            raise TaktikFel(
+                "talet 'annans_liv_vikt' ska vara större än 0 och högst 1: "
+                "en motståndares liv får väga mindre än ett eget, men inte noll"
+            )
         if self.synchans_lägst > self.synchans_högst:
             raise TaktikFel(
                 "synchans_lägst får inte vara högre än synchans_högst: "
@@ -350,12 +354,6 @@ def ladda_profilfil(path: str | Path) -> dict:
 #: Läsbart namn, enhet och en mening per tal, så att siffran går att förstå
 #: utan att läsa formeln. ``{v}`` blir talet, ``{p}`` samma tal i procent.
 MENINGAR: dict[str, tuple[str, str, str]] = {
-    "blufftro_utan_bedömning": (
-        "Blufftro utan bedömning",
-        "andel",
-        "Utan bild av motståndaren räknar spelaren med att {p} % av påståendena "
-        "är bluffar.",
-    ),
     "synchans_lägst": (
         "Synchans, lägst",
         "andel",
@@ -371,6 +369,11 @@ MENINGAR: dict[str, tuple[str, str, str]] = {
         "andel",
         "På ett fullt varv får spelaren titta på tärningarna. Spelaren avstår "
         "ibland för att vara svårläst: chansen är oförutsägbarheten gånger {p} %.",
+    ),
+    "annans_liv_vikt": (
+        "Annans liv väger",
+        "andel",
+        "Ett liv som en motståndare förlorar räknas som {p} % av ett eget.",
     ),
     "synmarginal": (
         "Synmarginal",
@@ -400,10 +403,10 @@ def svenskt_tal(värde: float, enhet: str) -> str:
 #: Presentationsordningen: andelarna först, sedan liven, i den ordning
 #: beslutet fattas. Gränssnittet visar talen i den här ordningen.
 ORDNING = (
-    "blufftro_utan_bedömning",
     "synchans_lägst",
     "synchans_högst",
     "avstå_titt_andel",
+    "annans_liv_vikt",
     "synmarginal",
     "synmarginal_per_försiktighet",
     "svaj_i_liv",

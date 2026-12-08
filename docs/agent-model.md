@@ -379,17 +379,21 @@ Tron behöver därför en form per nivå: en syn på 64 är något annat än en 
 mer om vem som valde att syna än om tärningarna, och den fryser fast ett
 beteende som sedan ändras.
 
-Därför är tron platt från början och lär sig formen vid bordet:
+Därför är tron tärningarna från början, och lär sig formen vid bordet:
 
-- Utgångsvärdet är `START_BLUFF_LEVEL = 0,4`: fyra av tio påståenden är bluffar, och
-  samma tal gäller alla nivåer. Att låta höga påståenden se mer misstänkta ut
-  kräver ett antagande om hur den som bluffar väljer nivå, och det antagandet är
-  beteende, inte regelverk.
+- Utgångsvärdet är hur ofta tärningarna inte når upp till påståendet
+  (`CALL_ODDS[claim].p_win`). Det är ett faktum om reglerna, inte om beteende:
+  31 håller alltid, 65 håller i 27 fall av 100.
 - Bordets facit per nivå flyttar tron. `level_bluff_rate(B)` blandar
-  utgångsvärdet med `revealed_by_level` och `bluffs_by_level`, med bedömarens
+  tärningarna med `revealed_by_level` och `bluffs_by_level`, med bedömarens
   vikter per sort, och `PRIOR_STRENGTH` (fyra) avslöjanden som motvikt.
-- Formen blir därmed en erfarenhet i stället för en tabell. Första matchen i en
-  serie har ingen form, och det syns: där behandlas 31 och 64 lika.
+- Det som inte går att räkna fram är hur motståndaren väljer nivå — om hen höjer
+  ett steg eller flera, säger mindre än hen vet, eller bluffar frivilligt. Det
+  lärs bara av beteende, och därför flyttar bordets facit bilden. Se
+  [bluffbilden](bluffbilden.md).
+- `START_BLUFF_LEVEL = 0,4` finns kvar som förhandstro för **bordets samlade**
+  bluff-frekvens, där en frekvens över hela bordet mäts. Den är inte spelarens
+  bild av ett påstående.
 
 Att höga påståenden ändå syns oftare kommer ur tärningarna, i `CALL_ODDS`.
 `p_win` är sannolikheten att en syn vinner mot ett påstående på den nivån, och
@@ -827,6 +831,9 @@ Speltaktiken är tre saker:
   bara en formel, och en parser för en formel kostar mer än den ger.
 - **Undantagen** — en platt lista i samma fil, för det formeln inte kan uttrycka
   ("ett liv kvar mot 11: syna"). Den första regeln som stämmer gäller.
+
+Vad spelaren tror om ett påstående — och varför det inte är en fast andel
+bluffar — står i [bluffbilden](bluffbilden.md).
 
 Profilen bor i `profiler/<nyckel>.yaml`: namn, beskrivning, de fyra parametrarna
 och taktikvalet. Valet av LLM hör inte dit; det görs per serie.

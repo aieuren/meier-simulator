@@ -111,19 +111,27 @@ def test_raise_at_meier_has_no_option_but_call(base):
 
 # -- Syn (beslut 3) --------------------------------------------------------
 
-def test_meier_becomes_worth_calling_once_the_table_has_learned(base):
-    # Utgångsvärdet är platt, så en Meier-syn är inte värd sin risk förrän bordet
-    # sett facit på nivån. Det är inlärningen som gör synen lönsam, inte regeln.
+def test_meier_is_worth_calling_until_the_table_shows_it_holds(base):
+    # Tärningarna når nästan aldrig upp till Meier, så synen är värd sin risk
+    # redan utan inlärning. Det är tärningarna som bär beslutet, inte ett tal.
     from meier.opponents import OpponentTracker
 
-    assert base.decide_call(rules.MEIER).action == "skicka"
+    assert base.decide_call(rules.MEIER).action == "syna"
 
+    # Men om bordet visar att just den här nivån håller, flyttar bilden sig —
+    # och då är synen inte längre värd två liv.
     tracker = OpponentTracker()
-    for _ in range(6):
-        tracker.reveal("x", was_bluff=True, kind="looked", claim=rules.MEIER)
-    learned = tracker.level_bluff_rate(rules.MEIER)
-    assert learned > base.belief(rules.MEIER)
-    assert base.decide_call(rules.MEIER, opponent_q=learned).action == "syna"
+    beslut = []
+    for _ in range(30):
+        tracker.reveal("x", was_bluff=False, kind="looked", claim=rules.MEIER)
+        learned = tracker.level_bluff_rate(rules.MEIER)
+        beslut.append(base.decide_call(rules.MEIER, opponent_q=learned).action)
+
+    assert beslut[-1] == "skicka"
+    vändning = beslut.index("skicka")
+    assert vändning > 0
+    # Och när den har vänt vänder den inte tillbaka.
+    assert set(beslut[vändning:]) == {"skicka"}
 
 
 def test_call_never_invents_a_claim(base):
@@ -176,8 +184,8 @@ def test_response_meier_is_not_forced_to_call():
     # Om hållarvärdet vore högt ska valet falla på "skicka" — det bevisar att
     # tvånget är borta och att bara EV-kurvan styr.
     class GenerousHold(BasePolicy):
-        def _hold_value(self, claim: int) -> float:
-            return 1.0
+        def _hold_value(self, claim: int, q: float) -> float:
+            return 5.0
 
     assert GenerousHold(AgentParams()).decide_response(rules.MEIER).action == "skicka"
     assert BasePolicy(AgentParams()).decide_response(rules.MEIER).action == "syna"
@@ -196,11 +204,13 @@ def test_response_picks_the_best_available_option():
     base = BasePolicy(AgentParams(unpredictability=0.0))
     for claim in rules.RANKING:
         decision = base.decide_response(claim)
-        hold = base._hold_value(claim)
+        hold = base._hold_value(claim, base.belief(claim))
         if decision.action == "slå":
             raise_claim = base.decide_raise(claim)
             assert raise_claim.action == "slå"
-            assert base._hold_value(raise_claim.claim) >= hold
+            assert base._hold_value(
+                raise_claim.claim, base.belief(raise_claim.claim)
+            ) >= hold
 
 
 # -- Fullt varv utan syn (beslut 4) -------------------------------------------
@@ -233,11 +243,13 @@ def test_bluff_level_is_a_sane_chosen_value():
     assert 0.0 < START_BLUFF_LEVEL < 1.0
 
 
-def test_belief_is_flat_before_any_evidence():
-    # Utan motståndarskattning finns ingen form: alla nivåer tror samma sak.
+def test_belief_follows_the_dice_before_any_evidence():
+    # Utan bedömning svarar tärningarna: tron är hur ofta de inte når upp.
     policy = BasePolicy(AgentParams())
-    beliefs = {policy.belief(claim) for claim in rules.RANKING}
-    assert len(beliefs) == 1
+    for claim in rules.RANKING:
+        assert policy.belief(claim) == pytest.approx(CALL_ODDS[claim].p_win)
+    # Alltså stiger den med påståendet i stället för att vara platt.
+    assert policy.belief(31) < policy.belief(64) < policy.belief(rules.MEIER)
 
 
 def test_a_high_claim_is_more_often_a_bluff_than_a_low_one():
@@ -247,7 +259,7 @@ def test_a_high_claim_is_more_often_a_bluff_than_a_low_one():
 
 def test_call_odds_break_even_is_sane():
     for claim, odds in CALL_ODDS.items():
-        assert 0.0 <= odds.q_star <= 1.0
+        assert 0.0 <= odds.q_star() <= 1.0
 
 
 # -- Parametervalidering ---------------------------------------------------

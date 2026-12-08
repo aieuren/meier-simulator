@@ -398,7 +398,7 @@ def test_om_meier_round_terminology_matches_the_engine():
 
     rounds_without_call = 0
     total_rounds = 0
-    for _ in range(40):
+    for _ in range(60):
         players, _ = make_players(["axel", "berit", "cecilia", "david"])
         game = Game.new(players)
         game.play()
@@ -639,11 +639,11 @@ def test_axel_section_tables_match_the_policy():
         )
 
     # Svaren: tabellen delar in påståendena i syna / skicka / slå.
-    for claim in (21, 22, 33, 44, 55, 66, 65):
+    for claim in (21, 11, 22, 33, 44, 55, 66, 65, 64, 63):
         assert axel.decide_response(claim).action == "syna", f"koden synar inte {rules.name(claim)}"
-    for claim in (11, 64, 63, 62, 61, 54, 53, 52, 51, 43, 42):
+    for claim in (62, 61, 54, 53, 52, 51, 43, 42, 41, 32):
         assert axel.decide_response(claim).action == "skicka", f"koden skickar inte {rules.name(claim)}"
-    for claim in (41, 32, 31):
+    for claim in (31,):
         assert axel.decide_response(claim).action == "slå", f"koden slår inte på {rules.name(claim)}"
 
     # Slag utan att titta: alltid minsta lagliga höjning.
@@ -819,11 +819,11 @@ def test_axel_section_puts_the_boundary_where_the_policy_puts_it():
     axel = policy.BasePolicy(
         policy.AgentParams(caution=0.5, statistics=0.5, unpredictability=0.0, reading=0.0)
     )
-    assert axel.decide_response(65).action == "syna"
-    assert axel.decide_response(64).action == "skicka"
-    assert "Därför går gränsen mellan 65 och 64" in flat
-    # Undantaget på 11 ska förklaras, inte döljas.
-    assert axel.decide_response(11).action == "skicka"
+    assert axel.decide_response(63).action == "syna"
+    assert axel.decide_response(62).action == "skicka"
+    assert "Därför går gränsen mellan 63 och 62" in flat
+    # Det näst starkaste påståendet synas också, och skälet står i texten.
+    assert axel.decide_response(11).action == "syna"
     assert "På 11 vinner synen nästan alltid" in flat
     assert rules.name(11) == "11"
 
@@ -840,8 +840,8 @@ def test_axel_section_marks_the_example_part_as_constructed():
     assert "Partiet nedan är iscensatt" in flat
     assert "Alla tre spelar med räkneregeln" in flat
     assert "i en riktig match kan Berit och Cecilia fatta sina beslut med en LLM" in flat
-    assert "Cecilia får 65 och **skickar vidare**" in flat, (
-        "Cecilia har försiktighet 0,80 och synar inte 65"
+    assert "Cecilia får 41" in flat and "**skicka vidare**" in flat, (
+        "exemplets första svar ska vara Cecilias eget, inte Axels"
     )
 
 
@@ -864,11 +864,12 @@ def test_axel_section_example_part_moves_match_the_policy():
         policy.AgentParams(caution=0.5, statistics=0.5, unpredictability=0.0, reading=0.0)
     )
     assert axel.decide_response(31).action == "slå"
-    assert axel.decide_response(64).action == "skicka"
-    assert axel.decide_response(65).action == "syna"
-    assert axel.decide_claim(31, previous_claim=64).claim == 65
-    # Omgång 1: påståendet 65 mot tärningarna 31 -> påståendet förlorar.
-    assert rules.is_higher(65, 31)
+    assert axel.decide_response(41).action == "skicka"
+    assert axel.decide_response(63).action == "syna"
+    assert axel.decide_claim(31, previous_claim=41).claim == 42
+    # Berit är tvingad att höja över 62 och säger 63; hennes tärningar ligger
+    # under, så påståendet förlorar.
+    assert rules.is_higher(63, 31)
 
 
 # -- Leverantörsbeslutet ----------------------------------------------------

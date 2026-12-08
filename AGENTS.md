@@ -113,6 +113,35 @@ bara att något gick fel; kvotbrist, nätverksfel och modellfel kräver olika
 `tests/test_docs.py` vaktar att inget spår av den bortvalda leverantören
 smyger tillbaka.
 
+## Vi bygger en simulator, inte en bra taktik
+
+Användaren har sagt det flera gånger i tråden (2026-11-26) och bad uttryckligen
+att det skrivs in här.
+
+Målet är en **maskin för att förstå Meier**: en som går att köra, går att
+upprepa och går att fråga. Den ska visa hur spelet beter sig och vad olika
+spelstilar gör — inte hitta det drag som vinner mest.
+
+Vad det betyder i praktiken:
+
+- **Föreslå inte att trimma ett tal för att spelet ska bli bättre.** Att välja
+  ett värde för att det vinner fler matcher är optimering, och det är inte
+  uppdraget. Ett tal ändras för att det **betyder** något annat, eller för att
+  användaren bestämt värdet.
+- **Mät för att förstå, inte för att kora fram en vinnare.** Mätningar får
+  användas som underlag för vad en modell gör. De får inte användas som argument
+  för vilket värde som är rätt.
+- **En passiv spelare är ett resultat, inte ett fel.** Om modellen leder till att
+  spelaren aldrig synar är det ett svar om modellen. Det som är ett fel är när
+  spelet slutar fungera — när inga liv kan förloras eller en match inte kan
+  avgöras.
+- **Modellen ska vara begriplig och intern konsekvent.** Hellre en enkel modell
+  som går att förklara i klartext än en trimmad som vinner. Att samma fråga
+  besvaras med två olika tal i samma beslut är ett fel, inte en nyans.
+- **Nya spelstilar jämförs genom att låta dem mötas**, inte genom att en agent
+  väljer det bästa värdet i förväg. Det är därför flera speltaktiker ska kunna
+  sättas upp och prövas mot varandra.
+
 ## Fällor vid frågor: beröm och inbjudande frågor
 
 Två meningar som ser ut som uppdrag men inte är det.
