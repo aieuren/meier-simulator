@@ -305,8 +305,8 @@ def svarsmotivering(entry: LogEntry) -> str:
     # raden säga att bruset avgjorde mellan två tal som ser lika ut.
     if valt_tal == bästa_tal:
         return (
-            f"Motivering: {valt_namn} och {bästa_namn} vägde jämnt "
-            f"({valt_tal} liv); bruset avgjorde."
+            f"Motivering: {valt_namn} och {bästa_namn} vägde jämnt, "
+            f"{valt_tal} liv. Bruset avgjorde."
         )
     if valt["base"] < bästa["base"]:
         return (
@@ -314,8 +314,8 @@ def svarsmotivering(entry: LogEntry) -> str:
             f"{valt_tal} liv mot {bästa_tal} för {bästa_namn}."
         )
     return (
-        f"Motivering: {valt_namn} vägde tyngst "
-        f"({valt_tal} liv mot {bästa_tal} för {bästa_namn})."
+        f"Motivering: {valt_namn} vägde tyngst, "
+        f"{valt_tal} liv mot {bästa_tal} för {bästa_namn}."
     )
 
 

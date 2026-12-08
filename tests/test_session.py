@@ -1077,7 +1077,7 @@ def test_a_call_says_why_it_was_made():
     )
     assert public == "Cecilia synar 63"
     assert internal == [
-        "Motivering: synen vägde tyngst (1,04 liv mot 0,12 för att skicka vidare)."
+        "Motivering: synen vägde tyngst, 1,04 liv mot 0,12 för att skicka vidare."
     ]
 
 
@@ -1086,7 +1086,7 @@ def test_a_pass_says_why_it_was_made():
         _entry(action="skicka", options=_alternativ(syna=-0.45, skicka=0.05))
     )
     assert (
-        "Motivering: att skicka vidare vägde tyngst (0,05 liv mot −0,45 för synen)."
+        "Motivering: att skicka vidare vägde tyngst, 0,05 liv mot −0,45 för synen."
         in internal
     )
 
@@ -1102,7 +1102,7 @@ def test_a_shake_says_why_it_was_made():
     )
     # Påståendets egen motivering står kvar, och valet får en egen rad.
     assert "Motivering: Visar 63; påstår 64." in internal
-    assert "Motivering: slaget vägde tyngst (0,05 liv mot −0,30 för att skicka vidare)." in internal
+    assert "Motivering: slaget vägde tyngst, 0,05 liv mot −0,30 för att skicka vidare." in internal
 
 
 def test_noise_is_named_when_it_decided():
