@@ -269,13 +269,14 @@ class BasePolicy:
         bedömningen fullt ut.
 
         ``situation`` är hur påståendet restes. Vid :data:`OPENING` svarar inte
-        tärningarna, för där följer det av reglerna att en bluff är onödig: den
-        som öppnar har tittat och kan säga sanningen gratis, och ett högre
-        påstående gör bara synen mer lockande. Bilden är då noll, och ingen
-        nivåstatistik flyttar den — statistiken gäller nivåer, inte öppningar.
+        tärningarna, för där är nivån ett fritt val: den som öppnar har tittat
+        och kan säga sanningen gratis, så en bluff är bara möjlig om spelaren
+        väljer den. Bilden är då talet ``bluff_oppning`` — hur ofta en öppning
+        är en bluff — och ingen nivåstatistik flyttar den, för statistiken gäller
+        nivåer och inte öppningar.
         """
         if situation == OPENING:
-            return 0.0
+            return self.tal.bluff_oppning
         tärningar = CALL_ODDS[claim].p_win
         if opponent_q is None:
             return tärningar
@@ -496,9 +497,11 @@ class BasePolicy:
         Spelaren säger vad tärningarna visar. Är det inte lagligt, för att ett
         högre påstående redan ligger, säger den minsta lagliga höjningen.
 
-        Det finns ingen frivillig bluff. Grundtaktiken bluffar bara när regeln
-        tvingar den: den som slår måste höja, och har tärningarna inte täckt
-        höjningen blir påståendet osant. Det är regelns verkning, inte ett val.
+        Det finns ingen frivillig bluff i bastaktiken. Reglerna tillåter en — den
+        som öppnar får påstå det sanna, ett högre eller ett lägre värde — men
+        taktiken väljer sanningen och bluffar bara när regeln tvingar den: den som
+        slår måste höja, och har tärningarna inte täckt höjningen blir påståendet
+        osant. Det är regelns verkning, inte ett val.
 
         ``previous_claim`` är påståendet som ligger när spelaren måste höja. Utan det
         valde agenten påståenden som om bordet var tomt, och motorn fick sedan tyst

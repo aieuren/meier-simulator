@@ -27,7 +27,7 @@ av det.
 
 | Hur påståendet uppstod | Vad bordet ser | Vad det betyder |
 |---|---|---|
-| Spelaren öppnar omgången | att spelaren slog och tittade | Fritt val. Sanningen är gratis, så en bluff här är frivillig och kräver ett skäl. Ett underspel är också möjligt. Bastaktiken räknar därför inte med någon bluff alls här. |
+| Spelaren öppnar omgången | att spelaren slog och tittade | Fritt val: det sanna, ett högre eller ett lägre värde. En bluff här är frivillig och kräver ett skäl, eftersom ett högre påstående syns oftare. Bastaktiken säger sanningen och räknar inte med annat (`bluff_oppning: 0`). |
 | Spelaren slog om och tittade | att spelaren slog och tittade | Sanningen är gratis igen. En bluff är frivillig, och påståendet måste över det som redan står. |
 | Spelaren slog om utan att titta | att spelaren slog utan att titta | Spelaren vet inte vad tärningarna visar. Påståendet är en gissning, och en hög gissning är oftast falsk. |
 | Ett fullt varv: spelaren måste höja | att bägaren gått laget runt, och om spelaren tittade | Som ovan, men påståendet måste över spelarens eget. Räcker inte tärningarna är det en bluff, vare sig spelaren vill eller inte. |
@@ -72,12 +72,18 @@ Det är den grövsta bilden som finns, och den enda som inte är en gissning om 
 motståndaren väljer nivå. Priset är att den inte skiljer en ärlig spelare från en
 bluffare: den ser bara hur svårt påståendet är att ha.
 
-**Öppningen är undantaget, och det följer av reglerna.** Den som öppnar har
-tittat, och vid första påståendet är hela rangordningen laglig: sanningen kostar
-ingenting. Ett högre påstående gör bara synen mer lockande, eftersom synchansen
-stiger med nivån — 4,6 fall av 100 vid 32, 73 vid 65. En bluff vid öppningen är
-alltså sämre än sanningen utan att ge något igen, och bilden är noll där. Den som
-svarar skickar vidare i stället för att betala för en syn.
+**Öppningen är undantaget.** Reglerna säger att den som öppnar får påstå det
+sanna, ett högre eller ett lägre värde. Nivån är alltså ett fritt val, och
+tärningarna säger ingenting om vad valet blev: en bluffad öppning är falsk
+oavsett nivå, en ärlig är sann oavsett nivå. Hur ofta en öppning är en bluff går
+inte att räkna fram ur tärningarna. Det är ett tal, ``bluff_oppning``, och
+bastaktiken sätter det till noll — den säger sanningen när den öppnar och räknar
+inte med annat av andra.
+
+Ett högre påstående har ett pris: synchansen stiger med nivån, 4,6 fall av 100
+vid 32 och 73 vid 65. En bluff vid öppningen måste därför tjäna igen det priset
+på något annat sätt — till exempel genom att pressa nästa spelare att slå och
+själv bli tvungen att bluffa. Det är en avvägning, inte en omöjlighet.
 
 Det gäller även när bordet har statistik. Talen i modellen räknas per nivå, inte
 per situation, så de säger ingenting om just öppningar — och då flyttar de inte

@@ -69,7 +69,7 @@ här står bara termen och en rad om vad den är.
 | Statistik (`statistics`) | Parametern som styr hur mycket sannolikheter får väga. |
 | Svar (`response`) | Det spelaren svarar på ett påstående med: syna, skicka vidare eller slå. |
 | Syna (`decide_call`) | Att ifrågasätta påståendet; den som har fel tappar liv. |
-| Tal (`tal`) | De sju talen i taktikfilen som styr formeln. |
+| Tal (`tal`) | De åtta talen i taktikfilen som styr formeln. |
 | Titta | Att lyfta på locket och se sina egna tärningar. |
 | Tolka | Att LLM:en gör en bild av sammanställningen. |
 | Tärningarna visar (`shown`) | Utfallet spelaren ser när den tittat. |

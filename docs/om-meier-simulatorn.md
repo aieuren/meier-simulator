@@ -521,7 +521,8 @@ som slår fel kan kosta mer än ett liv: är påståendet Meier, eller visar
 tärningarna Meier, kostar den två.
 Han synar bara när synen är värd mer i liv än att bära påståendet vidare, och
 han tror att påståendet håller så ofta tärningarna når upp till det. Undantaget
-är omgångens första påstående: där säger reglerna att en bluff är onödig, och då
+är omgångens första påstående. Där går tron inte att räkna fram ur tärningarna,
+för nivån är ett fritt val, och Axel räknar med att en öppning är sann. Därför
 skickar han vidare i stället för att betala för en syn.
 
 Därför går gränsen mellan 63 och 62. Vid 63 ligger tärningarna under påståendet
@@ -556,9 +557,9 @@ Tre spelare: Axel, Berit och Cecilia. Alla har tre liv. Turen går Axel → Beri
 det är vad tärningarna visar. Ingen bluff.
 
 **Berit får 51.** Det är omgångens första påstående, och då **skickar hon
-vidare**. Hon synar inte, och hon slår inte: den som öppnar har tittat och kunde
-säga sanningen gratis, så en bluff där är onödig. Att betala för en syn på det
-vore att betala för ingenting.
+vidare**. Hon synar inte, och hon slår inte: Axel öppnade med vad tärningarna
+visade, och en öppning räknar hon som sann. Att betala för en syn på det vore att
+betala för ingenting.
 
 **Cecilia får 51.** Hon skickar vidare hon också, av samma skäl. Nu har
 påståendet gått ett helt varv och är tillbaka hos Axel, som måste höja.
@@ -594,7 +595,7 @@ noll; med 0,2 tar han ibland ett annat, nästan lika bra drag.
 2. **Får du ett påstående på 21, 11, 22, 33, 44, 55, 66, 65, 64 eller 63,
    syna.** Där ligger tärningarna under påståendet oftare än inte, och då är
    synen värd priset. Undantaget är omgångens första påstående: där skickar du
-   vidare, för den som öppnar har ingen anledning att ljuga.
+   vidare, för du ljuger inte själv när du inte måste.
 3. **Får du 62, 61, 54, 53, 52, 51, 43, 42, 41 eller 32, skicka vidare.** Där
    håller påståendet oftast, och en syn är bara en kostnad.
 4. **Får du 31, slå.** En syn kan aldrig gå hem på 31, för tärningarna når

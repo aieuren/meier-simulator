@@ -445,17 +445,23 @@ This is why the engine logs a fresh `kind="roll"` entry before every slå, and
 why `announce_unseen` (not `announce`) is used for it. A slå that is not strictly
 higher is corrected to the smallest legal raise: `Session._enforce_claim`.
 
-## Öppningen är den enda situationen som ändrar bilden (beslut 2026-11-26)
+## Öppningen styrs av ett tal, inte av en spärr (beslut 2026-11-26)
 
-Användaren bad om det efter att ha sett David syna ett öppningspåstående på 66.
+Användaren påpekade två saker: att ingen bluffar direkt (David synade ett
+öppningspåstående på 66), och att reglerna uttryckligen låter den som öppnar
+påstå det sanna, ett högre eller ett lägre värde. Tron vid öppningen är därför
+ett tal, `bluff_oppning`, och inte en hård nolla.
 
-`BasePolicy.belief(claim, opponent_q, situation)` svarar `0.0` när
-`situation == policy.OPENING`. Skälet är en slutledning ur reglerna, inte ett
-antagande om spelare: den som öppnar har tittat och kan säga sanningen gratis
-(hela rangordningen är laglig vid första påståendet), och ett högre påstående
-gör bara synen mer lockande. En bluff där är sämre än sanningen utan att ge
-något igen. Ingen nivåstatistik flyttar bilden, för statistiken räknas per nivå
-och inte per situation.
+`BasePolicy.belief(claim, opponent_q, situation)` svarar `tal.bluff_oppning` när
+`situation == policy.OPENING`. Nivån säger ingenting där: en bluffad öppning är
+falsk oavsett nivå, en ärlig är sann oavsett nivå. Ingen nivåstatistik flyttar
+bilden, för statistiken räknas per nivå och inte per situation.
+
+Bastaktiken har talet på 0: den säger sanningen när den öppnar och tror på
+andras öppningar, så svaret blir att skicka vidare. Vad en bluff kan tjäna är en
+avvägning och inte en omöjlighet — ett högre påstående syns oftare, men kan
+pressa nästa spelare att slå och själv bli tvungen att bluffa. Ingen regel- eller
+profilspelare bluffar vid öppningen än; bara talet finns.
 
 De tre andra situationerna (`tittad`, `otittad`, `tvingad`) påverkar inte bilden
 än; de väntar på bedömningen.
@@ -465,6 +471,9 @@ De tre andra situationerna (`tittad`, `otittad`, `tvingad`) påverkar inte bilde
 `player.decide(..., situation=...)`. Loggraden bär samma värde i fältet
 `situation`. Sätt den inte för hand i anroparen: det gjordes först, och då fick
 raden föregående påståendes situation.
+
+`meier/game.py` är en andra motor som bara `tests/test_game.py` använder. Den
+skickar ingen situation, så öppningstalet gäller inte där.
 
 ## Two different raises — do not conflate them (gotcha)
 
