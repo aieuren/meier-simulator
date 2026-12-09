@@ -461,13 +461,21 @@ class MeierPlayerAgent(Agent):
         return fallbacks.get(action, f"Jag säger {rules.name(claim)}.")
 
     # -- Beslut mot ett påstående: Syna, Slå eller Skicka vidare -------------
-    def decide(self, claim: int, *, lives: int = 3, opponent: str | None = None) -> ActionDecision:
+    def decide(
+        self,
+        claim: int,
+        *,
+        lives: int = 3,
+        opponent: str | None = None,
+        situation: str | None = None,
+    ) -> ActionDecision:
         """Välj handling när en annan spelare har sagt ``claim``.
 
         Spelaren kan **Syna**, **Slå** (höja) eller **Skicka vidare**.
-        ``opponent`` är namnet på den som håller påståendet. Den här LLM-agenten
-        använder det inte, men tar emot det så att motorn kan behandla alla
-        agenttyper lika (den strategiska agenten använder det).
+        ``opponent`` är namnet på den som håller påståendet, och ``situation`` hur
+        påståendet restes. Den här LLM-agenten använder dem inte, men tar emot dem
+        så att motorn kan behandla alla agenttyper lika (den strategiska agenten
+        använder båda).
         """
         if not rules.is_valid_value(claim):
             raise ValueError(f"{claim} är inte ett giltigt påstående")

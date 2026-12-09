@@ -445,6 +445,27 @@ This is why the engine logs a fresh `kind="roll"` entry before every slå, and
 why `announce_unseen` (not `announce`) is used for it. A slå that is not strictly
 higher is corrected to the smallest legal raise: `Session._enforce_claim`.
 
+## Öppningen är den enda situationen som ändrar bilden (beslut 2026-11-26)
+
+Användaren bad om det efter att ha sett David syna ett öppningspåstående på 66.
+
+`BasePolicy.belief(claim, opponent_q, situation)` svarar `0.0` när
+`situation == policy.OPENING`. Skälet är en slutledning ur reglerna, inte ett
+antagande om spelare: den som öppnar har tittat och kan säga sanningen gratis
+(hela rangordningen är laglig vid första påståendet), och ett högre påstående
+gör bara synen mer lockande. En bluff där är sämre än sanningen utan att ge
+något igen. Ingen nivåstatistik flyttar bilden, för statistiken räknas per nivå
+och inte per situation.
+
+De tre andra situationerna (`tittad`, `otittad`, `tvingad`) påverkar inte bilden
+än; de väntar på bedömningen.
+
+`Session.claim_situation` sätts i `_log_entry` ur draget — `påstå` → öppning,
+`slå` → tittad eller otittad, `höja` → tvingad — och följer med till
+`player.decide(..., situation=...)`. Loggraden bär samma värde i fältet
+`situation`. Sätt den inte för hand i anroparen: det gjordes först, och då fick
+raden föregående påståendes situation.
+
 ## Two different raises — do not conflate them (gotcha)
 
 The docs used to claim "the raise is always one step, never more". That is true

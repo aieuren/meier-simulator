@@ -31,6 +31,7 @@ from dataclasses import dataclass, field, replace
 from . import rules
 from .agents.player import MeierPlayerAgent
 from .opponents import OpponentTracker
+from .policy import OPENING
 
 
 @dataclass
@@ -88,6 +89,7 @@ class LogEntry:
     internal: list[str] = field(default_factory=list)
     standings: list[dict] | None = None  # livsställning direkt efter en syn (life)
     # -- Beslutsunderlag (regelspelare) --------------------------------------
+    situation: str = ""  # hur påståendet restes ("öppning", "tittad", ...)
     options: list[dict] | None = None  # alternativen med sitt väntevärde
     belief: float | None = None  # tron på att synen vinner, som låg bakom
     best_value: float | None = None  # högsta väntevärdet bland alternativen
@@ -137,6 +139,7 @@ class LogEntry:
             "public": self.public,
             "internal": list(self.internal),
             "standings": self.standings,
+            "situation": self.situation,
             "options": self.options,
             "belief": self.belief,
             "best_value": self.best_value,
@@ -431,6 +434,10 @@ class Session:
     rng: random.Random = field(default_factory=random.Random)
     finished: bool = False
     result: CallResult | None = None
+    #: Hur påståendet som väntar på svar restes, så som bordet ser det. Bara
+    #: öppningen ändrar bilden i bastaktiken (se ``policy.OPENING``); de övriga
+    #: sparas för bedömningen.
+    claim_situation: str = ""
     #: Valfri motståndarmodell. Motorn matar den med varje händelse i takt med
     #: att den blir offentlig, så en läsande agent bara ser det en riktig spelare
     #: skulle se. ``None`` = ingen spårning.
@@ -577,7 +584,10 @@ class Session:
         kan använda motståndarens profil. Icke-läsande agenter ignorerar det.
         """
         return player.decide(
-            claim, lives=self.lives[self.actor], opponent=self.name_of(self.holder)
+            claim,
+            lives=self.lives[self.actor],
+            opponent=self.name_of(self.holder),
+            situation=self.claim_situation,
         )
 
     def _log_game_over(self) -> LogEntry | None:
@@ -809,6 +819,7 @@ class Session:
             accepted_claim=claim,
             actor_lives=self.lives[self.actor],
             active_players=len(self._active_indices()),
+            situation=self.claim_situation,
             **decision_fields(decision),
         )
         self._append(entry)
@@ -947,6 +958,7 @@ class Session:
             active_players=len(self._active_indices()),
             caller_loses=result.caller_loses,
             holder_name=self.name_of(holder_idx),
+            situation=self.claim_situation,
             **decision_fields(decision),
         )
         self._append(entry)
@@ -1028,6 +1040,13 @@ class Session:
         choice_reasoning: str = "",
         decision=None,
     ) -> LogEntry:
+        # Hur påståendet restes följer av draget, och gäller både raden och de
+        # svar som kommer efter den.
+        self.claim_situation = {
+            "påstå": OPENING,
+            "slå": "otittad" if unseen else "tittad",
+            "höja": "tvingad",
+        }.get(action, "")
         entry = LogEntry(
             kind="action",
             round=self.round,
@@ -1049,6 +1068,7 @@ class Session:
             choice_reasoning=choice_reasoning,
             actor_lives=self.lives[actor_idx] if actor_idx is not None else None,
             active_players=len(self._active_indices()),
+            situation=self.claim_situation,
             **decision_fields(decision),
         )
         return self._append(entry)

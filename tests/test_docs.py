@@ -840,8 +840,8 @@ def test_axel_section_marks_the_example_part_as_constructed():
     assert "Partiet nedan är iscensatt" in flat
     assert "Alla tre spelar med räkneregeln" in flat
     assert "i en riktig match kan Berit och Cecilia fatta sina beslut med en LLM" in flat
-    assert "Cecilia får 41" in flat and "**skicka vidare**" in flat, (
-        "exemplets första svar ska vara Cecilias eget, inte Axels"
+    assert "Cecilia får 51" in flat and "**skicka vidare**" in flat, (
+        "exemplets svar ska vara spelarnas egna, inte Axels"
     )
 
 

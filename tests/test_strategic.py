@@ -106,11 +106,15 @@ def test_a_reading_agent_still_calls():
     assert calls > 0
 
 
-def test_no_agent_passes_forever():
-    # Ingen agent får skicka vidare ett Meier-påstående: det är bevisbart sämre.
+def test_no_agent_passes_a_raised_meier():
+    # Ett Meier som rests över ett annat påstående är nästan alltid falskt, så
+    # att skicka vidare det är bevisbart sämre än att syna. Öppningen är undantaget:
+    # där är bilden noll, och då är det rätt att skicka vidare i stället.
     session, _ = play(["axel", "berit", "cecilia", "david"])
     for entry in session.log:
         if entry.kind == "action" and entry.action == "skicka":
+            if entry.situation == "öppning":
+                continue
             assert entry.claim != 21, "Meier skickades vidare"
 
 
