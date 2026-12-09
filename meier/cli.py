@@ -77,7 +77,10 @@ def _cmd_play(args: argparse.Namespace) -> int:
     agents, tracker = make_players(args.roles)
     session = Session.new(agents)
     session.tracker = tracker
-    while not session.finished and session.step_kind:
+    # Samma skyddsnät som run_to_end: en match som aldrig tar slut ska stanna.
+    steg = 0
+    while not session.finished and session.step_kind and steg < 20000:
+        steg += 1
         entry = session.advance()
         if entry is not None:
             _print_entry(entry)
