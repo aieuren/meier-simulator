@@ -839,6 +839,53 @@ def test_the_opening_claim_is_not_called():
                 assert entry.situation == "tvingad"
 
 
+def test_pass_is_unseen_the_dice_never_reach_the_chooser():
+    """Den som skickar vidare får inte se tärningarna.
+
+    Att lyfta på locket är att syna. Kunde spelaren titta och sedan skicka
+    vidare vore "skicka vidare" en gratis syn. Testet fångar varje anrop till
+    ``decide`` och kontrollerar att inget tärningsvärde följer med.
+    """
+    seen_calls: list[dict] = []
+
+    class Spy:
+        def __init__(self, inner):
+            self.name = inner.name
+            self.role = inner.role
+            self._inner = inner
+
+        def announce(self, dice, **kw):
+            return self._inner.announce(dice, **kw)
+
+        def announce_full_lap(self, dice, **kw):
+            return self._inner.announce_full_lap(dice, **kw)
+
+        def announce_shake(self, dice, **kw):
+            return self._inner.announce_shake(dice, **kw)
+
+        def decide(self, claim, **kw):
+            seen_calls.append({"claim": claim, **kw})
+            return self._inner.decide(claim, **kw)
+
+    from meier.agents.roster import make_players
+
+    for _ in range(8):
+        players, tracker = make_players(["axel", "berit", "cecilia", "david"])
+        session = Session.new([Spy(p) for p in players])
+        session.tracker = tracker
+        session.run_to_end()
+
+    assert len(seen_calls) > 100, "för få beslut för att testet ska betyda något"
+    for call in seen_calls:
+        # ``situation`` är hur påståendet restes, alltså något bordet ser.
+        assert set(call) == {"claim", "lives", "opponent", "situation"}, (
+            f"beslutsmottagaren fick mer än bordet ser: {sorted(call)}. "
+            "Tärningarna får aldrig nå den som väljer handling – att titta är att syna."
+        )
+        assert isinstance(call["claim"], int)
+        assert rules.is_valid_value(call["claim"])
+
+
 def test_pass_moves_call_responsibility_to_the_passer():
     # A sätter påståendet, B och C skickar vidare, D synar. Tärningarna visar lägre
     # än påståendet, så den som ansvarar för påståendet förlorar – och det är C, som

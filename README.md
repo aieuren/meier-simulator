@@ -567,8 +567,7 @@ dubbelt) och agentens logik med en fejkad LLM – inga riktiga modellanrop behö
 meier/
   rules.py            Regler: poängordning, jämförelse, syn, slumpat slag
   llm.py              LLM-klient (Google Gemini)
-  game.py             Spelmotor för flera oberoende agenter
-  session.py          Interaktiv session: fullt flöde och logg
+  session.py          Spelmotorn: fullt flöde, logg och hela matcher
   match.py            Batchkörning av många matcher + statistik (JSONL)
   protocol.py         Protokollformatet: schema, version, kompaktering, omgångsrader
   tables.py           Analystabeller ur protokollen + SQLite/CSV-export

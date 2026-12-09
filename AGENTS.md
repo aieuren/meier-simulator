@@ -275,9 +275,7 @@ lower claim). Multiple agents with distinct roles can also play full games.
   key, `LLMConfig.from_env()` raises `LLMError`. There is no fallback to the
   OpenHands agent-server. Keep `MEIER_FALLBACK_MODELS` names in the same
   provider family as the key; `run.sh` sets them per provider.
-- `meier/game.py` – multi-agent game engine. Keeps each agent isolated; no agent
-  sees another's secret dice.
-- `meier/session.py` – interactive session: full flow to a call (roll → raise
+- `meier/session.py` – the one engine: full flow to a call (roll → raise
   (new shake) / pass → forced raise → call), random player order, and the log.
   The log is built downward: each shake starts with a `kind="roll"`
   entry (the dice, pure input), then one `kind="action"` entry per answer (claim,
@@ -311,8 +309,7 @@ lower claim). Multiple agents with distinct roles can also play full games.
   *holds* the claim — the last player to say or pass the claim — not necessarily the
   one who first set it. `Session.holder` tracks this and is updated on every claim,
   shake without a look, forced raise, and pass. The next round starts with the active
-  player *before* the loser in turn order (`_previous_active`). `meier/game.py`
-  keeps the same `holder` logic in its text log.
+  player *before* the loser in turn order (`_previous_active`).
 - `meier/agents/base.py` – `Agent`/`Role` base classes.
 - `meier/agents/player.py` – `MeierPlayerAgent` and the role registry. The agent
   is the source of truth for legality: `_coerce_claim` and `_coerce_unseen_claim`
@@ -472,8 +469,9 @@ De tre andra situationerna (`tittad`, `otittad`, `tvingad`) påverkar inte bilde
 `situation`. Sätt den inte för hand i anroparen: det gjordes först, och då fick
 raden föregående påståendes situation.
 
-`meier/game.py` är en andra motor som bara `tests/test_game.py` använder. Den
-skickar ingen situation, så öppningstalet gäller inte där.
+Det fanns en andra motor, `meier/game.py`, som bara CLI:t och `tests/test_game.py`
+använde. Den skickade ingen situation och drev isär från `Session`. Den är borttagen
+2026-11-26; `Session` är den enda motorn.
 
 ## Two different raises — do not conflate them (gotcha)
 
@@ -501,14 +499,14 @@ Guarded by `tests/test_policy.py::test_unpredictability_makes_unseen_raises_vary
 When the cup comes back to the claimer after a full lap, the rule we play is
 that the dice are re-rolled — not just a higher number said over the old
 dice. The claimer may then look at the new dice or claim without looking; both are allowed,
-just like any other claim. So `Session._resolve_raise` and `Game._play_round`
-roll new dice, log a fresh `kind="roll"` entry, and call
+just like any other claim. So `Session._resolve_raise` rolls new dice, logs a
+fresh `kind="roll"` entry, and calls
 `MeierPlayerAgent.announce_full_lap` (which asks the model "look or not?" via
 `_full_lap_choice_context`, then delegates to `announce` or `announce_unseen`).
 `pending_dice` must be updated to the new roll, otherwise a later syna would be
-judged against the stale dice. The holder must also become the claimer in
-`Game._play_round` (Session already does `self.holder = self.claimer`) — miss it
-and a later syna blames the wrong player. A forced raise is `unseen=True` only
+judged against the stale dice. The holder must also become the claimer
+(`self.holder = self.claimer`) — miss it and a later syna blames the wrong
+player. A forced raise is `unseen=True` only
 when the claimer chose not to look. (`höja` is still a claim, so it counts in
 `BID_ACTIONS`; raises without a look count as `unseen`, not bluffs.)
 
@@ -612,7 +610,7 @@ are now closed:
 - Forced raise (look or not?) discarded the choice's motivation.
   `_wants_unseen_full_lap` now returns an `ActionDecision` (`action` is `"titta"`
   or `"unseen"`), and `announce_full_lap` carries `choice_line`/`choice_reasoning`
-  onto the announcement, the log entry and `Game`'s text log.
+  onto the announcement and the log entry.
 
 So `Announcement.choice_line`/`choice_reasoning` and
 `LogEntry.choice_line`/`choice_reasoning` are populated for `höja` rows.

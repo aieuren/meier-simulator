@@ -23,7 +23,6 @@ from .agents.roster import (
     role_keys,
 )
 from .llm import LLMClient
-from .game import Game
 from .match import read_jsonl, run_matches, summarize
 from .session import Session
 
@@ -75,11 +74,15 @@ def _cmd_decide(args: argparse.Namespace) -> int:
 
 
 def _cmd_play(args: argparse.Namespace) -> int:
-    agents, _tracker = make_players(args.roles)
-    game = Game.new(agents)
-    game.on_log = lambda line: print(line, flush=True)
-    winner = game.play()
-    print(f"\nVinnare: {winner.name}")
+    agents, tracker = make_players(args.roles)
+    session = Session.new(agents)
+    session.tracker = tracker
+    while not session.finished and session.step_kind:
+        entry = session.advance()
+        if entry is not None:
+            _print_entry(entry)
+    winner = session.log[-1].winner_name if session.log else None
+    print(f"\nVinnare: {winner}")
     return 0
 
 
