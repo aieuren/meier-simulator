@@ -58,7 +58,7 @@ tal:
 undantag: []
 ```
 
-Alla sju talen har dagens värden som standard, så en fil som utelämnar ett tal
+Alla åtta talen har dagens värden som standard, så en fil som utelämnar ett tal
 spelar som i dag.
 
 ## 4. Talen
@@ -68,6 +68,8 @@ spelar som i dag.
 | `synchans_lägst` | andel | 0,10 | Så ofta blir det lägsta påståendet synat |
 | `synchans_högst` | andel | 0,50 | Så ofta blir Meier synat |
 | `avstå_titt_andel` | andel | 0,5 | Hur stor del av oförutsägbarheten som styr chansen att avstå titten |
+| `annans_liv_vikt` | andel | 0,5 | Ett liv som en motståndare förlorar räknas som denna andel av ett eget |
+| `bluff_oppning` | andel | 0,0 | Så ofta spelaren räknar med att en öppning är en bluff |
 | `synmarginal` | liv | 0,13 | Så mycket bättre än alternativen synen måste se ut |
 | `synmarginal_per_försiktighet` | liv | 0,10 | Hur mycket marginalen växer per steg i försiktighet |
 | `svaj_i_liv` | liv | 0,15 | Så mycket får värderingarna svaja vid full oförutsägbarhet |

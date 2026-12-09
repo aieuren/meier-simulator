@@ -192,6 +192,19 @@ def test_the_opening_claim_is_believed():
     assert base.decide_response(66).action == "syna"
 
 
+def test_the_opening_belief_is_the_tal():
+    # Hur ofta en öppning är en bluff går inte att räkna fram ur tärningarna:
+    # nivån är ett fritt val. Det är ett tal, och bastaktiken har det på noll.
+    from meier.taktik import Tal
+
+    försiktig = BasePolicy(AgentParams(), tal=Tal())
+    assert försiktig.belief(66, situation=OPENING) == 0.0
+
+    misstänksam = BasePolicy(AgentParams(), tal=Tal(bluff_oppning=0.2))
+    assert misstänksam.belief(66, situation=OPENING) == 0.2
+    assert misstänksam.belief(32, situation=OPENING) == 0.2, "nivån ska inte spela roll"
+
+
 def test_the_opening_picture_does_not_move_with_the_statistics():
     # Statistiken gäller nivåer, inte öppningar. En spelare som väger bedömningen
     # fullt ut tror ändå på en öppning, för bordet har inget sagt om öppningar.

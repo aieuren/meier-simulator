@@ -15,7 +15,7 @@ till förmån för profil.
 
 ## Klart
 
-- **Talen styr spelet.** `taktiker/default.yaml` äger de sju talen och undantagen;
+- **Talen styr spelet.** `taktiker/default.yaml` äger de åtta talen och undantagen;
   `profiler/<nyckel>.yaml` äger namn, beskrivning, parametrar och taktikval.
   `meier/taktik.py` läser och prövar filerna, `roster.py` bygger registret ur
   dem. Ett test kör filens tal mot dagens konstanter och kräver beslut för beslut

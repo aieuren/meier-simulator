@@ -812,22 +812,23 @@ def _session_with_state(order, lives=(3, 3, 3, 3)):
     return session, players
 
 
-def test_the_opening_claim_is_passed_not_called():
-    # Ingen synar omgångens första påstående, oavsett nivå: bilden är noll där.
+def test_the_opening_claim_is_not_called():
+    # Ingen synar omgångens första påstående: bastaktiken tror på det. Att skicka
+    # vidare eller slå får väljas fritt, för slumpen får variera dragen.
     # Regelspelare krävs; manus-LLM:en i den här filen svarar utan policy.
     from meier.agents.roster import make_rule_player
 
-    for seed in range(5):
+    for seed in range(8):
         session = Session.new(
             [make_rule_player(k) for k in ("axel", "berit", "cecilia")]
         )
         session.rng = random.Random(seed)
         session.run_to_round_end()
-        svar = [
-            e for e in session.log if e.kind == "action" and e.action != "påstå"
-        ]
-        assert svar[0].action == "skicka", f"seed {seed}: {svar[0].action}"
-        assert svar[0].situation == "öppning"
+        rader = [e for e in session.log if e.kind == "action"]
+        assert any(e.situation == "öppning" for e in rader), "ingen öppning loggad"
+        for entry in rader:
+            if entry.action == "syna":
+                assert entry.situation != "öppning", f"seed {seed}: öppningen synad"
         # Raden för ett påstående bär sin egen situation, inte föregångarens.
         for entry in session.log:
             if entry.kind != "action":

@@ -387,11 +387,12 @@ Därför är tron tärningarna från början, och lär sig formen vid bordet:
 - Bordets facit per nivå flyttar tron. `level_bluff_rate(B)` blandar
   tärningarna med `revealed_by_level` och `bluffs_by_level`, med bedömarens
   vikter per sort, och `PRIOR_STRENGTH` (fyra) avslöjanden som motvikt.
-- Undantaget är omgångens första påstående. Där följer det av reglerna att en
-  bluff är onödig — den som öppnar har tittat och kan säga sanningen gratis, och
-  ett högre påstående gör bara synen mer lockande. `belief` svarar noll för den
-  situationen, och svaret blir att skicka vidare. Statistiken flyttar inte den
-  bilden, för den räknas per nivå och inte per situation.
+- Undantaget är omgångens första påstående. Reglerna låter den som öppnar påstå
+  det sanna, ett högre eller ett lägre värde, så nivån säger ingenting om
+  påståendet är sant. `belief` svarar då talet `bluff_oppning` — bastaktiken har
+  det på noll och tror alltså på öppningen, så svaret blir att skicka vidare.
+  Statistiken flyttar inte den bilden, för den räknas per nivå och inte per
+  situation.
 - Det som inte går att räkna fram är hur motståndaren väljer nivå — om hen höjer
   ett steg eller flera, säger mindre än hen vet, eller bluffar frivilligt. Det
   lärs bara av beteende, och därför flyttar bordets facit bilden. Se
@@ -830,7 +831,7 @@ Speltaktiken är tre saker:
 
 - **Formeln** — hur draget räknas fram. Den bor i koden. Dagens `BasePolicy` är
   bastaktiken `default`: den väger syna, skicka och slå mot varandra.
-- **Talen** — sju tal som styr formeln, i `taktiker/default.yaml`. Fyra är
+- **Talen** — åtta tal som styr formeln, i `taktiker/default.yaml`. Fem är
   andelar, tre är liv. Ändra ett tal och
   spelet ändras, utan kodändring. Ett uttrycksspråk i filen sköts upp: det finns
   bara en formel, och en parser för en formel kostar mer än den ger.

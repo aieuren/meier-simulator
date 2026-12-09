@@ -214,7 +214,7 @@ def test_pass_is_unseen_the_dice_never_reach_the_chooser():
             seen_calls.append({"claim": claim, **kw})
             return self._inner.decide(claim, **kw)
 
-    for _ in range(5):
+    for _ in range(8):
         spied = [Spy(p) for p in make_players(["axel", "berit", "cecilia", "david"])[0]]
         Game.new(spied).play()
 

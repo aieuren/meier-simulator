@@ -70,6 +70,7 @@ class Tal:
     svaj_i_liv: float = 0.15
     avstå_titt_andel: float = 0.5
     annans_liv_vikt: float = 0.5
+    bluff_oppning: float = 0.0
 
     def __post_init__(self) -> None:
         for fält in fields(self):
@@ -82,6 +83,7 @@ class Tal:
             "avstå_titt_andel",
             "synchans_lägst",
             "synchans_högst",
+            "bluff_oppning",
         ):
             if getattr(self, namn) > 1.0:
                 raise TaktikFel(f"talet {namn!r} ska ligga mellan 0 och 1")
@@ -375,6 +377,11 @@ MENINGAR: dict[str, tuple[str, str, str]] = {
         "andel",
         "Ett liv som en motståndare förlorar räknas som {p} % av ett eget.",
     ),
+    "bluff_oppning": (
+        "Bluff vid öppning",
+        "andel",
+        "Spelaren räknar med att en öppning är en bluff i {p} % av fallen.",
+    ),
     "synmarginal": (
         "Synmarginal",
         "liv",
@@ -407,6 +414,7 @@ ORDNING = (
     "synchans_högst",
     "avstå_titt_andel",
     "annans_liv_vikt",
+    "bluff_oppning",
     "synmarginal",
     "synmarginal_per_försiktighet",
     "svaj_i_liv",
