@@ -8,6 +8,7 @@ import json
 
 import pytest
 
+from meier import rules
 from meier.agents.base import Role
 from meier.agents.player import MeierPlayerAgent
 from meier.agents.roster import ROSTER, get_profile
@@ -216,3 +217,91 @@ def test_prompt_does_not_claim_low_claims_are_hard_to_raise_over():
     low = sum(1 for r in rolls if rules.is_higher(r, 31))
     high = sum(1 for r in rolls if rules.is_higher(r, 11))
     assert low > high, "ett lågt påstående ska vara lättare att slå över"
+
+
+class ScriptedSeen:
+    """Svarar på slagets val: titta på tärningarna (seen) eller avstå."""
+
+    def __init__(self, seen: bool):
+        self.seen = seen
+
+    def complete(self, system, user, *, json_mode=False):
+        if "SLAG – TITTA ELLER INTE TITTA" in user:
+            return '{"seen": %s, "reasoning": "test"}' % (
+                "true" if self.seen else "false"
+            )
+        return '{"claim": 52, "reasoning": "test"}'
+
+
+def test_decide_signature_cannot_take_dice():
+    """Skyddar mot att någon lägger till tärningarna i anropet senare."""
+    import inspect
+
+    params = set(inspect.signature(MeierPlayerAgent.decide).parameters)
+    # ``situation`` är hur påståendet restes, alltså något bordet ser. Tärningarna
+    # får aldrig dit: då skulle den som svarar kunna läsa av sin egen bägare.
+    assert params == {"self", "claim", "lives", "opponent", "situation"}, (
+        f"decide har fått nya parametrar: {params}. Om tärningarna läggs till "
+        "bryts regeln att skicka vidare sker utan att syna."
+    )
+
+
+def test_announce_accepts_a_lower_claim_than_the_dice():
+    """Reglerna tillåter 'det sanna, ett högre eller ett lägre'.
+
+    Motorn ska acceptera ett lägre påstående. Att policyn sedan aldrig väljer det är
+    ett strategival – se docs/regler/granskning.md.
+    """
+    from meier.agents.base import Role
+    from meier.agents.player import MeierPlayerAgent
+
+    class LowerLLM:
+        def complete(self, system, user, json_mode=False):
+            return '{"claim": 31, "line": "31", "reasoning": "lägre"}'
+
+    role = Role(key="test", name="Test", description="t", style="t")
+    agent = MeierPlayerAgent(role, llm=LowerLLM())
+    announcement = agent.announce((5, 2))  # tärningarna visar 52
+    assert announcement.claim == 31
+    assert rules.compare(announcement.claim, 52) < 0
+
+
+def test_shake_offers_the_player_a_look():
+    """Reglerna låter spelaren lyfta på locket på sitt eget slag.
+
+    Att titta är det normala, och att avstå är ett eget val. Frågan ska därför
+    ställas, och prompten ska säga att titten är tillåten.
+    """
+    role = Role(key="test", name="Test", description="t", style="t")
+    agent = MeierPlayerAgent(role, llm=ScriptedSeen(True))
+
+    announcement = agent.announce_shake((5, 2), previous_claim=44)
+
+    assert announcement.unseen is False, "spelaren valde att titta"
+    assert announcement.choice_line == "Jag tittar på tärningarna."
+    # Tärningarna 52 får styra påståendet, eftersom spelaren såg dem.
+    assert announcement.shown == 52
+    assert rules.compare(announcement.claim, 44) > 0, "påståendet måste vara högre än det förra"
+
+
+def test_shake_can_choose_not_to_look():
+    """Utan att titta är ett val, inte ett tvång. Det ska fortfarande gå."""
+    role = Role(key="test", name="Test", description="t", style="t")
+    agent = MeierPlayerAgent(role, llm=ScriptedSeen(False))
+
+    announcement = agent.announce_shake((5, 2), previous_claim=44)
+
+    assert announcement.unseen is True
+    assert announcement.choice_line == "Jag påstår utan att titta."
+    assert rules.compare(announcement.claim, 44) > 0
+
+
+def test_shake_prompt_says_the_look_is_allowed():
+    """Prompten får aldrig påstå att locket måste ligga kvar vid ett slag."""
+    role = Role(key="test", name="Test", description="t", style="t")
+    agent = MeierPlayerAgent(role, llm=ScriptedSeen(True))
+    prompt = agent._shake_choice_context(44)
+
+    assert "får lyfta på det" in prompt
+    assert "Titta: du ser tärningarna" in prompt
+    assert "får inte" not in prompt.lower(), "prompten får inte förbjuda titten"

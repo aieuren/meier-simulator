@@ -383,7 +383,7 @@ def test_om_meier_round_terminology_matches_the_engine():
     fel slut på omgången.
     """
     from meier.agents.roster import make_players
-    from meier.game import Game
+    from meier.session import Session
 
     text = _om()
     assert "till dess att någon synar" in text, (
@@ -399,14 +399,12 @@ def test_om_meier_round_terminology_matches_the_engine():
     rounds_without_call = 0
     total_rounds = 0
     for _ in range(60):
-        players, _ = make_players(["axel", "berit", "cecilia", "david"])
-        game = Game.new(players)
-        game.play()
-        for line in game.log:
-            if line.startswith("Omgång "):
-                total_rounds += 1
-            if "slår om och börjar ny omgång" in line:
-                rounds_without_call += 1
+        players, tracker = make_players(["axel", "berit", "cecilia", "david"])
+        session = Session.new(players)
+        session.tracker = tracker
+        session.play_to_end()
+        total_rounds += session.round
+        rounds_without_call += sum(1 for e in session.log if e.kind == "lap")
 
     assert total_rounds > 300, "för få omgångar för att testet ska betyda något"
     # Meier-varvet är det enda undantaget, och det är sällsynt.
