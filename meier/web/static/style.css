@@ -423,6 +423,12 @@ footer { text-align: center; color: var(--muted); font-size: 0.82rem; padding: 1
   background: rgba(184, 134, 11, 0.08);
 }
 
+/* Matchen avbröts av simulatorn: ingen syn, ingen vinnare. */
+.log-row.is-abort {
+  border-left: 3px solid var(--bad);
+  background: rgba(207, 131, 120, 0.12);
+}
+
 /* Slutbedömningen: spelarnas bild av varandra, sist i loggen. */
 .log-row.is-assessment {
   border-left: 4px solid var(--good, #6f9c74);

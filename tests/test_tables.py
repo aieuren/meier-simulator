@@ -265,6 +265,15 @@ def test_round_rows_come_from_the_record():
     assert row["calls"] == 1
 
 
+def test_match_row_says_when_the_match_was_aborted():
+    """Avbrottet ska gå att fråga på i tabellerna, inte bara läsas i loggen."""
+    post = _record()
+    post["aborted"] = True
+    [row] = tables.build([post])["match"]
+    assert row["aborted"] is True
+    assert tables.build([_record()])["match"][0]["aborted"] is False
+
+
 def test_read_rows_pair_the_profile_with_the_truth():
     """Läsbilden ska gå att jämföra med motståndarens sanna förmågor."""
     [row] = tables.build([_record()])["read"]

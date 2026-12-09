@@ -26,6 +26,7 @@ här står bara termen och en rad om vad den är.
 | Term | Vad det är |
 |---|---|
 | Anrop (`calls`) | Ett svar från LLM:en; räknas per modell och per roll. |
+| Avbrott (`abort`) | Matchen stängs efter tre Meier-omgångar i rad utan livsförlust; ingen vinner. |
 | Bastaktik (`default`) | Den speltaktik som finns först; nya taktiker jämförs mot den. |
 | Bedöma | Att av offentligt beteende dra slutsatser om en motståndare. |
 | Bedömare (`OpponentReader`) | Den som gör bedömningen: LLM:en när den är på, annars formeln. |

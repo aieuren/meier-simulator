@@ -70,6 +70,13 @@ En match är många omgångar i följd. Varje spelare har tre liv, och den som
 mist sina liv är ute. Sist kvar vinner matchen. Tre är standard; antalet går att
 ändra per serie.
 
+Simulatorn har en gräns som inte finns i reglerna: tre Meier-omgångar i rad,
+utan att något liv förlorats, avbryter matchen. Vid ett riktigt bord tar
+tålamodet slut och någon synar till sist; två maskiner kan i stället låta
+bägaren gå varv efter varv utan att något står på spel. Avbrottet står som en
+egen rad i loggen och räknas för sig i statistiken. Ingen vinner en avbruten
+match.
+
 Den fullständiga regeltexten står i
 [`docs/regler/meier-regler.md`](regler/meier-regler.md).
 

@@ -312,6 +312,51 @@ def test_failed_messages_are_deduplicated_and_capped(monkeypatch):
     ]
 
 
+def test_summarize_keeps_aborted_matches_out_of_the_win_counts():
+    """Ett avbrott avgör ingen match: den räknas, men ingen vinner den."""
+    avgjord = _rec([])
+    avbruten = dict(_rec([], winner_role="b"), aborted=True)
+    stats = match.summarize([avgjord, avbruten])
+
+    assert stats["aborted"]["count"] == 1
+    assert stats["aborted"]["games"] == [1]
+    assert stats["winner_counts"] == {"a": 1}, "avbrottet får ingen vinnare"
+    # Startspelaren A vann den avgjorda matchen. Räknades avbrottet med skulle
+    # kvoten bli 1 av 2 i stället för 1 av 1.
+    assert stats["starter_win_rate"] == 1.0
+
+
+def test_an_aborted_match_is_recorded_and_counted(monkeypatch):
+    """Tre Meier-varv i rad utan livsförlust: matchen avbryts och räknas för sig.
+
+    Provet går hela vägen: motor, protokollpost och statistik.
+    """
+    def meier_agents(role_keys, **kwargs):
+        return [
+            MeierPlayerAgent(
+                role=Role(key=k, name=f"Spelare-{k}", description="test", style="spela"),
+                llm=ScriptedLLM(claims=[21] * 12, actions=["skicka"] * 12),
+            )
+            for k in role_keys
+        ]
+
+    monkeypatch.setattr(match, "_new_agents", meier_agents)
+    rec = match.play_match(["a", "b"], game=1).to_dict()
+
+    assert rec["aborted"] is True
+    [avbrott] = [e for e in rec["events"] if e["kind"] == "abort"]
+    assert avbrott["laps_in_a_row"] == 3
+    stats = match.summarize([rec])
+    assert stats["aborted"] == {"count": 1, "rate": 1.0, "games": [1]}
+    assert stats["winner_counts"] == {}, "en avbruten match har ingen vinnare"
+
+
+def test_a_played_match_records_that_it_was_not_aborted(monkeypatch):
+    monkeypatch.setattr(match, "_new_agents", make_agents)
+    rec = match.play_match(["a", "b"], game=1).to_dict()
+    assert rec["aborted"] is False
+
+
 def test_failed_messages_skip_records_without_error():
     stats = match.summarize([{"failed": True, "kind": "okänt"}])
     assert stats["failed"]["count"] == 1

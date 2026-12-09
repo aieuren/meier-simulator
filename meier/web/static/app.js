@@ -834,7 +834,8 @@ function renderLog(entries, result, assessment) {
     row.className =
       "log-row is-action" +
       (e.action === "syna" ? " is-call" : "") +
-      (e.kind === "lap" ? " is-lap" : "");
+      (e.kind === "lap" ? " is-lap" : "") +
+      (e.kind === "abort" ? " is-abort" : "");
     row.innerHTML = `
       <div class="log-head">
         <span class="log-action">${escapeHtml(textOr(e.public, "?"))}</span>
@@ -878,7 +879,9 @@ function matchRow(rec, source) {
   div.innerHTML = `
     <summary>
       <span class="match-no">Match ${rec.game}</span>
-      <span class="match-winner">Vinnare: ${rec.winner}</span>
+      <span class="match-winner">${
+        rec.aborted ? "Avbruten – ingen vinnare" : `Vinnare: ${rec.winner}`
+      }</span>
       <span class="match-meta">${rec.rounds} omgångar</span>
     </summary>
     <div class="match-body">
@@ -1260,6 +1263,12 @@ function renderMatchSummary(summary, data) {
           ? `Meier gick ett helt varv utan syn ${summary.meier_varv} gånger ` +
             `(${pct(summary.meier_varv_share)} av omgångarna).`
           : "Inget Meier-påstående gick ett helt varv utan syn."
+      }
+      ${
+        summary.aborted && summary.aborted.count
+          ? `${summary.aborted.count} match(er) avbröts efter tre Meier-omgångar ` +
+            "i rad utan livsförlust."
+          : ""
       }
     </p>
     ${failLine}
