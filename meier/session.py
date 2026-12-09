@@ -11,7 +11,9 @@ Flödet följer reglerna:
 2. Nästa spelare väljer **Slå** (skakar bägaren på nytt och säger ett högre påstående),
    **Syna** (lyfter locket) eller **Skicka vidare** (samma påstående).
 3. När bägaren kommer ett helt varv tillbaka till den som påstod måste denne höja.
-   Är påståendet Meier får spelaren i stället slå om och börja en ny omgång.
+   Är påståendet Meier får spelaren i stället slå om och börja en ny omgång. Tre
+   sådana varv i rad, utan att något liv förloras, avbryter matchen
+   (``MAX_MEIER_LAPS_IN_A_ROW``).
 4. Vid en syn lyfts locket: visar tärningarna lägre än påståendet förlorar den
    spelare som ansvarar för påståendet (den som sa det senast, eller skickade vidare
    och därmed tog över ansvaret) ett liv, annars den som synade. Meier kostar
@@ -33,6 +35,16 @@ from .agents.player import MeierPlayerAgent
 from .opponents import OpponentTracker
 from .policy import OPENING
 
+#: Hur många Meier-omgångar i rad, utan att något liv förloras, en match får
+#: spelas innan simulatorn avbryter den.
+#:
+#: Regeln hör till maskinbordet och inte till spelet. Vid ett riktigt bord tar
+#: tålamodet slut och någon synar till sist; två mekaniska taktiker kan i
+#: stället låta ett Meier-påstående gå varv efter varv, eftersom ingen av dem
+#: behöver bestämma sig för att gå hem. Tre varv i rad utan livsförlust är
+#: gränsen där fler varv inte ger bordet någon ny information.
+MAX_MEIER_LAPS_IN_A_ROW = 3
+
 
 @dataclass
 class LogEntry:
@@ -51,9 +63,12 @@ class LogEntry:
       från att syna; inga liv förloras.
     - ``kind == "game_over"``: matchen är slut och en vinnare står kvar. Sista
       raden i loggen. ``winner_name`` och ``winner_role`` anger vinnaren.
+    - ``kind == "abort"``: matchen avbröts av simulatorn, inte av en syn. Tre
+      Meier-omgångar i rad utan livsförlust är det enda skälet i dag. Sista
+      raden i loggen, och ingen vinner.
     """
 
-    kind: str  # "roll", "action", "life", "lap" eller "game_over"
+    kind: str  # "roll", "action", "life", "lap", "game_over" eller "abort"
     round: int
     dice: tuple[int, int]
     shown: int
@@ -81,6 +96,7 @@ class LogEntry:
     declined: list[str] = field(default_factory=list)  # vid lap: vilka de var
     winner_name: str | None = None  # vid game_over: vinnarens namn
     winner_role: str | None = None  # vid game_over: vinnarens rollnyckel
+    laps_in_a_row: int | None = None  # vid abort: hur många Meier-varv som tog oss dit
     reroll: bool = False  # vid roll: bägaren skakas om (inte omgångens första slag)
     # -- Vad raden visar ----------------------------------------------------
     # Loggen är delad i två: det en åskådare vid bordet ser och hör (``public``)
@@ -135,6 +151,7 @@ class LogEntry:
             "declined": list(self.declined),
             "winner_name": self.winner_name,
             "winner_role": self.winner_role,
+            "laps_in_a_row": self.laps_in_a_row,
             "reroll": self.reroll,
             "public": self.public,
             "internal": list(self.internal),
@@ -355,6 +372,16 @@ def describe_entry(entry: LogEntry) -> tuple[str, list[str]]:
     if entry.kind == "game_over":
         return f"{entry.winner_name or name} vinner matchen", []
 
+    if entry.kind == "abort":
+        varv = entry.laps_in_a_row or MAX_MEIER_LAPS_IN_A_ROW
+        avstod = ", ".join(entry.declined) if entry.declined else "ingen"
+        return f"Matchen avbryts – {varv} Meier-omgångar i rad utan livsförlust", [
+            f"Ingen synade {_name_of_claim(entry.claim)} på {varv} omgångar i rad, "
+            "och inget liv stod på spel. Simulatorn stannar bordet i stället för "
+            "att låta det snurra vidare.",
+            f"Avstod: {avstod}.",
+        ]
+
     claim = _name_of_claim(entry.claim)
 
     if entry.action == "syna":
@@ -434,6 +461,11 @@ class Session:
     rng: random.Random = field(default_factory=random.Random)
     finished: bool = False
     result: CallResult | None = None
+    #: Sant när simulatorn avbröt matchen i stället för att en syn avgjorde den.
+    aborted: bool = False
+    #: Meier-omgångar i rad utan att något liv förlorats. Nollställs vid varje
+    #: livsförlust, och avbryter matchen vid ``MAX_MEIER_LAPS_IN_A_ROW``.
+    meier_laps_in_a_row: int = 0
     #: Hur påståendet som väntar på svar restes, så som bordet ser det. Bara
     #: öppningen ändrar bilden i bastaktiken (se ``policy.OPENING``); de övriga
     #: sparas för bedömningen.
@@ -609,6 +641,32 @@ class Session:
             active_players=1,
         )
         return self._append(entry)
+
+    def _log_abort(self) -> LogEntry:
+        """Stäng matchen när för många Meier-omgångar gått utan livsförlust.
+
+        Ingen vinner: matchen avgjordes inte, den tog slut. Raden finns för att
+        avbrottet ska synas i loggen och gå att räkna i serierna, så att det går
+        att se om regeln någonsin slår till i verklig speltaktik.
+        """
+        self.aborted = True
+        dice = self.pending_dice or (1, 1)
+        return self._append(
+            LogEntry(
+                kind="abort",
+                round=self.round,
+                dice=dice,
+                shown=rules.read_dice(*dice),
+                action="avbruten",
+                player=self.players[self.claimer].role.key,
+                player_name=self.name_of(self.claimer),
+                claim=self.pending_claim,
+                passes=len(self.passed),
+                declined=list(self.passed),
+                active_players=len(self._active_indices()),
+                laps_in_a_row=self.meier_laps_in_a_row,
+            )
+        )
 
     def _finish(self) -> None:
         self.finished = True
@@ -890,6 +948,11 @@ class Session:
             if rules.is_meier(self.pending_claim):
                 # Påståendet är Meier – den som påstod slår om och börjar en ny omgång.
                 self._log_lap()
+                self.meier_laps_in_a_row += 1
+                if self.meier_laps_in_a_row >= MAX_MEIER_LAPS_IN_A_ROW:
+                    self._log_abort()
+                    self._finish()
+                    return
                 starter = self.claimer
                 self.round += 1
                 self._prepare_round(starter=starter)
@@ -939,6 +1002,8 @@ class Session:
         result = rules.resolve_call(claim, shown)
         loser_idx = caller_idx if result.caller_loses else holder_idx
         self.lives[loser_idx] = max(0, self.lives[loser_idx] - result.lives)
+        # Ett liv förlorat bryter sviten: nästa Meier-varv är det första i en ny.
+        self.meier_laps_in_a_row = 0
 
         entry = LogEntry(
             kind="action",
@@ -1118,6 +1183,7 @@ class Session:
 
         return {
             "phase": self._phase(),
+            "aborted": self.aborted,
             "round": self.round,
             "order": [
                 {

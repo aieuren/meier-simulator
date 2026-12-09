@@ -200,6 +200,12 @@ def _cmd_match(args: argparse.Namespace) -> int:
         print(f"  {failed} match(er) föll bort och räknas inte i statistiken.")
 
     stats = summarize(records)
+    if stats["aborted"]["count"]:
+        print(
+            f"  {stats['aborted']['count']} match(er) avbröts efter tre "
+            f"Meier-omgångar i rad utan livsförlust: "
+            f"{stats['aborted']['games']}. Ingen av dem har en vinnare."
+        )
     print(f"\nVinnare per roll (av {stats['games']} matcher):")
     for role, b in stats["roles"].items():
         print(

@@ -1313,6 +1313,54 @@ def _lap_session(claims, actions, steg=8):
     return session
 
 
+def test_three_meier_laps_in_a_row_abort_the_match():
+    """Maskinbordet kan snurra: Meier varv efter varv utan att någon synar.
+
+    Vid ett riktigt bord tar tålamodet slut. Tre varv i rad utan livsförlust
+    avbryter matchen, och avbrottet står som en egen rad i loggen.
+    """
+    spelare = [
+        make_player(k, ScriptedLLM(claims=[21] * 12, actions=["skicka"] * 12))
+        for k in ("a", "b", "c")
+    ]
+    session = Session.new(spelare)
+    session.rng = _FixedRoll((6, 6))
+    session.run_to_end()
+
+    varv = [e for e in session.log if e.kind == "lap"]
+    avbrott = [e for e in session.log if e.kind == "abort"]
+    assert len(varv) == 3, "tre Meier-varv spelades innan avbrottet"
+    assert len(avbrott) == 1
+    assert session.finished and session.aborted
+    assert session.lives == [3, 3, 3], "inget liv stod på spel"
+    assert session.log[-1].kind == "abort", "avbrottet är sista raden"
+    assert avbrott[0].laps_in_a_row == 3
+    assert avbrott[0].public == (
+        "Matchen avbryts – 3 Meier-omgångar i rad utan livsförlust"
+    )
+    assert "snurra vidare" in " ".join(avbrott[0].internal)
+    assert session.to_dict()["aborted"] is True
+
+
+def test_a_life_lost_resets_the_meier_lap_count():
+    """Sviten räknas i rad: en syn som kostar liv börjar om från noll.
+
+    Båda spelarna har samma manus, så provet inte hänger på vem som fick
+    börja: den som inte öppnar svarar skicka, skicka, syna.
+    """
+    manus = dict(claims=[21] * 12, actions=["skicka", "skicka", "syna"])
+    session = Session.new([make_player("b", ScriptedLLM(**manus)),
+                           make_player("c", ScriptedLLM(**manus))])
+    session.rng = _FixedRoll((6, 6))
+    session.run_to_call()
+
+    varv = [e for e in session.log if e.kind == "lap"]
+    assert len(varv) == 2, "två varv gick innan synen"
+    assert session.meier_laps_in_a_row == 0
+    assert not session.aborted
+    assert not session.finished
+
+
 def test_meier_full_lap_ends_the_round_without_lives():
     """Ett Meier-påstående som går ett helt varv stänger omgången utan livsförlust.
 

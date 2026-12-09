@@ -510,6 +510,32 @@ player. A forced raise is `unseen=True` only
 when the claimer chose not to look. (`höja` is still a claim, so it counts in
 `BID_ACTIONS`; raises without a look count as `unseen`, not bluffs.)
 
+## Tre Meier-varv i rad avbryter matchen (regel 2026-11-26)
+
+Användaren bad om en gräns för maskinbordet: tre Meier-omgångar i rad, utan att
+något liv förlorats, avbryter matchen. Vid ett riktigt bord tar tålamodet slut
+och någon synar till sist; två mekaniska taktiker kan i stället låta bägaren gå
+varv efter varv utan att något står på spel.
+
+`Session.meier_laps_in_a_row` räknar varven och nollställs vid varje livsförlust
+(i `_resolve_call`). När räknaren når `MAX_MEIER_LAPS_IN_A_ROW` (3) loggas en
+`kind="abort"`-rad i stället för att en ny omgång startar, och `_finish()`
+stänger matchen. Ingen vinner: `Session.aborted` är sant, `_winner()` svarar
+`None`, och `winner_name` sätts aldrig. Räknaren är per bord, inte per spelare:
+det spelar ingen roll vem som öppnade Meier-omgången.
+
+Övervakningen sitter i tre led: raden i loggen (`kind="abort"`, med
+`laps_in_a_row`), `aborted` i `GameRecord` och i JSONL-posten, och `aborted` i
+`summarize` — där avbrutna matcher räknas för sig och hålls utanför
+vinstfrekvensen, eftersom matchen spelades men aldrig avgjordes. Tabellen
+`match` har kolumnen `aborted`. `winner` finns kvar som bokföring av flest liv
+kvar, men den är ingen vinst.
+
+Höj inte gränsen utan att mäta. Med bastaktikerna går 23 Meier-varv på 631
+omgångar (3,6 procent), så tre i rad är ungefär 0,036³ ≈ en gång på 20 000
+omgångar — en på ett par tusen matcher. Slår regeln till ofta är det bordet som
+är problemet, inte gränsen.
+
 ## Prose style for docs: no bold
 
 Do not bold words in running text. It was used for emphasis on nearly every

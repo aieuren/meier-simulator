@@ -214,6 +214,11 @@ class GameRecord:
     #: nya matcher spelas på ett bord som minns; fältet finns kvar för äldre
     #: loggar, där serier kunde spelas utan minne.
     memory: bool = True
+    #: Sant när simulatorn avbröt matchen: tre Meier-omgångar i rad utan
+    #: livsförlust (``session.MAX_MEIER_LAPS_IN_A_ROW``). Ingen vann då.
+    #: ``winner`` finns ändå, som bokföring av flest liv kvar, men matchen
+    #: räknas inte som avgjord i statistiken.
+    aborted: bool = False
 
     def to_dict(self) -> dict[str, Any]:
         return protocol.compact(
@@ -230,6 +235,7 @@ class GameRecord:
                 "lives_per_player": self.lives_per_player,
                 "memory": self.memory,
                 "rounds": self.rounds,
+                "aborted": self.aborted,
                 "winner": self.winner,
                 "winner_role": self.winner_role,
                 "starter": self.starter,
@@ -333,6 +339,7 @@ def play_match(
         winner=winner,
         winner_role=winner_role,
         rounds=session.round,
+        aborted=session.aborted,
         lives=remaining,
         elimination_order=_elimination_order(session.log),
         events=[e.to_dict() for e in session.log],
@@ -749,9 +756,16 @@ def summarize(records: list[dict[str, Any]]) -> dict[str, Any]:
     rapporteras separat, eftersom de inte är slumpmässiga: en modell som svarar
     503 faller bort oftare just när den pressas, och då skulle en tyst
     bortskrivning försköna statistiken.
+
+    Avbrutna matcher (``aborted: true``) spelades, så deras omgångar och
+    påståenden räknas, men de avgjordes aldrig: ingen vinner, och de hålls
+    utanför vinstfrekvensen. De rapporteras för sig, eftersom ett avbrott är
+    ett mått på att bordet snurrade — inte på vem som spelade bäst.
     """
     played = [rec for rec in records if not rec.get("failed")]
     failed = [rec for rec in records if rec.get("failed")]
+    aborted = [rec for rec in played if rec.get("aborted")]
+    decided = [rec for rec in played if not rec.get("aborted")]
     per_role: dict[str, dict[str, Any]] = {}
     role_params: dict[str, set[tuple]] = {}
     total_games = len(played)
@@ -767,10 +781,11 @@ def summarize(records: list[dict[str, Any]]) -> dict[str, Any]:
 
     for rec in played:
         total_rounds += rec.get("rounds", 0)
-        winner_role = rec.get("winner_role") or "okänd"
-        winner_counts[winner_role] = winner_counts.get(winner_role, 0) + 1
-        if rec.get("starter") == rec.get("winner"):
-            starter_wins += 1
+        if not rec.get("aborted"):
+            winner_role = rec.get("winner_role") or "okänd"
+            winner_counts[winner_role] = winner_counts.get(winner_role, 0) + 1
+            if rec.get("starter") == rec.get("winner"):
+                starter_wins += 1
         if rec.get("lives_per_player"):
             lives_per_player.add(int(rec["lives_per_player"]))
 
@@ -820,7 +835,8 @@ def summarize(records: list[dict[str, Any]]) -> dict[str, Any]:
             if role not in per_role:
                 continue
             bucket = per_role[role]
-            bucket["wins"] += 1 if name == rec["winner"] else 0
+            if not rec.get("aborted"):
+                bucket["wins"] += 1 if name == rec["winner"] else 0
             bucket["eliminated"] += 1 if s["eliminated"] else 0
             bucket["lives_lost"] += s["lives_lost"]
             for key in (
@@ -877,6 +893,14 @@ def summarize(records: list[dict[str, Any]]) -> dict[str, Any]:
             "reasons": _failed_reasons(failed),
             "messages": _failed_messages(failed),
         },
+        # Avbrutna matcher: tre Meier-omgångar i rad utan livsförlust. Räknas
+        # för att regeln ska gå att övervaka — slår den aldrig till behövs den
+        # inte, och slår den till ofta är det bordet som är problemet.
+        "aborted": {
+            "count": len(aborted),
+            "rate": _rate(len(aborted), total_games),
+            "games": [rec.get("game") for rec in aborted],
+        },
         "avg_rounds": round(total_rounds / total_games, 3) if total_games else 0.0,
         # Ett Meier-påstående som ingen synade. Sällsynt, och därför intressant:
         # det säger att hela bordet trodde mer än break-even på påståendet.
@@ -885,9 +909,9 @@ def summarize(records: list[dict[str, Any]]) -> dict[str, Any]:
         "winner_counts": winner_counts,
         # Liten eller stor skillnad i vinster? Bara en indikation, aldrig ett bevis.
         "win_difference": win_difference(
-            [(b["name"], b["wins"]) for b in per_role.values()], total_games
+            [(b["name"], b["wins"]) for b in per_role.values()], len(decided)
         ),
-        "starter_win_rate": _rate(starter_wins, total_games),
+        "starter_win_rate": _rate(starter_wins, len(decided)),
         "call_outcomes": call_outcomes,
         "roles": per_role,
         "tactics": _tactics(played),
