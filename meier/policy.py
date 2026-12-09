@@ -76,6 +76,11 @@ def _strength(value: int) -> float:
     return 1.0 - rules.rank(value) / (len(rules.RANKING) - 1)
 
 
+#: Hur ett påstående restes, så som bordet ser det. Bara öppningen ändrar
+#: bilden i bastaktiken; de övriga väntar på bedömningen.
+OPENING = "öppning"
+
+
 @dataclass(frozen=True)
 class CallOdds:
     """Vad en syn på påståendet ``claim`` är värd, och när den går jämnt upp.
@@ -247,7 +252,12 @@ class BasePolicy:
     undantag: tuple[Undantag, ...] = ()
 
     # -- Trons beroende av påståendenivån ----------------------------------
-    def belief(self, claim: int, opponent_q: float | None = None) -> float:
+    def belief(
+        self,
+        claim: int,
+        opponent_q: float | None = None,
+        situation: str | None = None,
+    ) -> float:
         """Tron på att en syn vinner: hur ofta påståendet är falskt.
 
         Utan bedömning svarar tärningarna. Hur ofta når de inte upp till
@@ -257,7 +267,15 @@ class BasePolicy:
         En bedömning flyttar bilden mot vad spelaren sett vid bordet, och
         ``statistics`` avgör hur tungt den väger: 0 ger tärningarna, 1 ger
         bedömningen fullt ut.
+
+        ``situation`` är hur påståendet restes. Vid :data:`OPENING` svarar inte
+        tärningarna, för där följer det av reglerna att en bluff är onödig: den
+        som öppnar har tittat och kan säga sanningen gratis, och ett högre
+        påstående gör bara synen mer lockande. Bilden är då noll, och ingen
+        nivåstatistik flyttar den — statistiken gäller nivåer, inte öppningar.
         """
+        if situation == OPENING:
+            return 0.0
         tärningar = CALL_ODDS[claim].p_win
         if opponent_q is None:
             return tärningar
@@ -337,7 +355,12 @@ class BasePolicy:
 
     # -- Beslut 3b: alla tre svar på ett påstående ------------------------------
     def decide_response(
-        self, claim: int, *, lives: int = 3, opponent_q: float | None = None
+        self,
+        claim: int,
+        *,
+        lives: int = 3,
+        opponent_q: float | None = None,
+        situation: str | None = None,
     ) -> Decision:
         """Välj mellan att syna, skicka vidare och slå.
 
@@ -361,7 +384,7 @@ class BasePolicy:
         ett litet brus på värdena, så nästan lika bra drag ibland byts ut.
         """
         odds = CALL_ODDS[claim]
-        q = self.belief(claim, opponent_q)
+        q = self.belief(claim, opponent_q, situation)
 
         for regel in self.undantag:
             if regel.stämmer(self._situation(claim, lives, q)):

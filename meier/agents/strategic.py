@@ -571,16 +571,28 @@ class StrategicAgent(Agent):
 
     # -- Beslut 4: syna, skicka vidare eller slå --------------------------
     def decide(
-        self, claim: int, *, lives: int = 3, opponent: str | None = None
+        self,
+        claim: int,
+        *,
+        lives: int = 3,
+        opponent: str | None = None,
+        situation: str | None = None,
     ) -> ActionDecision:
-        """Svara på ett påstående. Spelaren ser inte sina egna tärningar här."""
+        """Svara på ett påstående. Spelaren ser inte sina egna tärningar här.
+
+        ``situation`` säger hur påståendet restes, och vid öppningen ändrar det
+        bilden: se :meth:`meier.policy.BasePolicy.belief`.
+        """
         if not rules.is_valid_value(claim):
             raise ValueError(f"{claim} är inte ett giltigt påstående")
         choices = legality.response_actions(claim=claim)
         context = self._response_context(claim, lives, choices, opponent)
         if self.llm is None:
             decision = self.policy.decide_response(
-                claim, lives=lives, opponent_q=self._opponent_prior(claim, opponent)
+                claim,
+                lives=lives,
+                opponent_q=self._opponent_prior(claim, opponent),
+                situation=situation,
             )
             action, reason = decision.action, decision.reason
             options = list(decision.options)

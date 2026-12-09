@@ -520,7 +520,9 @@ Men sannolikheten att vinna är inte hela kalkylen. Han räknar i liv, och en sy
 som slår fel kan kosta mer än ett liv: är påståendet Meier, eller visar
 tärningarna Meier, kostar den två.
 Han synar bara när synen är värd mer i liv än att bära påståendet vidare, och
-han tror att påståendet håller så ofta tärningarna når upp till det.
+han tror att påståendet håller så ofta tärningarna når upp till det. Undantaget
+är omgångens första påstående: där säger reglerna att en bluff är onödig, och då
+skickar han vidare i stället för att betala för en syn.
 
 Därför går gränsen mellan 63 och 62. Vid 63 ligger tärningarna under påståendet
 i 58 fall av 100, och då är synen värd mer än att skicka vidare. Vid 62 håller
@@ -550,33 +552,36 @@ försiktighet, och det syns i det sista svaret.
 Tre spelare: Axel, Berit och Cecilia. Alla har tre liv. Turen går Axel → Berit
 → Cecilia.
 
-**Axel öppnar omgången.** Han tittar i bägaren och ser 31. Han säger **31**, för
+**Axel öppnar omgången.** Han tittar i bägaren och ser 51. Han säger **51**, för
 det är vad tärningarna visar. Ingen bluff.
 
-**Berit får 31.** Tabellen säger **slå** på 31: en syn kan aldrig gå hem där,
-för tärningarna når alltid 31. Hon skakar om bägaren, lyfter på locket och ser
-41. Det räcker över 31, så hon säger **41**.
+**Berit får 51.** Det är omgångens första påstående, och då **skickar hon
+vidare**. Hon synar inte, och hon slår inte: den som öppnar har tittat och kunde
+säga sanningen gratis, så en bluff där är onödig. Att betala för en syn på det
+vore att betala för ingenting.
 
-**Cecilia får 41.** Tabellen säger **skicka vidare**. Tärningarna når 41 i nio
-fall av tio, så en syn vore att betala för nästan ingenting. Axel får 41 och
-skickar han också. Nu har påståendet gått ett helt varv och är tillbaka hos
-Berit, som måste höja.
+**Cecilia får 51.** Hon skickar vidare hon också, av samma skäl. Nu har
+påståendet gått ett helt varv och är tillbaka hos Axel, som måste höja.
 
-Hon slår om bägaren och tittar. Tärningarna visar mindre än 41, alltså mindre än
-det hon måste höja över. Men regeln säger att den som slår måste säga högre, så
-hon säger **42**. Här är hon tvingad att bluffa.
+Han slår om bägaren och tittar. Tärningarna visar mindre än 51, alltså mindre än
+det han måste höja över. Men regeln säger att den som slår måste säga högre, så
+han säger **52**. Här är han tvingad att bluffa.
 
-Så går det varv efter varv. Ingen synar ett påstående som tärningarna nästan
-alltid når, och varje varv tvingar Berit att höja ett steg. När påståendet når
-**63** **synar** Cecilia: där ligger tärningarna under i 58 fall av 100, och
-synen är värd mer än att bära påståendet vidare.
+Nu är det inte längre öppningen. Påståendet 52 restes över ett annat, och där
+svarar tärningarna: de når 52 i sju fall av tio, så Berit skickar vidare. Cecilia
+gör detsamma, och bägaren går ett varv igen. Axel måste höja, ser mindre än 52
+och säger **53**. Så går det varv efter varv: **54**, **61**, **62**. Varje nivå
+håller fortfarande i mer än hälften av fallen, och ingen synar.
 
-Berit slog om och såg 31, långt under de 62 hon måste höja över. Hennes 63 är
-alltså en bluff som regeln tvingade fram, och **Berit förlorar ett liv**.
+När påståendet når **63** **synar** Cecilia: där ligger tärningarna under i 58
+fall av 100, och synen är värd mer än att bära påståendet vidare.
 
-Lägg märke till tre saker. Axel bluffade aldrig i det här partiet – han sa 31
-när han hade 31. Berit bluffade, men bara när regeln tvingade henne att höja, och
-hon höjde alltid bara ett steg. Ingen av dem synade ett lågt påstående, hur ofta
+Axel slog om och såg 32, långt under de 62 han måste höja över. Hans 63 är alltså
+en bluff som regeln tvingade fram, och **Axel förlorar ett liv**.
+
+Lägg märke till tre saker. Axel bluffade aldrig frivilligt – han sa 51 när han
+hade 51. Han bluffade bara när regeln tvingade honom att höja, och då alltid bara
+ett steg. Ingen synade en öppning, och ingen synade ett lågt påstående, hur ofta
 bägaren än gick runt: det är tärningarna som avgör när en syn är värd priset.
 
 #### Fem grundregler
@@ -588,7 +593,8 @@ noll; med 0,2 tar han ibland ett annat, nästan lika bra drag.
 1. **Öppnar du omgången: säg vad tärningarna visar.** Alltid. Ingen bluff.
 2. **Får du ett påstående på 21, 11, 22, 33, 44, 55, 66, 65, 64 eller 63,
    syna.** Där ligger tärningarna under påståendet oftare än inte, och då är
-   synen värd priset.
+   synen värd priset. Undantaget är omgångens första påstående: där skickar du
+   vidare, för den som öppnar har ingen anledning att ljuga.
 3. **Får du 62, 61, 54, 53, 52, 51, 43, 42, 41 eller 32, skicka vidare.** Där
    håller påståendet oftast, och en syn är bara en kostnad.
 4. **Får du 31, slå.** En syn kan aldrig gå hem på 31, för tärningarna når

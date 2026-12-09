@@ -27,7 +27,7 @@ av det.
 
 | Hur påståendet uppstod | Vad bordet ser | Vad det betyder |
 |---|---|---|
-| Spelaren öppnar omgången | att spelaren slog och tittade | Fritt val. Sanningen är gratis, så en bluff här är frivillig och kräver ett skäl. Ett underspel är också möjligt. |
+| Spelaren öppnar omgången | att spelaren slog och tittade | Fritt val. Sanningen är gratis, så en bluff här är frivillig och kräver ett skäl. Ett underspel är också möjligt. Bastaktiken räknar därför inte med någon bluff alls här. |
 | Spelaren slog om och tittade | att spelaren slog och tittade | Sanningen är gratis igen. En bluff är frivillig, och påståendet måste över det som redan står. |
 | Spelaren slog om utan att titta | att spelaren slog utan att titta | Spelaren vet inte vad tärningarna visar. Påståendet är en gissning, och en hög gissning är oftast falsk. |
 | Ett fullt varv: spelaren måste höja | att bägaren gått laget runt, och om spelaren tittade | Som ovan, men påståendet måste över spelarens eget. Räcker inte tärningarna är det en bluff, vare sig spelaren vill eller inte. |
@@ -60,8 +60,9 @@ påstående. Ansvaret flyttas, inte påståendet.
 
 ## Vad bilden blir
 
-**Tärningarna får svara.** Spelaren frågar hur ofta tärningarna når upp till det
-som sades, och det talet gäller — oavsett hur påståendet uppstod:
+**Tärningarna får svara** — utom vid öppningen. Efter omgångens första påstående
+frågar spelaren hur ofta tärningarna når upp till det som sades, och det talet
+gäller:
 
 - 32 håller i 95 fall av 100.
 - 65 håller i 27 fall av 100.
@@ -71,7 +72,18 @@ Det är den grövsta bilden som finns, och den enda som inte är en gissning om 
 motståndaren väljer nivå. Priset är att den inte skiljer en ärlig spelare från en
 bluffare: den ser bara hur svårt påståendet är att ha.
 
-Situationerna ovan styr alltså inte bastaktikens bild. De finns för att
+**Öppningen är undantaget, och det följer av reglerna.** Den som öppnar har
+tittat, och vid första påståendet är hela rangordningen laglig: sanningen kostar
+ingenting. Ett högre påstående gör bara synen mer lockande, eftersom synchansen
+stiger med nivån — 4,6 fall av 100 vid 32, 73 vid 65. En bluff vid öppningen är
+alltså sämre än sanningen utan att ge något igen, och bilden är noll där. Den som
+svarar skickar vidare i stället för att betala för en syn.
+
+Det gäller även när bordet har statistik. Talen i modellen räknas per nivå, inte
+per situation, så de säger ingenting om just öppningar — och då flyttar de inte
+heller bilden där.
+
+De tre andra situationerna styr fortfarande inte bilden. De finns för att
 bedömningen senare ska kunna skilja dem åt: en spelare som alltid höjer ett steg,
 eller alltid höjer till 66, är läsbar — och då ska bilden flytta sig från
 tärningarna mot det spelaren faktiskt gör.

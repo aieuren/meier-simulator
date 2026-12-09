@@ -18,6 +18,7 @@ from meier import rules
 from meier.agents.roster import ROSTER
 from meier.policy import (
     CALL_ODDS,
+    OPENING,
     AgentParams,
     BasePolicy,
 )
@@ -176,6 +177,26 @@ def test_response_can_shake_when_shaking_is_best():
     # bättre än att skicka vidare 31.
     calm = BasePolicy(AgentParams(unpredictability=0.0))
     assert calm.decide_response(31).action == "slå"
+
+
+def test_the_opening_claim_is_believed():
+    # Den som öppnar har tittat och kan säga sanningen gratis. Ett högre
+    # påstående gör bara synen mer lockande, så en bluff där är sämre än
+    # sanningen utan att ge något igen. Bilden är då noll, och svaret blir att
+    # skicka vidare i stället för att betala för en syn.
+    base = BasePolicy(AgentParams())
+    assert base.belief(66, situation=OPENING) == 0.0
+    assert base.decide_response(66, situation=OPENING).action == "skicka"
+    # Utan situationen svarar tärningarna, precis som förut.
+    assert base.belief(66) == CALL_ODDS[66].p_win
+    assert base.decide_response(66).action == "syna"
+
+
+def test_the_opening_picture_does_not_move_with_the_statistics():
+    # Statistiken gäller nivåer, inte öppningar. En spelare som väger bedömningen
+    # fullt ut tror ändå på en öppning, för bordet har inget sagt om öppningar.
+    bedömare = BasePolicy(AgentParams(statistics=1.0, reading=1.0))
+    assert bedömare.belief(66, opponent_q=0.9, situation=OPENING) == 0.0
 
 
 def test_response_meier_is_not_forced_to_call():
