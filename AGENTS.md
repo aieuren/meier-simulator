@@ -652,6 +652,30 @@ Två saker som är lätta att ha sönder:
 - Historiken kortas: sammanhängande "skickade vidare" slås ihop, och en omgång
   med fler än sju satser kortas i mitten. Utan det blev ett Meier-varv 40 satser.
 
+## Vad som styr prompten när en profil konfigureras om
+
+`profiler/<namn>.yaml` läses en gång vid import (`ROSTER = _bygg_roster()`), så en
+ändrad profil slår igenom först när appen startas om.
+
+Automatiskt, utan kodändring:
+
+| Ändring i profilen | Var det syns |
+| --- | --- |
+| `name`, `description` | första raderna i systemprompten |
+| `caution`, `statistics`, `unpredictability` | `DIN SPELSTIL` (nivåord och talet, t.ex. "medel (55 av 100)") och `SÅ SPELAR DU` |
+| `reading = 0` | ingen motståndarbild alls, trots att det finns en tracker |
+
+Två saker ändras inte av en profil, och det är avsiktligt respektive en lucka:
+
+- Nivåorden och meningarna i `profile_text.py` är skrivna för hand. Talet skrivs
+  ut i klartext, men prosan byter först vid 0,2, 0,4, 0,6 och 0,8. Att ändra
+  0,50 till 0,55 byter bara siffran.
+- `taktiker/<namn>.yaml` (`Tal`, `undantag`, `regler`) styr bara `BasePolicy`,
+  alltså regelspelaren. En LLM-spelare får exakt samma prompt oavsett taktikfil:
+  två profiler med `synmarginal` 0,13 och 0,9 ger identisk systemprompt. Vill man
+  att en taktik ska påverka LLM-spelet måste den översättas till text i
+  `profile_text.py` eller `strategic.py`.
+
 ## Reasoning is logged for every decision (for later analysis)
 
 The model's free-text `reasoning` is stored on every logged decision, so it can
