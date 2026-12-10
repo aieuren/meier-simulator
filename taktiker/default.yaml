@@ -1,5 +1,6 @@
 # Bastaktiken: väger syna, skicka och slå mot varandra i förväntade liv.
 # Räkneregeln bor i meier/policy.py; den här filen äger talen.
+# Vad talen betyder och rimliga intervall: docs/forslag-styrfiler.md avsnitt 4.
 taktik: default
 regler: meier-2026-12
 beskrivning: >
