@@ -293,7 +293,7 @@ Protokollet är byggt för efteranalys, och formatet beskrivs i
 - `events`: varje åtgärd med spelare, roll, tärningsutfall, påstående, om
   spelaren hade tittat (och om påståendet var sant eller en bluff), tidigare
   påstående, livsställning och omgångsnummer. Regelspelare får dessutom
-  `options`: de drag den vägde, med väntevärde utan brus (`base`) och med
+  `options`: de drag den vägde, med väntevärde före slumpen (`base`) och efter
   (`value`), samt `belief`, `best_action`, `best_value` och `noise_cost` – vad
   oförutsägbarheten kostade i väntevärde,
 - `player_stats`: per spelare antal påståenden, slag utan att titta, bluffar,

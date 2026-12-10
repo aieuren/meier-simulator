@@ -128,6 +128,7 @@ def test_varje_forbjudet_ord_har_en_ersattning(undviks):
 # regel.
 _FORBJUDNA = (
     r"blint",
+    r"brus\w*",
     r"brytare\w*",
     r"hållare\w*",
     r"läsanrop\w*",

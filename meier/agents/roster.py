@@ -131,14 +131,25 @@ def make_player(key: str, *, llm=None):
             raise ValueError(
                 f"{profile.name} spelar utan LLM och kan inte få någon LLM-klient."
             )
-        return StrategicAgent(profile.role, profile.params, policy=profile.policy())
+        return StrategicAgent(
+            profile.role,
+            profile.params,
+            policy=profile.policy(),
+            taktik=profile.taktik,
+        )
 
     if llm is None:
         raise ValueError(
             f"{profile.name} är en LLM-spelare och kräver en LLM-klient. "
             f"Vill du spela rollen som regelspelare använder du make_rule_player()."
         )
-    return StrategicAgent(profile.role, profile.params, policy=profile.policy(), llm=llm)
+    return StrategicAgent(
+        profile.role,
+        profile.params,
+        policy=profile.policy(),
+        llm=llm,
+        taktik=profile.taktik,
+    )
 
 
 def make_rule_player(key: str):
@@ -151,7 +162,12 @@ def make_rule_player(key: str):
     from .strategic import StrategicAgent
 
     profile = get_profile(key)
-    return StrategicAgent(profile.role, profile.params, policy=profile.policy())
+    return StrategicAgent(
+        profile.role,
+        profile.params,
+        policy=profile.policy(),
+        taktik=profile.taktik,
+    )
 
 
 def make_players(keys, *, llm_factory=None, reader_factory=None):

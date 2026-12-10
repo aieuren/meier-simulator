@@ -1155,7 +1155,7 @@ def _abilities(per_role: dict[str, dict[str, Any]]) -> dict[str, Any]:
     Detta är svaret på frågan serien finns för: vilka förmågor lönar sig. Varje
     förmåga delas i nivåer (samma ord som spelarbeskrivningen använder), och
     varje nivå får vinstfrekvens, snitt liv kvar och beteendemått. Med få
-    matcher per nivå är talen brusiga, därför redovisas ``games`` alltid.
+    matcher per nivå är talen osäkra, därför redovisas ``games`` alltid.
     """
     from .agents.profile_text import level_name
 

@@ -71,7 +71,7 @@ class ActionDecision:
     reasoning: str
     role: str
     #: Regelspelarens vägning: varje alternativ med sitt förväntade
-    #: livsöverskott (``base`` utan brus, ``value`` med). En LLM-spelare har
+    #: livsöverskott (``base`` före slumpen, ``value`` efter). En LLM-spelare har
     #: ingen sådan värdering och lämnar listan tom.
     options: list[dict] | None = None
     belief: float | None = None

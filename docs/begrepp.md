@@ -65,6 +65,7 @@ här står bara termen och en rad om vad den är.
 | Sekreteraren | Den aritmetiska bokföringen som ger bedömaren underlag. |
 | Serie | Många matcher i följd vid samma bord. |
 | Skicka vidare | Att ta över påståendet utan att höja. |
+| Slump (`jitter`) | Oförutsägbarheten som kan flytta en värdering; loggen säger att slumpen avgjorde. |
 | Slå | Att skaka en ny bägare. |
 | Speltaktik (`tactic`) | Hur spelaren väljer drag: formeln bor i koden, talen och undantagen i taktikfilen. |
 | Statistik (`statistics`) | Parametern som styr hur mycket sannolikheter får väga. |
@@ -84,6 +85,7 @@ här står bara termen och en rad om vad den är.
 | Ord | Använd i stället |
 |---|---|
 | blint, spelar blint | utan bild av motståndarna |
+| brus, brusar, brusigt | slumpen, slumpar, osäkert |
 | brytare, LLM-brytare | val (LLM eller inte) |
 | går att läsa, om ett mönster | går att genomskåda |
 | hållare | den som bär påståendet |

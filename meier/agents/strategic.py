@@ -35,6 +35,7 @@ from .. import rules
 from ..llm import LLMClient, LLMError, parse_json_object
 from ..opponents import OpponentProfile, OpponentTracker
 from ..policy import CALL_ODDS, OPENING, AgentParams, BasePolicy
+from ..taktik import Taktik, taktik_text
 from ..tableview import TableView
 from .. import legality
 from . import profile_text
@@ -71,10 +72,13 @@ class StrategicAgent(Agent):
         policy: BasePolicy | None = None,
         llm: LLMClient | None = None,
         reader: OpponentReader | None = None,
+        taktik: Taktik | None = None,
     ):
         self.role = role
         self.llm = llm
         self.params = params
+        #: Taktiken som underlag. Modellen får läsa den, men aldrig överta den.
+        self.taktik = taktik
         self.tracker = tracker
         self.policy = policy or BasePolicy(params)
         self.reader = reader or OpponentReader(llm=llm, owner=role.name)
@@ -91,6 +95,7 @@ class StrategicAgent(Agent):
             f"{self.role.description}\n\n"
             "DIN SPELSTIL\n"
             f"{profile_text.describe(self.params)}\n\n"
+            f"{self._taktik_avsnitt()}"
             "REGLER\n"
             f"{RULES}\n\n"
             f"{CRITERIA}\n\n"
@@ -98,6 +103,24 @@ class StrategicAgent(Agent):
             "det du säger.\n\n"
             "Du fattar själv alla beslut. Du får bara välja bland de lagliga "
             "alternativ som anges i uppgiften. Svara alltid med JSON."
+        )
+
+    def _taktik_avsnitt(self) -> str:
+        """Taktiken som underlag, eller tom sträng om agenten inte har någon.
+
+        Talen i taktiken beskriver bordet och vad spelaren får göra. Trösklarna
+        i samma fil stannar i :class:`~meier.policy.BasePolicy`; se
+        :data:`~meier.taktik.BARA_MEKANIK`.
+        """
+        if self.taktik is None:
+            return ""
+        text = taktik_text(self.taktik)
+        if not text:
+            return ""
+        return (
+            "DIN SPELTAKTIK\n"
+            "Så spelar den spelare du är, och så ser den på bordet:\n"
+            f"{text}\n\n"
         )
 
     # -- Motståndarbild ---------------------------------------------------

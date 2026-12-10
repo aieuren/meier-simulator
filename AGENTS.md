@@ -665,16 +665,38 @@ Automatiskt, utan kodändring:
 | `caution`, `statistics`, `unpredictability` | `DIN SPELSTIL` (nivåord och talet, t.ex. "medel (55 av 100)") och `SÅ SPELAR DU` |
 | `reading = 0` | ingen motståndarbild alls, trots att det finns en tracker |
 
-Två saker ändras inte av en profil, och det är avsiktligt respektive en lucka:
+En sak ändras inte av en profil:
 
 - Nivåorden och meningarna i `profile_text.py` är skrivna för hand. Talet skrivs
   ut i klartext, men prosan byter först vid 0,2, 0,4, 0,6 och 0,8. Att ändra
   0,50 till 0,55 byter bara siffran.
-- `taktiker/<namn>.yaml` (`Tal`, `undantag`, `regler`) styr bara `BasePolicy`,
-  alltså regelspelaren. En LLM-spelare får exakt samma prompt oavsett taktikfil:
-  två profiler med `synmarginal` 0,13 och 0,9 ger identisk systemprompt. Vill man
-  att en taktik ska påverka LLM-spelet måste den översättas till text i
-  `profile_text.py` eller `strategic.py`.
+
+Speltaktiken når också prompten, via `taktik_text()` i `DIN SPELTAKTIK`. Gränsen
+går mellan tal om bordet och trösklar i formeln:
+
+- `TILL_PROMPTEN` — `synchans_lägst`, `synchans_högst`, `bluff_oppning`,
+  `avstå_titt_andel`, `annans_liv_vikt`, plus taktikens egen `beskrivning`.
+  Meningarna är samma som taktikfliken visar (`MENINGAR`), så gränssnitt och
+  prompt kan inte säga olika saker.
+- `BARA_MEKANIK` — `synmarginal`, `synmarginal_per_försiktighet`, `svaj_i_liv`.
+  Som text blir de regler modellen följer i stället för att spela; läggskepnaden
+  står redan i `DIN SPELSTIL` med ord.
+- `undantag` når aldrig prompten. De är färdiga beslut.
+
+`tests/test_taktik_text.py` vaktar att varje fält i `Tal` är antingen renderat
+eller utelämnat med skäl, så ett nytt tal inte kan smyga in eller ut i tysthet.
+
+## Loggraden för ett svar
+
+Regelspelarens rad skriver ut alla tre alternativen i fast ordning, med det valda
+sist markerat i meningen: `Motivering: syna 1,04, skicka 0,12 och slå −0,21 liv.
+Synen vägde tyngst.` Avgjorde slumpen sägs det rakt ut. En LLM-spelare har inga
+värden; där står i stället `Kunde välja: syna, skicka eller slå.` — och vid Meier
+bara två, eftersom Meier inte kan slås över.
+
+Ordet "brus" används inte längre, varken i loggen eller i koden. Det heter
+"slumpen" (eller "osäkra" om statistik), och står i `docs/begrepp.md` andra
+sektionen. `tests/test_begrepp.py` fångar återfall.
 
 ## Reasoning is logged for every decision (for later analysis)
 
