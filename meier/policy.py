@@ -182,10 +182,10 @@ class Decision:
     claim: int | None = None
     reason: str = ""
     #: De alternativ policyn vägde, med sitt förväntade livsöverskott. ``value``
-    #: är det brusade värdet som faktiskt avgjorde valet, ``base`` samma värde
-    #: utan brus. Skillnaden dem emellan är vad oförutsägbarheten kostade.
+    #: är det värdet efter slumpen som faktiskt avgjorde valet, ``base`` samma
+    #: värde före. Skillnaden dem emellan är vad oförutsägbarheten kostade.
     options: list[dict] = field(default_factory=list)
-    #: Värdet för det valda draget (brusat), och tron ``q`` som låg bakom.
+    #: Värdet för det valda draget (efter slumpen), och tron ``q`` som låg bakom.
     value: float | None = None
     belief: float | None = None
 
@@ -283,9 +283,10 @@ class BasePolicy:
         """Ett litet avvikelsebelopp som gör draget svårare att läsa.
 
         Agenten väljer inte slumpmässigt bland alternativen — det vore att kasta
-        bort spelet. Den lägger i stället ett brus på sina värderingar, så att två
+        bort spelet. Den lägger i stället in ett litet inslag av slump i sina
+        värderingar, så att två
         nästan lika bra drag ibland byts ut mot varandra. Med
-        ``unpredictability = 0`` blir bruset noll och agenten helt mekanisk.
+        ``unpredictability = 0`` försvinner inslaget och agenten blir helt mekanisk.
         """
         if self.params.unpredictability <= 0.0:
             return 0.0
@@ -358,7 +359,7 @@ class BasePolicy:
         Ingen av de tre tvingas fram. ``slå`` väljs bara när det slår båda
         andra, och ``syna`` behåller sin tröghetströskel så att en syn nära
         break-even inte blir ett lotteri om livet. ``unpredictability`` lägger
-        ett litet brus på värdena, så nästan lika bra drag ibland byts ut.
+        ett litet inslag av slump i värdena, så nästan lika bra drag ibland byts ut.
         """
         odds = CALL_ODDS[claim]
         q = self.belief(claim, opponent_q, situation)

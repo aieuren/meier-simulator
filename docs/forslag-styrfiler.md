@@ -237,7 +237,7 @@ avgöra för ett enskilt drag, eftersom ingen vet vad som hade hänt annars.
 - **Uttrycksspråk i filen.** Formler stannar i koden tills en andra formel
   behövs.
 - **`nära`.** Se avsnitt 11.
-- **Tabellvy ur filen.** Stryks. Den visar det brusfria förstahandsvalet, inte
+- **Tabellvy ur filen.** Stryks. Den visar förstahandsvalet före slumpen, inte
   vad spelaren gör, och inbjuder till samma misstag som en gång gjorde att
   slå-värdet lästes fel.
 - **Villkor på fler saker** (antal spelare kvar, om den som påstod tittade).
@@ -261,7 +261,7 @@ eftersom `ingen` är standard.
 ## 15. Ändringar sedan version 2
 
 1. Inga uttryck i filen. Talen är tal; formeln bor i koden.
-2. Bruset in i alla tre formlerna, som **en** dragning per beslut.
+2. Slumpen in i alla tre formlerna, som **en** dragning per beslut.
 3. Höjningen som slå värderas mot står på rätt plats: i värderingen, inte i
    påståendet efteråt.
 4. Fullt varv utan titt får sitt påstående utskrivet.

@@ -1151,7 +1151,7 @@ def test_a_call_says_why_it_was_made():
     )
     assert public == "Cecilia synar 63"
     assert internal == [
-        "Motivering: synen vägde tyngst, 1,04 liv mot 0,12 för att skicka vidare."
+        "Motivering: syna 1,04, skicka 0,12 och slå −0,21 liv. Synen vägde tyngst."
     ]
 
 
@@ -1160,7 +1160,7 @@ def test_a_pass_says_why_it_was_made():
         _entry(action="skicka", options=_alternativ(syna=-0.45, skicka=0.05))
     )
     assert (
-        "Motivering: att skicka vidare vägde tyngst, 0,05 liv mot −0,45 för synen."
+        "Motivering: syna −0,45 och skicka 0,05 liv. Att skicka vidare vägde tyngst."
         in internal
     )
 
@@ -1176,18 +1176,21 @@ def test_a_shake_says_why_it_was_made():
     )
     # Påståendets egen motivering står kvar, och valet får en egen rad.
     assert "Motivering: Visar 63; påstår 64." in internal
-    assert "Motivering: slaget vägde tyngst, 0,05 liv mot −0,30 för att skicka vidare." in internal
+    assert (
+        "Motivering: syna −0,83, skicka −0,30 och slå 0,05 liv. Slaget vägde tyngst."
+        in internal
+    )
 
 
-def test_noise_is_named_when_it_decided():
-    # Bruset valde ett sämre drag: då sägs det rakt ut i stället för att låtsas
-    # att det valda draget var bäst.
+def test_chance_is_named_when_it_decided():
+    # Slumpen valde ett sämre drag: då sägs det rakt ut i stället för att
+    # låtsas att det valda draget var bäst.
     _, internal = describe_entry(
         _entry(action="slå", accepted_claim=63, options=_alternativ(syna=-0.10, skicka=-0.00, slå=-0.30))
     )
     assert (
-        "Motivering: bruset avgjorde. Slaget gav −0,30 liv mot 0,00 för att skicka vidare."
-        in internal
+        "Motivering: syna −0,10, skicka 0,00 och slå −0,30 liv. "
+        "Det var jämnt, och slumpen avgjorde." in internal
     )
 
 
@@ -1251,7 +1254,8 @@ def test_send_on_keeps_the_claim_public_and_the_dice_inside():
 def test_call_is_public_and_leaves_the_reveal_to_the_call_box():
     public, internal = describe_entry(_entry(action="syna"))
     assert public == "Cecilia synar 63"
-    assert internal == []
+    # Bara de tre alternativen – tärningarna och facit hör till synrutan.
+    assert internal == ["Kunde välja: syna, skicka eller slå."]
 
 
 def test_life_and_game_over_rows_are_public():
@@ -1465,3 +1469,55 @@ def test_table_view_shows_lives_and_finished_rounds():
     assert [namn for namn, _ in vy.lives] == [p.name for p in session.players]
     assert vy.events  # minst en färdigspelad omgång
     assert all(händelse.text.startswith("Omgång ") for händelse in vy.events)
+
+
+def test_the_line_names_all_three_answers_in_a_fixed_order():
+    # Den som läser loggen ska se hela vägningen, inte bara det valda.
+    _, internal = describe_entry(
+        _entry(action="skicka", options=_alternativ(syna=0.31, skicka=0.42, slå=0.08))
+    )
+    rad = next(n for n in internal if n.startswith("Motivering: "))
+    assert "syna 0,31" in rad
+    assert "skicka 0,42" in rad
+    assert "slå 0,08" in rad
+    assert rad.index("syna") < rad.index("skicka") < rad.index("slå")
+
+
+def test_a_tie_in_the_written_numbers_names_the_chance():
+    # Slaget valdes trots att skicka var högst, och de utskrivna talen är lika.
+    # Då ska raden säga att det var jämnt i stället för att peka ut en vinnare.
+    _, internal = describe_entry(
+        _entry(
+            action="slå",
+            accepted_claim=63,
+            options=_alternativ(syna=-0.40, skicka=-0.30, slå=-0.301),
+        )
+    )
+    rad = next(n for n in internal if n.startswith("Motivering: "))
+    assert rad.endswith("Slaget och att skicka vidare vägde jämnt, och slumpen avgjorde.")
+
+
+def test_an_llm_response_lists_the_three_answers():
+    # Utan värden finns ingen vägning, men loggen ska visa vad som stod till buds.
+    _, internal = describe_entry(_entry(action="skicka"))
+    assert "Kunde välja: syna, skicka eller slå." in internal
+
+
+def test_an_llm_response_at_meier_lists_two():
+    _, internal = describe_entry(_entry(action="skicka", claim=21))
+    assert "Kunde välja: syna eller skicka. 21 – Meier kan inte slås över." in internal
+
+
+def test_no_log_line_uses_the_old_word():
+    # Ordet förklarar ingenting för den som läser loggen.
+    rader = []
+    for handling in ("syna", "skicka", "slå"):
+        rader += describe_entry(
+            _entry(
+                action=handling,
+                accepted_claim=63,
+                options=_alternativ(syna=0.10, skicka=0.05, slå=-0.02),
+            )
+        )[1]
+    gammalt = "bru" + "s"  # ordet är förbjudet i källkoden, se docs/begrepp.md
+    assert not any(gammalt in rad.lower() for rad in rader)

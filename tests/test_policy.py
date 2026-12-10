@@ -233,7 +233,7 @@ def test_response_never_invents_a_claim(base):
 
 
 def test_response_picks_the_best_available_option():
-    # Slå får bara väljas när det faktiskt är bäst av de tre. Bruset stängs av
+    # Slå får bara väljas när det faktiskt är bäst av de tre. Slumpen stängs av
     # här: testet mäter värderingen, inte variationen.
     base = BasePolicy(AgentParams(unpredictability=0.0))
     for claim in rules.RANKING:

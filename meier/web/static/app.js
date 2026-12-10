@@ -1442,7 +1442,7 @@ function abilityTables(abilities) {
     "Förmåga mot utfall",
     `<p class="hint">
       Varje förmåga delas i nivåer. Läs raderna mot varandra: skiljer sig
-      vinstfrekvensen mellan nivåerna? Med få matcher per nivå är talen brusiga,
+      vinstfrekvensen mellan nivåerna? Med få matcher per nivå är talen osäkra,
       så väg alltid in antalet matcher.
     </p>
     ${blocks}`,
@@ -1815,7 +1815,7 @@ function renderQuotaLine(q) {
   if (q.exhausted_hint) {
     text += ` Google uppgav vid 429: kvoten fylls på om ${q.exhausted_hint}.`;
   }
-  // Utan LLM:en förbrukas ingen kvot, så då är raden bara brus.
+  // Utan LLM:en förbrukas ingen kvot, så då säger raden ingenting.
   line.hidden = !($("matchDecideWithLlm").checked || $("matchReadWithLlm").checked);
   line.className = "hint quota-line" + (left ? "" : " warn");
   line.textContent = text;

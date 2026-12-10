@@ -204,7 +204,7 @@ def decision_fields(decision) -> dict:
     Regelspelaren väger alternativen mot varandra och väljer det högsta. Då är
     ``best_value`` och det valda dragets värde samma sak, och skillnaden blir
     noll. Fältet som betyder något är i stället ``noise_cost``: hur mycket
-    oförutsägbarheten (bruset) flyttade väntevärdet bort från det renodlat
+    oförutsägbarheten (slumpen) flyttade väntevärdet bort från det renodlat
     bästa draget. Är ``best_action`` något annat än det valda draget kan det
     också bero på att reglerna inte tillät det bästa draget.
     """
@@ -289,7 +289,9 @@ def _name_of_claim(value: int | None) -> str:
     return rules.name(value) if value is not None else "?"
 
 
-#: De tre svaren som de skrivs i en motivering.
+#: De tre svaren som de skrivs i en motivering, i fast ordning så att
+#: loggrader går att jämföra.
+_SVARSORDNING = ("syna", "skicka", "slå")
 _SVARSNAMN = {"syna": "synen", "skicka": "att skicka vidare", "slå": "slaget"}
 
 
@@ -301,42 +303,62 @@ def _tal(värde: float) -> str:
 
 
 def svarsmotivering(entry: LogEntry) -> str:
-    """Kort motivering till ett svar: varför just syna, skicka eller slå.
+    """Kort motivering till ett svar: vad alla tre alternativen var värda.
 
     Regelspelaren har inga egna ord, men den vägde tre tal mot varandra. Raden
-    säger vilket som vägde tyngst och vad det näst bästa gav. Avgjorde bruset
-    (``oförutsägbarhet``) sägs det rakt ut, för då är det valda talet inte det
-    högsta.
+    skriver ut alla tre i fast ordning och säger vilket som vägde tyngst.
+    Avgjorde slumpen (``oförutsägbarhet``) sägs det rakt ut, för då är det valda
+    talet inte det högsta. Slumpen heter slumpen också i loggen: ordet vi
+    använde förut förklarade ingenting
+    för den som läser loggen.
     """
-    alternativ = [
-        o for o in (entry.options or []) if o.get("action") in _SVARSNAMN
-    ]
+    alternativ = [o for o in (entry.options or []) if o.get("action") in _SVARSNAMN]
     valt = next((o for o in alternativ if o["action"] == entry.action), None)
     if valt is None:
         return ""
-    andra = [o for o in alternativ if o["action"] != entry.action]
-    if not andra:
+    per = {o["action"]: o for o in alternativ}
+    ordning = [a for a in _SVARSORDNING if a in per]
+    if len(ordning) < 2:
         return ""
-    bästa = max(andra, key=lambda o: o["base"])
-    valt_tal = _tal(valt["base"])
-    bästa_tal = _tal(bästa["base"])
+
+    lista = ", ".join(f"{a} {_tal(per[a]['base'])}" for a in ordning[:-1])
+    lista += f" och {ordning[-1]} {_tal(per[ordning[-1]]['base'])} liv"
+
     valt_namn = _SVARSNAMN[entry.action]
-    bästa_namn = _SVARSNAMN[bästa["action"]]
-    # Jämför de tal som skrivs ut, inte de osynliga decimalerna: annars kan
-    # raden säga att bruset avgjorde mellan två tal som ser lika ut.
-    if valt_tal == bästa_tal:
-        return (
-            f"Motivering: {valt_namn} och {bästa_namn} vägde jämnt, "
-            f"{valt_tal} liv. Bruset avgjorde."
+    bästa = max((a for a in ordning if a != entry.action), key=lambda a: per[a]["base"])
+    if valt["base"] >= per[bästa]["base"]:
+        slut = f"{valt_namn.capitalize()} vägde tyngst."
+    elif _tal(valt["base"]) == _tal(per[bästa]["base"]):
+        slut = (
+            f"{valt_namn.capitalize()} och {_SVARSNAMN[bästa]} vägde jämnt, "
+            "och slumpen avgjorde."
         )
-    if valt["base"] < bästa["base"]:
-        return (
-            f"Motivering: bruset avgjorde. {valt_namn.capitalize()} gav "
-            f"{valt_tal} liv mot {bästa_tal} för {bästa_namn}."
-        )
+    else:
+        # Jämför de tal som skrivs ut: annars kan raden säga att slumpen
+        # avgjorde mellan två tal som ser lika ut.
+        slut = "Det var jämnt, och slumpen avgjorde."
+    return f"Motivering: {lista}. {slut}"
+
+
+def _kunde_välja(entry: LogEntry) -> str:
+    """Vilka svar som stod till buds, för en spelare som inte vägde tal.
+
+    En LLM-spelare lämnar inga alternativvärden, men den som läser
+    loggen ska ändå se att
+    alla tre fanns med — och att slå inte går när påståendet är Meier.
+    """
+    if entry.options:
+        return ""
+    if entry.action == "slå":
+        # Ett slag betyder att en höjning var möjlig, alltså fanns alla tre.
+        return "Kunde välja: syna, skicka eller slå."
+    if entry.claim is None or not rules.is_valid_value(entry.claim):
+        return ""
+    if rules.higher_options(entry.claim):
+        return "Kunde välja: syna, skicka eller slå."
     return (
-        f"Motivering: {valt_namn} vägde tyngst, "
-        f"{valt_tal} liv mot {bästa_tal} för {bästa_namn}."
+        "Kunde välja: syna eller skicka. "
+        f"{_name_of_claim(entry.claim)} kan inte slås över."
     )
 
 
@@ -388,7 +410,11 @@ def describe_entry(entry: LogEntry) -> tuple[str, list[str]]:
     if entry.action == "syna":
         # Facit visas i synrutan som följer raden; varför spelaren synade hör hit.
         motivering = svarsmotivering(entry)
-        return f"{name} synar {claim}", ([motivering] if motivering else [])
+        notes = [motivering] if motivering else []
+        val = _kunde_välja(entry)
+        if val:
+            notes.append(val)
+        return f"{name} synar {claim}", notes
 
     if entry.action == "skicka":
         verdict = "påståendet stämmer" if entry.truth else "påståendet är en bluff"
@@ -399,6 +425,9 @@ def describe_entry(entry: LogEntry) -> tuple[str, list[str]]:
         motivering = svarsmotivering(entry)
         if motivering:
             notes.append(motivering)
+        val = _kunde_välja(entry)
+        if val:
+            notes.append(val)
         return f"{name} skickar vidare {claim}", notes
 
     # påstå, slå och höja: spelaren säger ett påstående.
@@ -411,6 +440,9 @@ def describe_entry(entry: LogEntry) -> tuple[str, list[str]]:
     if entry.action == "slå":
         over = _name_of_claim(entry.accepted_claim or entry.previous_claim)
         notes.append(f"Var tvungen att påstå över {over}.")
+        val = _kunde_välja(entry)
+        if val:
+            notes.append(val)
     elif entry.action == "höja":
         notes.append(
             "Bägaren hade gått ett helt varv, så påståendet måste höjas över "

@@ -370,7 +370,7 @@ MENINGAR: dict[str, tuple[str, str, str]] = {
         "Avstå titt, andel",
         "andel",
         "På ett fullt varv får spelaren titta på tärningarna. Spelaren avstår "
-        "ibland för att vara svårläst: chansen är oförutsägbarheten gånger {p} %.",
+        "ibland för att vara svår att genomskåda: chansen är oförutsägbarheten gånger {p} %.",
     ),
     "annans_liv_vikt": (
         "Annans liv väger",
@@ -439,3 +439,40 @@ def tal_rader(tal: Tal) -> list[dict]:
             }
         )
     return rader
+
+
+#: Talen som en LLM-spelare får se. De säger något om bordet eller om vad
+#: spelaren får göra, alltså sådant modellen kan resonera om.
+TILL_PROMPTEN = (
+    "synchans_lägst",
+    "synchans_högst",
+    "avstå_titt_andel",
+    "annans_liv_vikt",
+    "bluff_oppning",
+)
+
+#: Talen som stannar i mekaniken, med skälet. De är trösklar och amplituder i
+#: formeln; som text blir de regler modellen följer i stället för att spela.
+BARA_MEKANIK = {
+    "synmarginal": "tröskel i formeln, inte en egenskap modellen kan resonera om",
+    "synmarginal_per_försiktighet": "samma tröskel skalad med försiktigheten",
+    "svaj_i_liv": "slumpens storlek i liv; modellen värderar inte i liv",
+}
+
+
+def taktik_text(taktik: "Taktik") -> str:
+    """Taktiken i ord, för systemprompten.
+
+    Samma meningar som taktikfliken visar, så att gränssnittet och prompten
+    aldrig kan säga olika saker om samma tal. ``undantag`` tas aldrig med: de är
+    färdiga beslut, och att lämna dem till modellen vore att lämna över
+    beslutstabellen.
+    """
+    delar: list[str] = []
+    beskrivning = " ".join(taktik.beskrivning.split())
+    if beskrivning:
+        delar.append(beskrivning)
+    for rad in tal_rader(taktik.tal):
+        if rad["nyckel"] in TILL_PROMPTEN:
+            delar.append(rad["mening"])
+    return "\n".join(delar)

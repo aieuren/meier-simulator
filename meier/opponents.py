@@ -734,7 +734,7 @@ class OpponentTracker:
 
         Detta är en grov proxy, inte en egentlig mätning av spelarens slump: den
         fångar *variationen i val*, inte om variationen är klok. Den räcker för
-        att skilja en maskin från en svårläst motståndare.
+        att skilja en maskin från en motståndare som är svår att genomskåda.
         """
         bucket = self.stats.get(player)
         if bucket is None or bucket.decisions < VARIETY_MIN_DECISIONS:
