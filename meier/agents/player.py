@@ -15,6 +15,7 @@ from __future__ import annotations
 from dataclasses import dataclass, replace
 
 from .. import rules
+from .rules_text import CRITERIA, RULES
 from ..llm import LLMClient
 from .base import Agent, Role
 
@@ -96,33 +97,12 @@ class MeierPlayerAgent(Agent):
 
     # -- Systemprompt -------------------------------------------------------
     def system_prompt(self) -> str:
-        ranking = ", ".join(rules.name(v) for v in rules.RANKING)
         return (
             f"Du spelar tärningsspelet Meier som spelaren {self.role.name}.\n"
             f"Roll: {self.role.description}\n"
             f"Spelstil: {self.role.style}\n\n"
-            "REGLER\n"
-            "- Två tärningar läses som ett tal med den högsta tärningen först: 2 och 5 blir 52.\n"
-            "- 21 kallas Meier och är högst. Sedan faller ordningen:\n"
-            f"  {ranking}.\n"
-            "- Ordningen är inte talordning. Läs den som en stege, högst först, och "
-            "jämför bara läge i stegen. Par slår singlar: 11, 22, 33, 44, 55 och 66 "
-            "ligger alla över 65, som är det högsta singelparet. Alltså är 55 högre än "
-            "66, och 44 högre än 65. 66 är bara sjua i ordningen, och sex påståenden "
-            "ligger över det: 55, 44, 33, 22, 11 och 21. Att bordet står på 66 betyder "
-            "alltså inte att bara Meier återstår. 31 är lägst av alla.\n"
-            "- Du har tittat i smyg på tärningarna och ska säga ett påstående till nästa spelare: "
-            "att tärningarna visar minst ett visst värde. Det kan vara sant, ett högre (en bluff) "
-            "eller ett lägre (sant, men svagare).\n"
-            "- Nästa spelare kan Syna (lyfta locket och granska påståendet), Slå (säga ett "
-            "högre påstående; den som slår får alltid titta på sina egna tärningar om den vill) "
-            "eller Skicka vidare (ta över ansvaret för samma påstående, utan att se tärningarna).\n"
-            "- Om bägaren går ett helt varv tillbaka till den som påstod måste denne höja. "
-            "Tärningarna slås då om, och spelaren får själv välja att titta på dem eller påstå utan att titta.\n"
-            "- Om någon synar och tärningarna visar lägre än påståendet förlorar den som påstod ett liv. "
-            "Visar de samma eller högre förlorar den som synade ett liv.\n"
-            "- Meier kostar dubbelt: om påståendet är Meier, eller om tärningarna visar Meier när "
-            "någon synar, förlorar man två liv.\n\n"
+            f"REGLER\n{RULES}\n\n"
+            f"{CRITERIA}\n\n"
             "Terminologi: säg alltid 'påstående' när du talar om det du säger.\n\n"
             "Du svarar ALLTID med ett JSON-objekt och inget annat."
         )

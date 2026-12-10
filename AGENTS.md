@@ -624,6 +624,34 @@ a reply containing `"line"` and asserts it is dropped, one asserts no prompt
 mentions `"line"`, and one checks `choice_line` stays local while
 `choice_reasoning` keeps the model's text.
 
+## Prompten: vad modellen får, och var det bor (2026-11-26)
+
+Prompten är delad i två filer med var sitt ansvar. Lägg inte till text på ett
+tredje ställe.
+
+- `meier/agents/rules_text.py`: `RULES` (spelets regler) och `CRITERIA` (vad ett
+  bra beslut är). Både `StrategicAgent` och `MeierPlayerAgent` läser samma text.
+  Tidigare fanns två kopior, och båda kallade 65 för "det högsta singelparet".
+- `meier/agents/profile_text.py`: profilen i ord. Varje nivå har två rader: hur
+  spelaren *är* (`_CAUTION` m.fl.) och vad hen *gör* (`_CAUTION_DO` m.fl.).
+  Adjektiven ensamma gjorde att 0,5 och 0,8 spelade nästan likadant.
+- `meier/agents/strategic.py`: användarprompten per beslut. `_situation_note`
+  säger hur påståendet restes, `_table_note` visar bordet och `_odds_note` ger
+  tärningarnas sannolikhet och brytpunkten.
+
+Bordet kommer från `meier/tableview.py`. `Session.new` sätter
+`player.table_source = session.table_view`, så vyn byggs när beslutet ska fattas
+och är alltid färsk. Vyn får bara innehålla offentlig information: liv, vilka som
+skickat vidare, och färdigspelade omgångar med de tärningar som avslöjats vid en
+syn. Tärningarna under locket och motståndarnas parametrar hör inte dit.
+
+Två saker som är lätta att ha sönder:
+
+- `_ask` citerar inte modellens eget felaktiga svar i ommodet. När raden löd
+  "43 är inte lagligt här" upprepade modellen 43.
+- Historiken kortas: sammanhängande "skickade vidare" slås ihop, och en omgång
+  med fler än sju satser kortas i mitten. Utan det blev ett Meier-varv 40 satser.
+
 ## Reasoning is logged for every decision (for later analysis)
 
 The model's free-text `reasoning` is stored on every logged decision, so it can

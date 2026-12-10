@@ -340,9 +340,9 @@ def test_rules_text_says_pairs_beat_singles():
     säga att par slår singlar och att sex påståenden ligger över 66.
     """
     from meier import rules
-    from meier.agents.strategic import _RULES
+    from meier.agents.rules_text import RULES
 
-    text = _RULES.format(rang=", ".join(rules.name(v) for v in rules.RANKING))
+    text = RULES.format(rang=", ".join(rules.name(v) for v in rules.RANKING))
 
     assert "Ordningen är inte talordning" in text
     assert "Par slår singlar" in text
@@ -384,3 +384,108 @@ def test_unseen_context_says_low_claims_are_easy_to_raise_over():
     assert sum(1 for r in rolls if rules.is_higher(r, 31)) > sum(
         1 for r in rolls if rules.is_higher(r, 11)
     )
+
+
+# -- Prompten: kriterier, situation, odds och bord ---------------------------
+def test_system_prompt_says_what_a_good_decision_is():
+    """Reglerna säger vad som är lagligt. Prompten måste också säga vad som är bra.
+
+    Utan en kriteriedel fick modellen uppfinna en strategi själv, och då blev
+    synen ett lotteri och bluffen ett mål i sig.
+    """
+    agent = make("berit", ROSTER["berit"].params, OpponentTracker())
+    prompt = agent.system_prompt()
+
+    assert "SÅ FATTAR DU BESLUT" in prompt
+    assert "vinna matchen, inte en enstaka omgång" in prompt
+    assert "jämnt upp" in prompt          # synen ska kräva övertag
+    assert "Meier kostar två liv" in prompt
+    assert "En bluff är inget mål i sig" in prompt
+
+
+def test_system_prompt_does_not_claim_a_single_is_a_pair():
+    """Regeltexten kallade 65 för "det högsta singelparet". En singel är inget par."""
+    agent = make("berit", ROSTER["berit"].params, OpponentTracker())
+    prompt = agent.system_prompt()
+
+    assert "singelpar" not in prompt
+    assert "Par slår singlar" in prompt
+
+
+def test_response_prompt_says_how_the_claim_was_raised():
+    """En öppning är inte som en framtvingad höjning, och modellen måste se vilket.
+
+    Regelspelaren skiljer på dem i tron (``policy.OPENING``). LLM-spelaren fick
+    ingen upplysning alls och var därmed sämre informerad än räkneregelns ägare.
+    """
+    from meier.policy import OPENING
+
+    agent = make("berit", ROSTER["berit"].params, OpponentTracker())
+
+    öppning = agent._response_context(52, 3, ["syna", "skicka"], "Axel", OPENING)
+    tvingad = agent._response_context(52, 3, ["syna", "skicka"], "Axel", "tvingad")
+    otittad = agent._response_context(52, 3, ["syna", "skicka"], "Axel", "otittad")
+
+    assert "kunde säga sanningen gratis" in öppning
+    assert "måste höja" in tvingad
+    assert "utan att titta" in otittad
+    assert "kunde säga sanningen gratis" not in tvingad
+
+
+def test_response_prompt_gives_the_odds_for_the_claim():
+    """Modellen ska inte behöva räkna tärningarnas fördelning själv varje gång."""
+    from meier.policy import CALL_ODDS
+
+    agent = make("berit", ROSTER["berit"].params, OpponentTracker())
+    context = agent._response_context(52, 3, ["syna", "skicka"], "Axel", None)
+
+    chans = round(CALL_ODDS[52].p_win * 100)
+    assert "VAD EN SYN ÄR VÄRD" in context
+    assert f"{chans} % av alla kast" in context
+    assert "Brytpunkten" in context
+    assert f"{round(CALL_ODDS[52].q_star() * 100)} %" in context
+
+
+def test_odds_note_handles_a_claim_that_can_never_lose():
+    """31 kan tärningarna aldrig visa lägre än, så en syn på det vinner aldrig."""
+    agent = make("berit", ROSTER["berit"].params, OpponentTracker())
+    text = agent._odds_note(31)
+    assert "kan inte vinna" in text
+
+
+def test_response_prompt_shows_the_table():
+    """Historiken ska nå prompten: liv, omgångsnummer och vad som hänt nyss."""
+    from meier.tableview import TableEvent, TableView
+
+    agent = make("berit", ROSTER["berit"].params, OpponentTracker())
+    agent.table_source = lambda: TableView(
+        round=4,
+        lives=(("Axel", 2), ("Berit", 0), ("Cecilia", 3)),
+        events=(
+            TableEvent(round=2, text="Berit öppnade med 52; Axel synade 52."),
+        ),
+        passed=("Cecilia",),
+    )
+
+    context = agent._response_context(52, 3, ["syna", "skicka"], "Axel", None)
+
+    assert "BORDET" in context
+    assert "Omgång 4 i matchen" in context
+    assert "Axel 2" in context
+    assert "Berit ute" in context
+    assert "Berit öppnade med 52" in context
+
+
+def test_without_a_table_source_the_prompt_has_no_history():
+    agent = make("berit", ROSTER["berit"].params, OpponentTracker())
+    context = agent._response_context(52, 3, ["syna", "skicka"], "Axel", None)
+    assert "BORDET" not in context
+
+
+def test_retry_message_does_not_repeat_the_bad_claim():
+    """Modellen upprepade sitt eget fel när ommodet citerade det."""
+    agent = make("berit", ROSTER["berit"].params, OpponentTracker())
+    värde, besked = agent._parse_claim({"claim": 43}, [61, 62, 63])
+    assert värde is None
+    assert "43" not in besked
+    assert "61" in besked

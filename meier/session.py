@@ -34,6 +34,7 @@ from . import rules
 from .agents.player import MeierPlayerAgent
 from .opponents import OpponentTracker
 from .policy import OPENING
+from .tableview import TableEvent, TableView
 
 #: Hur många Meier-omgångar i rad, utan att något liv förloras, en match får
 #: spelas innan simulatorn avbryter den.
@@ -507,6 +508,10 @@ class Session:
             order=list(range(len(players))),
             lives=[lives] * len(players),
         )
+        # Agenterna får bordets läge genom en källa i stället för en kopia: vyn
+        # byggs när beslutet ska fattas, så den är alltid färsk.
+        for player in session.players:
+            player.table_source = session.table_view
         # Slumpen avgör ordningen på spelarna (och därmed vem som börjar).
         session.rng.shuffle(session.order)
         session._prepare_round(starter=session.order[0])
@@ -621,6 +626,96 @@ class Session:
             opponent=self.name_of(self.holder),
             situation=self.claim_situation,
         )
+
+    # -- Vad bordet ser ----------------------------------------------------
+    def table_view(self, *, rounds: int = 3) -> TableView:
+        """Läget vid bordet: liv, vilka som skickat vidare och de senaste omgångarna.
+
+        Bara offentlig information. Den som fattar beslut får samma bild som en
+        spelare vid bordet hade haft — inte tärningarna under locket och inte
+        motståndarnas inställningar.
+        """
+        return TableView(
+            round=self.round,
+            lives=tuple(
+                (self.name_of(i), self.lives[i]) for i in range(len(self.players))
+            ),
+            events=self._round_summaries(rounds),
+            passed=tuple(self.passed),
+        )
+
+    def _round_summaries(self, limit: int) -> tuple[TableEvent, ...]:
+        """De senaste färdigspelade omgångarna som korta meningar."""
+        klara = sorted({e.round for e in self.log if e.round < self.round})
+        rader: list[TableEvent] = []
+        for omgång in klara[-limit:]:
+            text = self._round_text(omgång, [e for e in self.log if e.round == omgång])
+            if text:
+                rader.append(TableEvent(round=omgång, text=text))
+        return tuple(rader)
+
+    def _round_text(self, omgång: int, rader: list[LogEntry]) -> str:
+        """En omgång i publika ord: vad som sades, vem som synade, vad tärningarna visade.
+
+        Långa varv kedjar ihop sig (höjning, två som skickar vidare, höjning …).
+        De sammanhängande vidarebefordringarna slås ihop, och en omgång som ändå
+        blir för lång kortas i mitten — början och slutet bär informationen.
+        """
+        delar: list[str] = []
+        synad: int | None = None
+        vidare: list[str] = []
+
+        def spara_vidare() -> None:
+            if not vidare:
+                return
+            if len(vidare) == 1:
+                delar.append(f"{vidare[0]} skickade vidare")
+            else:
+                delar.append(
+                    f"{len(vidare)} skickade vidare ({', '.join(vidare)})"
+                )
+            vidare.clear()
+
+        for rad in rader:
+            if rad.kind == "action":
+                if rad.action == "skicka":
+                    vidare.append(rad.player_name or "")
+                    continue
+                spara_vidare()
+                namn = rad.player_name or ""
+                if rad.action == "påstå":
+                    hur = "öppnade med" if rad.situation == OPENING else "sa"
+                    delar.append(f"{namn} {hur} {rules.name(rad.claim)}")
+                elif rad.action == "höja":
+                    delar.append(f"{namn} måste höja och sa {rules.name(rad.claim)}")
+                elif rad.action == "slå":
+                    hur = "utan att titta" if rad.unseen else "efter att ha tittat"
+                    delar.append(f"{namn} slog {hur} och sa {rules.name(rad.claim)}")
+                elif rad.action == "syna":
+                    synad = rad.accepted_claim
+                    delar.append(f"{namn} synade {rules.name(rad.accepted_claim)}")
+            elif rad.kind == "life":
+                spara_vidare()
+                if synad is not None:
+                    sant = rules.is_true_claim(synad, rad.shown)
+                    delar.append(
+                        f"tärningarna visade {rules.name(rad.shown)}, så påståendet "
+                        f"var {'sant' if sant else 'en bluff'}"
+                    )
+                delar.append(
+                    f"{rad.player_name} förlorade {rad.lives_lost} liv "
+                    f"och har {rad.lives_left} kvar"
+                )
+            elif rad.kind == "lap":
+                spara_vidare()
+                delar.append("ingen synade, så ingen livsförlust")
+        spara_vidare()
+        if not delar:
+            return ""
+        if len(delar) > 7:
+            delar = delar[:3] + ["…"] + delar[-3:]
+        mening = "; ".join(delar)
+        return f"Omgång {omgång}: {mening}."
 
     def _log_game_over(self) -> LogEntry | None:
         """Logga en egen rad när matchen är slut och en vinnare står kvar."""
