@@ -1398,3 +1398,70 @@ def test_full_lap_below_meier_stays_in_the_same_round():
     session = _lap_session([41, 52], ["skicka"] * 40)
     assert session.round == 1, "bara Meier-varvet stänger omgången"
     assert not [e for e in session.log if e.kind == "lap"]
+
+
+# -- Bordet som agenterna får se --------------------------------------------
+def _rad(**kw):
+    from meier.session import LogEntry
+
+    grund = dict(kind="action", round=1, dice=(3, 1), shown=31)
+    grund.update(kw)
+    return LogEntry(**grund)
+
+
+def test_round_text_collapses_consecutive_passes():
+    """Långa varv blir oläsliga. Två som skickar vidare ska bli en sats, inte två."""
+    from meier.session import Session
+
+    rader = [
+        _rad(action="påstå", player_name="Axel", claim=52, situation="öppning"),
+        _rad(action="skicka", player_name="Berit"),
+        _rad(action="skicka", player_name="Cecilia"),
+        _rad(action="höja", player_name="Axel", claim=53),
+    ]
+    text = Session._round_text(None, 1, rader)
+
+    assert text.count("skickade vidare") == 1
+    assert "2 skickade vidare (Berit, Cecilia)" in text
+
+
+def test_round_text_reveals_the_dice_only_after_a_call():
+    """Tärningarna är offentliga först när locket lyfts. Historiken ska visa facit."""
+    from meier.session import Session
+
+    rader = [
+        _rad(action="påstå", player_name="Berit", claim=52, situation="öppning"),
+        _rad(action="syna", player_name="Axel", accepted_claim=52),
+        _rad(kind="life", action="liv", player_name="Berit", shown=43, lives_lost=1, lives_left=2),
+    ]
+    text = Session._round_text(None, 1, rader)
+
+    assert "tärningarna visade 43" in text
+    assert "en bluff" in text
+    assert "Berit förlorade 1 liv och har 2 kvar" in text
+
+
+def test_round_text_shortens_a_very_long_round():
+    from meier.session import Session
+
+    rader = [_rad(action="påstå", player_name="Axel", claim=31, situation="öppning")]
+    for i in range(12):
+        rader.append(_rad(action="höja", player_name="Axel", claim=32 + i))
+    text = Session._round_text(None, 1, rader)
+
+    assert "…" in text
+    assert text.count("måste höja") < 12
+
+
+def test_table_view_shows_lives_and_finished_rounds():
+    """Vyn ska bära liv, omgångsnummer och de senaste omgångarna — och inget mer."""
+    from meier.agents.roster import make_rule_player
+
+    session = Session.new([make_rule_player("axel"), make_rule_player("berit")])
+    session.play_to_end()
+    vy = session.table_view()
+
+    assert vy.round == session.round
+    assert [namn for namn, _ in vy.lives] == [p.name for p in session.players]
+    assert vy.events  # minst en färdigspelad omgång
+    assert all(händelse.text.startswith("Omgång ") for händelse in vy.events)

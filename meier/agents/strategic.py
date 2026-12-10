@@ -34,9 +34,11 @@ from typing import Any, Callable
 from .. import rules
 from ..llm import LLMClient, LLMError, parse_json_object
 from ..opponents import OpponentProfile, OpponentTracker
-from ..policy import AgentParams, BasePolicy
+from ..policy import CALL_ODDS, OPENING, AgentParams, BasePolicy
+from ..tableview import TableView
 from .. import legality
 from . import profile_text
+from .rules_text import CRITERIA, RULES
 from .base import Agent, Role
 from .player import ActionDecision, Announcement
 from .reader import OpponentReader
@@ -47,42 +49,6 @@ from .reader import OpponentReader
 #: ett systematiskt fel upptäcks snabbt. Vi vill inte spela vidare på en modell
 #: som inte kan svara: då mäter simulatorn en räkneregel i stället för modellen.
 DECISION_ATTEMPTS = 3
-
-_RULES = """\
-Två tärningar läses som ett tal med den högsta tärningen först: 2 och 5 blir 52.
-21 kallas Meier och är högst. Sedan faller ordningen:
-{rang}.
-
-Ordningen är inte talordning. Läs den som en stege, högst först, och jämför
-bara läge i stegen. Tre saker följer av den och är lätta att ta fel på:
-
-- Par slår singlar. 11, 22, 33, 44, 55 och 66 ligger alla över 65, som är det
-  högsta singelparet. Alltså är 55 högre än 66, och 44 högre än 65.
-- 66 är bara sjua i ordningen. Sex påståenden ligger över det: 55, 44, 33, 22,
-  11 och 21. Att bordet står på 66 betyder alltså inte att bara Meier återstår.
-- 31 är lägst av alla. Det finns alltid ett högre påstående än 31.
-
-Ett varv:
-1. Spelaren med bägaren skakar, tittar i smyg och säger ett påstående: det sanna,
-   ett högre (en bluff) eller ett lägre.
-2. Nästa spelare väljer ett av tre:
-   - Syna: lyft locket. Visar tärningarna lägre än påståendet förlorar den som påstod
-     ett liv. Visar de samma eller högre förlorar den som synade ett liv.
-   - Slå: avstå från att syna och skaka tärningarna. Du får alltid lyfta på locket
-     och se dina egna tärningar, eller välja att låta bli. I båda fallen påstår du
-     vad de visar, och påståendet måste vara strikt högre än det förra.
-   - Skicka vidare: skicka bägaren vidare med samma påstående, utan att syna eller
-     slå. Du tar då över ansvaret för påståendet och ser inte tärningarna.
-3. Den som slår måste alltid säga ett strikt högre påstående, vad tärningarna än visar.
-4. Kommer bägaren ett helt varv tillbaka till den som påstod måste denne höja. Är
-   påståendet Meier slår spelaren i stället om och börjar en ny omgång.
-5. Meier kostar dubbelt: om påståendet är Meier, eller om tärningarna visar Meier vid
-   en syn, förlorar man två liv i stället för ett.
-6. När någon förlorat ett liv går bägaren till föregående spelare, som slår och
-   börjar en ny omgång. Den som först mist tre liv är ute. Sist kvar vinner.""".format(
-    rang=", ".join(rules.name(v) for v in rules.RANKING)
-)
-
 
 class StrategicAgent(Agent):
     """En Meier-spelare som låter LLM:en fatta alla beslut.
@@ -114,6 +80,9 @@ class StrategicAgent(Agent):
         self.reader = reader or OpponentReader(llm=llm, owner=role.name)
         #: Senaste profilen per motståndare, för insyn i loggen.
         self.profiles: dict[str, OpponentProfile] = {}
+        #: Källa till bordets läge, satt av sessionen. Utan den får modellen
+        #: ingen historik och ser bara det som står i den aktuella uppgiften.
+        self.table_source: Callable[[], TableView] | None = None
 
     # -- Prompt -----------------------------------------------------------
     def system_prompt(self) -> str:
@@ -123,7 +92,8 @@ class StrategicAgent(Agent):
             "DIN SPELSTIL\n"
             f"{profile_text.describe(self.params)}\n\n"
             "REGLER\n"
-            f"{_RULES}\n\n"
+            f"{RULES}\n\n"
+            f"{CRITERIA}\n\n"
             "Terminologi: säg alltid 'påstående' när du talar om "
             "det du säger.\n\n"
             "Du fattar själv alla beslut. Du får bara välja bland de lagliga "
@@ -202,6 +172,69 @@ class StrategicAgent(Agent):
         factor = 1.0 + trust * (factor - 1.0)
         return min(0.95, base * factor)
 
+    # -- Bordet och oddsen ------------------------------------------------
+    def _table(self) -> TableView | None:
+        """Bordets läge just nu, om sessionen har gett agenten en källa."""
+        return self.table_source() if self.table_source is not None else None
+
+    def _table_note(self) -> str:
+        """Liv, omgångsnummer och de senaste omgångarna — bara det bordet såg."""
+        table = self._table()
+        if table is None:
+            return ""
+        delar = [f"Omgång {table.round} i matchen."]
+        if table.lives:
+            liv = ", ".join(
+                f"{namn} {antal}" if antal > 0 else f"{namn} ute"
+                for namn, antal in table.lives
+            )
+            delar.append(f"Liv: {liv}.")
+        if table.events:
+            delar.append("Senaste omgångarna:")
+            delar += [f"- {händelse.text}" for händelse in table.events]
+        return "BORDET\n" + "\n".join(delar)
+
+    @staticmethod
+    def _situation_note(opponent: str | None, situation: str | None) -> str:
+        """Hur påståendet restes, i ord.
+
+        Öppningen är den enda där spelaren kunde säga sanningen gratis, så den
+        måste modellen känna igen. Utan raden behandlas en öppning som vilket
+        påstående som helst.
+        """
+        namn = opponent or "Motståndaren"
+        return {
+            OPENING: f"{namn} öppnade omgången: bägaren var hos {namn}, som tittade "
+            "och kunde säga sanningen gratis.",
+            "tittad": f"{namn} slog bägaren och tittade på tärningarna innan "
+            "påståendet sades.",
+            "otittad": f"{namn} slog bägaren och sa påståendet utan att titta, så "
+            f"{namn} visste inte vad tärningarna visade.",
+            "tvingad": f"{namn} måste höja: bägaren hade gått ett helt varv tillbaka.",
+        }.get(situation or "", "")
+
+    @staticmethod
+    def _odds_note(claim: int) -> str:
+        """Vad en syn på påståendet är värd: tärningarna, liven och brytpunkten."""
+        odds = CALL_ODDS[claim]
+        if odds.p_win <= 0.0:
+            return (
+                "VAD EN SYN ÄR VÄRD\n"
+                f"Tärningarna kan aldrig visa lägre än {rules.name(claim)}, så en syn "
+                "på det kan inte vinna."
+            )
+        return "\n".join(
+            [
+                "VAD EN SYN ÄR VÄRD",
+                f"Tärningarna visar lägre än {rules.name(claim)} i "
+                f"{round(odds.p_win * 100)} % av alla kast. Då vinner synaren.",
+                f"Vinner synen förlorar den som påstod {odds.l_win:.1f} liv. "
+                f"Förlorar synen förlorar du {odds.l_lose:.1f} liv.",
+                "Brytpunkten: synen lönar sig om du tror att påståendet är falskt "
+                f"oftare än {round(odds.q_star() * 100)} % av gångerna.",
+            ]
+        )
+
     # -- LLM-anropet -------------------------------------------------------
     def _ask(
         self,
@@ -278,8 +311,9 @@ class StrategicAgent(Agent):
         if claim is None:
             return None, "Du angav inget påstående."
         if claim not in legal:
+            # Påståendet citeras inte tillbaka: modellen upprepar då gärna sitt eget fel.
             return None, (
-                f"{claim} är inte lagligt här. Lagliga påståenden: "
+                "Svaret var inte ett av de lagliga påståendena. Lagliga påståenden: "
                 f"{', '.join(rules.name(v) for v in legal)}."
             )
         return claim, str(data.get("reasoning") or "").strip()
@@ -330,6 +364,9 @@ class StrategicAgent(Agent):
             f"Det visar {rules.name(shown)}.",
             self._opponent_note(opponent),
         ]
+        bord = self._table_note()
+        if bord:
+            lines += ["", bord]
         if previous_claim is None:
             lines += ["", "DET ÄR DU SOM BÖRJAR OMGÅNGEN."]
         else:
@@ -586,7 +623,7 @@ class StrategicAgent(Agent):
         if not rules.is_valid_value(claim):
             raise ValueError(f"{claim} är inte ett giltigt påstående")
         choices = legality.response_actions(claim=claim)
-        context = self._response_context(claim, lives, choices, opponent)
+        context = self._response_context(claim, lives, choices, opponent, situation)
         if self.llm is None:
             decision = self.policy.decide_response(
                 claim,
@@ -649,25 +686,39 @@ class StrategicAgent(Agent):
         return action, str(data.get("reasoning") or "").strip()
 
     def _response_context(
-        self, claim: int, lives: int, choices: list[str], opponent: str | None
+        self,
+        claim: int,
+        lives: int,
+        choices: list[str],
+        opponent: str | None,
+        situation: str | None = None,
     ) -> str:
-        return "\n".join(
-            [
-                "SITUATIONEN",
-                f"Bägaren är hos {opponent or 'motståndaren'}, som säger {rules.name(claim)}.",
-                f"Du har {lives} liv kvar.",
-                self._opponent_note(opponent),
-                "",
-                f"LAGLIGA VAL: {', '.join(choices)}",
-                "- slå: skaka bägaren utan att titta och säga ett strikt högre påstående.",
-                "- syna: lyft locket. Visar tärningarna lägre än påståendet förlorar "
-                "den som påstod ett liv, annars förlorar du ett. Meier kostar två.",
-                "- skicka: skicka bägaren vidare med samma påstående och ta över ansvaret för det.",
-                "",
-                "Svara med JSON:",
-                '{"action": "slå" | "syna" | "skicka", "reasoning": "<kort motivering>"}',
-            ]
-        )
+        delar = [
+            "SITUATIONEN",
+            f"Bägaren är hos {opponent or 'motståndaren'}, som säger {rules.name(claim)}.",
+            f"Du har {lives} liv kvar.",
+            self._opponent_note(opponent),
+        ]
+        hur = self._situation_note(opponent, situation)
+        if hur:
+            delar.append(hur)
+        bord = self._table_note()
+        if bord:
+            delar += ["", bord]
+        delar += [
+            "",
+            self._odds_note(claim),
+            "",
+            f"LAGLIGA VAL: {', '.join(choices)}",
+            "- slå: skaka bägaren utan att titta och säga ett strikt högre påstående.",
+            "- syna: lyft locket. Visar tärningarna lägre än påståendet förlorar "
+            "den som påstod ett liv, annars förlorar du ett. Meier kostar två.",
+            "- skicka: skicka bägaren vidare med samma påstående och ta över ansvaret för det.",
+            "",
+            "Svara med JSON:",
+            '{"action": "slå" | "syna" | "skicka", "reasoning": "<kort motivering>"}',
+        ]
+        return "\n".join(delar)
 
     # -- Repliken ----------------------------------------------------------
     @staticmethod

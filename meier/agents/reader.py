@@ -41,7 +41,8 @@ _RULES = (
     "talordning: par slår singlar, så 11, 22, 33, 44, 55 och 66 ligger alla över "
     "65, och 55 är alltså högre än 66. Vid en syn: visar "
     "tärningarna lägre än påståendet förlorar den som påstod ett liv, annars synaren. "
-    "Meier kostar dubbelt. Att 'skicka vidare' betyder att man ger upp påståendet."
+    "Meier kostar dubbelt. Att 'skicka vidare' betyder att man lämnar påståendet "
+    "vidare och tar över ansvaret för det."
 )
 
 _SYSTEM = (

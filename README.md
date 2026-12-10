@@ -546,11 +546,38 @@ Miljövariabler:
 ### Vad ett svar kostar i tokens
 
 Klienten sparar tokenräkningen från senaste anropet i `LLMClient.last_usage`
-(`prompt_tokens`, `completion_tokens`, `total_tokens`). Mätningar mot Gemini:
+(`prompt_tokens`, `completion_tokens`, `total_tokens`). Mätningar mot Gemini
+(`countTokens`) på en match med fyra spelare:
 
-- Vår egen prompt är liten: systemprompten ~322 tokens och användarprompten
-  ~143, alltså cirka 465 tokens per anrop.
+- Systemprompten är 1 297 tokens: regler, beslöskriterier och spelstil. Den är
+  likadan i varje anrop för samma spelare, alltså ett mål för cachelagring.
+- Användarprompten är 536 tokens i det tyngsta läget: situation, bord, odds och
+  lagliga val.
 - Att be modellen om fältet `reasoning` kostar extra utdata-tokens.
+- En match gör 100–200 anrop. Historiken är därför begränsad till tre omgångar
+  och en lång omgång kortas i mitten.
+
+### Vad prompten innehåller
+
+LLM-spelaren får en systemprompt och en användarprompt per beslut.
+
+Systemprompten (`meier/agents/rules_text.py` och `profile_text.py`):
+
+1. **Roll och spelstil.** Profilens fyra parametrar som löpande text, plus en rad
+   per parameter om vad den betyder för draget ("Syna: …").
+2. **Regler.** Ordningen, att par slår singlar, ett varvs fyra steg och vad
+   spelaren inte ser.
+3. **Så fattar du beslut.** Vad ett drag är värt: matchen före omgången, synen
+   som ett vad om ett liv, Meier som dubbel kostnad, bluffen som medel och inte mål.
+
+Användarprompten (`meier/agents/strategic.py`):
+
+- **Situationen** — vems tur, påståendet, egna liv, och hur påståendet restes
+  (öppning, tittad, otittad eller framtvingad höjning).
+- **Bordet** — omgångsnummer, allas liv och de senaste tre omgångarna med
+  avslöjade tärningar. Bara offentlig information, se `meier/tableview.py`.
+- **Vad en syn är värd** — tärningarnas sannolikhet, livskostnaden och brytpunkten.
+- **Lagliga val** och svarsformatet JSON.
 
 ## Tester
 

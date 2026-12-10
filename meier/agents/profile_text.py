@@ -74,9 +74,36 @@ _READING = {
     "mycket hög": "Du väger varje drag mot allt du lärt dig om motståndarnas vanor.",
 }
 
+#: Vad nivån betyder för själva draget. Adjektiven ovan säger hur spelaren är;
+#: den här tabellen säger vad hen gör. Utan den får modellen en stämning i
+#: stället för en instruktion, och då spelar 0,5 och 0,8 nästan likadant.
+_CAUTION_DO = {
+    "mycket låg": "Syna tidigt och ofta, även när det är jämnt.",
+    "låg": "Syna när det ser ungefär jämnt ut.",
+    "medel": "Syna när du tror att påståendet är falskt klart oftare än brytpunkten.",
+    "hög": "Syna bara när du ligger klart över brytpunkten, och skicka vidare hellre.",
+    "mycket hög": "Syna nästan aldrig utan att vara säker. Skicka vidare eller slå hellre.",
+}
+
+_STATISTICS_DO = {
+    "mycket låg": "Bestäm på känsla och strunta i siffrorna.",
+    "låg": "Låt känslan väga tyngst och siffrorna vara ett stöd.",
+    "medel": "Väg oddsen mot känslan.",
+    "hög": "Låt oddsen och brytpunkten avgöra.",
+    "mycket hög": "Följ oddsen även när känslan säger något annat.",
+}
+
+_UNPREDICTABILITY_DO = {
+    "mycket låg": "Håll dig till samma mönster hela matchen.",
+    "låg": "Byt sällan och upprepa det som fungerat.",
+    "medel": "Byt då och då mellan att säga sanningen och att bluffa.",
+    "hög": "Byt ofta mellan sanning och bluff, utan mönster.",
+    "mycket hög": "Byt varje gång. Ingen ska kunna förutse ditt nästa påstående.",
+}
+
 
 def describe(params: AgentParams) -> str:
-    """Beskriv spelarens sätt att spela, i löpande svensk text."""
+    """Beskriv spelarens sätt att spela: hur hen är, och vad hen gör."""
     caution = _level(params.caution)
     statistics = _level(params.statistics)
     unpredictability = _level(params.unpredictability)
@@ -88,7 +115,12 @@ def describe(params: AgentParams) -> str:
         f"- Oförutsägbarhet: {unpredictability} "
         f"({_scale(params.unpredictability)} av 100). {_UNPREDICTABILITY[unpredictability]}\n"
         f"- Bedömning av motståndare: {reading} ({_scale(params.reading)} av 100). "
-        f"{_READING[reading]}"
+        f"{_READING[reading]}\n"
+        "\n"
+        "SÅ SPELAR DU\n"
+        f"- Syna: {_CAUTION_DO[caution]}\n"
+        f"- Räkna: {_STATISTICS_DO[statistics]}\n"
+        f"- Variera dig: {_UNPREDICTABILITY_DO[unpredictability]}"
     )
 
 
@@ -129,7 +161,16 @@ def describe_opponent(
         call_words = "okänd benägenhet att syna"
     else:
         call_words = f"{_level(call_rate)} benägenhet att syna"
+    siffror = []
+    if call_rate is not None:
+        siffror.append(f"synar {_scale(call_rate)} % av sina svar")
+    if bluff_rate is not None:
+        siffror.append(
+            f"bluffar {_scale(bluff_rate)} % av de påståenden som avslöjats"
+        )
+    underlag = f" Underlaget är {_scale(confidence)} % av vad du behöver för att veta."
+    detalj = f" Hon {', '.join(siffror)}." if siffror else ""
     return (
         f"{hedge} Hon verkar vara av typen \"{kind}\", med "
-        f"{call_words} och {bluff_words}. {readable}"
+        f"{call_words} och {bluff_words}.{detalj}{underlag} {readable}"
     )
