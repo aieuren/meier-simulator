@@ -207,30 +207,6 @@ class Decision:
 #: motståndares benägenhet mäts relativt bordet; i den kvoten tar den ut sig.
 START_BLUFF_LEVEL = 0.4
 
-_STANDARD = Tal()
-
-#: Tröghetströskel för synen, i liv:
-#: ``inertia = CALL_INERTIA_BASE + CALL_INERTIA_CAUTION * (0.5 - caution)``.
-#:
-#: Tröskeln är det försprång en syn får: den läggs på synens värde, så ett högre
-#: tal betyder att agenten synar oftare. En försiktig agent ska syna *mindre*,
-#: alltså får ``caution`` dra åt andra hållet. Vid ``caution = 0,5`` blir värdet
-#: exakt ``CALL_INERTIA_BASE``, så baslinjen spelar som förut.
-CALL_INERTIA_BASE = _STANDARD.synmarginal
-CALL_INERTIA_CAUTION = _STANDARD.synmarginal_per_försiktighet
-
-#: Hur stort bruset från ``unpredictability`` är, i liv, vid värdet 1,0.
-#:
-#: Värdena som jämförs ligger typiskt mellan −0,5 och +0,5 liv. Bruset måste vara
-#: stort nog att byta ut två nästan lika bra drag, men litet nog att aldrig göra
-#: ett uppenbart dåligt drag. 0,15 liv gör precis det.
-UNPREDICTABILITY_SPAN = _STANDARD.svaj_i_liv
-
-#: Golv och lutning för ``P(påståendet blir synat)``. Högre påståenden synas oftare. Golvet
-#: hindrar att ett lågt påstående ser ut att vara gratis att bluffa till.
-CALL_FLOOR = _STANDARD.synchans_lägst
-CALL_SLOPE = _STANDARD.synchans_högst
-
 
 @dataclass
 class BasePolicy:
