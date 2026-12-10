@@ -1,0 +1,25 @@
+# Den oberäknelige: går inte att läsa, och det är poängen.
+# Räkneregeln bor i meier/policy.py; den här filen äger talen.
+# Vad talen betyder och rimliga intervall: docs/forslag-styrfiler.md avsnitt 4.
+
+taktik: oberäknelig
+regler: meier-2026-12
+beskrivning: >
+  Går inte att läsa. Påstår ibland utan att titta och värderar medvetet 
+  ojämnt, så att två nästan lika bra drag byts ut mot varandra. Ingen kan 
+  räkna ut vad spelaren gör härnäst, och det är poängen.
+
+tal:
+  # Andelar, 0–1.
+  synchans_lägst:               0.12   # så ofta synas ett lågt påstående
+  synchans_högst:               0.45   # så ofta synas Meier
+  avstå_titt_andel:             0.90   # andel av oförutsägbarheten som styr chansen att avstå titten
+  annans_liv_vikt:              0.50   # en motståndares liv väger hälften av ett eget
+  bluff_oppning:                0.15   # så ofta en öppning är en bluff
+
+  # Liv. Ett värde är ett förväntat livsöverskott; bara skillnader betyder något.
+  synmarginal:                  0.12   # så mycket bättre än alternativen synen måste se ut
+  synmarginal_per_försiktighet: 0.10   # ...och marginalen växer per steg i försiktighet
+  svaj_i_liv:                   0.45   # så mycket får värderingarna svaja vid full oförutsägbarhet
+
+undantag: []

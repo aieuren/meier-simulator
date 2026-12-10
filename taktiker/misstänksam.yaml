@@ -1,0 +1,27 @@
+# Den misstänksamme: utgår från att en höjning är en bluff.
+# Räkneregeln bor i meier/policy.py; den här filen äger talen.
+# Vad talen betyder och rimliga intervall: docs/forslag-styrfiler.md avsnitt 4.
+
+taktik: misstänksam
+regler: meier-2026-12
+beskrivning: >
+  Utgår från att en höjning är en bluff. Synar tidigt och gärna, särskilt ett 
+  lågt påstående från en spelare som höjt förut. Hellre en felsyn än att bära 
+  någon annans påstående genom en hel omgång.
+
+tal:
+  # Andelar, 0–1.
+  synchans_lägst:               0.20   # så ofta synas ett lågt påstående
+  synchans_högst:               0.72   # så ofta synas Meier
+  avstå_titt_andel:             0.35   # andel av oförutsägbarheten som styr chansen att avstå titten
+  annans_liv_vikt:              0.65   # en motståndares liv väger mindre än ett eget
+  bluff_oppning:                0.30   # så ofta en öppning är en bluff
+
+  # Liv. Ett värde är ett förväntat livsöverskott; bara skillnader betyder något.
+  synmarginal:                  0.22   # så mycket bättre än alternativen synen måste se ut
+  synmarginal_per_försiktighet: 0.20   # ...och marginalen växer per steg i försiktighet
+  svaj_i_liv:                   0.10   # så mycket får värderingarna svaja vid full oförutsägbarhet
+
+undantag:
+  - när: "styrka <= 0.15 och nivå >= 0.5"
+    gör: syna

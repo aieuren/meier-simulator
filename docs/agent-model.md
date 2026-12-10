@@ -831,12 +831,27 @@ Speltaktiken är tre saker:
 
 - **Formeln** — hur draget räknas fram. Den bor i koden. Dagens `BasePolicy` är
   bastaktiken `default`: den väger syna, skicka och slå mot varandra.
-- **Talen** — åtta tal som styr formeln, i `taktiker/default.yaml`. Fem är
+- **Talen** — åtta tal som styr formeln, i `taktiker/<namn>.yaml`. Fem är
   andelar, tre är liv. Ändra ett tal och
   spelet ändras, utan kodändring. Ett uttrycksspråk i filen sköts upp: det finns
   bara en formel, och en parser för en formel kostar mer än den ger.
 - **Undantagen** — en platt lista i samma fil, för det formeln inte kan uttrycka
   ("ett liv kvar mot 11: syna"). Den första regeln som stämmer gäller.
+
+Fem taktiker finns. De fyra utöver bastaktiken är fyra skolor, inte fyra grader
+av samma sak:
+
+| Taktik | Spelare | Skolan |
+|---|---|---|
+| `default` | Axel | Väger syna, skicka och slå jämnt mot varandra |
+| `tålmodig` | Berit | Bär hellre påståendet än betalar för att bli av med det, och synar aldrig Meier |
+| `misstänksam` | Cecilia | Utgår från att en höjning är en bluff och synar tidigt |
+| `oberäknelig` | David | Går inte att läsa: påstår ibland utan att titta och värderar ojämnt |
+| `kallhamrad` | Elsa | Räknar utan känslor; motståndarens liv väger som ett eget |
+
+Taktikerna är parade med spelarna i rollordning, inte efter parametrar. Skälet är
+mätningen: om varje taktik fick den spelare den passade bäst skulle taktik och
+profil samvariera, och serien kunde inte säga vilken av dem som gjorde jobbet.
 
 Vad spelaren tror om ett påstående — och varför det inte är en fast andel
 bluffar — står i [bluffbilden](bluffbilden.md).
@@ -847,8 +862,11 @@ och taktikvalet. Valet av LLM hör inte dit; det görs per serie.
 Formeln gäller båda beslutsmotorerna, men på olika sätt. För en regelspelare
 räknar den fram draget. För en LLM-spelare är den en rekommendation, och hur
 mycket modellen får se och följa är en serieinställning (9.3), inte en
-takegenskap. Då går "samma speltaktik, två motorer" att jämföra — paret
-Axel/Berit är specialfallet där taktiken är `default` och allt annat är lika.
+takegenskap. Då går "samma speltaktik, två motorer" att jämföra. Paret
+Axel/Berit delar parametrar men har olika taktik sedan de fyra skolorna delades
+ut, så paret är inte längre en ren motorjämförelse. Vill man ha den tillbaka
+sätter man Berit på `default` för en serie; det är en konfiguration mellan
+serier.
 
 En formel använder inte alla parametrar. `caution` betyder bara något inne i
 `default`, och `statistics` gör ingenting när `reading` är noll: då blandas
