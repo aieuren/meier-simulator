@@ -79,6 +79,29 @@ ger jämfört med ett annat drag. Bara skillnaden mellan två drag betyder någo
 nollpunkten är godtycklig. `synmarginal = 0,13` betyder alltså inte "13 % chans"
 utan "synen måste se drygt en åttondels liv bättre ut än att skicka vidare".
 
+### Rimliga värden
+
+Tabellen ovan säger vad talen betyder. Den här säger hur långt de är värda att
+skruva, och varför. Kolumnen **koden** är den spärr som finns i dag; kolumnen
+**rimligt** är en ledtråd för den som skriver en taktik, inte en spärr.
+
+| Tal | Koden | Rimligt | Hur det verkar |
+|---|---|---|---|
+| `synchans_lägst` | 0–1, och högst `synchans_högst` | 0,02–0,30 | Synchansen för det svagaste påståendet; resten interpoleras efter styrka. Vid 0 blir svaga påståenden gratis att bära, och över 0,3 synas de nästan som starka, så bordets nivå slutar betyda något. |
+| `synchans_högst` | 0–1, och minst `synchans_lägst` | 0,30–0,80 | Synchansen för Meier. Vid 1,0 synas varje påstående och ingen kan bära ett helt varv; under 0,3 synas i praktiken ingenting. |
+| `avstå_titt_andel` | 0–1 | 0–1 | Chansen att avstå titten är talet gånger oförutsägbarheten. Hela spannet är meningsfullt: 1,0 ger avstå varje gång, men bara för en spelare med full oförutsägbarhet. |
+| `annans_liv_vikt` | större än 0 och högst 1 | 0,2–1,0 | Vikten på den sida av kalkylen där motståndaren förlorar ett liv. Under 0,2 blir motståndarens liv nästan värdelöst och spelaren synar nästan aldrig; 1,0 är spelets egen syn, där bådas liv väger lika. |
+| `bluff_oppning` | 0–1 | 0–0,5 | Ersätter tärningarna som tro på en öppning. 0,5 betyder att varannan öppning antas vara bluff, vilket redan är en stark misstanke; 1,0 betyder att spelaren synar varje öppning utan att tveka. |
+| `synmarginal` | minst 0 | 0–2 | Läggs till synens värde. De värden som jämförs är förväntade livsöverskott på sin höjd ett par liv, så en marginal över omkring 2 liv vinner varje jämförelse och talet slutar styra något. |
+| `synmarginal_per_försiktighet` | minst 0 | 0–4 | Multipliceras med `(0,5 - försiktighet)`, som aldrig är större än 0,5. Taket blir därför dubbelt mot `synmarginal`. |
+| `svaj_i_liv` | minst 0 | 0–1 | Svajet ska kunna bryta en jämn värdering, inte ersätta den. Är det större än skillnaderna det ska bryta, alltså ett par liv, blir draget slumpmässigt i stället för värderat. |
+
+Taken är inte konstanter. De följer av hur stora väntevärdena är, och de flyttar
+upp om `annans_liv_vikt` höjs, eftersom ett vunnet liv då väger mer. Därför står
+de här som dokumentation och inte som spärr i koden. Koden avvisar bara det som
+är meningslöst i sig: negativa tal, andelar över 1, omkastade synchanser och en
+motståndares liv som väger noll.
+
 ## 5. Formeln, som koden äger
 
 Skrivs här så att talen i filen går att tolka. `q` är tron att påståendet är
