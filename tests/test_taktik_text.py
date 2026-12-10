@@ -103,9 +103,9 @@ def test_en_spelare_utan_taktik_har_inget_avsnitt():
 
 
 def test_llm_spelaren_far_taktiken_i_prompten():
+    # Läses ur spelarens egen taktik, så provet tål att taktiken byts.
     klass = type("FalskLLM", (), {"name": "falsk"})
     spelare = make_player("berit", llm=klass())
     prompt = spelare.system_prompt()
     assert "DIN SPELTAKTIK" in prompt
-    assert "blir synat i 10 % av fallen" in prompt
-    assert "en öppning är en bluff i 0 % av fallen" in prompt
+    assert taktik_text(spelare.taktik) in prompt

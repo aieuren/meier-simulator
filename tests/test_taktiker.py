@@ -1,0 +1,68 @@
+"""De fem speltaktikerna: att de går att läsa och att de skiljer sig.
+
+Proven mäter inte spel. De ser till att en fil är läsbar, att två taktiker inte
+är samma taktik i förklädnad, och att en LLM-spelare får olika text beroende på
+vilken taktik profilen pekar på.
+"""
+
+from dataclasses import fields
+
+from meier.agents.roster import ROSTER
+from meier.taktik import TAKTIKER, Tal, ladda_taktik, taktik_text
+
+FILER = sorted(TAKTIKER.glob("*.yaml"))
+TAKTIKER_NAMN = [p.stem for p in FILER]
+
+
+def _tal(taktik) -> dict[str, float]:
+    return {f.name: getattr(taktik.tal, f.name) for f in fields(Tal)}
+
+
+def test_filnamnet_och_taktiknamnet_stammer():
+    assert "default" in TAKTIKER_NAMN
+    for path in FILER:
+        assert ladda_taktik(path).namn == path.stem
+
+
+def test_alla_taktiker_har_en_beskrivning_som_ar_en_mening():
+    for path in FILER:
+        text = ladda_taktik(path).beskrivning
+        assert text, f"{path.stem} saknar beskrivning"
+        assert text.endswith("."), f"{path.stem}: beskrivningen slutar inte med punkt"
+
+
+def test_de_fyra_nya_skiljer_sig_fran_bastaktiken():
+    # Minst fem av åtta tal ska vara egna, annars är det samma taktik.
+    bastaktik = _tal(ladda_taktik(TAKTIKER / "default.yaml"))
+    for path in FILER:
+        if path.stem == "default":
+            continue
+        egen = _tal(ladda_taktik(path))
+        olika = [n for n in bastaktik if abs(egen[n] - bastaktik[n]) > 1e-9]
+        assert len(olika) >= 5, f"{path.stem} liknar bastaktiken för mycket: {olika}"
+
+
+def test_ingen_taktik_ar_en_kopia_av_en_annan():
+    sedda: dict[tuple, str] = {}
+    for path in FILER:
+        nyckel = tuple(sorted(_tal(ladda_taktik(path)).items()))
+        assert nyckel not in sedda, f"{path.stem} är samma taktik som {sedda[nyckel]}"
+        sedda[nyckel] = path.stem
+
+
+def test_varje_profil_pekar_pa_en_taktik_som_finns():
+    for nyckel, profil in ROSTER.items():
+        assert profil.taktik.namn, f"{nyckel} saknar taktik"
+        assert (TAKTIKER / f"{profil.taktik.namn}.yaml").exists()
+
+
+def test_axel_behaller_bastaktiken_och_de_andra_har_egna():
+    assert ROSTER["axel"].taktik.namn == "default"
+    andras = [p.taktik.namn for k, p in ROSTER.items() if k != "axel"]
+    assert all(namn != "default" for namn in andras), andras
+    assert len(set(andras)) == len(andras), "två spelare delar taktik"
+
+
+def test_en_llm_spelare_far_olika_text_for_olika_taktiker():
+    texter = {p.taktik.namn: taktik_text(p.taktik) for p in ROSTER.values()}
+    assert len(set(texter.values())) == len(texter), "två taktiker ger samma prompttext"

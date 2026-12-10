@@ -1,0 +1,25 @@
+# Den kallhamrade: räknar utan känslor, och bådas liv väger lika.
+# Räkneregeln bor i meier/policy.py; den här filen äger talen.
+# Vad talen betyder och rimliga intervall: docs/forslag-styrfiler.md avsnitt 4.
+
+taktik: kallhamrad
+regler: meier-2026-12
+beskrivning: >
+  Räknar utan känslor. Motståndarens liv väger som ett eget, och synen måste 
+  tjäna sitt liv på egna meriter. Spelaren synar när räkningen säger det, 
+  oavsett om det känns obehagligt.
+
+tal:
+  # Andelar, 0–1.
+  synchans_lägst:               0.12   # så ofta synas ett lågt påstående
+  synchans_högst:               0.55   # så ofta synas Meier
+  avstå_titt_andel:             0.15   # andel av oförutsägbarheten som styr chansen att avstå titten
+  annans_liv_vikt:              1.00   # en motståndares liv väger som ett eget
+  bluff_oppning:                0.10   # så ofta en öppning är en bluff
+
+  # Liv. Ett värde är ett förväntat livsöverskott; bara skillnader betyder något.
+  synmarginal:                  0.06   # så mycket bättre än alternativen synen måste se ut
+  synmarginal_per_försiktighet: 0.25   # ...och marginalen växer per steg i försiktighet
+  svaj_i_liv:                   0.03   # så mycket får värderingarna svaja vid full oförutsägbarhet
+
+undantag: []
