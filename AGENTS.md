@@ -366,11 +366,22 @@ lower claim). Multiple agents with distinct roles can also play full games.
   roster. The selection in the *Spelarna* tab does not apply here (the user
   asked for that 2026-12-11), and the endpoint takes no `roles` field.
   `/api/sim/run`, `/api/sim/status` and
-  `/api/sim/download` back the *Spelarsimulering* tab, the job runs in a
-  background thread like the series, and the file is written to
-  `MEIER_LOCAL_LOG_DIR` (`/workspace/meier-runs`) and is **not** checked into
-  the log repo. `last-sim.json` points at the file, so the tab shows the last
-  run after a restart.
+  `/api/sim/download` back the *Spelarsimulering* tab, and the job runs in a
+  background thread like the series. The local file goes to
+  `MEIER_LOCAL_LOG_DIR` (`/workspace/meier-runs`) and stays there for the
+  download; when the run is done the whole run is checked in **once**, as one
+  file under `simuleringar/` in the log repo (`simulering.checka_in`). The
+  folder is deliberate: one row per simulation is a different kind of content
+  than a match protocol, so it must not mix with the series logs at the repo
+  root. The local copies live in the same directory as the series and are
+  skipped by the analysis list (`simulering.FILPREFIX`). A failed push leaves
+  the local copy and says so in `push_status`.
+  `filnamn` writes the stamp in UTC, like the series names. `last-sim.json`
+  points at the file, so the tab shows the last run (and how the check-in
+  went) after a restart. There is no total across the run's simulations — the
+  user dropped it 2026-12-11 ("inte meningsfullt att veta att exempelvis
+  Slumpen 2 vann mest över flera simuleringar"); one row per simulation is the
+  whole report.
 - Äldre protokoll läses inte. `meier/legacy.py` är borttagen, `format`-fältet
   finns inte, och poster med annan `version` hoppas över (se avsnittet
   "Protokoll v3 och analysmaskineriet" nedan). Skriv inte tillbaka en

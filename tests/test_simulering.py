@@ -87,45 +87,19 @@ def test_varje_simulering_har_egen_profil():
     assert all(taktik for p in profiler for _, _, taktik in p)
 
 
-def test_sammanstall_summerar_vinster():
-    rows = [
-        {
-            "simulering": 1,
-            "matcher": 2,
-            "spelare": [
-                {"roll": "axel", "namn": "Axel", "matcher": 2, "vinster": 1},
-                {"roll": "slump1", "namn": "Slumpen 1", "matcher": 2, "vinster": 1},
-            ],
-        },
-        {
-            "simulering": 2,
-            "matcher": 2,
-            "spelare": [
-                {"roll": "axel", "namn": "Axel", "matcher": 2, "vinster": 2},
-                {"roll": "slump1", "namn": "Slumpen 1", "matcher": 2, "vinster": 0},
-            ],
-        },
-    ]
+def test_checka_in_ar_avstangd_utan_push(tmp_path, monkeypatch):
+    """Nödbromsen MEIER_LOGS_PUSH=0 ska stänga av incheckningen på riktigt."""
+    monkeypatch.setenv("MEIER_LOGS_PUSH", "0")
+    fil = tmp_path / "simuleringar-2026-12-11-101500.jsonl"
+    fil.write_text("{}\n", encoding="utf-8")
 
-    totals = simulering.sammanstall(rows)
+    status = simulering.checka_in(fil, antal=1, matcher=20)
 
-    assert totals["simuleringar"] == 2
-    assert totals["matcher"] == 4
-    assert [s["namn"] for s in totals["spelare"]] == ["Axel", "Slumpen 1"]
-    assert totals["spelare"][0]["vinster"] == 3
-    assert totals["spelare"][0]["matcher"] == 4
-    assert totals["spelare"][0]["vinst_andel"] == pytest.approx(0.75)
+    assert status == "Incheckning avstängd (MEIER_LOGS_PUSH=0)."
 
 
-def test_sammanstall_utan_rader_ar_tom():
-    assert simulering.sammanstall([]) == {
-        "simuleringar": 0,
-        "matcher": 0,
-        "spelare": [],
-    }
-
-
-def test_filnamn_har_tidsstampel():
+def test_filnamn_har_tidsstampel_i_utc():
+    """Namnet bär tiden i UTC, som seriernas, så att det går att tolka."""
     namn = simulering.filnamn(1796936670.0)
-    assert namn.startswith("simuleringar-")
-    assert namn.endswith(".jsonl")
+
+    assert namn == "simuleringar-2026-12-10-210430.jsonl"

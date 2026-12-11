@@ -10,22 +10,52 @@ from __future__ import annotations
 
 import json
 import os
+import subprocess
 import tempfile
 import time
 from pathlib import Path
 
+import pytest
 from fastapi.testclient import TestClient
 
 from meier import simulering
 from meier.web import app as web_app
 
 
-def _client(monkeypatch) -> TestClient:
+def _git(*args: str, cwd: Path | None = None) -> subprocess.CompletedProcess:
+    return subprocess.run(
+        ["git", *args], cwd=cwd, capture_output=True, text=True, check=True
+    )
+
+
+def _client(monkeypatch, *, push: bool = False) -> TestClient:
     monkeypatch.setenv("MEIER_LOCAL_LOG_DIR", tempfile.mkdtemp(prefix="meier-sim-"))
-    monkeypatch.setenv("MEIER_LOGS_PUSH", "0")
+    monkeypatch.setenv("MEIER_LOGS_PUSH", "1" if push else "0")
     # Varje test börjar utan jobb i minnet, så pekfilen och filen avgör.
     monkeypatch.setattr(web_app, "_sim_job", None)
     return TestClient(web_app.app)
+
+
+@pytest.fixture
+def log_repo(tmp_path, monkeypatch) -> Path:
+    """Ett bare-repo som fjärr, så incheckningen kan köras utan nätverk."""
+    remote = tmp_path / "remote.git"
+    _git("init", "--bare", "-q", str(remote))
+    work = tmp_path / "work"
+    _git("clone", "-q", str(remote), str(work))
+    _git("config", "user.name", "Test", cwd=work)
+    _git("config", "user.email", "test@example.com", cwd=work)
+    (work / "README.md").write_text("loggrepo\n", encoding="utf-8")
+    _git("add", "README.md", cwd=work)
+    _git("commit", "-q", "-m", "init", cwd=work)
+    _git("push", "-q", "origin", "HEAD", cwd=work)
+
+    token = tmp_path / "token"
+    token.write_text("dummy-token\n", encoding="utf-8")
+    monkeypatch.setenv("MEIER_LOGS_DIR", str(tmp_path / "clone"))
+    monkeypatch.setenv("MEIER_LOGS_REMOTE_URL", str(remote))
+    monkeypatch.setenv("MEIER_LOGS_TOKEN_FILE", str(token))
+    return remote
 
 
 def _wait_done(client: TestClient, timeout: float = 60.0) -> dict:
@@ -59,8 +89,7 @@ def test_run_simulations_and_read_rows(monkeypatch):
     assert row["matcher"] == 2
     assert [s["roll"] for s in row["spelare"]] == simulering.bordet()
     assert all(s["taktik"] for s in row["spelare"])
-    assert data["totals"]["simuleringar"] == 2
-    assert data["totals"]["matcher"] == 4
+    assert "totals" not in data
 
     # En rad per simulering i filen, och inget mer.
     rader = [
@@ -97,7 +126,6 @@ def test_status_after_restart_reads_the_file(monkeypatch):
     assert data2.get("restored") is True
     assert data2["file"] == data["file"]
     assert len(data2["rows"]) == 1
-    assert data2["totals"]["matcher"] == 2
 
 
 def test_download_returns_one_line_per_simulation(monkeypatch):
@@ -115,3 +143,56 @@ def test_download_returns_one_line_per_simulation(monkeypatch):
 def test_download_without_simulations_is_404(monkeypatch):
     client = _client(monkeypatch)
     assert client.get("/api/sim/download").status_code == 404
+
+
+
+def test_the_run_is_checked_in_to_the_log_repo(monkeypatch, log_repo):
+    """Hela körningen checkas in samlad, under simuleringar/ i loggrepet."""
+    client = _client(monkeypatch, push=True)
+    client.post("/api/sim/run", json={"simulations": 2, "matches": 1})
+    data = _wait_done(client)
+
+    assert data["push_status"] == "Incheckat och pushat."
+    assert data["sim_folder"] == "simuleringar"
+
+    # Filen ligger i klonen, i sin egen katalog, med en rad per simulering.
+    kopia = Path(os.environ["MEIER_LOGS_DIR"]) / "simuleringar" / data["file"]
+    assert kopia.is_file()
+    rader = [
+        json.loads(ln) for ln in kopia.read_text(encoding="utf-8").splitlines() if ln
+    ]
+    assert [r["simulering"] for r in rader] == [1, 2]
+
+    # Och den nådde fjärren, utan att röra serieloggarna i roten.
+    namn = _git("ls-tree", "-r", "--name-only", "HEAD", cwd=log_repo).stdout.split()
+    assert f"simuleringar/{data['file']}" in namn
+    assert "README.md" in namn
+
+    # Den lokala kopian ligger kvar, så nedladdningen fungerar efteråt.
+    assert _fil(data).is_file()
+
+
+def test_push_status_is_remembered_after_a_restart(monkeypatch, log_repo):
+    client = _client(monkeypatch, push=True)
+    client.post("/api/sim/run", json={"simulations": 1, "matches": 1})
+    _wait_done(client)
+
+    monkeypatch.setattr(web_app, "_sim_job", None)
+    data = client.get("/api/sim/status").json()
+
+    assert data["restored"] is True
+    assert data["push_status"] == "Incheckat och pushat."
+
+
+def test_the_analysis_skips_simulation_files(monkeypatch, tmp_path):
+    """Simuleringsfilerna ligger i samma katalog men hör inte i analyslistan."""
+    client = _client(monkeypatch)
+    katalog = Path(os.environ["MEIER_LOCAL_LOG_DIR"])
+    (katalog / "simuleringar-2026-12-11-095713.jsonl").write_text(
+        '{"typ": "simulering"}\n', encoding="utf-8"
+    )
+    (katalog / "2026-12-11-070000.jsonl").write_text('{"game": 1}\n', encoding="utf-8")
+
+    namn = [e["name"] for e in client.get("/api/analysis/logs").json()["logs"]]
+
+    assert namn == ["2026-12-11-070000.jsonl"]
