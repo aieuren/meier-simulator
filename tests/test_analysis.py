@@ -260,8 +260,8 @@ def _log_repo(monkeypatch, tmp_path, games: int = 2) -> str:
     subprocess.run(["git", "-C", str(work), "config", "user.email", "t@e"], check=True)
     name = "2026-01-01-120000.jsonl"
     text = "".join(json.dumps(rec) + "\n" for rec in _records(games))
-    (work / "matchserie").mkdir()
-    (work / "matchserie" / name).write_text(text, encoding="utf-8")
+    (work / "matchserier").mkdir()
+    (work / "matchserier" / name).write_text(text, encoding="utf-8")
     subprocess.run(["git", "-C", str(work), "add", "-A"], check=True)
     subprocess.run(["git", "-C", str(work), "commit", "-q", "-m", "logg"], check=True)
     subprocess.run(["git", "-C", str(work), "push", "-q", "origin", "HEAD"], check=True)
@@ -539,7 +539,7 @@ def test_analysis_skips_logs_from_an_older_protocol(monkeypatch, tmp_path):
     """
     name = _log_repo(monkeypatch, tmp_path, games=2)
     # Servern läser klonen, inte arbetskatalogen.
-    path = tmp_path / "clone" / "matchserie" / name
+    path = tmp_path / "clone" / "matchserier" / name
     lines = []
     for line in path.read_text(encoding="utf-8").splitlines():
         rec = json.loads(line)
@@ -579,13 +579,13 @@ def test_analysis_delete_removes_the_log_from_the_repo(monkeypatch, tmp_path):
     # Loggen ska också vara borta ur analysmaterialet.
     assert data["games"] == 0
 
-    assert not (tmp_path / "clone" / "matchserie" / name).exists()
+    assert not (tmp_path / "clone" / "matchserier" / name).exists()
     names = subprocess.run(
         ["git", "--git-dir", str(tmp_path / "remote.git"), "ls-tree", "-r",
          "--name-only", "HEAD"],
         capture_output=True, text=True, check=True,
     ).stdout
-    assert f"matchserie/{name}" not in names
+    assert f"matchserier/{name}" not in names
     assert client.get("/api/analysis/logs").json()["logs"] == []
 
 

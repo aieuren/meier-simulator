@@ -374,7 +374,7 @@ lower claim). Multiple agents with distinct roles can also play full games.
   file under `simuleringar/` in the log repo (`simulering.checka_in`). The
   folder is deliberate: one row per simulation is a different kind of content
   than a match protocol, so it must not mix with the series logs, which live in
-  `matchserie/` (`logrepo.MAPPA` + `logrepo.series_dir()`). The local copies
+  `matchserier/` (`logrepo.MAPPA` + `logrepo.series_dir()`). The local copies
   live in the same directory as the series and are skipped by the analysis list
   (`simulering.FILPREFIX`). A failed push leaves the local copy and says so in
   `push_status`.
@@ -1917,7 +1917,7 @@ Cecilia 22 %, David 19 %. David is weakest despite (or because of) the highest
 Den gamla Analys-fliken heter nu Matchanalys, och bredvid den ligger
 Simuleringsanalys. Båda frågar en LLM på samma sätt – modellen föreslår frågor,
 frågorna körs mot tabellerna, modellen skriver svaret – men mot olika material:
-matchprotokollen i `matchserie/` respektive simuleringsraderna i
+matchprotokollen i `matchserier/` respektive simuleringsraderna i
 `simuleringar/`. Kärnan ligger i `analysis.ask_tables`; `analysis.ask` är bara
 en tunn wrapper för matchtabellerna, och `simanalys.ask` skickar in egna
 tabeller, egen överblick och egna promptar. `query.run` tar emot sitt schema,
@@ -1931,6 +1931,16 @@ Två saker att komma ihåg när fliken ändras:
 - `sim_player.won_most` är sant för alla som delade högsta antalet vinster, och
   falskt för alla när ingen vann någon match. Det är avsiktligt: noll vinster
   säger inget om spelaren.
+
+## Loggkatalogen heter matchserier (2026-11-26)
+
+Katalogen i loggrepet hette `matchserie/` men heter nu `matchserier/`, i
+plural, eftersom den rymmer många serier. Ändringen gjordes med `git mv` i
+loggrepet, så historiken hänger med, och `logrepo.MAPPA` pekar på det nya
+namnet. Serier som checkats in före bytet ligger i `matchserier/` utan undantag
+– det finns ingen gammal katalog kvar att falla tillbaka på. Ser fliken
+Matchanalys tom ut efter ett byte, är det klonen som inte hunnit hämta:
+`git -C /workspace/meier-logs pull --rebase`.
 
 ## Miljön: containern startar om ibland
 

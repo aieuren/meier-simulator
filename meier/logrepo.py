@@ -1,8 +1,9 @@
 """Automatisk incheckning av matchloggar till ett separat GitHub-repo.
 
 Varje matchserie skrivs som en egen JSONL-fil med datum och klockslag i
-namnet, i katalogen ``matchserie/`` i en klon av loggrepet. Efter varje färdig match checkas filen in
-(commit + push) så att resultatet finns kvar även om miljön rivs.
+namnet, i katalogen ``matchserier/`` i en klon av loggrepet. Efter varje färdig
+match checkas filen in (commit + push) så att resultatet finns kvar även om
+miljön rivs.
 
 Token skickas till git via en credential-helper som läser den från en fil,
 så att den aldrig hamnar på kommandoraden (och därmed inte i processlistan).
@@ -39,7 +40,7 @@ def _env(name: str, default: str = "") -> str:
 
 #: Katalogen i loggrepet där serieloggarna ligger. Simuleringarna har en egen
 #: (``simulering.MAPPA``), så att de två slagen av innehåll inte blandas.
-MAPPA = "matchserie"
+MAPPA = "matchserier"
 
 
 def logs_dir() -> Path:

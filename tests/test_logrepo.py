@@ -117,7 +117,7 @@ def test_commit_and_push_publishes_the_file(log_repo):
     assert "pushat" in status.lower()
     # Filen ska finnas i fjärren efter push, i seriekatalogen.
     names = _git("--git-dir", str(remote), "ls-tree", "-r", "--name-only", "HEAD").stdout
-    assert "matchserie/2026-11-12-014813.jsonl" in names
+    assert "matchserier/2026-11-12-014813.jsonl" in names
     # Och en commit ska ha skapats.
     log = _git("--git-dir", str(remote), "log", "--oneline", "HEAD").stdout
     assert "Meier: 1 match" in log
@@ -202,7 +202,7 @@ def test_delete_logs_reports_push_failure(log_repo):
 
 
 def test_list_logs_reads_the_series_folder_only(log_repo):
-    """Serierna listas ur matchserie/, inte ur klonens rot."""
+    """Serierna listas ur matchserier/, inte ur klonens rot."""
     repo, _remote, work = log_repo
     _serie(work, "2026-11-12-014813.jsonl")
     (work / "2026-11-13-014813.jsonl").write_text('{"game": 1}\n', encoding="utf-8")
@@ -217,7 +217,7 @@ def test_log_path_finds_a_series_in_the_folder(log_repo):
     _serie(work, "2026-11-12-014813.jsonl")
 
     assert repo.log_path("2026-11-12-014813.jsonl") == (
-        work / "matchserie" / "2026-11-12-014813.jsonl"
+        work / "matchserier" / "2026-11-12-014813.jsonl"
     )
     with pytest.raises(logrepo.LogRepoError):
         repo.log_path("../rymmer.jsonl")
