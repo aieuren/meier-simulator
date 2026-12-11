@@ -18,7 +18,26 @@ import time
 from datetime import datetime
 from typing import Any, Callable, Iterator
 
+from .agents.roster import ROSTER
 from .match import run_matches, summarize
+
+#: Spelaren som spelar räkneregel i varje simulering.
+RÄKNARSPELARE = "axel"
+
+
+def bordet() -> list[str]:
+    """Rollerna som spelar: räkneregelspelaren och alla slumpspelare.
+
+    Bordet väljs inte i gränssnittet. Simuleringen jämför dragna profiler, och då
+    ska bordet vara detsamma från körning till körning: Axel mot slumpspelarna,
+    som får nya profiler inför varje simulering.
+    """
+    return [RÄKNARSPELARE] + [
+        key
+        for key, profil in ROSTER.items()
+        if profil.slump and key != RÄKNARSPELARE
+    ]
+
 
 #: En rad per simulering. ``typ`` och ``version`` gör filen läsbar i efterhand, även
 #: om raderna byggs ut med fler nyckeltal senare.
@@ -85,7 +104,6 @@ def _rad(
 
 
 def kör_simuleringar(
-    roles: list[str],
     *,
     simuleringar: int,
     matcher: int,
@@ -96,9 +114,10 @@ def kör_simuleringar(
 ) -> Iterator[dict]:
     """Spela ``simuleringar`` simuleringar om ``matcher`` matcher och ge en rad per simulering.
 
-    Profilerna dras om för varje simulering, eftersom varje simulering är ett eget anrop till
-    :func:`~meier.match.run_matches`. En simulering som kastar fel avbryter inte de
-    följande: matcher som faller bort räknas i raden som ``bortfall``.
+    Bordet är :func:`bordet`, alltså Axel och slumpspelarna. Profilerna dras om
+    för varje simulering, eftersom varje simulering är ett eget anrop till
+    :func:`~meier.match.run_matches`. En simulering som kastar fel avbryter inte
+    de följande: matcher som faller bort räknas i raden som ``bortfall``.
     """
 
     def _framsteg(nr: int, match_nr: int, antal: int) -> None:
@@ -110,7 +129,7 @@ def kör_simuleringar(
         records = [
             rec.to_dict()
             for rec in run_matches(
-                roles,
+                bordet(),
                 matcher,
                 lives=liv,
                 decide_with_llm=decide_with_llm,

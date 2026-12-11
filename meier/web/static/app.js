@@ -262,7 +262,6 @@ function renderPlayers(data) {
       `en riktig spelare skulle ha, och repliken byggs lokalt ur draget.`;
   }
   renderActiveLine();
-  renderSimBoardHint();
 }
 
 // Rollistan i fliken Enskild spelare visar bara dem som är med.
@@ -1842,23 +1841,17 @@ function setupSim() {
   const btn = $("simRunBtn");
   if (!btn) return;
   btn.onclick = runSim;
-  renderSimBoardHint();
   resumeSim();
 }
 
-function renderSimBoardHint() {
-  const hint = $("simBoardHint");
-  if (!hint) return;
-  const namn = (state.rolesData?.roles || [])
-    .filter((r) => state.active.includes(r.key))
-    .map((r) => r.name);
-  hint.textContent = namn.length
-    ? `Bordet: ${namn.join(", ")}. Väljs i fliken Spelarna och gäller även här.`
-    : "";
+function antal(n, en, flera) {
+  return `${n} ${n === 1 ? en : flera}`;
 }
 
 function simProgressText(data) {
-  const delar = [`${data.done} av ${data.count} simuleringar klara`];
+  const delar = [
+    `${data.done} av ${antal(data.count, "simulering", "simuleringar")} klara`,
+  ];
   if (data.running && data.current) {
     delar.push(`simulering ${data.current}, match ${data.match_no} av ${data.matches}`);
   }
@@ -1901,7 +1894,7 @@ async function runSim() {
   clearSimResults();
   status.className = "session-status";
   status.hidden = false;
-  status.textContent = `Startar ${count} simuleringar om ${matches} matcher…`;
+  status.textContent = `Startar ${antal(count, "simulering", "simuleringar")} om ${antal(matches, "match", "matcher")}…`;
 
   try {
     const res = await fetch("/api/sim/run", {
@@ -1911,9 +1904,6 @@ async function runSim() {
         simulations: count,
         matches,
         lives,
-        // Valet följer med här också: servern nollställer det vid omstart, och
-        // bordet ska bli det som står ikryssat på skärmen.
-        roles: state.active,
         decide_with_llm: $("simDecideWithLlm").checked,
         read_with_llm: $("simReadWithLlm").checked,
       }),
@@ -1968,7 +1958,7 @@ async function pollSim() {
     if (!data.running) {
       status.className = "session-status";
       const name = data.file ? ` (${data.file})` : "";
-      status.textContent = `Klart: ${data.done} simuleringar${name}.`;
+      status.textContent = `Klart: ${antal(data.done, "simulering", "simuleringar")}${name}.`;
       btn.disabled = false;
       return;
     }
@@ -1997,7 +1987,8 @@ async function resumeSim() {
     $("simStatus").className = "session-status";
     $("simStatus").hidden = false;
     $("simStatus").textContent =
-      `Senast körda simuleringar${data.file ? ` (${data.file})` : ""}: ${data.done} simuleringar.`;
+      `Senast körda simuleringar${data.file ? ` (${data.file})` : ""}: ` +
+      `${antal(data.done, "simulering", "simuleringar")}.`;
   }
 }
 
@@ -2033,7 +2024,7 @@ function simRowElement(row) {
     })
     .join("");
   el.innerHTML = `
-    <summary><span class="fold-title">Simulering ${row.simulering}: ${row.matcher} matcher${flestText}${avvikText}</span></summary>
+    <summary><span class="fold-title">Simulering ${row.simulering}: ${antal(row.matcher, "match", "matcher")}${flestText}${avvikText}</span></summary>
     <table class="stat-table">
       <thead>
         <tr>
@@ -2075,7 +2066,8 @@ function renderSimTotals(data) {
     )
     .join("");
   body.innerHTML =
-    `<p class="hint">${totals.simuleringar} simuleringar, ${totals.matcher} matcher. ` +
+    `<p class="hint">${antal(totals.simuleringar, "simulering", "simuleringar")}, ` +
+    `${antal(totals.matcher, "match", "matcher")}. ` +
     `Räkning över alla simuleringar, ingen tolkning.</p>` +
     `<table class="stat-table">` +
     `<thead><tr><th scope="col">Spelare</th><th scope="col">Simuleringar</th>` +

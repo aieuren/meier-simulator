@@ -1372,16 +1372,12 @@ def _sim_file() -> Path | None:
 
 class SimRequest(BaseModel):
     simulations: int = Field(
-        5, ge=1, le=200, description="Antal simuleringar (simuleringar)"
+        5, ge=1, le=200, description="Antal simuleringar (högst 200)"
     )
     matches: int = Field(
         20, ge=1, le=MAX_MATCHES, description="Matcher i varje simulering"
     )
     lives: int = Field(3, ge=1, le=10)
-    roles: list[str] | None = Field(
-        default=None,
-        description="Spelarna som spelar. Standard: spelarna som är aktiva.",
-    )
     decide_with_llm: bool = Field(
         False, description="Låt modellen välja dragen. Annars grundtaktiken."
     )
@@ -1395,14 +1391,12 @@ class _SimJob:
 
     def __init__(
         self,
-        roles: list[str],
         simulations: int,
         matches: int,
         lives: int,
         decide_with_llm: bool,
         read_with_llm: bool,
     ):
-        self.roles = roles
         self.simulations = simulations
         self.matches = matches
         self.lives = lives
@@ -1435,7 +1429,6 @@ class _SimJob:
             )
             with open(path, "w", encoding="utf-8") as fh:
                 for row in simulering.kör_simuleringar(
-                    self.roles,
                     simuleringar=self.simulations,
                     matcher=self.matches,
                     liv=self.lives,
@@ -1490,19 +1483,16 @@ _sim_job: _SimJob | None = None
 
 @app.post("/api/sim/run")
 def sim_run(req: SimRequest) -> dict:
-    """Starta en simuleringskörning i bakgrunden. Följ den med /api/sim/status."""
+    """Starta en simuleringskörning i bakgrunden. Följ den med /api/sim/status.
+
+    Bordet är fast (``simulering.bordet()``): Axel och slumpspelarna. Valet i
+    fliken Spelarna styr alltså inte simuleringen.
+    """
     global _sim_job
-    roles = req.roles if req.roles is not None else _active.keys()
-    for key in roles:
-        if key not in ROSTER:
-            raise HTTPException(status_code=400, detail=f"Okänd roll: {key}")
-    if len(roles) < 2:
-        raise HTTPException(status_code=400, detail="Minst två roller krävs")
     if _sim_job is not None and _sim_job.running:
         raise HTTPException(status_code=409, detail="En simulering kör redan.")
 
     _sim_job = _SimJob(
-        roles,
         req.simulations,
         req.matches,
         req.lives,
