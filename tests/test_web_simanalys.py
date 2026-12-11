@@ -84,6 +84,9 @@ def _log_repo(monkeypatch, tmp_path: Path) -> str:
 
 def _client() -> TestClient:
     web_app._sim_store.clear()
+    # Inget att hämta från ett tidigare test: urvalet läses bara in en gång
+    # per process.
+    web_app._sim_restored = True
     return TestClient(web_app.app)
 
 
@@ -138,6 +141,43 @@ def test_ask_requires_loaded_material(monkeypatch, tmp_path):
     res = client.post("/api/simanalysis/ask", json={"question": "Vem vinner?"})
 
     assert res.status_code == 400
+    # Beskedet ska säga vad man gör åt saken, inte bara att det är tomt.
+    assert "Markera" in res.json()["detail"]
+
+
+def test_the_selection_survives_a_restart(monkeypatch, tmp_path):
+    """Urvalet ligger i minnet, men sparas, så en omstart inte tömmer det."""
+    _log_repo(monkeypatch, tmp_path)
+    client = _client()
+    client.post("/api/simanalysis/select", json={"names": [NAMNET]})
+
+    # En ny process: minnet töms och flaggan nollställs.
+    web_app._sim_store.clear()
+    web_app._sim_restored = False
+
+    assert client.get("/api/simanalysis/data").json()["simulations"] == 2
+    assert [e["loaded"] for e in client.get("/api/simanalysis/logs").json()["logs"]] == [True]
+
+
+def test_restore_drops_a_name_that_is_gone(monkeypatch, tmp_path):
+    """En fil som tagits bort sedan valet gjordes ska inte stoppa resten."""
+    _log_repo(monkeypatch, tmp_path)
+    client = _client()
+    lokalt = tmp_path / "lokalt"
+    lokalt.mkdir(exist_ok=True)
+    (lokalt / "last-simanalys.json").write_text(
+        json.dumps({"names": ["simuleringar-2026-01-01-000000.jsonl", NAMNET]}),
+        encoding="utf-8",
+    )
+    web_app._sim_store.clear()
+    web_app._sim_restored = False
+
+    data = client.get("/api/simanalysis/data").json()
+
+    assert data["sources"] == [NAMNET]
+    assert json.loads((lokalt / "last-simanalys.json").read_text(encoding="utf-8")) == {
+        "names": [NAMNET]
+    }
 
 
 class _StubLLM:

@@ -316,14 +316,17 @@ lower claim). Multiple agents with distinct roles can also play full games.
   keep every claim valid and strictly higher, and `Session._enforce_claim` is the
   engine's backstop. The tests guard the rules.
 - `meier/web/app.py` + `meier/web/static/` – web UI and JSON API. The UI has
-  five tabs: *Rollerna* (one card per player, with name, description, and
-  style), *Enskild spelare* (one player answers a roll),
+  ten tabs: *Om simulatorn* (what the parts are), *Profilen*, *Speltaktiken*,
+  *Spelarna* (one card per player, with name, description, and style),
+  *Enskild spelare* (one player answers a roll),
   *En match* (the interactive session), *Matchserie* (run a
   series of matches and show per-player statistics plus a downloadable JSONL
-  protocol), *Spelarsimulering* (many series in a row, with a fresh draw of the
-  slump players before each one; see `meier/simulering.py`), *Matchanalys* (ask
-  questions about loaded match protocols) and *Simuleringsanalys* (the same,
-  against the simulation runs; see `meier/simanalys.py`).
+  protocol), *Matchanalys* (ask questions about loaded match protocols),
+  *Spelarsimulering* (many series in a row, with a fresh draw of the
+  slump players before each one; see `meier/simulering.py`) and
+  *Simuleringsanalys* (the same, against the simulation runs; see
+  `meier/simanalys.py`). The analysis tab always sits right after the tab whose
+  material it reads.
   `/api/roles` returns each role's `style` too, so the
   first tab can show the full character text. Tab switching just toggles
   `[hidden]` on `.tab-panel`; a single `[hidden] { display: none !important }`
@@ -1931,6 +1934,18 @@ Två saker att komma ihåg när fliken ändras:
 - `sim_player.won_most` är sant för alla som delade högsta antalet vinster, och
   falskt för alla när ingen vann någon match. Det är avsiktligt: noll vinster
   säger inget om spelaren.
+
+## Urvalet i simuleringsanalysen sparas (2026-11-26)
+
+Materialet ligger i processminnet, så en omstart tömde det medan kryssen i
+webbläsaren såg satta ut – och då svarade `/api/simanalysis/ask` "Inget
+material inläst" utan förklaring. Nu sparas namnen i
+`last-simanalys.json` i `MEIER_LOCAL_LOG_DIR` när valet ändras, och
+`_sim_store_restore()` läser in dem en gång per process, i alla fyra
+simanalysvägarna. En fil som hunnit försvinna hoppas över och städas bort ur
+filen. `_sim_restored` nollställs i testernas `_client()`, annars blir
+testordningen avgörande. Frontend hämtar om källistan när en fråga fallerar,
+så kryssen visar serverns läge i stället för det gamla.
 
 ## Loggkatalogen heter matchserier (2026-11-26)
 

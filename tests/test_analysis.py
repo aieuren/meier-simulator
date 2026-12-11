@@ -231,6 +231,33 @@ def test_ask_filters_bad_chart_and_non_json():
     assert raw["chart"] is None
 
 
+def test_ask_unwraps_an_answer_that_is_a_json_object():
+    """Modellen kan lägga hela svaret i ett kodstaket inuti ``answer``."""
+    inre = {
+        "answer": "Default vinner oftast.",
+        "chart": {"type": "bar", "labels": ["default"], "values": [3]},
+        "followups": ["Hur säkert är det?"],
+    }
+    yttre = {
+        "answer": "```json\n" + json.dumps(inre) + "\n```",
+        "chart": None,
+        "followups": [],
+    }
+    result = _ask("?", json.dumps({"queries": []}), json.dumps(yttre))
+
+    assert result["answer"] == "Default vinner oftast."
+    assert result["chart"]["values"] == [3]
+    assert result["followups"] == ["Hur säkert är det?"]
+
+
+def test_ask_keeps_a_fenced_answer_that_is_only_text():
+    """Ett kodstaket med vanlig text ska stå kvar som det är."""
+    answer = json.dumps({"answer": "```\nDefault vinner.\n```"})
+    result = _ask("?", json.dumps({"queries": []}), answer)
+
+    assert result["answer"].startswith("```")
+
+
 def test_ask_survives_a_plan_that_is_not_json():
     answer = json.dumps({"answer": "utan frågor", "chart": None})
     result = _ask("?", "inte json", answer, n=1)

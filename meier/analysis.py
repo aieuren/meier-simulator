@@ -251,6 +251,29 @@ def _clean_chart(chart: Any) -> dict[str, Any] | None:
     return chart
 
 
+def _unwrap_answer(data: dict[str, Any]) -> dict[str, Any]:
+    """Vevlar ut ett svar som modellen lagt i ett kodstaket inuti ``answer``.
+
+    Modellen kan svara med ett objekt vars ``answer`` själv är ett JSON-objekt
+    i ett kodstaket. Då är det inre objektet det riktiga svaret, och diagrammet
+    och följdfrågorna sitter där.
+    """
+    answer = data.get("answer")
+    if not isinstance(answer, str) or not answer.strip().startswith("```"):
+        return data
+    try:
+        inner = parse_json_object(answer)
+    except LLMError:
+        return data
+    if not isinstance(inner.get("answer"), str) or not inner["answer"].strip():
+        return data
+    for key in ("chart", "followups", "cannot_answer"):
+        if data.get(key) in (None, [], "") and inner.get(key) is not None:
+            data[key] = inner[key]
+    data["answer"] = inner["answer"]
+    return data
+
+
 def plan_queries(
     digest_text: str,
     question: str,
@@ -392,7 +415,7 @@ def ask_tables(
     raw = llm.complete(answer_prompt, user, json_mode=True)
 
     try:
-        data = parse_json_object(raw)
+        data = _unwrap_answer(parse_json_object(raw))
     except LLMError:
         return {
             "answer": raw,

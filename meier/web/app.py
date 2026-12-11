@@ -1329,7 +1329,10 @@ class AnalysisAskRequest(BaseModel):
 def analysis_ask(req: AnalysisAskRequest) -> dict:
     """Ställ en fråga mot det inlästa materialet och få svar (+ ev. diagram)."""
     if not _store.snapshot():
-        raise HTTPException(status_code=400, detail="Inget material inläst ännu.")
+        raise HTTPException(
+            status_code=400,
+            detail="Inget material inläst. Markera en eller flera loggar i listan ovan.",
+        )
     try:
         result = analysis.ask(_store.tables(), _store.digest(), req.question)
     except LLMError as exc:
@@ -1662,9 +1665,62 @@ def _sim_path(name: str) -> Path:
     return path
 
 
+_SIM_SELECTION = "last-simanalys.json"
+_sim_restored = False
+
+
+def _sim_selection_file() -> Path:
+    return _local_log_dir() / _SIM_SELECTION
+
+
+def _write_sim_selection(names: list[str]) -> None:
+    """Kom ihåg valet, så att det överlever en omstart av servern."""
+    try:
+        path = _sim_selection_file()
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(
+            json.dumps({"names": names}, ensure_ascii=False), encoding="utf-8"
+        )
+    except OSError:
+        pass  # materialet ligger kvar i minnet; filen är bara en hjälp
+
+
+def _read_sim_selection() -> list[str]:
+    try:
+        data = json.loads(_sim_selection_file().read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return []
+    names = data.get("names") if isinstance(data, dict) else None
+    return [n for n in names or [] if isinstance(n, str)]
+
+
+def _sim_store_restore() -> None:
+    """Läs in förra valet, en gång per process.
+
+    Urvalet ligger i processminnet. Startar servern om står materialet tomt
+    medan kryssen i webbläsaren ser satta ut, och då går frågan inte att
+    besvara. Namnen sparas därför i en liten fil bredvid körningarna.
+    """
+    global _sim_restored
+    if _sim_restored:
+        return
+    _sim_restored = True
+    sparade = _read_sim_selection()
+    kvar: list[str] = []
+    for name in sparade:
+        try:
+            _sim_store.add_file(_sim_path(name))
+        except (HTTPException, OSError, logrepo.LogRepoError):
+            continue  # filen är borta sedan dess
+        kvar.append(name)
+    if kvar != sparade:
+        _write_sim_selection(kvar)
+
+
 @app.get("/api/simanalysis/logs")
 def simanalysis_logs() -> dict:
     """Lista simuleringskörningarna: de incheckade och de lokala."""
+    _sim_store_restore()
     logs = _sim_log_files()
     loaded = set(_sim_store.sources())
     for entry in logs:
@@ -1679,6 +1735,7 @@ class SimAnalysisSelectRequest(BaseModel):
 @app.post("/api/simanalysis/select")
 def simanalysis_select(req: SimAnalysisSelectRequest) -> dict:
     """Sätt vilka körningar som är inlästa. Valda läses in, övriga tas bort."""
+    _sim_store_restore()
     wanted = list(dict.fromkeys(n for n in req.names if n))
     loaded = set(_sim_store.sources())
     for name in wanted:
@@ -1692,12 +1749,14 @@ def simanalysis_select(req: SimAnalysisSelectRequest) -> dict:
     for name in loaded:
         if name not in wanted:
             _sim_store.remove(name)
+    _write_sim_selection([n for n in wanted if n in set(_sim_store.sources())])
     return _sim_store.info()
 
 
 @app.get("/api/simanalysis/data")
 def simanalysis_data() -> dict:
     """Vad som finns inläst: antal simuleringar, tabeller och datamodellen."""
+    _sim_store_restore()
     info = _sim_store.info()
     digest = _sim_store.digest()
     return {
@@ -1717,8 +1776,12 @@ class SimAnalysisAskRequest(BaseModel):
 @app.post("/api/simanalysis/ask")
 def simanalysis_ask(req: SimAnalysisAskRequest) -> dict:
     """Ställ en fråga mot simuleringsmaterialet och få svar (+ ev. diagram)."""
+    _sim_store_restore()
     if not _sim_store.snapshot():
-        raise HTTPException(status_code=400, detail="Inget material inläst ännu.")
+        raise HTTPException(
+            status_code=400,
+            detail="Inget material inläst. Markera en eller flera körningar i listan ovan.",
+        )
     try:
         result = simanalys.ask(_sim_store.tables(), _sim_store.digest(), req.question)
     except LLMError as exc:

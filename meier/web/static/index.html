@@ -21,8 +21,8 @@
   <button class="tab" data-tab="tab-spelare" role="tab" aria-selected="false">Enskild spelare</button>
   <button class="tab" data-tab="tab-agenter" role="tab" aria-selected="false">En match</button>
   <button class="tab" data-tab="tab-spel" role="tab" aria-selected="false">Matchserie</button>
-  <button class="tab" data-tab="tab-sim" role="tab" aria-selected="false">Spelarsimulering</button>
   <button class="tab" data-tab="tab-analys" role="tab" aria-selected="false">Matchanalys</button>
+  <button class="tab" data-tab="tab-sim" role="tab" aria-selected="false">Spelarsimulering</button>
   <button class="tab" data-tab="tab-simanalys" role="tab" aria-selected="false">Simuleringsanalys</button>
 </nav>
 
@@ -82,14 +82,14 @@
               statistiken samlas per serie.</td>
           </tr>
           <tr>
-            <td>Spelarsimulering</td>
-            <td>Många serier i följd, med ny dragning av slumpspelarna i varje.
-              Bara profilen och nyckeltalen sparas.</td>
-          </tr>
-          <tr>
             <td>Matchanalys</td>
             <td>Varje serie loggas. Ur loggen byggs tabeller som går att ställa
               frågor mot.</td>
+          </tr>
+          <tr>
+            <td>Spelarsimulering</td>
+            <td>Många serier i följd, med ny dragning av slumpspelarna i varje.
+              Bara profilen och nyckeltalen sparas.</td>
           </tr>
           <tr>
             <td>Simuleringsanalys</td>
@@ -515,61 +515,7 @@
     </section>
   </div>
 
-  <!-- Flik 8: spelarsimulering – många simuleringar med ny dragning per simulering -->
-  <div class="tab-panel" id="tab-sim" hidden>
-    <section class="card">
-      <h2>Spelarsimulering</h2>
-      <p class="hint">
-        Kör många simuleringar efter varandra. Varje simulering är en egen serie med
-        <strong>ny dragning</strong> av slumpspelarnas profiler, så att många
-        profiler prövas i stället för en. Efter varje simulering sparas bara profilen
-        med taktik och nyckeltalen — vinster först. Matcherna sparas inte; den
-        detaljnivån finns i Matchserie.
-      </p>
-
-      <div class="match-controls">
-        <label>Antal simuleringar
-          <input type="number" id="simCount" min="1" max="200" value="5" />
-        </label>
-        <label>Matcher per simulering
-          <input type="number" id="simMatches" min="1" max="2000" value="20" />
-        </label>
-        <label>Liv per spelare
-          <input type="number" id="simLives" min="1" max="10" value="3" />
-        </label>
-        <label class="check">
-          <input type="checkbox" id="simDecideWithLlm" />
-          LLM väljer dragen
-        </label>
-        <label class="check">
-          <input type="checkbox" id="simReadWithLlm" />
-          LLM bedömer motståndarna
-        </label>
-        <button id="simRunBtn" class="primary">Kör simuleringarna</button>
-      </div>
-      <p class="hint">
-        LLM-rutorna fungerar som i Matchserie: av som standard, då väljer
-        grundtaktiken dragen och sekreterarens aritmetik räknar bilden, och en
-        simulering går på sekunder utan kvotförbrukning.
-      </p>
-      <p class="hint">
-        Bordet är alltid Axel och de fyra simuleringsspelarna, Slumpen 1 till 4.
-        Valet i fliken Spelarna gäller inte här.
-      </p>
-      <div id="simStatus" class="session-status" hidden></div>
-
-      <div id="simRows" class="sim-rows"></div>
-
-      <p class="match-download" id="simDownload" hidden>
-        <a id="simDownloadLink" href="/api/sim/download" download>
-          Ladda ner simuleringarna (JSONL)
-        </a>
-      </p>
-      <p class="hint" id="simFileHint" hidden></p>
-    </section>
-  </div>
-
-  <!-- Flik 9: matchanalys – ställ frågor mot insamlade matchprotokoll -->
+  <!-- Flik 8: matchanalys – ställ frågor mot insamlade matchprotokoll -->
   <div class="tab-panel" id="tab-analys" hidden>
     <section class="card">
       <h2>Välj datakällor</h2>
@@ -630,6 +576,60 @@
       <summary>Översikt och datamodell som skickas till modellen</summary>
       <pre id="analysisDigest" class="analysis-digest"></pre>
     </details>
+  </div>
+
+  <!-- Flik 9: spelarsimulering – många simuleringar med ny dragning per simulering -->
+  <div class="tab-panel" id="tab-sim" hidden>
+    <section class="card">
+      <h2>Spelarsimulering</h2>
+      <p class="hint">
+        Kör många simuleringar efter varandra. Varje simulering är en egen serie med
+        <strong>ny dragning</strong> av slumpspelarnas profiler, så att många
+        profiler prövas i stället för en. Efter varje simulering sparas bara profilen
+        med taktik och nyckeltalen — vinster först. Matcherna sparas inte; den
+        detaljnivån finns i Matchserie.
+      </p>
+
+      <div class="match-controls">
+        <label>Antal simuleringar
+          <input type="number" id="simCount" min="1" max="200" value="5" />
+        </label>
+        <label>Matcher per simulering
+          <input type="number" id="simMatches" min="1" max="2000" value="20" />
+        </label>
+        <label>Liv per spelare
+          <input type="number" id="simLives" min="1" max="10" value="3" />
+        </label>
+        <label class="check">
+          <input type="checkbox" id="simDecideWithLlm" />
+          LLM väljer dragen
+        </label>
+        <label class="check">
+          <input type="checkbox" id="simReadWithLlm" />
+          LLM bedömer motståndarna
+        </label>
+        <button id="simRunBtn" class="primary">Kör simuleringarna</button>
+      </div>
+      <p class="hint">
+        LLM-rutorna fungerar som i Matchserie: av som standard, då väljer
+        grundtaktiken dragen och sekreterarens aritmetik räknar bilden, och en
+        simulering går på sekunder utan kvotförbrukning.
+      </p>
+      <p class="hint">
+        Bordet är alltid Axel och de fyra simuleringsspelarna, Slumpen 1 till 4.
+        Valet i fliken Spelarna gäller inte här.
+      </p>
+      <div id="simStatus" class="session-status" hidden></div>
+
+      <div id="simRows" class="sim-rows"></div>
+
+      <p class="match-download" id="simDownload" hidden>
+        <a id="simDownloadLink" href="/api/sim/download" download>
+          Ladda ner simuleringarna (JSONL)
+        </a>
+      </p>
+      <p class="hint" id="simFileHint" hidden></p>
+    </section>
   </div>
 
   <!-- Flik 10: simuleringsanalys – ställ frågor mot de incheckade körningarna -->

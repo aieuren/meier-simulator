@@ -2429,18 +2429,18 @@ async function refreshAnalysisData(prefix, url) {
 }
 
 function askAnalysis() {
-  askFlow("analysis", "/api/analysis/ask");
+  askFlow("analysis", "/api/analysis/ask", refreshAnalysisLogs);
 }
 
 function askSimAnalysis() {
-  askFlow("simAnalysis", "/api/simanalysis/ask");
+  askFlow("simAnalysis", "/api/simanalysis/ask", refreshSimAnalysisLogs);
 }
 
-async function askFlow(prefix, url) {
+async function askFlow(prefix, url, refresh) {
   const els = analysisEls(prefix);
   const q = els.question.value.trim();
   if (!q) return;
-  const ask = () => askFlow(prefix, url);
+  const ask = () => askFlow(prefix, url, refresh);
   els.button.disabled = true;
   els.button.textContent = "Analyserar…";
   els.card.hidden = false;
@@ -2462,6 +2462,8 @@ async function askFlow(prefix, url) {
     if (!res.ok) throw new Error(errorText(data) || "Fel");
     renderAskResult(data, els, ask);
   } catch (e) {
+    // Listan kan visa ett annat läge än servern, t.ex. efter en omstart.
+    if (refresh) refresh();
     els.answer.innerHTML = `<p class="error">Fel: ${e.message}</p>`;
   } finally {
     els.button.disabled = false;
