@@ -57,9 +57,11 @@ här står bara termen och en rad om vad den är.
 | Motståndarprofilering (`opponent_profiling`) | Parametern som avgör hur mycket bilden får styra dragen. |
 | Oförutsägbarhet (`unpredictability`) | Parametern som styr hur mycket spelaren varierar sig. |
 | Omgång (`round`) | Från första påståendet till syn, eller till ett Meier-varv. |
+| Partiell pooling (`POOL_STRENGTH`) | Att dra spelarens eget tal mot bordets med en vikt som växer med antalet facit. |
 | Profil (`profile`) | Parametrarna och speltaktiken; gäller hela matchen och hela serien. |
 | Protokoll (`protocol`) | Den loggade redogörelsen för en match. |
 | Påstående (`claim`) | Det en spelare säger att tärningarna visar. |
+| Påståendeband (`LEVEL_BANDS`) | Fyra grupper av påståenden efter rang, som bär var sin bluff-frekvens. |
 | Roll (`role`) | En av de fem spelarna, med namn och profil. |
 | Sammanställning (`OpponentTracker`) | Sekreterarens räkning av vad som hänt vid bordet, utan tolkning. |
 | Sekreteraren | Den aritmetiska bokföringen som ger bedömaren underlag. |

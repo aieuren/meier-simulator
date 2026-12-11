@@ -83,7 +83,14 @@ def _fmt_rate(value: Any) -> str:
     return "–" if value is None else f"{float(value):.2f}"
 
 
-def _summarise(player: str, ev: dict, *, table_reveals: int, strength: float) -> str:
+def _summarise(
+    player: str,
+    ev: dict,
+    *,
+    table_reveals: int,
+    call_strength: float,
+    bluff_strength: float,
+) -> str:
     """Gör sekreterarens siffror till en läsbar sammanställning för modellen."""
     variety = ev.get("decision_variety")
     variety_text = (
@@ -117,7 +124,9 @@ def _summarise(player: str, ev: dict, *, table_reveals: int, strength: float) ->
         "Svara med själva andelen (0,7 = sju av tio), inte med en avvikelse.",
         "",
         f"Synar som avgjorts vid bordet hittills (alla spelare): {table_reveals}",
-        f"Underlagets styrka: {strength:.2f} av 1,00 "
+        f"Underlag om just hennes svar: {call_strength:.2f} av 1,00 "
+        "(0 = inget svar än, 1 = gott om svar)",
+        f"Underlag om just hennes facit: {bluff_strength:.2f} av 1,00 "
         "(0 = inget facit än, 1 = gott om facit)",
     ]
     return "\n".join(lines)
@@ -206,10 +215,15 @@ class OpponentReader:
             # Inget att tolka: låt sekreteraren svara (bordet).
             return None
         table_reveals = tracker.reveal_count()
-        strength = tracker.evidence_strength()
         raw = self.llm.complete(
             _SYSTEM,
-            _summarise(player, ev, table_reveals=table_reveals, strength=strength),
+            _summarise(
+                player,
+                ev,
+                table_reveals=table_reveals,
+                call_strength=tracker.call_confidence(player),
+                bluff_strength=tracker.bluff_confidence(player),
+            ),
             json_mode=True,
         )
         data = parse_json_object(raw)
@@ -217,9 +231,10 @@ class OpponentReader:
             raise LLMError(f"Bedömningen av {player} gav inget svar som gick att tolka")
         self.calls += 1
         # LLM:en får säga hur säker den är på sin tolkning. Men underlaget sätter
-        # ett **tak**: en bild byggd på en enda syn får inte räknas som säker,
-        # hur tvärsäker modellen än är. Bordets facit är ett hårdare mått än
-        # modellens självförtroende, och det växer när fler synar avslöjas.
+        # ett **tak** per fält: en bild byggd på en enda syn får inte räknas som
+        # säker, hur tvärsäker modellen än är. Taket räknas ur **spelarens** egna
+        # iakttagelser — hennes svar för synbilden, hennes facit för bluffbilden —
+        # inte ur bordets total, som säger hur mycket bordet vet.
         asked = _clamp01(data.get("confidence", 0.0))
         estimated = data.get("estimated_predictability")
         return OpponentProfile(
@@ -229,7 +244,8 @@ class OpponentReader:
             # Ett påhittat 0,5 skulle läsas som "ganska förutsägbar".
             predictability=None if estimated is None else _clamp01(estimated),
             kind=str(data.get("type") or "okänd")[:32],
-            confidence=min(asked, strength),
+            call_confidence=min(asked, tracker.call_confidence(player)),
+            bluff_confidence=min(asked, tracker.bluff_confidence(player)),
             source="llm",
         )
 

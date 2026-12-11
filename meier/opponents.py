@@ -19,7 +19,7 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass, field
 
-from . import reading
+from . import reading, rules
 from .policy import CALL_ODDS, START_BLUFF_LEVEL
 
 #: Styrka på förhandstron. Med ``alpha`` "låtsas" vi ha sett ``alpha`` påstående som
@@ -47,9 +47,46 @@ START_CALL_RATE = 0.25
 START_VARIETY = 0.75
 
 #: Hur många synar (facit) bordet behöver innan underlaget räknas som starkt.
-#: Används av :meth:`OpponentTracker.evidence_strength`, som dämpar LLM:ens
-#: konfidens: en bild byggd på en enda syn ska inte väga som en på tjugo.
+#: Används av :meth:`OpponentTracker.evidence_strength`, som beskriver hur mycket
+#: bordet vet: en bild byggd på en enda syn ska inte väga som en på tjugo.
 REVEAL_HALF_LIFE = 3.0
+
+#: Hur många av bordets egna facit som väger mot spelarens i en skattning.
+#: Partiell pooling: spelarens egen räkning tar över gradvis, aldrig tvärt. Med
+#: ``n`` egna facit väger de ``n / (n + POOL_STRENGTH)`` av talet. Samma vikt är
+#: konfidensen, så "hur mycket jag vet om henne" och "hur mycket hennes tal får
+#: flytta tron" är samma sak och kan inte glida isär.
+POOL_STRENGTH = 6.0
+
+#: Påståendenivåerna i fyra band, som rangintervall (0 = Meier, 20 = 31).
+#: Ett enskilt påstående får för få facit per spelare för att bära en egen
+#: skattning; bandet gör det, för nivåerna i ett band ligger nära varandra i
+#: rang och spelaren möter dem under likartade förhållanden.
+LEVEL_BANDS = ((15, 20), (10, 14), (5, 9), (0, 4))
+
+
+def level_band(claim: int) -> int:
+    """Bandet ett påstående hör till, 0 (lägst) till 3 (högst).
+
+    Bandet räknas ur påståendets **rang**, inte ur dess siffror: 21 är högst och
+    31 lägst, så talordningen säger ingenting om hur högt ett påstående ligger.
+    """
+    r = rules.rank(claim)
+    for band, (low, high) in enumerate(LEVEL_BANDS):
+        if low <= r <= high:
+            return band
+    raise ValueError(f"{claim} ligger utanför bandindelningen")
+
+
+def _band_claims(claim: int) -> tuple[int, ...]:
+    """Alla påståenden som hör till samma band som ``claim``."""
+    band = level_band(claim)
+    return tuple(c for c in CALL_ODDS if level_band(c) == band)
+
+
+def _pooled_weight(n: float) -> float:
+    """Hur stor del av ett tal som är spelarens eget: ``n / (n + POOL_STRENGTH)``."""
+    return n / (n + POOL_STRENGTH) if n > 0 else 0.0
 
 
 @dataclass(frozen=True)
@@ -63,12 +100,19 @@ class OpponentProfile:
                      ``None`` betyder att underlaget saknas.
     ``bluff_rate`` – hur ofta motståndaren bluffar, i andel av avslöjade
                      påståenden. ``None`` betyder att underlaget saknas.
+    ``bluff_by_band`` – samma frekvens, men per påståendeband (0 = lägst).
+                     Band som saknas i tabellen är inte bedömda: där gäller
+                     ``bluff_rate``. Ett påstående är för tunt underlag för en
+                     egen skattning; bandet är det inte.
     ``predictability`` – hur förutsägbar motståndaren är, eller ``None`` när
                          ingen har bedömt det. ``None`` betyder **inte** "medel":
                          det betyder att värdet saknas, och då ska beskrivningen
                          säga det i stället för att hitta på en egenskap.
     ``kind``           – kort etikett, t.ex. "bluffbenägen" eller "försiktig".
-    ``confidence``     – hur säker uppskattningen är.
+    ``call_confidence``  – hur mycket av synbilden som är spelarens egna svar.
+    ``bluff_confidence`` – hur mycket av bluffbilden som är spelarens egna facit.
+                         Konfidensen räknas **per fält och per spelare**: en bild
+                         byggd på två facit är svag även om bordet synat mycket.
     ``source``         – varifrån profilen kommer: ``"llm"``, ``"statistik"``
                          (sekreterarens sammanställning utan LLM) eller
                          ``"bordet"`` (ingen data alls).
@@ -76,27 +120,40 @@ class OpponentProfile:
 
     call_rate: float | None = None
     bluff_rate: float | None = None
+    bluff_by_band: dict[int, float] = field(default_factory=dict)
     predictability: float | None = None
     kind: str = "okänd"
-    confidence: float = 0.0
+    call_confidence: float = 0.0
+    bluff_confidence: float = 0.0
     source: str = "bordet"
 
     def __post_init__(self) -> None:
-        object.__setattr__(self, "confidence", _clamp01(self.confidence))
+        object.__setattr__(self, "call_confidence", _clamp01(self.call_confidence))
+        object.__setattr__(self, "bluff_confidence", _clamp01(self.bluff_confidence))
         for name in ("call_rate", "bluff_rate", "predictability"):
             object.__setattr__(self, name, _optional_clamp(getattr(self, name)))
+        band = {
+            int(band): _clamp01(rate)
+            for band, rate in (self.bluff_by_band or {}).items()
+            if _optional_clamp(rate) is not None
+        }
+        object.__setattr__(self, "bluff_by_band", band)
 
     def to_dict(self) -> dict:
         return {
             "call_rate": None if self.call_rate is None else round(self.call_rate, 3),
             "bluff_rate": None if self.bluff_rate is None else round(self.bluff_rate, 3),
+            "bluff_by_band": {
+                band: round(rate, 3) for band, rate in sorted(self.bluff_by_band.items())
+            },
             "predictability": (
                 None
                 if self.predictability is None
                 else round(self.predictability, 3)
             ),
             "kind": self.kind,
-            "confidence": round(self.confidence, 3),
+            "call_confidence": round(self.call_confidence, 3),
+            "bluff_confidence": round(self.bluff_confidence, 3),
             "source": self.source,
         }
 
@@ -134,10 +191,11 @@ class OpponentProfile:
             call_words = _call_words(self.call_rate)
             call_numbers = f"syn {pct(self.call_rate)}"
         body = (
-            f"{bluff_words}, {call_words} och {predict_words} "
-            f"({bluff_numbers}, {call_numbers}, "
-            f"{predict_numbers}; "
-            f"{_confidence_words(self.confidence)})."
+            f"{bluff_words} ({bluff_numbers}, "
+            f"{_confidence_words(self.bluff_confidence)}), {call_words} "
+            f"({call_numbers}, {_confidence_words(self.call_confidence)}) och "
+            f"{predict_words} ({predict_numbers}, "
+            f"{_confidence_words(self.call_confidence)})."
         )
         if self.kind == "okänd":
             # Utan etikett blir "Okänd:" bara en tom rubrik.
@@ -530,6 +588,72 @@ class OpponentTracker:
         n = count + self.prior_strength
         return (hits + self.prior_strength * CALL_ODDS[claim].p_win) / n
 
+    def _band_weighted(
+        self, claim: int, player: str | None = None
+    ) -> reading.Weighted:
+        """Vägt facit i påståendets band, för en spelare eller för hela bordet."""
+        if player is None:
+            buckets: tuple[OpponentStats, ...] = tuple(self.stats.values())
+        else:
+            bucket = self.stats.get(player)
+            buckets = () if bucket is None else (bucket,)
+        count = 0.0
+        hits = 0.0
+        for level in _band_claims(claim):
+            for bucket in buckets:
+                weighted = reading.weighted_level_counts(
+                    bucket.revealed_by_level, bucket.bluffs_by_level, level
+                )
+                count += weighted.count
+                hits += weighted.bluffs
+        return reading.Weighted(count, hits)
+
+    def _band_prior(self, claim: int) -> float:
+        """Tärningarnas svar för bandet: hur ofta de inte når upp till påståendena."""
+        levels = _band_claims(claim)
+        return sum(CALL_ODDS[level].p_win for level in levels) / len(levels)
+
+    def band_bluff_rate(self, claim: int) -> float:
+        """Bordets bluff-frekvens i påståendebandet.
+
+        Samma konstruktion som :meth:`level_bluff_rate`, men över bandet i
+        stället för den enskilda nivån. Nivån får för få facit för att bära ett
+        eget tal; bandet får det, och tärningarna väger som ``prior_strength``
+        tills bordet fyllt på.
+        """
+        weighted = self._band_weighted(claim)
+        n = weighted.count + self.prior_strength
+        return (
+            weighted.bluffs + self.prior_strength * self._band_prior(claim)
+        ) / n
+
+    def player_bluff_rate(self, player: str, claim: int) -> float:
+        """Spelarens bluff-frekvens i bandet, poolad mot bordets tal för bandet.
+
+        Partiell pooling: spelarens egna facit väger tyngre ju fler de är, men
+        dras alltid mot bordets erfarenhet av samma band. Har hon inga facit i
+        bandet blir svaret exakt bordets tal, så en tunn bild kan inte flytta
+        tron — och ju fler facit hon får, desto mer får hennes eget mönster styra.
+        """
+        weighted = self._band_weighted(claim, player)
+        base = self.band_bluff_rate(claim)
+        return (weighted.bluffs + POOL_STRENGTH * base) / (
+            weighted.count + POOL_STRENGTH
+        )
+
+    def bluff_ratio_at(self, claim: int, player: str) -> float:
+        """Spelarens benägenhet i bandet, relativt bordet i samma band.
+
+        Samma relativitet som :meth:`bluff_ratio`, men räknad där påståendet
+        ligger. Det är skillnaden mellan "hon bluffar ofta" och "hon bluffar ofta
+        **högt**": en spelare som är ärlig på låga påståenden och vild på höga
+        får rätt faktor på varje nivå i stället för en som ligger mittemellan.
+        """
+        base = self.band_bluff_rate(claim)
+        if base <= 0.0:
+            return 1.0
+        return self.player_bluff_rate(player, claim) / base
+
     def bluff_ratio(self, player: str) -> float:
         """Spelarens bluffbenägenhet **relativt** bordet, kring 1,0.
 
@@ -555,10 +679,18 @@ class OpponentTracker:
         spelaren). ``opponent_profiling = 1`` ger spelarens relativa benägenhet
         fullt ut. Resultatet hålls inom rimliga gränser så en liten
         urvalsstorlek inte kan slå över.
+
+        Kvoten räknas i påståendets **band** och är poolad mot bordet, så en
+        spelare med få facit drar knappt iväg tron alls. Har hon inga facit alls i
+        bandet gäller hennes benägenhet över alla nivåer, samma övergång som
+        :meth:`bluff_factor` gör när profilen saknar bandtal.
         """
         base = self.level_bluff_rate(claim)
-        ratio = self.bluff_ratio(player) ** opponent_profiling
-        return min(0.95, base * ratio)
+        if self._band_weighted(claim, player).count > 0.0:
+            ratio = self.bluff_ratio_at(claim, player)
+        else:
+            ratio = self.bluff_ratio(player)
+        return min(0.95, base * ratio ** opponent_profiling)
 
     def give_up_rate(self, player: str) -> float | None:
         """Hur ofta spelaren ger upp (skickar) i stället för att slå eller syna."""
@@ -680,9 +812,9 @@ class OpponentTracker:
         ev = self.evidence(player)
         if not self.has_evidence(player):
             return OpponentProfile()
-        # Samma tak som LLM-bedömningen: underlaget över hela bordet sätter
-        # konfidensen, så en bild byggd på en enda syn inte räknas som säker.
-        confidence = self.evidence_strength()
+        # Konfidensen räknas per fält och ur **spelarens** egna iakttagelser:
+        # synbilden vilar på hennes svar, bluffbilden på hennes facit. Bordets
+        # total säger hur mycket bordet vet, inte hur mycket vi vet om henne.
         # Talen är absoluta: spelarens egen frekvens, inte en benägenhet på en
         # skala kring 0,5. Saknas underlag är värdet ``None``, inte ett neutralt
         # tal som ser ut som en iakttagelse.
@@ -693,15 +825,58 @@ class OpponentTracker:
         return OpponentProfile(
             call_rate=call_rate,
             bluff_rate=bluff_rate,
+            bluff_by_band=self._profile_bands(player),
             # Sekreteraren har inget direkt mått på förutsägbarhet, men den kan
             # se hur jämnt spelaren fördelar sina svar. Det är en grov men ärlig
             # proxy: en som alltid synar går att läsa, en som varierar gör det inte.
             # Är underlaget för tunt blir värdet None — inte en gissning.
             predictability=self.predictability_from_variety(player),
             kind="okänd",
-            confidence=confidence,
+            call_confidence=self.call_confidence(player),
+            bluff_confidence=self.bluff_confidence(player),
             source="statistik",
         )
+
+    def _profile_bands(self, player: str) -> dict[int, float]:
+        """Spelarens bluff-frekvens per band, för de band hon har facit i.
+
+        Ett band utan egna facit tas inte med: där upprepar det poolade talet
+        bara bordets egen frekvens, och att skriva ut den som en iakttagelse om
+        spelaren vore att hitta på. Bilden faller då tillbaka på ``bluff_rate``.
+        """
+        band: dict[int, float] = {}
+        for i in range(len(LEVEL_BANDS)):
+            claim = next(c for c in CALL_ODDS if level_band(c) == i)
+            if self._band_weighted(claim, player).count <= 0.0:
+                continue
+            band[i] = round(self.player_bluff_rate(player, claim), 3)
+        return band
+
+    def bluff_confidence(self, player: str) -> float:
+        """Hur mycket av bluffbilden som är spelarens egna facit, 0–1.
+
+        Vikten är ``n / (n + POOL_STRENGTH)``, alltså samma vikt som poolingen
+        ger hennes tal. Ett fullt varv väger noll även här: den som måste höja
+        säger inget om sig själv.
+        """
+        bucket = self.stats.get(player)
+        if bucket is None:
+            return 0.0
+        weighted = reading.weighted_totals(
+            bucket.revealed_by_kind(), bucket.bluffs_by_kind()
+        )
+        return _pooled_weight(weighted.count)
+
+    def call_confidence(self, player: str) -> float:
+        """Hur mycket av synbilden som är spelarens egna svar, 0–1.
+
+        Samma kurva som :meth:`bluff_confidence`, men räknad på svar i stället
+        för facit. Den gäller också förutsägbarheten, som läses ur samma svar.
+        """
+        bucket = self.stats.get(player)
+        if bucket is None:
+            return 0.0
+        return _pooled_weight(float(bucket.decisions))
 
     def read_trust(self, profile: OpponentProfile, opponent_profiling: float) -> float:
         """Hur mycket en bedömning får styra, 0–1.
@@ -776,23 +951,36 @@ class OpponentTracker:
         span = max(1e-9, 1.0 - START_VARIETY)
         return _clamp01(0.5 - 0.5 * (variety - START_VARIETY) / span)
 
-    def bluff_factor(self, profile: OpponentProfile) -> float:
+    def bluff_factor(self, profile: OpponentProfile, claim: int | None = None) -> float:
         """Översätt en motståndarprofils ``bluff_rate`` till en **relativ** faktor.
 
         Faktorn är kring 1,0 och multipliceras på den påståendespecifika tron, precis
         som :meth:`bluff_ratio`. Profilen bär en **absolut** frekvens; faktorn blir
         kvoten mot bordets nivå, så en spelare som bluffar dubbelt så ofta som
-        bordet får 2,0. Faktorn dämpas av profilens konfidens, så en osäker
-        gissning inte får slå över bordets tro. Saknas underlag blir faktorn 1,0.
+        bordet får 2,0. Saknas underlag blir faktorn 1,0.
+
+        Bär profilen tal för **påståendets band** används det, och jämförelsen
+        görs mot bordets tal i samma band. Bandtalet är redan poolat mot bordet,
+        så det dämpas inte en gång till — då skulle urvalet räknas två gånger.
+
+        Saknar hon facit i bandet gäller i stället hennes tal över alla nivåer,
+        dämpat av profilens konfidens. En benägenhet flyttar med mellan nivåer —
+        den som bluffar högt bluffar oftast lågt också — men ett tal som vilar på
+        andra nivåer väger lättare än ett som vilar på hennes egna facit här.
         """
+        if claim is not None and level_band(claim) in profile.bluff_by_band:
+            base = self.band_bluff_rate(claim)
+            if base <= 0.0:
+                return 1.0
+            rate = profile.bluff_by_band[level_band(claim)]
+            return max(0.25, min(4.0, rate / base))
         if profile.bluff_rate is None:
             return 1.0
         base = self.table_bluff_rate()
         if base <= 0.0:
             return 1.0
         raw = max(0.25, min(4.0, profile.bluff_rate / base))
-        c = profile.confidence
-        return 1.0 + c * (raw - 1.0)
+        return 1.0 + profile.bluff_confidence * (raw - 1.0)
 
     def call_factor(self, profile: OpponentProfile) -> float:
         """Översätt motståndarens ``call_rate`` till en faktor på **synbenägenheten**.
@@ -813,8 +1001,7 @@ class OpponentTracker:
         if base <= 0.0:
             return 1.0
         raw = max(0.25, min(4.0, profile.call_rate / base))
-        c = profile.confidence
-        return 1.0 + c * (raw - 1.0)
+        return 1.0 + profile.call_confidence * (raw - 1.0)
 
     def reveal_count(self) -> int:
         """Antal synar som avgjorts vid bordet hittills, alla spelare räknade."""

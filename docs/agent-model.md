@@ -501,9 +501,11 @@ Motståndarprofilen innehåller:
 
 - `call_rate` – hur ofta motståndaren synar, i andel av sina svar,
 - `bluff_rate` – hur ofta motståndaren bluffar, i andel av avslöjade påståenden,
+- `bluff_by_band` – samma frekvens per påståendeband, för de band hon har facit i,
 - `predictability` – hur förutsägbar motståndaren är,
 - `kind` – en kort etikett,
-- `confidence` – hur säker uppskattningen är.
+- `call_confidence` – hur mycket av synbilden som är hennes egna svar,
+- `bluff_confidence` – hur mycket av bluffbilden som är hennes egna facit.
 
 Talen är **absoluta**: sju av tio betyder sju av tio, inte "som bordet". Ett tal
 som saknas är `None`, inte en nolla och inte ett mittenvärde. I loggen skrivs
@@ -553,40 +555,39 @@ Det gör också att en match kostar som mest ett bedömningsanrop per motstånda
 stället för ett per nytt bevis. Rutan "Motståndarbilder" i webbappen visar
 därför bilden från förra matchslutet, och slutbedömningen visar den nya.
 
-### 6.03 Konfidensen mäts i facit, inte i självförtroende
+### 6.03 Konfidensen räknas per fält och ur spelarens egna iakttagelser
 
 Agenterna får dra snabba slutsatser om varandra — det är meningen. Men de
 gissar, och en gissning byggd på en enda syn är inte värd lika mycket som en
-byggd på tjugo. Därför sätter bordets facit ett tak på hur säker bilden får
-bli:
+byggd på tjugo. Därför sätter underlaget ett tak på hur säker bilden får bli,
+och taket räknas **per fält och per spelare**:
 
 ```
-underlag = antal avgjorda synar vid bordet (alla spelare, hela bordets historia)
-styrka   = underlag / (underlag + 3)
-konfidens = min(LLM:ens egen konfidens, styrka)
+underlag_syn   = antal svar hon själv gett
+underlag_facit = vägt antal avslöjade påståenden om henne (fullt varv väger 0)
+vikt(n)        = n / (n + 6)                       # POOL_STRENGTH
+call_confidence  = min(LLM:ens egen konfidens, vikt(underlag_syn))
+bluff_confidence = min(LLM:ens egen konfidens, vikt(underlag_facit))
 ```
 
-Med minne räknas hela bordets historia, inte bara den här matchen: det spelaren
-har sett tidigare matcher väger också.
+Två saker skiljer detta från hur det var förut:
 
-Tre synar ger alltså styrka 0,50 — modellen får inte påstå sig vara mer än
-halvsäker. Nio synar ger 0,75. Taket gäller även den aritmetiska profilen, som används
-när ingen LLM finns (regelspelaren).
+- **Per spelare.** Förut räknades taket på bordets alla synar. Då fick en spelare
+  med två facit samma konfidens som en med sextio, så länge bordet synat mycket.
+  Nu är det hennes egna iakttagelser som räknas; bordets total säger hur mycket
+  *bordet* vet, inte hur mycket vi vet om *henne*. `evidence_strength()` finns
+  kvar och beskriver bordet, men sätter inget tak längre.
+- **Per fält.** Synbilden vilar på hennes svar och bluffbilden på hennes facit.
+  De är olika många, och en mogen synbild ska inte ärva svagheten i en tunn
+  bluffbild. Förutsägbarheten läses ur svaren och använder därför
+  `call_confidence`.
 
-Poängen är att konfidensen ska spegla hur tidig gissningen är, inte hur
-tvärsäker modellen råkar låta. Modellen får alltid be om 1,0; taket håller emot.
+Samma vikt styr poolingen i 6.06. Att "hur mycket jag vet om henne" och "hur
+mycket hennes eget tal får flytta tron" är samma tal är avsiktligt: de kan inte
+glida isär.
 
-En session med en låtsas-LLM som ständigt svarar 1,0 visar kurvan:
-
-| Synar vid bordet | Underlag | Konfidens |
-|---|---|---|
-| 0 | 0,00 | 0,00 |
-| 1 | 0,25 | 0,25 |
-| 3 | 0,50 | 0,50 |
-| 5 | 0,62 | 0,62 |
-
-Samma siffror skickas med i sammanställningen till modellen, så den vet hur tunt
-underlaget är när den dömer.
+Båda underlagen skickas med i sammanställningen till modellen, så den vet hur
+tunt det är när den dömer.
 
 ### 6.05 Klartext för människan
 
@@ -594,8 +595,13 @@ Profilen är tekniska tal. För att en människa ska kunna se vad agenten *tror*
 översätter `OpponentProfile.describe()` dem till en mening, med siffrorna kvar i
 parentes:
 
-> Försiktig: bluffar nästan aldrig, synar sällan och är mycket förutsägbar
-> (bluff 10 %, syn 20 %, förutsägbarhet 90 %; gott underlag).
+> Försiktig: bluffar nästan aldrig (bluff 10 %, gott underlag), synar sällan
+> (syn 20 %, gott underlag) och är mycket förutsägbar (förutsägbarhet 90 %,
+> gott underlag).
+
+Underlaget står per fält, eftersom konfidensen räknas per fält (6.03). En bild
+kan vara mogen om hennes synande och tunn om hennes bluffande, och texten ska
+säga det i stället för att jämna ut dem.
 
 Översättningen är ren presentation — den påverkar aldrig ett beslut. Samma idé
 används för spelarens egen kända karaktär i spelarlistan (`describe_params`), så
@@ -620,21 +626,41 @@ frekvens, men beslutet får inte använda den rakt av. Skälet:
 Därför räknas kvoten mot bordets nivå, och den kvoten skalas in i tron:
 
 ```
-kvot   = profil.bluff_rate / bordets_nivå          # 0,8 / 0,4 → 2,0
-faktor = 1 + profil.confidence · (kvot − 1)        # osäker bild → 1,0
-signal = 1 + reading · (faktor − 1)                # agentens egen ovilja
+band   = påståendets band (se nedan)
+bordet = bordets bluff-frekvens i bandet            # band_bluff_rate
+hennes = (hennes bluffar + 6 · bordet) / (hennes facit + 6)   # partiell pooling
+kvot   = hennes / bordet
+signal = 1 + reading · (kvot − 1)                  # agentens egen ovilja
 P(vinst | B, spelare) = nivå(B) · signal
 ```
 
 - `reading = 0` ger exakt `nivå(B)` (ingen bedömning, oavsett motståndare).
 - `reading = 1` ger motståndarens frekvens fullt ut, uttryckt som en kvot.
-- Saknas underlag blir faktorn 1,0: bilden säger inget, och då gäller bordet.
+- Har hon inga facit i bandet används hennes tal över **alla** nivåer i stället,
+  dämpat av `bluff_confidence`: en benägenhet flyttar med mellan nivåer, men ett
+  tal som vilar på andra nivåer väger lättare. Utan underlag alls blir kvoten 1,0
+  och då gäller bordet.
 - Kvoten klipps till 0,25–4,0, och resultatet till 0,95, så ett litet urval inte
   kan slå över.
 
-Bordets nivå är `table_bluff_rate()`, alltså bordets egna avslöjade påståenden
-över alla nivåer, med utgångsvärdet som motvikt. En spelare utan underlag får
-kvoten 1,0 och behandlas som bordet.
+**Varför band och inte enskilda nivåer.** Meier har 21 påståenden, och en spelare
+får några tiotal facit per serie. Ett enskilt påstående får då ett eller två
+facit — för tunt för ett eget tal. Nivåerna delas därför i fyra band efter
+**rang**, inte efter siffrorna: 21 är högst och 31 lägst, så 21 hör till det
+högsta bandet och 31 till det lägsta. Ett band får tillräckligt många facit för
+att bära ett tal, och nivåerna i ett band möts under likartade förhållanden.
+
+**Varför pooling och inte en rå kvot.** En spelare med två bluffar av tre facit
+har frekvens 0,67 — men det är tre slantsinglingar, inte ett mönster. Poolingen
+drar hennes tal mot bordets med vikten `n / (n + 6)`: vid tre facit väger hennes
+eget tal 0,33, vid trettio väger det 0,83. Det ersätter den handpålagda
+dämpningen med profilens konfidens, som förut gjorde samma sak med ett fast tal.
+Dämpas ett bandtal en gång till skulle urvalet räknas två gånger, så det görs
+inte.
+
+Bordets bandtal är i sin tur poolat mot tärningarna, precis som
+`level_bluff_rate` är det per nivå: innan bordet avslöjat något i bandet gäller
+hur ofta tärningarna inte når upp till påståendena där.
 
 ### 6.07 Synbenägenheten styr hur mycket agenten bluffar
 
@@ -646,7 +672,7 @@ mot henne.
 
 ```
 kvot   = profil.call_rate / bordets_synfrekvens      # 0,5 / 0,25 → 2,0
-faktor = 1 + profil.confidence · (kvot − 1)
+faktor = 1 + profil.call_confidence · (kvot − 1)
 P(syn | påstående) = min(1, synfrekvens · faktor)
 ```
 
@@ -660,6 +686,8 @@ Bedömningen lever kvar i en annan väg. `bluff_rate` justerar tron på att ett
 visst påstående är sant (`_opponent_prior`), och den tron går in i
 `decide_response` som `opponent_q`. Möter agenten en känd bluffare stiger tron,
 och då flyttas gränsen nedåt: nivåer som annars skickas vidare blir värda att syna.
+Justeringen görs med **bandtalet** ur profilen när sådant finns (6.06), alltså
+med hennes frekvens i det band påståendet ligger i.
 
 Skalan måste vara relativ, inte absolut. Sätter man in en rå synfrekvens rakt på
 0–1-skalan (där 0,5 är neutral) ser *varje* motståndare extremt försiktig ut.

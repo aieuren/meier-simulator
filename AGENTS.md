@@ -1825,20 +1825,34 @@ gone — replaced by four neutral-named players in `meier/agents/roster.py`:
   alone what the numbers mean. The reader is fed only
   `tracker.evidence(player)` — never the session log — so it cannot see hidden
   dice. Ask "who judges?" and the answer is: the LLM. The secretary only writes.
-- `OpponentProfile` has `call_rate`, `bluff_rate`, `predictability`,
-  `kind`, `confidence`, `source`. `source` is `"llm"`, `"statistik"` (fallback
-  without LLM) or `"bordet"` (no data). `call_rate` and `bluff_rate` are
-  **absolute**: the player's own share of calls and of revealed bluffs. Unknown is
-  `None` (dropped from the log), never 0 and never 0.5 — a missing value must not
-  look like an observation. Numbers are clamped to 0–1; junk becomes `None`
-  (`_optional_clamp`), except `confidence`, which falls back to 0.5.
-- `confidence` is capped by evidence at the table, not by the LLM's self-report.
-  `OpponentTracker.evidence_strength()` = `reveals / (reveals + 3)` over the whole
-  match (every player's settled calls), and `reader.profile()` takes
-  `min(llm_confidence, strength)`. The same cap applies to the arithmetic fallback
-  in `statistical_profile`. So an early guess cannot claim to be certain: one call
-  gives 0.25, three give 0.50, nine give 0.75. Both `table_reveals` and `strength`
-  are also sent to the model in the summary so it knows how thin the evidence is.
+- `OpponentProfile` has `call_rate`, `bluff_rate`, `bluff_by_band`,
+  `predictability`, `kind`, `call_confidence`, `bluff_confidence`, `source`.
+  `source` is `"llm"`, `"statistik"` (fallback without LLM) or `"bordet"` (no
+  data). `call_rate` and `bluff_rate` are **absolute**: the player's own share of
+  calls and of revealed bluffs. Unknown is `None` (dropped from the log), never 0
+  and never 0.5 — a missing value must not look like an observation. Numbers are
+  clamped to 0–1; junk becomes `None` (`_optional_clamp`), except the two
+  confidences, which fall back to 0.5.
+- Confidence is counted **per field and per player**, not from the table.
+  `bluff_confidence(player)` = weighted reveals *about her* / (that + 6), and
+  `call_confidence(player)` = her decisions / (that + 6). The reader takes
+  `min(llm_confidence, own strength)` for each field. `evidence_strength()`
+  (board-wide `reveals / (reveals + 3)`) still exists and describes the table, but
+  no longer caps anything — it used to, and then a player with two reveals got the
+  same confidence as one with sixty. The same weight `n / (n + 6)` is what partial
+  pooling gives her own rate, so "how much I know" and "how far her number may
+  move the belief" cannot drift apart.
+- Band-wise estimation. A single claim level gets one or two reveals per player,
+  far too few for its own number, so levels are grouped into four bands **by rank**
+  (`level_band`, `LEVEL_BANDS`; 21 is the highest claim, 31 the lowest — the
+  printed numbers say nothing). `player_bluff_rate(player, claim)` pools her band
+  count against `band_bluff_rate(claim)` with weight `n / (n + POOL_STRENGTH)`,
+  and `band_bluff_rate` in turn pools the table's band count against the dice.
+  With no reveals in the band her rate *is* the table's, so the ratio is exactly
+  1.0. `bluff_factor(profile, claim=...)` uses `profile.bluff_by_band` when the
+  band is there and does **not** damp again by confidence: pooling already did
+  that, and damping twice would count the sample twice. Without a band it falls
+  back to the global rate, damped by `bluff_confidence`.
 - Plain-language view. `OpponentProfile.describe()` renders the numbers as a
   sentence with the percentages in parentheses (e.g. *"Försiktig: bluffar nästan
   aldrig, synar nästan aldrig och är mycket förutsägbar (bluff 10 %, syn 20 %,
@@ -1851,9 +1865,9 @@ gone — replaced by four neutral-named players in `meier/agents/roster.py`:
   becomes public (a reveal). So a match makes a handful of reader calls per
   opponent, not one per decision.
 - Absolute in the picture, relative in the decision. The profile stores the
-  player's own rate; `bluff_factor` divides it by `table_bluff_rate()` (the table's
-  own revealed claims, prior-blended) and damps with `confidence`, so the factor
-  stays around 1.0. The agent's own `opponent_profiling` scales how much of the signal it
+  player's own rate; `bluff_factor` divides it by the table's rate for the same
+  band (`band_bluff_rate`) — or, without a band, by `table_bluff_rate()` — so the
+  factor stays around 1.0. The agent's own `opponent_profiling` scales how much of the signal it
   wants. This preserves the `reading = 0 → exact bordets nivåtro` invariant.
   Feeding an absolute rate straight into `P(win | claim)` would make the agent
   call claims that are almost always true — that trap is why the ratio exists.
@@ -1981,6 +1995,26 @@ namnet. Serier som checkats in före bytet ligger i `matchserier/` utan undantag
 – det finns ingen gammal katalog kvar att falla tillbaka på. Ser fliken
 Matchanalys tom ut efter ett byte, är det klonen som inte hunnit hämta:
 `git -C /workspace/meier-logs pull --rebase`.
+
+## Bedömningen räknas per fält och per band (2026-11-26)
+
+Två fel i bedömningen, båda i `meier/opponents.py`:
+
+* **Konfidensen räknades på bordet, inte på spelaren.** `confidence` sattes till
+  `evidence_strength()`, alltså bordets alla synar. En spelare med två facit fick
+  samma konfidens som en med sextio, och eftersom `bluff_factor` dämpade med
+  konfidensen fick den tunna bilden lika stort genomslag. Nu finns
+  `call_confidence` och `bluff_confidence`, båda räknade ur spelarens egna
+  iakttagelser med vikten `n / (n + 6)`.
+* **Ett tal för alla nivåer.** Nivåtabellen räknades men användes inte; beslutet
+  tog en kvot över alla nivåer, vilket förutsätter att avvikelsen är lika stor på
+  alla påståenden. Nu delas nivåerna i fyra band efter rang, och
+  `player_bluff_rate` poolar spelarens bandtal mot bordets. `bluff_factor` läser
+  bandet påståendet ligger i.
+
+Följder för schemat: `read` har `bluff_by_band`, `call_confidence` och
+`bluff_confidence` i stället för `confidence`. Ingen bakåtkompatibilitet — gamla
+loggar får tomma kolumner.
 
 ## Miljön: containern startar om ibland
 

@@ -129,16 +129,19 @@ def describe_opponent(
     kind: str,
     call_rate: float | None,
     bluff_rate: float | None,
-    confidence: float,
+    call_confidence: float,
+    bluff_confidence: float,
     predictability: float | None = None,
 ) -> str:
     """Beskriv en motståndare som spelaren har bedömt, i ord.
 
-    ``confidence`` styr hur säkert påståendet får låta. En bild byggd på en enda
-    syn ska inte låta som en sanning. ``predictability`` får vara ``None`` när
-    ingen har bedömt den — då sägs det rakt ut i stället för att en gissning
-    kläs i ord.
+    Konfidensen styr hur säkert påståendet får låta, och den räknas per fält:
+    en bild byggd på en enda syn ska inte låta som en sanning, och en synbild
+    byggd på många svar ska inte ärva svagheten i en bluffbild byggd på två
+    facit. ``predictability`` får vara ``None`` när ingen har bedömt den — då
+    sägs det rakt ut i stället för att en gissning kläs i ord.
     """
+    confidence = min(call_confidence, bluff_confidence)
     if confidence < 0.25:
         hedge = "Du har knappt sett något av henne än."
     elif confidence < 0.6:
@@ -168,7 +171,10 @@ def describe_opponent(
         siffror.append(
             f"bluffar {_scale(bluff_rate)} % av de påståenden som avslöjats"
         )
-    underlag = f" Underlaget är {_scale(confidence)} % av vad du behöver för att veta."
+    underlag = (
+        f" Underlaget för synbilden är {_scale(call_confidence)} % av vad du "
+        f"behöver, och för bluffbilden {_scale(bluff_confidence)} %."
+    )
     detalj = f" Hon {', '.join(siffror)}." if siffror else ""
     return (
         f"{hedge} Hon verkar vara av typen \"{kind}\", med "

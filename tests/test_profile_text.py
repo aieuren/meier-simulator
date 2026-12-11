@@ -37,18 +37,27 @@ def test_opponent_text_gives_the_numbers_not_only_the_words():
         kind="bluffare",
         call_rate=0.23,
         bluff_rate=0.67,
-        confidence=0.5,
+        call_confidence=0.5,
+        bluff_confidence=0.25,
         predictability=0.7,
     )
     assert "synar 23 % av sina svar" in text
     assert "bluffar 67 % av de påståenden som avslöjats" in text
-    assert "Underlaget är 50 %" in text
+    # Underlaget redovisas per fält: synbilden vilar på fler iakttagelser än
+    # bluffbilden, och texten får inte låta dem smitta varandra.
+    assert "Underlaget för synbilden är 50 %" in text
+    assert "för bluffbilden 25 %" in text
     assert "lätt att läsa" in text
 
 
 def test_opponent_text_survives_a_missing_assessment():
     text = profile_text.describe_opponent(
-        kind="okänd", call_rate=None, bluff_rate=None, confidence=0.0, predictability=None
+        kind="okänd",
+        call_rate=None,
+        bluff_rate=None,
+        call_confidence=0.0,
+        bluff_confidence=0.0,
+        predictability=None,
     )
     assert "okänd benägenhet att syna" in text
     assert "ingen uppfattning" in text

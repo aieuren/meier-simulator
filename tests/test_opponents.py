@@ -10,7 +10,12 @@ de faktiska tärningarna för varje påstående, och bygger man profilen ur hela
 import pytest
 
 from meier import reading
-from meier.opponents import OpponentTracker
+from meier.opponents import (
+    POOL_STRENGTH,
+    OpponentProfile,
+    OpponentTracker,
+    level_band,
+)
 
 
 def test_every_claim_is_counted_with_its_kind():
@@ -158,3 +163,103 @@ def test_facit_is_also_counted_per_claim_level():
     assert ev["bluffs_by_level"][41] == {"looked": 1}
     assert ev["revealed_by_level"][64] == {"sent_on": 1}
     assert ev["bluffs_by_level"][64] == {"sent_on": 1}
+
+
+# -- Bandvis skattning -------------------------------------------------------
+
+def test_bands_follow_rank_not_the_printed_number():
+    """21 är högst och 31 lägst, så bandet kan inte läsas ur siffrorna."""
+    assert level_band(21) == 3  # Meier
+    assert level_band(31) == 0  # lägst
+    # Ett par slår alla singlar, så 66 hör till samma band som 65 — inte till
+    # ett högre, fast 66 är ett större tal.
+    assert level_band(66) == level_band(65)
+
+
+def test_a_player_without_facit_in_a_band_gets_the_tables_rate():
+    """Utan egna facit i bandet får bilden inte hitta på något om spelaren."""
+    tracker = OpponentTracker()
+    for _ in range(10):
+        tracker.reveal("granne", was_bluff=True, kind="looked", claim=41)
+    assert tracker.player_bluff_rate("okand", 41) == pytest.approx(
+        tracker.band_bluff_rate(41)
+    )
+    assert tracker.bluff_ratio_at(41, "okand") == pytest.approx(1.0)
+
+
+def test_band_pooling_pulls_part_of_the_way_not_all_of_it():
+    """Två facit får flytta talet en bit, inte hela vägen till spelarens egen frekvens."""
+    tracker = OpponentTracker()
+    for _ in range(10):
+        tracker.reveal("granne", was_bluff=False, kind="looked", claim=41)
+    for _ in range(2):
+        tracker.reveal("bluffare", was_bluff=True, kind="looked", claim=41)
+
+    base = tracker.band_bluff_rate(41)
+    tal = tracker.player_bluff_rate("bluffare", 41)
+    assert base < tal < 1.0
+    # Med två egna facit väger de 2/(2+6) av talet — inte allt.
+    förväntat = (2 + POOL_STRENGTH * base) / (2 + POOL_STRENGTH)
+    assert tal == pytest.approx(förväntat)
+
+
+def test_pooling_lets_a_thoroughly_caught_player_move_the_prior():
+    """Många egna facit ska väga tyngre än få."""
+    få = OpponentTracker()
+    många = OpponentTracker()
+    for _ in range(10):
+        få.reveal("granne", was_bluff=False, kind="looked", claim=41)
+        många.reveal("granne", was_bluff=False, kind="looked", claim=41)
+    få.reveal("a", was_bluff=True, kind="looked", claim=41)
+    for _ in range(10):
+        många.reveal("a", was_bluff=True, kind="looked", claim=41)
+    assert många.player_bluff_rate("a", 41) > få.player_bluff_rate("a", 41)
+
+
+def test_bluff_factor_uses_the_band_rate_without_damping_again():
+    """Bandtalet är poolat redan; att dämpa det igen vore att räkna urvalet två gånger."""
+    tracker = OpponentTracker()
+    for _ in range(8):
+        tracker.reveal("högt", was_bluff=True, kind="looked", claim=21)
+    band = level_band(21)
+    profile = OpponentProfile(
+        bluff_rate=0.1,
+        bluff_by_band={band: 0.9},
+        bluff_confidence=0.2,
+    )
+    assert tracker.bluff_factor(profile, claim=21) == pytest.approx(
+        0.9 / tracker.band_bluff_rate(21)
+    )
+
+
+def test_a_missing_band_falls_back_to_her_rate_across_all_levels():
+    """Utan facit i bandet flyttar hennes tal med, men dämpat av konfidensen."""
+    tracker = OpponentTracker()
+    for _ in range(8):
+        tracker.reveal("granne", was_bluff=False, kind="looked", claim=41)
+    for _ in range(8):
+        tracker.reveal("bluffare", was_bluff=True, kind="looked", claim=41)
+
+    profil = tracker.statistical_profile("bluffare")
+    assert level_band(61) not in profil.bluff_by_band  # inga facit där
+    kvot = profil.bluff_rate / tracker.table_bluff_rate()
+    assert tracker.bluff_factor(profil, claim=61) == pytest.approx(
+        1.0 + profil.bluff_confidence * (max(0.25, min(4.0, kvot)) - 1.0)
+    )
+
+
+def test_confidence_is_the_weight_pooling_gives_the_player():
+    """Samma tal styr både hur mycket spelaren får flytta tron och hur säker bilden är."""
+    tracker = OpponentTracker()
+    for _ in range(3):
+        tracker.reveal("a", was_bluff=True, kind="looked", claim=41)
+    assert tracker.bluff_confidence("a") == pytest.approx(3 / (3 + POOL_STRENGTH))
+    assert tracker.bluff_confidence("okand") == 0.0
+
+
+def test_a_full_lap_reveal_says_nothing_and_does_not_raise_confidence():
+    """Den som måste höja har inte valt sitt påstående; facit väger noll."""
+    tracker = OpponentTracker()
+    for _ in range(5):
+        tracker.reveal("a", was_bluff=True, kind="full_lap", claim=41)
+    assert tracker.bluff_confidence("a") == 0.0

@@ -163,7 +163,8 @@ class StrategicAgent(Agent):
             kind=profile.kind,
             call_rate=profile.call_rate,
             bluff_rate=profile.bluff_rate,
-            confidence=profile.confidence,
+            call_confidence=profile.call_confidence,
+            bluff_confidence=profile.bluff_confidence,
             predictability=profile.predictability,
         )
         # En spelare som bedömer noga får också veta hur mycket bilden bör väga.
@@ -186,7 +187,7 @@ class StrategicAgent(Agent):
         profile = self.opponent_profile(opponent)
         if profile is None:
             return base
-        factor = self.tracker.bluff_factor(profile)
+        factor = self.tracker.bluff_factor(profile, claim=claim)
         # Hur mycket bilden får styra beror både på hur duktig spelaren är på
         # att läsa (``opponent_profiling``) och på hur läsbar motståndaren bedöms vara
         # (``predictability``). Mot en oläsbar motståndare hjälper ingen
