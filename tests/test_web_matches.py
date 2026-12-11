@@ -65,9 +65,9 @@ def test_series_can_run_without_llm(monkeypatch):
     calls = []
     real = match._new_agents_no_llm
 
-    def counting(role_keys):
+    def counting(role_keys, **kwargs):
         calls.append(list(role_keys))
-        return real(role_keys)
+        return real(role_keys, **kwargs)
 
     monkeypatch.setattr(match, "_new_agents_no_llm", counting)
     start = client.post(

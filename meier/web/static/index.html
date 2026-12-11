@@ -21,6 +21,7 @@
   <button class="tab" data-tab="tab-spelare" role="tab" aria-selected="false">Enskild spelare</button>
   <button class="tab" data-tab="tab-agenter" role="tab" aria-selected="false">En match</button>
   <button class="tab" data-tab="tab-spel" role="tab" aria-selected="false">Matchserie</button>
+  <button class="tab" data-tab="tab-sim" role="tab" aria-selected="false">Spelarsimulering</button>
   <button class="tab" data-tab="tab-analys" role="tab" aria-selected="false">Analys</button>
 </nav>
 
@@ -30,9 +31,10 @@
     <section class="card">
       <h2>Om simulatorn</h2>
       <p>
-        Fem virtuella spelare spelar tärningsspelet Meier mot varandra. Fyra av
+        Nio virtuella spelare spelar tärningsspelet Meier mot varandra. Åtta av
         dem kan låta en LLM fatta besluten; Axel spelar alltid en fast
-        räkneregel. Du kan titta på, mata in ett tärningsslag själv, låta dem
+        räkneregel. Fyra av dem är slumpspelare, som drar om sin profil för
+        varje match. Du kan titta på, mata in ett tärningsslag själv, låta dem
         spela hundratals matcher och ställa frågor om materialet efteråt.
       </p>
       <p>
@@ -55,8 +57,8 @@
           </tr>
           <tr>
             <td>Spelare</td>
-            <td>Fem roller med var sin profil. Fyra kan använda en LLM, Axel
-              spelar räkneregel.</td>
+            <td>Nio roller med var sin profil. Åtta kan använda en LLM, Axel
+              spelar räkneregel. Fyra är slumpspelare.</td>
           </tr>
           <tr>
             <td>Profil</td>
@@ -77,6 +79,11 @@
             <td>Matchserie</td>
             <td>Många matcher vid samma bord. Bordet minns vad som hänt, och
               statistiken samlas per serie.</td>
+          </tr>
+          <tr>
+            <td>Spelarsimulering</td>
+            <td>Många serier i följd, med ny dragning av slumpspelarna i varje.
+              Bara profilen och nyckeltalen sparas.</td>
           </tr>
           <tr>
             <td>Analys</td>
@@ -143,8 +150,8 @@
       </p>
       <p>
         Speltaktiken är profilens andra halva och beskrivs i fliken
-        Speltaktiken. Alla fem spelarna har samma speltaktik i dag; det är
-        parametrarna som skiljer dem.
+        Speltaktiken. De fem vanliga spelarna har var sin; slumpspelarnas rader
+        nedan är en mall, för de drar om både talen och taktiken när de spelar.
       </p>
       <h3>Spelarnas profiler i dag</h3>
       <table class="stat-table profil-tabell">
@@ -180,7 +187,8 @@
       <p>
         Profilen håller spelarens fyra parametrar och beskrivs i fliken
         Profilen. Här är speltaktiken, som ligger i profilen. Axel spelar
-        bastaktiken; de fyra andra har var sin egen.
+        bastaktiken; de fyra andra har var sin egen. Slumpen 1–4 har ingen egen:
+        de drar en av de fem nedan, tillsammans med sina fyra tal.
       </p>
       <table class="stat-table text-tabell">
         <thead>
@@ -215,6 +223,11 @@
             <td>Kallhamrad</td>
             <td>Elsa</td>
             <td>Räknar utan känslor; bådas liv väger lika.</td>
+          </tr>
+          <tr>
+            <td>En av de fem</td>
+            <td>Slumpen 1–4</td>
+            <td>Dras för varje match, och en gång per serie.</td>
           </tr>
         </tbody>
       </table>
@@ -406,6 +419,16 @@
         <div id="viewsList" class="views-list"></div>
       </div>
 
+      <div id="kvittoBox" class="kvitto-box" hidden>
+        <h3 class="log-title">Kvitto</h3>
+        <p class="hint">
+          Profilerna spelarna hade och hur det gick, som ren text. Tryck på
+          Kopiera och klistra in i en fil, eller markera texten själv.
+        </p>
+        <button id="kvittoCopy" class="kvitto-copy" type="button">Kopiera</button>
+        <pre id="kvitto" class="kvitto"></pre>
+      </div>
+
       <div id="pendingCtl" class="pending-ctl" hidden>
         <span class="pending-what" id="pendingWhat"></span>
         <button id="okBtn">Ett drag</button>
@@ -472,11 +495,77 @@
         </a>
       </p>
 
+      <div id="matchKvittoBox" class="kvitto-box" hidden>
+        <h3>Kvitto</h3>
+        <p class="hint">
+          Profilerna som gällde i serien, med taktikens namn, och hur det gick.
+          Som ren text: kopiera och spara i en fil.
+        </p>
+        <button id="matchKvittoCopy" class="kvitto-copy" type="button">Kopiera</button>
+        <pre id="matchKvitto" class="kvitto"></pre>
+      </div>
+
       <p class="hint match-repo-hint" id="matchLogRepoHint" hidden></p>
     </section>
   </div>
 
-  <!-- Flik 8: analys – ställ frågor mot insamlade matchprotokoll -->
+  <!-- Flik 8: spelarsimulering – många simuleringar med ny dragning per simulering -->
+  <div class="tab-panel" id="tab-sim" hidden>
+    <section class="card">
+      <h2>Spelarsimulering</h2>
+      <p class="hint">
+        Kör många simuleringar efter varandra. Varje simulering är en egen serie med
+        <strong>ny dragning</strong> av slumpspelarnas profiler, så att många
+        profiler prövas i stället för en. Efter varje simulering sparas bara profilen
+        med taktik och nyckeltalen — vinster först. Matcherna sparas inte; den
+        detaljnivån finns i Matchserie.
+      </p>
+
+      <div class="match-controls">
+        <label>Antal simuleringar
+          <input type="number" id="simCount" min="1" max="200" value="5" />
+        </label>
+        <label>Matcher per simulering
+          <input type="number" id="simMatches" min="1" max="2000" value="20" />
+        </label>
+        <label>Liv per spelare
+          <input type="number" id="simLives" min="1" max="10" value="3" />
+        </label>
+        <label class="check">
+          <input type="checkbox" id="simDecideWithLlm" />
+          LLM väljer dragen
+        </label>
+        <label class="check">
+          <input type="checkbox" id="simReadWithLlm" />
+          LLM bedömer motståndarna
+        </label>
+        <button id="simRunBtn" class="primary">Kör simuleringarna</button>
+      </div>
+      <p class="hint">
+        LLM-rutorna fungerar som i Matchserie: av som standard, då väljer
+        grundtaktiken dragen och sekreterarens aritmetik räknar bilden, och en
+        simulering går på sekunder utan kvotförbrukning.
+      </p>
+      <p class="hint" id="simBoardHint"></p>
+      <div id="simStatus" class="session-status" hidden></div>
+
+      <div id="simTotals" class="match-summary" hidden>
+        <h3>Totalt</h3>
+        <div id="simTotalsBody"></div>
+      </div>
+
+      <div id="simRows" class="sim-rows"></div>
+
+      <p class="match-download" id="simDownload" hidden>
+        <a id="simDownloadLink" href="/api/sim/download" download>
+          Ladda ner simuleringarna (JSONL)
+        </a>
+      </p>
+      <p class="hint" id="simFileHint" hidden></p>
+    </section>
+  </div>
+
+  <!-- Flik 9: analys – ställ frågor mot insamlade matchprotokoll -->
   <div class="tab-panel" id="tab-analys" hidden>
     <section class="card">
       <h2>Välj datakällor</h2>

@@ -502,6 +502,28 @@ footer { text-align: center; color: var(--muted); font-size: 0.82rem; padding: 1
 .order-arrow { color: var(--muted); }
 
 .views-box { margin-top: 1.2rem; }
+
+.kvitto-box { margin-top: 1.2rem; }
+.kvitto-copy {
+  margin: 0.2rem 0 0.6rem;
+  font: inherit;
+  padding: 0.3rem 0.8rem;
+  cursor: pointer;
+}
+.kvitto {
+  margin: 0;
+  padding: 0.8rem;
+  overflow-x: auto;
+  background: var(--panel);
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  font-size: 0.82rem;
+  line-height: 1.45;
+  white-space: pre;
+  user-select: all;
+}
 .views-list { display: grid; gap: 0.8rem; }
 .view-card {
   padding: 0.8rem 1rem;
@@ -872,3 +894,22 @@ footer { text-align: center; color: var(--muted); font-size: 0.82rem; padding: 1
   letter-spacing: 0.5px;
   border-bottom: 1px solid var(--line);
 }
+
+.slump-tag {
+  margin-left: 0.4rem;
+  padding: 0.05rem 0.4rem;
+  border-radius: 3px;
+  background: #ecebe6;
+  color: #55524a;
+  font-size: 0.7rem;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  vertical-align: middle;
+}
+
+/* Simuleringsraderna: en fällbar ruta per svit, med en tabell inuti.
+   Tabellen scrollar i sidled i stället för att trycka ut sidan. */
+.sim-rows { display: grid; gap: 0.8rem; margin-top: 1rem; }
+.sim-rows .match-fold { margin-top: 0; }
+.sim-rows .stat-table { display: block; overflow-x: auto; white-space: nowrap; }

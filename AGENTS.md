@@ -320,7 +320,9 @@ lower claim). Multiple agents with distinct roles can also play full games.
   style), *Enskild spelare* (one player answers a roll),
   *En match* (the interactive session), *Matchserie* (run a
   series of matches and show per-player statistics plus a downloadable JSONL
-  protocol), and *Analys* (ask questions about loaded protocols).
+  protocol), *Spelarsimulering* (many series in a row, with a fresh draw of the
+  slump players before each one; see `meier/simulering.py`), and *Analys* (ask
+  questions about loaded protocols).
   `/api/roles` returns each role's `style` too, so the
   first tab can show the full character text. Tab switching just toggles
   `[hidden]` on `.tab-panel`; a single `[hidden] { display: none !important }`
@@ -353,6 +355,18 @@ lower claim). Multiple agents with distinct roles can also play full games.
   (`accepted_claim`, `proposed`, `corrected`, `unseen`, `lives_lost`, `lives_left`,
   `actor_lives`, `active_players`, `caller_loses`). Tests swap the module-level
   `_new_agents` factory for scripted agents.
+- `meier/simulering.py` – player simulation: many series in a row, where the
+  slump players get a **new draw** before each series (`run_matches` draws once
+  per call, so one call per simulation is all it takes). Only the drawn profile
+  (four numbers plus the tactic) and the key figures are kept — one JSONL row
+  per simulation, wins first; the matches themselves are dropped. That is the
+  whole difference from `meier/match.py`: the series logs every match, the
+  simulation logs one row per series. `/api/sim/run`, `/api/sim/status` and
+  `/api/sim/download` back the *Spelarsimulering* tab, the job runs in a
+  background thread like the series, and the file is written to
+  `MEIER_LOCAL_LOG_DIR` (`/workspace/meier-runs`) and is **not** checked into
+  the log repo. `last-sim.json` points at the file, so the tab shows the last
+  run after a restart.
 - Äldre protokoll läses inte. `meier/legacy.py` är borttagen, `format`-fältet
   finns inte, och poster med annan `version` hoppas över (se avsnittet
   "Protokoll v3 och analysmaskineriet" nedan). Skriv inte tillbaka en
@@ -1122,12 +1136,25 @@ hela simulatorn och ligger i processminnet:
   registret, okända nycklar ger 400 och färre än två avvisas.
 - `GET /api/roles` märker varje roll med `active`, så frontend klarar sig med
   en hämtning vid start.
+- När en serie startas rensar `clearMatchSummary()` i `app.js` hela fliken:
+  sammanställning, tabeller, kvitto, nedladdningslänk och matcherlistan. Det
+  som hör till den förra serien ska inte stå kvar under den nya. Laddas sidan
+  om utan pågående serie står det i statusraden vilken serie som visas
+  ("Senast spelade serie (fil): N matcher").
 - `/api/session/new` och `/api/matches/run` använder urvalet när `roles`
-  utelämnas; skickas `roles` gäller de.
+  utelämnas; skickas `roles` gäller de. **Klienten skickar alltid `roles`**
+  (`state.active`), och det är inte kosmetika: containern startar om, `_active`
+  nollställs till standardbordet, men fliken som redan är öppen visar kvar
+  användarens kryss. Utan `roles` i anropet spelade serien då standardbordet
+  medan skärmen visade slumpspelare — kvittot avslöjade det, inte gränssnittet.
 - Fliken Enskild spelare visar bara de aktiva spelarna.
-- `app._active` (`ActivePlayers`) nollställs vid omstart, så alla fem är med
-  igen efter en container-vila. Det är avsiktligt: ett gammalt urval som
-  plötsligt styr en serie är svårare att förstå än att välja om.
+- `app._active` (`ActivePlayers`) nollställs vid omstart, så
+  `STANDARD_SPELARE` (axel, berit, cecilia, david, elsa) är med igen efter en
+  container-vila. Det är avsiktligt: ett gammalt urval som plötsligt styr en
+  serie är svårare att förstå än att välja om.
+- Slumpspelarna (`slump1`–`slump4`) står i registret men är **inte** i
+  standardurvalet. Ett bord på nio spelare som default hade gjort varje serie
+  dyrare och långsammare utan att någon bett om det.
 - Simulatorn är fortfarande byggd för spelarna i registret. Att skala upp till
   godtyckligt antal profiler är ett eget steg, inte gjort här.
 
@@ -1596,6 +1623,37 @@ app code. No own server is needed.
   not the same as the plain 502 "Bad Gateway" you get from the public web
   URL when the Meier app itself is down — that is a separate, expected condition
   the SessionStart hook fixes.
+
+## Slumpspelarna (2026-12-10)
+
+Fyra platser vid bordet där profilen inte är bestämd i förväg.
+
+- `profiler/slump1.yaml`–`slump4.yaml` har `slump: true`. Talen i filen är en
+  mall; `meier/slump.py` drar de fyra talen jämnt mellan 0 och 1 (två
+  decimaler) och väljer en taktik ur `taktiker/` med samma sannolikhet.
+- **En match** drar nytt varje gång. **En serie** drar en gång, före första
+  matchen, och behåller värdena. Seriens siffror ska beskriva ett drag, inte
+  ett medelvärde över slumpade profiler.
+- Draget är inte seedat. Det som går att läsa efteråt är vad som faktiskt
+  gällde: `players[].params`, `players[].taktik` och `players[].slump` i varje
+  protokollpost.
+- `meier/kvitto.py` skriver profilen och resultatet som ren text, i fliken En
+  match och fliken Matchserie.
+- Fällan: `/api/session/new` bygger spelarna själv när en slumpspelare är med,
+  eftersom profilen ska dras om. En testfixture som lämnar kvar alla nio i
+  `_active` får då **riktiga** LLM-agenter i stället för sina egna, och nästa
+  test hänger i kvoten. Nollställ därför till `web_app.STANDARD_SPELARE`.
+
+## En logg över 100 MB går inte att pusha
+
+Ett protokoll på 1000 matcher blev 115 MB. GitHub avvisar filer över 100 MB,
+och varje ny match försökte ladda upp hela filen igen. Nu kontrollerar
+`LogRepo._oversized()` (mot `MAX_PUSH_BYTES`, 95 MB) de väntande commitsen före
+push och hoppar över med en förklaring i `push_status`.
+
+Filen ligger kvar i klonen och i `/workspace/meier-logs`. Den blockerar fler
+pushar tills den tas bort ur historiken, så en serie över ~800 matcher bör
+delas eller köras med `MEIER_LOGS_PUSH=0`.
 
 ## Match logs are checked into a separate GitHub repo
 

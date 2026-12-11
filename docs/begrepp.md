@@ -64,6 +64,7 @@ här står bara termen och en rad om vad den är.
 | Sammanställning (`OpponentTracker`) | Sekreterarens räkning av vad som hänt vid bordet, utan tolkning. |
 | Sekreteraren | Den aritmetiska bokföringen som ger bedömaren underlag. |
 | Serie | Många matcher i följd vid samma bord. |
+| Simulering (`simulering`) | En serie matcher med ny dragning av slumpspelarnas profiler. |
 | Skicka vidare | Att ta över påståendet utan att höja. |
 | Slump (`jitter`) | Oförutsägbarheten som kan flytta en värdering; loggen säger att slumpen avgjorde. |
 | Slå | Att skaka en ny bägare. |

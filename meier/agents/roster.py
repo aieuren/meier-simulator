@@ -54,10 +54,17 @@ class Profile:
     params: AgentParams
     taktik: Taktik
     uses_llm: bool = True
+    slump: bool = False
 
     @property
     def role(self) -> Role:
-        return Role(key=self.key, name=self.name, description=self.description, style="")
+        return Role(
+            key=self.key,
+            name=self.name,
+            description=self.description,
+            style="",
+            slump=self.slump,
+        )
 
     def policy(self) -> BasePolicy:
         """Policyn med taktikens tal och undantag. Räkneregeln bor i koden."""
@@ -66,7 +73,17 @@ class Profile:
 
 #: Presentationordningen. Filerna läses i den här ordningen, inte i
 #: bokstavsordning, så att listan i gränssnittet håller sig stabil.
-_ORDNING = ("axel", "berit", "cecilia", "david", "elsa")
+_ORDNING = (
+    "axel",
+    "berit",
+    "cecilia",
+    "david",
+    "elsa",
+    "slump1",
+    "slump2",
+    "slump3",
+    "slump4",
+)
 
 #: Rollerna som spelar utan LLM. Alla andra kräver en klient.
 _USES_LLM = {"axel": False}
@@ -88,6 +105,7 @@ def _bygg_roster() -> dict[str, Profile]:
             params=AgentParams(**data["params"]),
             taktik=ladda_taktik(TAKTIKER / f"{data['taktik']}.yaml"),
             uses_llm=_USES_LLM.get(nyckel, True),
+            slump=data["slump"],
         )
     return ut
 
@@ -109,7 +127,7 @@ def get_profile(key: str) -> Profile:
         ) from None
 
 
-def make_player(key: str, *, llm=None):
+def make_player(key: str, *, llm=None, profile: Profile | None = None):
     """Bygg en **LLM-spelare** för ``key``.
 
     ``llm`` är obligatorisk för alla roller utom Axel. En LLM-spelare får aldrig
@@ -125,7 +143,7 @@ def make_player(key: str, *, llm=None):
     """
     from .strategic import StrategicAgent
 
-    profile = get_profile(key)
+    profile = profile or get_profile(key)
     if not profile.uses_llm:
         if llm is not None:
             raise ValueError(
@@ -152,7 +170,7 @@ def make_player(key: str, *, llm=None):
     )
 
 
-def make_rule_player(key: str):
+def make_rule_player(key: str, *, profile: Profile | None = None):
     """Bygg en **regelspelare** för ``key``: ``BasePolicy``, ingen LLM.
 
     Alla roller kan spelas så. Det är ett uttalat val (serien utan LLM
@@ -161,7 +179,7 @@ def make_rule_player(key: str):
     """
     from .strategic import StrategicAgent
 
-    profile = get_profile(key)
+    profile = profile or get_profile(key)
     return StrategicAgent(
         profile.role,
         profile.params,
@@ -170,7 +188,7 @@ def make_rule_player(key: str):
     )
 
 
-def make_players(keys, *, llm_factory=None, reader_factory=None):
+def make_players(keys, *, llm_factory=None, reader_factory=None, profiles=None):
     """Bygg spelarna och den **delade** motståndarmodellen för en match.
 
     Returnerar ``(players, tracker)``. Alla läsande spelare pekar på samma
@@ -188,17 +206,21 @@ def make_players(keys, *, llm_factory=None, reader_factory=None):
     dragen. Med den får de en modell som bedömer, även när de spelar efter regler.
 
     Antalet spelare är fritt: ``keys`` får innehålla två eller fler roller.
+
+    ``profiles`` ersätter registrets profiler för de nycklar den innehåller. Det
+    är så en slumpspelare får sina dragna värden: registret är fast, och den
+    dragna profilen gäller bara den match eller serie den drogs för.
     """
     from ..opponents import OpponentTracker
 
     tracker = OpponentTracker()
     players = []
     for key in keys:
-        profile = get_profile(key)
+        profile = (profiles or {}).get(key) or get_profile(key)
         if llm_factory is not None and profile.uses_llm:
-            player = make_player(key, llm=llm_factory())
+            player = make_player(key, llm=llm_factory(), profile=profile)
         else:
-            player = make_rule_player(key)
+            player = make_rule_player(key, profile=profile)
         if player.params.reading > 0.0:
             from .reader import OpponentReader
 

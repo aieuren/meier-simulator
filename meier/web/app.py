@@ -32,7 +32,7 @@ from ..match import (
 from ..opponents import OpponentTracker, describe_params
 from ..session import Session
 from ..taktik import tal_rader
-from .. import analysis, logrepo, quota, tables
+from .. import analysis, logrepo, quota, simulering, tables
 
 STATIC_DIR = Path(__file__).parent / "static"
 RULES_PDF = Path(__file__).resolve().parents[2] / "docs" / "regler" / "meier-regler.pdf"
@@ -53,17 +53,24 @@ PUSH_EVERY = 25
 _agents: dict[str, object] = {}
 
 
+#: Spelarna som är med när appen startar. Slumpspelarna är **inte** med: de drar
+#: om sin profil för varje match, och ett bord på nio spelare som standard skulle
+#: göra varje serie dyrare och långsammare utan att någon bett om det. De klickas
+#: i i fliken Spelarna när de ska vara med.
+STANDARD_SPELARE = ("axel", "berit", "cecilia", "david", "elsa")
+
+
 class ActivePlayers:
     """Vilka spelare som är med, i registrets ordning.
 
     Valet i fliken Spelarna gäller hela appen: enskilda anrop, sessioner och
-    matchserier. Det ligger i processminnet med flit – efter en omstart är alla
-    fem med igen, vilket är lättare att förstå än att en serie plötsligt spelar
-    med ett urval som valdes förra veckan.
+    matchserier. Det ligger i processminnet med flit – efter en omstart är
+    standardspelarna med igen, vilket är lättare att förstå än att en serie
+    plötsligt spelar med ett urval som valdes förra veckan.
     """
 
     def __init__(self) -> None:
-        self._keys: list[str] = role_keys()
+        self._keys: list[str] = [k for k in role_keys() if k in STANDARD_SPELARE]
 
     def keys(self) -> list[str]:
         return list(self._keys)
@@ -205,12 +212,62 @@ def _build_agent(role_key: str):
     Axel är regelspelare och får ingen klient. Övriga roller är LLM-spelare och
     kräver en: utan den avbryts matchen i stället för att tyst spela vidare på
     räkneregeln.
+
+    En slumpspelare får en dragen profil redan här, så att fliken Enskild
+    spelare visar en verklig profil och inte mallens platshållare. Draget gäller
+    så länge spelaren ligger i cachen; varje match drar ändå nytt.
     """
     from ..agents.roster import get_profile
+    from ..slump import drag_profiler
 
-    if not get_profile(role_key).uses_llm:
-        return make_player(role_key)
-    return make_player(role_key, llm=LLMClient())
+    profile = drag_profiler([role_key]).get(role_key) or get_profile(role_key)
+    if not profile.uses_llm:
+        return make_player(role_key, profile=profile)
+    return make_player(role_key, llm=LLMClient(), profile=profile)
+
+
+def _serie_kvitto(records, summary, *, count=None, från=None, till=None):
+    """Kvittot för en serie som ren text, eller ``None`` om inget spelats."""
+    if not records:
+        return None
+    from ..kvitto import av_serie
+
+    return av_serie(records, summary, count=count, från=från, till=till)
+
+
+def _session_kvitto(session, data: dict) -> str | None:
+    """Kvittot för en enskild match, när den är slut."""
+    if not session.finished:
+        return None
+    from ..kvitto import en_match
+    from ..match import params_dict, session_stats
+
+    spelare = [
+        {
+            "namn": p.name,
+            "params": params_dict(p) or {},
+            "taktik": getattr(getattr(p, "taktik", None), "namn", None),
+            "slump": getattr(p.role, "slump", False),
+        }
+        for p in session.players
+    ]
+    vinnare = (data.get("winner") or {}).get("name")
+    return en_match(
+        spelare=spelare,
+        stats=session_stats(session),
+        liv={p.name: session.lives[i] for i, p in enumerate(session.players)},
+        vinnare=vinnare,
+        omgångar=session.round,
+        när=time.time(),
+        liv_start=session.lives_start,
+    )
+
+
+def _session_payload(session) -> dict:
+    """Sessionens tillstånd, med kvittot på plats när matchen är slut."""
+    data = session.to_dict()
+    data["kvitto"] = _session_kvitto(session, data)
+    return data
 
 
 class AnnounceRequest(BaseModel):
@@ -266,6 +323,7 @@ def list_roles() -> dict:
                 "name": p.name,
                 "description": p.description,
                 "uses_llm": p.uses_llm,
+                "slump": p.slump,
                 "active": p.key in active,
                 "params": {
                     "caution": p.params.caution,
@@ -455,7 +513,13 @@ def session_new(req: NewSessionRequest) -> dict:
     if len(roles) < 2:
         raise HTTPException(status_code=400, detail="Minst två roller krävs")
 
-    if req.decide_with_llm and req.read_with_llm:
+    from ..slump import drag_profiler
+
+    # Slumpspelarna dras om för varje match. Det är därför de inte kan komma ur
+    # cachen: en cachad spelare behåller förra matchens profil.
+    dragna = drag_profiler(roles)
+
+    if req.decide_with_llm and req.read_with_llm and not dragna:
         # Standardläget: de cachade spelarna, med modellen på båda posterna.
         players = [_get_agent(key) for key in roles]
         tracker = OpponentTracker()
@@ -463,17 +527,19 @@ def session_new(req: NewSessionRequest) -> dict:
             if getattr(p, "params", None) is not None and p.params.reading > 0.0:
                 p.tracker = tracker
     else:
-        # Bara ena rollen med LLM: spelarna byggs för den här sessionen i stället.
+        # Bara ena rollen med LLM, eller en slumpspelare med färska värden:
+        # spelarna byggs för den här sessionen i stället.
         from ..agents.roster import make_players
 
         players, tracker = make_players(
             roles,
             llm_factory=LLMClient if req.decide_with_llm else None,
             reader_factory=LLMClient if req.read_with_llm else None,
+            profiles=dragna,
         )
     _session = Session.new(players)
     _session.tracker = tracker
-    return _session.to_dict()
+    return _session_payload(_session)
 
 
 @app.get("/api/session")
@@ -492,7 +558,7 @@ def session_advance() -> dict:
         raise HTTPException(status_code=502, detail=f"LLM-fel: {exc}") from exc
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
-    return session.to_dict()
+    return _session_payload(session)
 
 
 @app.post("/api/session/run")
@@ -505,7 +571,7 @@ def session_run() -> dict:
         raise HTTPException(status_code=502, detail=f"LLM-fel: {exc}") from exc
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
-    return session.to_dict()
+    return _session_payload(session)
 
 
 @app.post("/api/session/round")
@@ -518,7 +584,7 @@ def session_round() -> dict:
         raise HTTPException(status_code=502, detail=f"LLM-fel: {exc}") from exc
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
-    return session.to_dict()
+    return _session_payload(session)
 
 
 @app.post("/api/session/end")
@@ -531,14 +597,14 @@ def session_end() -> dict:
         raise HTTPException(status_code=502, detail=f"LLM-fel: {exc}") from exc
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
-    return session.to_dict()
+    return _session_payload(session)
 
 
 @app.post("/api/session/stop")
 def session_stop() -> dict:
     session = _require_session()
     session.stop()
-    return session.to_dict()
+    return _session_payload(session)
 
 
 # -- Batchkörning: många matcher för statistik -----------------------------
@@ -762,6 +828,15 @@ class _MatchJob:
             finished_at = self.finished_at
         summary = summarize(snapshot + failures) if snapshot or failures else None
         data = {
+            "kvitto": _serie_kvitto(
+                snapshot + failures,
+                summary,
+                count=self.count,
+                från=started_at,
+                till=finished_at,
+            )
+            if summary
+            else None,
             "running": self.running,
             "done": self.done,
             "count": self.count,
@@ -881,6 +956,13 @@ def _read_status(path: Path) -> dict:
         # en serie på 1000 matcher ~70 MB i varje svar.
         "records": [_list_row(rec) for rec in records],
         "summary": summarize(records + failures) if records or failures else None,
+        "kvitto": _serie_kvitto(
+            records + failures,
+            summarize(records + failures) if records or failures else None,
+            count=count,
+            från=started_at,
+            till=finished_at,
+        ),
         "live": [],
         "started_at": started_at,
         "finished_at": finished_at,
@@ -1243,6 +1325,245 @@ def analysis_ask(req: AnalysisAskRequest) -> dict:
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     return result
+
+
+# -- Spelarsimulering: många simuleringar med ny dragning av slumpspelarna --------
+#
+# Skillnaden mot matchserien är vad som sparas. Serien skriver varje match med
+# alla händelser; simuleringen skriver en rad per simulering med den dragna profilen
+# och nyckeltalen. Filen hamnar i /workspace och checkas inte in i loggrepet:
+# den är underlag för jämförelser över tid, inte ett protokoll att läsa matcher
+# ur.
+
+_SIM_POINTER = "last-sim.json"
+
+
+def _sim_pointer_path() -> Path:
+    return _local_log_dir() / _SIM_POINTER
+
+
+def _write_sim_pointer(data: dict) -> None:
+    try:
+        _sim_pointer_path().parent.mkdir(parents=True, exist_ok=True)
+        _sim_pointer_path().write_text(
+            json.dumps(data, ensure_ascii=False), encoding="utf-8"
+        )
+    except OSError:
+        # Pekfilen är en bekvämlighet. Går den inte att skriva ligger raderna
+        # ändå kvar i filen.
+        pass
+
+
+def _sim_pointer() -> dict:
+    try:
+        data = json.loads(_sim_pointer_path().read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
+def _sim_file() -> Path | None:
+    if _sim_job is not None and _sim_job.file is not None:
+        return _sim_job.file
+    info = _sim_pointer()
+    path = info.get("file")
+    return Path(path) if path else None
+
+
+class SimRequest(BaseModel):
+    simulations: int = Field(
+        5, ge=1, le=200, description="Antal simuleringar (simuleringar)"
+    )
+    matches: int = Field(
+        20, ge=1, le=MAX_MATCHES, description="Matcher i varje simulering"
+    )
+    lives: int = Field(3, ge=1, le=10)
+    roles: list[str] | None = Field(
+        default=None,
+        description="Spelarna som spelar. Standard: spelarna som är aktiva.",
+    )
+    decide_with_llm: bool = Field(
+        False, description="Låt modellen välja dragen. Annars grundtaktiken."
+    )
+    read_with_llm: bool = Field(
+        False, description="Låt modellen bedöma motståndarna. Annars räknas bilden."
+    )
+
+
+class _SimJob:
+    """Bakgrundsjobb som spelar många simuleringar och sparar en rad per simulering."""
+
+    def __init__(
+        self,
+        roles: list[str],
+        simulations: int,
+        matches: int,
+        lives: int,
+        decide_with_llm: bool,
+        read_with_llm: bool,
+    ):
+        self.roles = roles
+        self.simulations = simulations
+        self.matches = matches
+        self.lives = lives
+        self.decide_with_llm = decide_with_llm
+        self.read_with_llm = read_with_llm
+        self.rows: list[dict] = []
+        self.done = 0
+        self.error: str | None = None
+        #: Simuleringen och matchen som spelas just nu, till statusraden.
+        self.current = 0
+        self.match_no = 0
+        self.file: Path | None = None
+        self.started_at = time.time()
+        self.finished_at: float | None = None
+        self.running = True
+        self.lock = threading.Lock()
+        self.thread = threading.Thread(target=self._run, daemon=True)
+
+    def _run(self) -> None:
+        try:
+            path = _local_log_dir() / simulering.filnamn(self.started_at)
+            path.parent.mkdir(parents=True, exist_ok=True)
+            self.file = path
+            _write_sim_pointer(
+                {
+                    "file": str(path),
+                    "simulations": self.simulations,
+                    "started_at": self.started_at,
+                }
+            )
+            with open(path, "w", encoding="utf-8") as fh:
+                for row in simulering.kör_simuleringar(
+                    self.roles,
+                    simuleringar=self.simulations,
+                    matcher=self.matches,
+                    liv=self.lives,
+                    decide_with_llm=self.decide_with_llm,
+                    read_with_llm=self.read_with_llm,
+                    on_progress=self._on_progress,
+                ):
+                    fh.write(json.dumps(row, ensure_ascii=False) + "\n")
+                    fh.flush()
+                    with self.lock:
+                        self.rows.append(row)
+                        self.done += 1
+        except Exception as exc:  # pragma: no cover - skyddsnät
+            self.error = f"Oväntat fel: {exc}"
+        finally:
+            with self.lock:
+                self.finished_at = time.time()
+                self.running = False
+            info = _sim_pointer()
+            if info:
+                info["finished_at"] = self.finished_at
+                _write_sim_pointer(info)
+
+    def _on_progress(self, nr: int, match_nr: int, antal: int) -> None:
+        with self.lock:
+            self.current = nr
+            self.match_no = match_nr
+
+    def status(self) -> dict:
+        with self.lock:
+            rows = list(self.rows)
+            return {
+                "running": self.running,
+                "done": self.done,
+                "count": self.simulations,
+                "matches": self.matches,
+                "lives": self.lives,
+                "current": self.current,
+                "match_no": self.match_no,
+                "error": self.error,
+                "file": self.file.name if self.file else None,
+                "rows": rows,
+                "totals": simulering.sammanstall(rows),
+                "started_at": self.started_at,
+                "finished_at": self.finished_at,
+                "download_url": "/api/sim/download",
+            }
+
+
+_sim_job: _SimJob | None = None
+
+
+@app.post("/api/sim/run")
+def sim_run(req: SimRequest) -> dict:
+    """Starta en simuleringskörning i bakgrunden. Följ den med /api/sim/status."""
+    global _sim_job
+    roles = req.roles if req.roles is not None else _active.keys()
+    for key in roles:
+        if key not in ROSTER:
+            raise HTTPException(status_code=400, detail=f"Okänd roll: {key}")
+    if len(roles) < 2:
+        raise HTTPException(status_code=400, detail="Minst två roller krävs")
+    if _sim_job is not None and _sim_job.running:
+        raise HTTPException(status_code=409, detail="En simulering kör redan.")
+
+    _sim_job = _SimJob(
+        roles,
+        req.simulations,
+        req.matches,
+        req.lives,
+        req.decide_with_llm,
+        req.read_with_llm,
+    )
+    _sim_job.thread.start()
+    return _sim_job.status()
+
+
+@app.get("/api/sim/status")
+def sim_status() -> dict:
+    """Läget för simuleringen, och raderna från simuleringarna som är klara.
+
+    Efter en omstart finns inget jobb i minnet. Då läses raderna tillbaka från
+    filen via pekfilen, så att resultatet inte ser förlorat ut.
+    """
+    if _sim_job is not None:
+        return _sim_job.status()
+    return _sim_status_from_file()
+
+
+def _sim_status_from_file() -> dict:
+    info = _sim_pointer()
+    path = _sim_file()
+    rows: list[dict] = []
+    if path is not None and path.is_file():
+        try:
+            with open(path, encoding="utf-8") as fh:
+                for line in fh:
+                    line = line.strip()
+                    if line:
+                        rows.append(json.loads(line))
+        except (OSError, ValueError):
+            rows = []
+    return {
+        "running": False,
+        "done": len(rows),
+        "count": info.get("simulations") or len(rows),
+        "matches": rows[0].get("matcher") if rows else None,
+        "lives": rows[0].get("liv") if rows else None,
+        "current": 0,
+        "match_no": 0,
+        "error": None,
+        "file": path.name if path is not None else None,
+        "rows": rows,
+        "totals": simulering.sammanstall(rows),
+        "started_at": info.get("started_at"),
+        "finished_at": info.get("finished_at"),
+        "download_url": "/api/sim/download",
+        "restored": True,
+    }
+
+
+@app.get("/api/sim/download")
+def sim_download() -> FileResponse:
+    """Ladda ner simuleringsraderna (JSONL), en rad per simulering."""
+    path = _sim_file()
+    if path is None or not path.exists():
+        raise HTTPException(status_code=404, detail="Ingen simulering gjord ännu.")
+    return FileResponse(path, media_type="application/x-ndjson", filename=path.name)
 
 
 app.mount("/static", NoCacheStaticFiles(directory=STATIC_DIR), name="static")

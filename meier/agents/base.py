@@ -20,6 +20,7 @@ class Role:
     name: str
     description: str
     style: str  # instruktion till modellen om spelstil
+    slump: bool = False  # profilen dras om för varje match
 
 
 @dataclass

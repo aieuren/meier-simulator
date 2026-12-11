@@ -87,6 +87,8 @@ async function boot() {
   $("runBtn").onclick = () => runSession("/api/session/run", "runBtn", "Spelar…", "Till syn");
   $("endBtn").onclick = () => runSession("/api/session/end", "endBtn", "Spelar klart…", "Hela matchen");
   $("matchRunBtn").onclick = runMatchSeries;
+  $("kvittoCopy").onclick = (e) => copyKvitto("kvitto", e.target);
+  $("matchKvittoCopy").onclick = (e) => copyKvitto("matchKvitto", e.target);
   // Kvotraden gäller bara när serien använder LLM:en i någon av
   // rollerna. Kryssar man i en ruta ska raden komma tillbaka direkt.
   const onLlmSwitch = () => {
@@ -98,6 +100,7 @@ async function boot() {
   // Om en matchserie redan kör i servern (t.ex. efter omladdning): visa och följ.
   setupMatchListSection();
   resumeMatchSeries();
+  setupSim();
 
 
   setupLogRepo();
@@ -141,16 +144,20 @@ function playerCard(r) {
   ].join(" · ");
   const style = r.style_text || numbers;
   const kind = r.uses_llm ? "" : " · basmodell utan LLM";
+  // En slumpspelare har ingen fast profil: talen nedan är mallen, inte profilen.
+  const style2 = r.slump
+    ? "Slumpspelare · fyra tal och en av de fem taktikerna dras om för varje match · en serie drar en gång i början"
+    : style;
   div.innerHTML = `
     <div class="player-head">
-      <div class="player-name">${r.name}</div>
+      <div class="player-name">${r.name}${r.slump ? ' <span class="slump-tag">slump</span>' : ""}</div>
       <label class="player-check">
         <input type="checkbox" ${on ? "checked" : ""} />
         <span>Spelar</span>
       </label>
     </div>
     <div class="player-desc">${r.description}</div>
-    <p class="player-style">${style}${kind}</p>
+    <p class="player-style">${style2}${kind}</p>
   `;
   const box = div.querySelector("input");
   box.onchange = () => togglePlayer(r.key, box.checked, box);
@@ -255,6 +262,7 @@ function renderPlayers(data) {
       `en riktig spelare skulle ha, och repliken byggs lokalt ur draget.`;
   }
   renderActiveLine();
+  renderSimBoardHint();
 }
 
 // Rollistan i fliken Enskild spelare visar bara dem som är med.
@@ -465,6 +473,9 @@ async function newSession() {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
+        // Skicka med valet: servern nollställer det vid omstart, och då ska
+        // bordet ändå bli det som står ikryssat på skärmen.
+        roles: state.active,
         decide_with_llm: $("sessionDecideWithLlm").checked,
         read_with_llm: $("sessionReadWithLlm").checked,
       }),
@@ -539,6 +550,36 @@ function textOr(value, fallback) {
   return value === undefined || value === null || value === "" ? fallback : value;
 }
 
+// Kvittot: profilerna och resultatet som ren text, att kopiera och spara.
+function renderKvitto(preId, boxId, text) {
+  const box = $(boxId);
+  const pre = $(preId);
+  if (!box || !pre) return;
+  pre.textContent = text || "";
+  box.hidden = !text;
+}
+
+async function copyKvitto(preId, button) {
+  const pre = $(preId);
+  if (!pre || !pre.textContent) return;
+  try {
+    await navigator.clipboard.writeText(pre.textContent);
+  } catch (e) {
+    // Urklippshanteraren kräver https eller localhost. Markera texten i
+    // stället, så går den att kopiera för hand.
+    const urval = window.getSelection();
+    const omrade = document.createRange();
+    omrade.selectNodeContents(pre);
+    urval.removeAllRanges();
+    urval.addRange(omrade);
+    button.textContent = "Markerad – tryck Ctrl+C";
+    setTimeout(() => (button.textContent = "Kopiera"), 3000);
+    return;
+  }
+  button.textContent = "Kopierat";
+  setTimeout(() => (button.textContent = "Kopiera"), 1500);
+}
+
 function renderSession(data) {
   const finished = data.phase === "finished";
   const pending = data.pending || {};
@@ -548,6 +589,7 @@ function renderSession(data) {
   renderViews(finished ? null : data.views);
   renderLog(data.log, data.result, data.assessment);
   renderResultNote(finished ? data.winner : null);
+  renderKvitto("kvitto", "kvittoBox", data.kvitto);
   placeControls(data, pending);
 }
 
@@ -1204,6 +1246,7 @@ function eventDetail(event) {
 function renderMatchSummary(summary, data) {
   const box = $("matchSummaryBody");
   const status = data || {};
+  renderKvitto("matchKvitto", "matchKvittoBox", status.kvitto);
   const roles = summary.roles || {};
   const rows = Object.keys(roles)
     .map((role) => {
@@ -1494,11 +1537,17 @@ function showMatchDownload() {
 
 // Töm sammanställningen när en ny serie startar, så att siffror från förra
 // serien inte står kvar och ser ut att gälla den nya.
+// Ny serie: bort med allt som beskrev den förra. Kvittot hör till serien och
+// stannade tidigare kvar under den nya, så gamla profiler såg ut som nya.
 function clearMatchSummary() {
   $("matchSummary").hidden = true;
   $("matchSummaryBody").innerHTML = "";
   const dl = $("matchDownload");
   if (dl) dl.hidden = true;
+  renderKvitto("matchKvitto", "matchKvittoBox", "");
+  $("matchList").innerHTML =
+    `<p class="hint">Matcherna listas här när de är klara.</p>`;
+  $("matchListSection").open = false;
   _renderedGames = -1;
   _renderedSummaryKey = "";
   $("matchCountLabel").textContent = "0";
@@ -1523,8 +1572,6 @@ async function runMatchSeries() {
   // Ny serie: nollställ allt från förra körningen, så inga gamla siffror
   // står kvar och ser ut att gälla den nya serien.
   clearMatchSummary();
-  $("matchList").innerHTML = `<p class="hint">Matcherna listas här när de är klara.</p>`;
-  $("matchCountLabel").textContent = "0";
   status.className = "session-status";
   status.hidden = false;
   status.textContent = `Startar serien (${count} matcher)…`;
@@ -1536,6 +1583,9 @@ async function runMatchSeries() {
       body: JSON.stringify({
         count,
         lives,
+        // Samma skäl som för sessionen: valet ska följa med, inte läsas ur
+        // serverns minne som en omstart kan ha nollställt.
+        roles: state.active,
         decide_with_llm: decideWithLlm,
         read_with_llm: readWithLlm,
       }),
@@ -1572,6 +1622,13 @@ async function resumeMatchSeries() {
     $("matchStatus").textContent = matchProgressText(data);
     $("matchRunBtn").disabled = true;
     await pollMatchSeries();
+  } else if (data.file) {
+    // Ingen serie kör. Rutan visar alltså den som spelades senast, och det ska
+    // stå, så att gamla siffror inte tas för en pågående serie.
+    $("matchStatus").className = "session-status";
+    $("matchStatus").hidden = false;
+    $("matchStatus").textContent =
+      `Senast spelade serie (${data.file}): ${data.done} matcher.`;
   }
 }
 
@@ -1766,6 +1823,288 @@ async function setupLogRepo() {
     }
   } catch (e) {
     /* tyst: tipset är bara information */
+  }
+}
+
+// -- Spelarsimulering: många simuleringar, ny dragning av slumpspelarna i varje ---
+//
+// Servern gör jobbet: den drar om profilerna inför varje simulering och skriver en
+// rad per simulering. Här ritas raderna, och statusraden följs medan jobbet går.
+
+//: Högsta antal simuleringar per körning, samma tak som servern.
+const MAX_SIMULATIONS = 200;
+
+//: Antal rader som redan är ritade. Nya simuleringar läggs till överst, så att den
+//: senaste syns först och en rad man fällt upp inte ritas om varannan sekund.
+let _simRendered = 0;
+
+function setupSim() {
+  const btn = $("simRunBtn");
+  if (!btn) return;
+  btn.onclick = runSim;
+  renderSimBoardHint();
+  resumeSim();
+}
+
+function renderSimBoardHint() {
+  const hint = $("simBoardHint");
+  if (!hint) return;
+  const namn = (state.rolesData?.roles || [])
+    .filter((r) => state.active.includes(r.key))
+    .map((r) => r.name);
+  hint.textContent = namn.length
+    ? `Bordet: ${namn.join(", ")}. Väljs i fliken Spelarna och gäller även här.`
+    : "";
+}
+
+function simProgressText(data) {
+  const delar = [`${data.done} av ${data.count} simuleringar klara`];
+  if (data.running && data.current) {
+    delar.push(`simulering ${data.current}, match ${data.match_no} av ${data.matches}`);
+  }
+  const elapsed = data.started_at
+    ? ` · ${formatDuration(Date.now() / 1000 - data.started_at)}`
+    : "";
+  return `${delar.join(" · ")}${elapsed}…`;
+}
+
+function clearSimResults() {
+  $("simRows").innerHTML = "";
+  $("simTotals").hidden = true;
+  $("simTotalsBody").innerHTML = "";
+  $("simDownload").hidden = true;
+  $("simFileHint").hidden = true;
+  _simRendered = 0;
+}
+
+async function runSim() {
+  const btn = $("simRunBtn");
+  const status = $("simStatus");
+  const count = parseInt($("simCount").value, 10) || 1;
+  const matches = parseInt($("simMatches").value, 10) || 1;
+  const lives = parseInt($("simLives").value, 10) || 3;
+
+  if (count > MAX_SIMULATIONS) {
+    status.className = "session-status warn";
+    status.hidden = false;
+    status.textContent = `Högst ${MAX_SIMULATIONS} simuleringar per körning.`;
+    return;
+  }
+  if (matches > MAX_MATCHES) {
+    status.className = "session-status warn";
+    status.hidden = false;
+    status.textContent = `Högst ${MAX_MATCHES} matcher per simulering.`;
+    return;
+  }
+
+  btn.disabled = true;
+  clearSimResults();
+  status.className = "session-status";
+  status.hidden = false;
+  status.textContent = `Startar ${count} simuleringar om ${matches} matcher…`;
+
+  try {
+    const res = await fetch("/api/sim/run", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        simulations: count,
+        matches,
+        lives,
+        // Valet följer med här också: servern nollställer det vid omstart, och
+        // bordet ska bli det som står ikryssat på skärmen.
+        roles: state.active,
+        decide_with_llm: $("simDecideWithLlm").checked,
+        read_with_llm: $("simReadWithLlm").checked,
+      }),
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(errorText(err) || `HTTP ${res.status}`);
+    }
+    await pollSim();
+  } catch (e) {
+    status.className = "session-status warn";
+    status.textContent = `Fel: ${e.message}`;
+    btn.disabled = false;
+  }
+}
+
+async function pollSim() {
+  const status = $("simStatus");
+  const btn = $("simRunBtn");
+  let netFails = 0;
+
+  for (;;) {
+    await new Promise((r) => setTimeout(r, 2000));
+    let data;
+    try {
+      const res = await fetch("/api/sim/status");
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      data = await res.json();
+      netFails = 0;
+    } catch (e) {
+      netFails += 1;
+      if (netFails < 5) {
+        status.textContent = `Tappade kontakten med servern, försöker igen (${netFails}/5) …`;
+        continue;
+      }
+      status.className = "session-status warn";
+      status.textContent =
+        `Ingen kontakt med servern (${e.message}). ` +
+        "Containern stängs av efter 20 minuters inaktivitet och startar då om. " +
+        "Ladda om sidan för att starta den igen.";
+      btn.disabled = false;
+      return;
+    }
+
+    renderSim(data);
+    if (data.error) {
+      status.className = "session-status warn";
+      status.textContent = `Fel: ${data.error}`;
+      btn.disabled = false;
+      return;
+    }
+    if (!data.running) {
+      status.className = "session-status";
+      const name = data.file ? ` (${data.file})` : "";
+      status.textContent = `Klart: ${data.done} simuleringar${name}.`;
+      btn.disabled = false;
+      return;
+    }
+    status.textContent = simProgressText(data);
+  }
+}
+
+async function resumeSim() {
+  let data;
+  try {
+    const res = await fetch("/api/sim/status");
+    if (!res.ok) return;
+    data = await res.json();
+  } catch (e) {
+    return;
+  }
+  renderSim(data);
+  if (data.running) {
+    $("simStatus").hidden = false;
+    $("simStatus").textContent = simProgressText(data);
+    $("simRunBtn").disabled = true;
+    await pollSim();
+  } else if ((data.rows || []).length) {
+    // Ingen körning på gång: raderna är den senaste körningen. Säg det, så att
+    // gamla siffror inte tas för en pågående simulering.
+    $("simStatus").className = "session-status";
+    $("simStatus").hidden = false;
+    $("simStatus").textContent =
+      `Senast körda simuleringar${data.file ? ` (${data.file})` : ""}: ${data.done} simuleringar.`;
+  }
+}
+
+function simRowElement(row) {
+  const el = document.createElement("details");
+  el.className = "match-fold sim-row";
+  const flest = row.flest_vinster;
+  const flestText = flest
+    ? ` · flest vinster: ${flest.namn} (${flest.vinster} av ${row.matcher})`
+    : "";
+  const avvik = [];
+  if (row.avbrutna) avvik.push(`${row.avbrutna} avbrutna`);
+  if (row.bortfall) avvik.push(`${row.bortfall} bortfall`);
+  const avvikText = avvik.length ? ` · ${avvik.join(", ")}` : "";
+  const rader = (row.spelare || [])
+    .map((s) => {
+      const p = s.params || {};
+      return (
+        `<tr>` +
+        `<td>${s.namn}${s.slump ? ' <span class="slump-tag">slump</span>' : ""}</td>` +
+        `<td>${pct(p.caution)}</td>` +
+        `<td>${pct(p.statistics)}</td>` +
+        `<td>${pct(p.unpredictability)}</td>` +
+        `<td>${pct(p.reading)}</td>` +
+        `<td>${s.taktik || "–"}</td>` +
+        `<td>${s.vinster}</td>` +
+        `<td>${pct(s.vinst_andel)}</td>` +
+        `<td>${pct(s.bluff_andel)}</td>` +
+        `<td>${pct(s.syn_andel)}</td>` +
+        `<td>${pct(s.syn_ratt)}</td>` +
+        `</tr>`
+      );
+    })
+    .join("");
+  el.innerHTML = `
+    <summary><span class="fold-title">Simulering ${row.simulering}: ${row.matcher} matcher${flestText}${avvikText}</span></summary>
+    <table class="stat-table">
+      <thead>
+        <tr>
+          <th scope="col">Spelare</th>
+          <th scope="col">Förs.</th>
+          <th scope="col">Stat.</th>
+          <th scope="col">Oför.</th>
+          <th scope="col">Bed.</th>
+          <th scope="col">Taktik</th>
+          <th scope="col">Vinster</th>
+          <th scope="col">Vinst%</th>
+          <th scope="col">Bluff%</th>
+          <th scope="col">Syn%</th>
+          <th scope="col">Syn rätt%</th>
+        </tr>
+      </thead>
+      <tbody>${rader}</tbody>
+    </table>`;
+  return el;
+}
+
+function renderSimTotals(data) {
+  const box = $("simTotals");
+  const body = $("simTotalsBody");
+  if (!box || !body) return;
+  const totals = data.totals || {};
+  const spelare = totals.spelare || [];
+  if (!spelare.length) {
+    box.hidden = true;
+    body.innerHTML = "";
+    return;
+  }
+  const rader = spelare
+    .map(
+      (s) =>
+        `<tr><td>${s.namn}</td><td>${s.simuleringar}</td>` +
+        `<td>${s.matcher}</td><td>${s.vinster}</td>` +
+        `<td>${pct(s.vinst_andel)}</td></tr>`
+    )
+    .join("");
+  body.innerHTML =
+    `<p class="hint">${totals.simuleringar} simuleringar, ${totals.matcher} matcher. ` +
+    `Räkning över alla simuleringar, ingen tolkning.</p>` +
+    `<table class="stat-table">` +
+    `<thead><tr><th scope="col">Spelare</th><th scope="col">Simuleringar</th>` +
+    `<th scope="col">Matcher</th><th scope="col">Vinster</th>` +
+    `<th scope="col">Vinst%</th></tr></thead>` +
+    `<tbody>${rader}</tbody></table>`;
+  box.hidden = false;
+}
+
+function renderSim(data) {
+  const rows = data.rows || [];
+  for (const row of rows) {
+    if ((row.simulering || 0) <= _simRendered) continue;
+    const el = simRowElement(row);
+    el.open = row.simulering === rows.length;
+    $("simRows").prepend(el);
+    _simRendered = Math.max(_simRendered, row.simulering || 0);
+  }
+  renderSimTotals(data);
+  if (rows.length) {
+    $("simDownload").hidden = false;
+    if (data.file) $("simDownloadLink").setAttribute("download", data.file);
+  }
+  if (data.file) {
+    const hint = $("simFileHint");
+    hint.hidden = false;
+    hint.textContent =
+      `Sparat i ${data.file}, en rad per simulering. Filen checkas inte in i ` +
+      `loggrepet; den ligger kvar i /workspace och går att ladda ner här.`;
   }
 }
 

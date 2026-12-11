@@ -70,6 +70,7 @@ def _new_agents(
     *,
     decide_with_llm: bool = True,
     read_with_llm: bool = True,
+    profiles: "dict[str, Any] | None" = None,
 ):
     """Bygg spelarna för en match, med de två LLM-valen för sig.
 
@@ -84,18 +85,19 @@ def _new_agents(
         role_keys,
         llm_factory=LLMClient if decide_with_llm else None,
         reader_factory=LLMClient if read_with_llm else None,
+        profiles=profiles,
     )
     return players
 
 
-def _new_agents_no_llm(role_keys: Iterable[str]):
+def _new_agents_no_llm(role_keys: Iterable[str], *, profiles=None):
     """Samma roller som regelspelare, utan modell i någon av rollerna.
 
     Det är serien utan LLM. Det är inte samma sak som en
     LLM-spelare som misslyckats — en sådan avbryter matchen. Här är
     regelspelandet ett val, och matchen går på millisekunder.
     """
-    players, _tracker = make_players(role_keys)
+    players, _tracker = make_players(role_keys, profiles=profiles)
     return players
 
 
@@ -121,6 +123,15 @@ def _elimination_order(log: list[LogEntry]) -> list[str]:
                 order.append(entry.player_name)
                 seen.add(entry.player_name)
     return order
+
+
+def session_stats(session: "Session") -> dict[str, dict[str, Any]]:
+    """Per-spelare-statistik för en session som inte skrivits som protokoll.
+
+    ``En match``-fliken spelar en session och ingen post, men kvittot behöver
+    samma siffror som en serie. Räknas därför med samma funktion som protokollet.
+    """
+    return _player_stats(session.log, [p.name for p in session.players])
 
 
 def _player_stats(log: list[LogEntry], names: list[str]) -> dict[str, dict[str, Any]]:
@@ -270,6 +281,7 @@ def play_match(
     read_with_llm: bool = True,
     tracker: "OpponentTracker | None" = None,
     on_progress: "callable[[int, int], None] | None" = None,
+    profiles: "dict[str, Any] | None" = None,
 ) -> GameRecord:
     """Spela en hel match mellan rollerna och returnera protokollet.
 
@@ -286,16 +298,25 @@ def play_match(
     minuter, så utan den står en statusrad still utan att något är fel.
 
     Antalet spelare är fritt: ``role_keys`` får innehålla två eller fler roller.
+
+    ``profiles`` är dragna profiler för slumpspelare. Ges ingen dras en ny
+    uppsättning här, alltså en per match. En serie skickar in samma uppsättning
+    till varje match i stället, så att profilen gäller hela serien.
     """
+    if profiles is None:
+        from .slump import drag_profiler
+
+        profiles = drag_profiler(role_keys)
     if decide_with_llm or read_with_llm:
         agents = _new_agents(
             role_keys,
             decide_with_llm=decide_with_llm,
             read_with_llm=read_with_llm,
+            profiles=profiles,
         )
     else:
         # Ingen LLM: den mekaniska fabriken, som också är testets krok.
-        agents = _new_agents_no_llm(role_keys)
+        agents = _new_agents_no_llm(role_keys, profiles=profiles)
     tracker = tracker or _attach_tracker(agents)
     for agent in agents:
         params = getattr(agent, "params", None)
@@ -387,6 +408,8 @@ def _player_entry(index: int, agent: Any, lives: int) -> dict[str, Any]:
         "model": getattr(getattr(client, "config", None), "model", None),
         "style": getattr(role, "style", None),
         "params": params_dict(agent),
+        "taktik": getattr(getattr(agent, "taktik", None), "namn", None),
+        "slump": getattr(role, "slump", False),
         "lives_at_start": lives,
     }
 
@@ -481,6 +504,7 @@ def run_matches(
     progress: "callable[[int, int], None] | None" = None,
     on_match_progress: "callable[[int, int, int], None] | None" = None,
     on_match_done: "callable[[int], None] | None" = None,
+    profiles: "dict[str, Any] | None" = None,
 ) -> Iterator[GameRecord | FailedMatch]:
     """Spela ``count`` matcher på samma bord och ge protokollen efter hand.
 
@@ -505,6 +529,10 @@ def run_matches(
     matcher ut att spela ännu.
     """
 
+    if profiles is None:
+        from .slump import drag_profiler
+
+        profiles = drag_profiler(role_keys)
     series = OpponentTracker()
 
     def _play(i: int) -> GameRecord | FailedMatch:
@@ -524,6 +552,7 @@ def run_matches(
                 decide_with_llm=decide_with_llm,
                 read_with_llm=read_with_llm,
                 tracker=series,
+                profiles=profiles,
                 **kwargs,
             )
         except Exception as exc:  # noqa: BLE001 - en match får aldrig fälla serien
@@ -768,6 +797,7 @@ def summarize(records: list[dict[str, Any]]) -> dict[str, Any]:
     decided = [rec for rec in played if not rec.get("aborted")]
     per_role: dict[str, dict[str, Any]] = {}
     role_params: dict[str, set[tuple]] = {}
+    role_taktik: dict[str, set[str]] = {}
     total_games = len(played)
     total_rounds = 0
     meier_varv = 0
@@ -826,6 +856,9 @@ def summarize(records: list[dict[str, Any]]) -> dict[str, Any]:
                 )
                 bucket.setdefault("params", params)
                 bucket.setdefault("uses_llm", p.get("uses_llm"))
+            if p.get("taktik"):
+                role_taktik.setdefault(p["role"], set()).add(p["taktik"])
+                bucket.setdefault("taktik", p["taktik"])
 
         for name, s in (rec.get("player_stats") or {}).items():
             role = next(
@@ -917,7 +950,7 @@ def summarize(records: list[dict[str, Any]]) -> dict[str, Any]:
         "tactics": _tactics(played),
         "tactics_by_outcome": _tactics_by_outcome(played),
         "abilities": _abilities(per_role),
-        "setup": _setup(per_role, role_params, lives_per_player, total_games),
+        "setup": _setup(per_role, role_params, role_taktik, lives_per_player, total_games),
         "tokens": {
             "total": token_totals,
             "calls": token_calls,
@@ -1121,21 +1154,26 @@ def _role_won(rec: dict[str, Any], role: str) -> bool:
 def _setup(
     per_role: dict[str, dict[str, Any]],
     role_params: dict[str, set[tuple]],
+    role_taktik: dict[str, set[str]],
     lives_per_player: set[int],
     total_games: int,
 ) -> dict[str, Any]:
     """Uppsättningen som spelade: roller, förmågor och startvillkor.
 
-    ``stable`` är falskt när samma roll spelat med olika förmågor i serien. Då
-    går rollens siffror inte att läsa som en egenskap hos just den profilen, och
-    det måste stå klart i underlaget i stället för att upptäckas i efterhand.
+    ``stable`` är falskt när samma roll spelat med olika förmågor **eller olika
+    taktik** i serien. Då går rollens siffror inte att läsa som en egenskap hos
+    just den profilen, och det måste stå klart i underlaget i stället för att
+    upptäckas i efterhand. En slumpspelare som dragits om mitt i en serie syns
+    här.
     """
     roles = {
         role: {
             "name": b["name"],
             "params": b.get("params"),
+            "taktik": b.get("taktik"),
             "uses_llm": b.get("uses_llm"),
             "params_variants": len(role_params.get(role, ())),
+            "taktik_variants": len(role_taktik.get(role, ())),
         }
         for role, b in per_role.items()
     }
@@ -1144,7 +1182,10 @@ def _setup(
         "roles": sorted(per_role),
         "player_count": len(per_role),
         "lives_per_player": sorted(lives_per_player),
-        "stable": all(v["params_variants"] <= 1 for v in roles.values()),
+        "stable": all(
+            v["params_variants"] <= 1 and v["taktik_variants"] <= 1
+            for v in roles.values()
+        ),
         "role_detail": roles,
     }
 

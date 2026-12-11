@@ -157,6 +157,15 @@ ett nödvändigt ont i spelet, inte en egenskap att skruva på.
 | **Cecilia** | 0,80 | 0,50 | 0,20 | 0,50 | ja | Lyfter försiktigheten. |
 | **David** | 0,50 | 0,80 | 0,20 | 0,50 | ja | Lyfter statistiken. |
 | **Elsa** | 0,50 | 0,50 | 0,80 | 0,50 | ja | Lyfter oförutsägbarheten. |
+| **Slumpen 1** | 0,50 | 0,50 | 0,50 | 0,50 | ja | Slumpspelare. Allt dras om vid spel. |
+| **Slumpen 2** | 0,50 | 0,50 | 0,50 | 0,50 | ja | Slumpspelare. Allt dras om vid spel. |
+| **Slumpen 3** | 0,50 | 0,50 | 0,50 | 0,50 | ja | Slumpspelare. Allt dras om vid spel. |
+| **Slumpen 4** | 0,50 | 0,50 | 0,50 | 0,50 | ja | Slumpspelare. Allt dras om vid spel. |
+
+Slumpspelarnas rad är en mall, inte en profil: talen och taktiken dras om
+varje gång de spelar. En match drar nytt varje gång; en serie drar en gång i
+början och behåller värdena hela serien. De är inte med när appen startar — de
+klickas i i fliken Spelarna.
 
 Upplägget är två baslinjer och tre varianter. Axel är referensen: han har ingen
 LLM utan spelar en fast räkneregel, och han bedömer ingen motståndare.

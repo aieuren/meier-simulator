@@ -1,0 +1,14 @@
+# Slumpspelaren: profilvärdena och speltaktiken dras på nytt.
+# Talen och taktiken nedan används aldrig i spel; de står där för att filen ska
+# vara en komplett profil. Vid spel dras fyra tal jämnt mellan 0 och 1 och en av
+# taktikerna i taktiker/ väljs ut. En match drar nytt varje gång; en serie drar
+# en gång i början och behåller värdena hela serien.
+profil: slump4
+namn: Slumpen 4
+beskrivning: Slumpspelare. Profilvärdena och speltaktiken dras på nytt vid varje match.
+slump: true
+försiktighet: 0.5
+statistik: 0.5
+oförutsägbarhet: 0.5
+bedömningsförmåga: 0.5
+speltaktik: default
