@@ -62,6 +62,10 @@ def push_enabled() -> bool:
     return _env("MEIER_LOGS_PUSH", "1").lower() not in ("0", "false", "no", "off")
 
 
+#: GitHubs hårda gräns för en fil i ett repo är 100 MB. Marginalen under gör
+#: att gränsen slår till innan GitHub hinner avvisa pushen.
+MAX_PUSH_BYTES = 95 * 1024 * 1024
+
 _SERIES_STAMP = "%Y-%m-%d-%H%M%S"
 _SERIES_STAMP_LEGACY = "%Y-%m-%d-%H%M"
 #: Prefix som äldre seriefiler har. Nya filer är bara en tidsstämpel.
@@ -354,7 +358,40 @@ class LogRepo:
             return "Borttaget lokalt (pushas med nästa)."
         return self._push_with_retry("Borttaget och pushat.")
 
+    def _oversized(self) -> tuple[str, int] | None:
+        """Första filen i de väntande commits som är för stor att pusha.
+
+        GitHub avvisar varje fil över 100 MB, och ett protokoll på 1000 matcher
+        kan bli 115 MB. Utan den här kontrollen laddar varje ny match upp hela
+        filen igen och får samma nej tillbaka.
+        """
+        upstream = self._git(
+            "rev-parse", "--abbrev-ref", "--symbolic-full-name", "@{u}", check=False
+        )
+        if upstream.returncode != 0 or not upstream.stdout.strip():
+            return None
+        changed = self._git(
+            "diff", "--name-only", f"{upstream.stdout.strip()}..HEAD", check=False
+        )
+        for name in changed.stdout.split():
+            path = self.directory / name
+            try:
+                size = path.stat().st_size
+            except OSError:
+                continue
+            if size > MAX_PUSH_BYTES:
+                return name, size
+        return None
+
     def _push_with_retry(self, ok: str = "Incheckat och pushat.") -> str:
+        big = self._oversized()
+        if big is not None:
+            name, size = big
+            return (
+                f"Push hoppades över: {name} är {size / (1024 * 1024):.0f} MB, "
+                f"över GitHubs gräns på 100 MB. Filen ligger kvar i klonen och "
+                f"blockerar fler pushar tills den tas bort ur historiken."
+            )
         try:
             self._git("push", "origin", "HEAD", config=self._credential_config())
             return ok

@@ -23,8 +23,10 @@ from tests.test_session import ScriptedLLM
 
 @pytest.fixture(autouse=True)
 def _reset_active():
+    # Tillbaka till standardbordet, inte till alla nio: en kvarlämnad
+    # slumpspelare hade fått nästa test att spela med riktiga LLM-agenter.
     yield
-    web_app._active.set(role_keys())
+    web_app._active.set(list(web_app.STANDARD_SPELARE))
 
 
 def _client() -> TestClient:
@@ -46,10 +48,12 @@ def _wait_done(client: TestClient, timeout: float = 10.0) -> dict:
     raise AssertionError("matchserien blev inte klar i tid")
 
 
-def test_all_five_are_active_by_default():
+def test_the_five_ordinary_players_are_active_by_default():
+    """Slumpspelarna finns i registret men spelas inte förrän de klickas i."""
     data = _client().get("/api/players").json()
-    assert data["active"] == role_keys()
+    assert data["active"] == ["axel", "berit", "cecilia", "david", "elsa"]
     assert data["all"] == role_keys()
+    assert "slump1" in data["all"] and "slump1" not in data["active"]
     assert data["min"] == 2
 
 
@@ -71,6 +75,10 @@ def test_roles_endpoint_marks_active_players():
         "cecilia": False,
         "david": False,
         "elsa": False,
+        "slump1": False,
+        "slump2": False,
+        "slump3": False,
+        "slump4": False,
     }
 
 
@@ -79,7 +87,8 @@ def test_unknown_player_is_rejected():
     res = client.put("/api/players", json={"roles": ["axel", "nils"]})
     assert res.status_code == 400
     assert "nils" in res.json()["detail"]
-    assert client.get("/api/players").json()["active"] == role_keys()
+    # Ett avvisat val ändrar inget: standardbordet står kvar.
+    assert client.get("/api/players").json()["active"] == list(web_app.STANDARD_SPELARE)
 
 
 def test_single_player_is_rejected():

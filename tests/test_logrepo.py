@@ -223,3 +223,35 @@ def test_newest_first_falls_back_to_mtime_without_a_stamp():
         "meier_matches.jsonl",
         "2026-01-01-120000.jsonl",
     ]
+
+
+def test_a_file_over_the_github_limit_is_not_pushed(log_repo, monkeypatch):
+    """GitHub avvisar filer över 100 MB. Då ska vi inte ladda upp dem igen.
+
+    En serie på 1000 matcher blev 115 MB. Varje ny match försökte pusha hela
+    filen, fick samma nej och lämnade serien som "pågående" i timmar.
+    """
+    repo, remote, work = log_repo
+    monkeypatch.setattr(logrepo, "MAX_PUSH_BYTES", 1024)
+    big = work / "2026-12-10-215339.jsonl"
+    big.write_text("x" * 4096, encoding="utf-8")
+
+    status = repo.commit_and_push(big, "Meier: serien klar")
+
+    assert "Push hoppades över" in status
+    assert "2026-12-10-215339.jsonl" in status
+    # Ingen commit ska ha nått fjärren.
+    log = _git("log", "--oneline", "HEAD", cwd=remote).stdout
+    assert "serien klar" not in log
+
+
+def test_a_small_file_is_pushed_as_usual(log_repo):
+    repo, remote, work = log_repo
+    small = work / "2026-12-10-220000.jsonl"
+    small.write_text('{"game": 1}\n', encoding="utf-8")
+
+    status = repo.commit_and_push(small, "Meier: match 1/1 klar")
+
+    assert status.startswith("Incheckat")
+    log = _git("log", "--oneline", "HEAD", cwd=remote).stdout
+    assert "match 1/1" in log

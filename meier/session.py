@@ -490,6 +490,8 @@ class Session:
     order: list[int] = field(default_factory=list)
     round: int = 1
     lives: list[int] = field(default_factory=list)
+    #: Antalet liv varje spelare började med. Kvittot skriver ut det.
+    lives_start: int = 3
     log: list[LogEntry] = field(default_factory=list)
     rng: random.Random = field(default_factory=random.Random)
     finished: bool = False
@@ -539,6 +541,7 @@ class Session:
             players=players,
             order=list(range(len(players))),
             lives=[lives] * len(players),
+            lives_start=lives,
         )
         # Agenterna får bordets läge genom en källa i stället för en kopia: vyn
         # byggs när beslutet ska fattas, så den är alltid färsk.

@@ -24,15 +24,15 @@ roller kan spela hela spel mot varandra.
   - Om simulatorn – vad simulatorn är, del för del.
   - Profilen – de fyra parametrarna, och talen spelarna har i dag.
   - Speltaktiken – hur regelspelaren väljer bland de tre svaren.
-  - Spelarna – de fem spelarna och valet av vilka som är med.
+  - Spelarna – de nio spelarna och valet av vilka som är med.
   - Enskild spelare – skriv in tärningsutfallet (två tärningar) och se spelarens svar.
   - En match – spelarna spelar mot varandra i ett fullt flöde fram till en syn.
   - Matchserie – kör många matcher och få statistik + ett JSONL-protokoll för analys.
   - Analys – välj bland loggarna och ställ frågor mot materialet.
     Svaren kommer från en LLM och kan innehålla diagram (stapel, linje eller tabell).
-- Fem spelare – Axel, Berit, Cecilia, David och Elsa. Fyra av dem är
-  LLM-agenter som fattar sina egna beslut inom spelets regler. Axel är
-  referensen utan LLM.
+- Nio spelare – Axel, Berit, Cecilia, David, Elsa och Slumpen 1–4. Åtta av
+  dem är LLM-agenter som fattar sina egna beslut inom spelets regler. Axel är
+  referensen utan LLM. Slumpspelarna drar om sin profil för varje match.
 - Interaktiv spelsession – spelarna möter varandra i ett fullt flöde
   fram till en syn. Slumpen avgör ordningen och vem som börjar. Varje steg
   bekräftas med Ett drag, eller så körs flödet vidare med Till syn
@@ -167,7 +167,8 @@ En spelare får aldrig veta en motståndares verkliga parametrar. Bedömaren
 
 `BASE` kallas grundtaktik: den kalla grundstrategin utan bedömning.
 
-Registret (`ROSTER`) sätter värdena. Det är två baslinjer och tre varianter:
+Registret (`ROSTER`) sätter värdena. Det är två baslinjer, tre varianter och
+fyra slumpspelare:
 
 | Nyckel | Namn | Försiktighet | Statistik | Oförutsägbarhet | Bedömning | LLM | Profil |
 |---|---|---:|---:|---:|---:|---|---|
@@ -176,6 +177,10 @@ Registret (`ROSTER`) sätter värdena. Det är två baslinjer och tre varianter:
 | `cecilia` | Cecilia | 0,80 | 0,50 | 0,20 | 0,50 | ja | Lyfter försiktigheten |
 | `david` | David | 0,50 | 0,80 | 0,20 | 0,50 | ja | Lyfter statistiken |
 | `elsa` | Elsa | 0,50 | 0,50 | 0,80 | 0,50 | ja | Lyfter oförutsägbarheten |
+| `slump1` | Slumpen 1 | 0,50 | 0,50 | 0,50 | 0,50 | ja | Slumpspelare; drar om allt |
+| `slump2` | Slumpen 2 | 0,50 | 0,50 | 0,50 | 0,50 | ja | Slumpspelare; drar om allt |
+| `slump3` | Slumpen 3 | 0,50 | 0,50 | 0,50 | 0,50 | ja | Slumpspelare; drar om allt |
+| `slump4` | Slumpen 4 | 0,50 | 0,50 | 0,50 | 0,50 | ja | Slumpspelare; drar om allt |
 
 Axel och Berit har exakt samma parametrar. Skillnaden mellan dem är bara
 beslutsmotorn: regler mot LLM. Cecilia, David och Elsa har samma
@@ -199,6 +204,14 @@ Samma tabell i klartext, som webbappen visar den:
 - Elsa – Väger risk mot vinst, väger in sannolikheter och byter spel hela
   tiden; bedömer motståndarna
   (försiktighet 50 %, statistik 50 %, oförutsägbarhet 80 %, bedömning 50 %).
+- Slumpen 1–4 – mallen säger Väger risk mot vinst, väger in sannolikheter och
+  varierar sitt spel; bedömer motståndarna
+  (försiktighet 50 %, statistik 50 %, oförutsägbarhet 50 %, bedömning 50 %).
+  Vid spel är det de dragna talen som gäller, inte mallens.
+
+Slumpspelarnas rad i tabellen är en **mall**, inte en profil. Talen och
+taktiken står där för att filen ska vara komplett; vid spel dras de om (se
+nedan), och då är det de dragna värdena som gäller.
 
 Klartexten räknas fram ur siffrorna av `describe_params()`. Den är en
 presentation av tabellen, inte en egen sanning: ändrar du en parameter ändras
@@ -208,6 +221,27 @@ Siffrorna är ett underlag för en profil, inte en formel. De beskriver
 hur en människa brukar spela, och beskrivningen går in i LLM:ens prompt
 (`meier/agents/profile_text.py`). Modellen väljer sedan själv bland de lagliga
 dragen. Reglerna ägs av koden (`meier/legality.py`); taktiken ägs av modellen.
+
+### Slumpspelarna
+
+En slumpspelare är en plats vid bordet där profilen inte är bestämd i förväg.
+Vid spel dras de fyra talen jämnt mellan 0 och 1, med två decimaler, och en av
+taktikerna i `taktiker/` väljs med samma sannolikhet (`meier/slump.py`).
+
+När draget görs skiljer de två lägena:
+
+- **En match** drar nytt varje gång. Spelaren är en ny spelare varje match.
+- **En serie** drar **en gång**, innan första matchen, och behåller värdena hela
+  serien. Annars vore seriens siffror ett medelvärde över slumpade profiler.
+
+Draget är inte seedat: en match går inte att spela om med samma profil. Det som
+går att läsa efteråt är vad som faktiskt gällde. Varje post i protokollet bär
+spelarens fyra tal, taktikens namn (`taktik`) och en flagga för att profilen
+drogs (`slump`). Kvittot — fliken En match och fliken Matchserie — skriver ut
+samma sak som ren text, att kopiera och spara.
+
+Slumpspelarna är inte med när appen startar. De klickas i i fliken Spelarna,
+så att en serie inte blir ett bord på nio spelare utan att någon bett om det.
 
 Axel har ingen LLM med flit — han är referensen som de andra mäts mot. Hans
 taktik innehåller ingen LLM. Däremot behöver hans enskilda drag inte
@@ -603,12 +637,14 @@ meier/
   analysis.py         Analys: datamodell + LLM som ställer frågor och svarar
   cli.py              Kommandoradsgränssnitt
   opponents.py        Motståndarprofilen: statistik och klartext
+  slump.py            Slumpspelarna: profilen och taktiken dras om
+  kvitto.py           Kvittot: profilerna och resultatet som ren text
   legality.py         Reglerna: vilka påståenden och svar som är lagliga
   policy.py           Räkneregeln för regelspelaren (Axels läge)
   taktik.py           Läser och prövar profiler/ och taktiker/
   agents/
     base.py           Agent-grundklass och roll
-    roster.py         De fem spelarna, inlästa ur profiler/
+    roster.py         De nio spelarna, inlästa ur profiler/
     strategic.py      Spelaren: LLM:en väljer bland lagliga drag
     profile_text.py   Profilen som text till prompten
     reader.py         Bedömer motståndarna med LLM

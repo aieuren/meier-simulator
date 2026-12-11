@@ -827,6 +827,21 @@ spelare, men det är en **konfiguration**: den görs mellan serier, aldrig under
 match eller en pågående serie. Skälet är mätningen — en serie ska svara på hur
 profilen spelar, inte på när den ändrades.
 
+Undantaget är **slumpspelarna** (Slumpen 1–4, `meier/slump.py`). Deras profil är
+inte konfigurerad: de fyra talen dras jämnt mellan 0 och 1, med två decimaler, och
+en av taktikerna väljs med samma sannolikhet. En enskild match drar nytt varje
+gång; en serie drar **en gång** innan första matchen och behåller värdena hela
+serien. Det är samma regel som ovan, läst baklänges: inom en serie är profilen
+fast, och därför går seriens siffror att läsa som en egenskap hos ett drag. En
+serie vars profil ändå byttes mitt i syns i sammanställningen: `setup.stable`
+blir falskt, och kvittot skriver ut vilka spelare det gällde.
+
+Varje post i protokollet bär spelarens fyra tal (`players[].params`), taktikens
+namn (`players[].taktik`) och en flagga för att profilen drogs
+(`players[].slump`). Kvittot (`meier/kvitto.py`) skriver ut samma sak som ren
+text — en tabell med profilen och resultatet — så att en match eller en serie går
+att spara utan att öppna loggen.
+
 Speltaktiken är tre saker:
 
 - **Formeln** — hur draget räknas fram. Den bor i koden. Dagens `BasePolicy` är

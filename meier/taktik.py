@@ -327,7 +327,8 @@ def ladda_profilfil(path: str | Path) -> dict:
     data = _läs_yaml(path)
     _kräv_kända(
         data,
-        {"profil", "namn", "beskrivning", "speltaktik"} | set(PROFIL_NYCKLAR),
+        {"profil", "namn", "beskrivning", "speltaktik", "slump"}
+        | set(PROFIL_NYCKLAR),
         path,
         "profilen",
     )
@@ -350,6 +351,7 @@ def ladda_profilfil(path: str | Path) -> dict:
         "beskrivning": str(data.get("beskrivning") or "").strip(),
         "params": params,
         "taktik": str(data.get("speltaktik") or "default"),
+        "slump": bool(data.get("slump", False)),
     }
 
 
