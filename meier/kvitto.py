@@ -59,9 +59,9 @@ def _profil_rader(spelare: list[dict[str, Any]]) -> list[list[str]]:
             [
                 s["namn"],
                 tal(params.get("caution")),
-                tal(params.get("statistics")),
+                tal(params.get("statistics_trust")),
                 tal(params.get("unpredictability")),
-                tal(params.get("reading")),
+                tal(params.get("opponent_profiling")),
                 s.get("taktik") or "–",
             ]
         )

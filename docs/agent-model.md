@@ -62,9 +62,9 @@ Agent = LLM som spelar en person (caution, statistics, unpredictability, reading
 | Parameter | Intervall | Betydelse |
 |---|---:|---|
 | `caution` | 0–1 | Hur gärna agenten undviker risk. Hög försiktighet höjer tröskeln för att syna |
-| `statistics` | 0–1 | Hur mycket sannolikheterna får styra tron. Noll ger en enda fast tro |
+| `statistics_trust` | 0–1 | Hur mycket sannolikheterna får styra tron. Noll ger en enda fast tro |
 | `unpredictability` | 0–1 | Hur mycket agenten varierar sitt spel för att vara svår att genomskåda |
-| `reading` | 0–1 | Hur mycket motståndarnas tidigare beteende får styra |
+| `opponent_profiling` | 0–1 | Hur mycket motståndarnas tidigare beteende får styra |
 
 Parametrarna är underlag för en profil, inte indata till en formel. De
 beskriver hur en människa brukar spela, och beskrivningen går in i prompten
@@ -325,7 +325,7 @@ syna om   P(bluff | B) · L_win(B)  >  (1 − P(bluff | B)) · L_lose(B)
 
 Det vill säga: syna när förväntade livsöverskottet är positivt. Med den fasta
 tron `P(bluff | B) = q` blir villkoret exakt `q > q*(B)` (tabellen i 3.1).
-`caution` höjer tröskeln (synar mer sällan); `reading` ersätter `q` med den
+`caution` höjer tröskeln (synar mer sällan); `opponent_profiling` ersätter `q` med den
 motståndarspecifika uppskattningen (avsnitt 6).
 
 ### Beslut 4 — Fullt varv utan syn (väljer själv)
@@ -459,7 +459,7 @@ Med den påståendespecifika tabellen synar BASE selektivt: låga påståenden (
 vidare, höga påståenden (61–66) synas när EV går jämnt upp, och Meier syns eftersom
 priset att bära det är så högt. Detta är starkare än både "syna allt" och "syna
 aldrig", och BASE vinner ca 32 % mot de fyra preseterna (baslinje 25 %, fyra
-spelare). En bedömande agent (högre `reading`) kan slå BASE genom att skjuta tron
+spelare). En bedömande agent (högre `opponent_profiling`) kan slå BASE genom att skjuta tron
 rätt per motståndare.
 
 BASE svarar alltså på ett påstående med tre lagliga val — syna, skicka vidare eller
@@ -472,7 +472,7 @@ pålagd regel.
 
 ## 6. Motståndarprofil (bedömande agenter)
 
-`reading` avgör hur mycket agenten låter en motståndarprofil styra sina
+`opponent_profiling` avgör hur mycket agenten låter en motståndarprofil styra sina
 beslut. Arbetet är delat i två roller med skarp gräns:
 
 - Sekreteraren (`OpponentTracker`) bokför vad som hänt vid bordet: antal påståenden,
@@ -744,7 +744,7 @@ konkret exempel på varför frysning + färsk kalibrering är ett krav.
 - Ingen höjning finns (påståendet är Meier): `slå` är omöjligt. Policyn väljer
   `syna` eller `skicka` — och synar alltid (avsnitt 5.2).
 - Saknad motståndardata: med för få observationer faller den bedömande agenten
-  tillbaka på bordets nivåtro. `reading` skalar hur snabbt profilen får genomslag.
+  tillbaka på bordets nivåtro. `opponent_profiling` skalar hur snabbt profilen får genomslag.
 - Tom historik (första omgången): alla agenter spelar som BASE tills data finns.
 - LLM otillgänglig: matchen **avbryts**. En LLM-spelare får tre försök per
   beslut. Ger modellen inget användbart svar, eller faller anropet, höjs
@@ -765,7 +765,7 @@ av spelets mekanik, och den gör terminering till en garanterad egenskap. Testet
 
 ### 8.2 Fall: bedömande agent blev för passiv
 
-Symptom: en agent med hög `reading` skickade vidare allt och synade aldrig.
+Symptom: en agent med hög `opponent_profiling` skickade vidare allt och synade aldrig.
 Orsak: `effective_q` kollapsade nivåtron till ett enda tal. Mot en
 motståndare som bedömdes "ärlig" (låg absolut frekvens) blev `P(vinst)` djupt
 negativ för alla påstående — även höga, där en syn i själva verket går jämnt upp.
@@ -776,7 +776,8 @@ låser den.
 
 ### 8.3 Fall: kvarglömd absolut bedömning
 
-Symptom: `cecilia` och `david` (hög `reading` + synbenägen motståndarbild) förlorade nästan alltid.
+Symptom: `cecilia` och `david` (hög `opponent_profiling` + synbenägen
+motståndarbild) förlorade nästan alltid.
 Orsak: samma absoluta bedömning som 8.2 gjorde att de synade låga påståenden, där
 nivåns bluff-frekvens är låg och en syn nästan alltid förlorar.
 
@@ -811,8 +812,8 @@ fattas av en LLM i stället för direkt av kärnan. Paret Axel/Berit mäter
 alltså värdet av LLM:en och inget annat.
 
 Cecilia, David och Elsa är samma kärna med **en** dimension lyft var, och samma
-profilering. Deras inbördes jämförelse handlar därför bara om den dimension de
-lyfter: försiktighet, statistik eller oförutsägbarhet.
+motståndarprofilering. Deras inbördes jämförelse handlar därför bara om den
+dimension de lyfter: försiktighet, statistik eller oförutsägbarhet.
 
 Värdena är startpunkter. De kalibreras när vi utvärderar tillsammans. En
 självspelning utan LLM (400 matcher, fem spelare, baslinje 20 %) gav:
@@ -884,7 +885,7 @@ sätter man Berit på `default` för en serie; det är en konfiguration mellan
 serier.
 
 En formel använder inte alla parametrar. `caution` betyder bara något inne i
-`default`, och `statistics` gör ingenting när `reading` är noll: då blandas
+`default`, och `statistics_trust` gör ingenting när `opponent_profiling` är noll: då blandas
 utgångsvärdet med sig självt. Analysen grupperar därför per (formel, parametrar)
 och slår aldrig ihop en parameter tvärs formler.
 

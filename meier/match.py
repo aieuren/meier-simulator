@@ -108,7 +108,7 @@ def _attach_tracker(agents: list) -> "OpponentTracker":
     tracker = OpponentTracker()
     for agent in agents:
         params = getattr(agent, "params", None)
-        if params is not None and params.reading > 0.0:
+        if params is not None and params.opponent_profiling > 0.0:
             agent.tracker = tracker
     return tracker
 
@@ -320,7 +320,7 @@ def play_match(
     tracker = tracker or _attach_tracker(agents)
     for agent in agents:
         params = getattr(agent, "params", None)
-        if params is not None and params.reading > 0.0:
+        if params is not None and params.opponent_profiling > 0.0:
             agent.tracker = tracker
     session = Session.new(agents, lives=lives)
     session.tracker = tracker
@@ -386,9 +386,9 @@ def params_dict(agent: Any) -> dict[str, float] | None:
         return None
     return {
         "caution": round(params.caution, 3),
-        "statistics": round(params.statistics, 3),
+        "statistics_trust": round(params.statistics_trust, 3),
         "unpredictability": round(params.unpredictability, 3),
-        "reading": round(params.reading, 3),
+        "opponent_profiling": round(params.opponent_profiling, 3),
     }
 
 
@@ -967,7 +967,7 @@ def summarize(records: list[dict[str, Any]]) -> dict[str, Any]:
 
 
 #: Förmågorna som seriesammanställningen grupperar på.
-ABILITY_KEYS = ("caution", "statistics", "unpredictability", "reading")
+ABILITY_KEYS = ("caution", "statistics_trust", "unpredictability", "opponent_profiling")
 
 
 def _steps(higher: int | None, lower: int | None) -> int | None:

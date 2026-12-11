@@ -79,10 +79,10 @@ def test_effective_prior_starts_from_the_dice():
     for claim in (21, 64):
         # Taket på 0,95 gäller även förhandstron, så Meier landar strax under
         # tärningarnas 0,97.
-        assert tracker.effective_prior(claim, "a", reading=0.0) == pytest.approx(
+        assert tracker.effective_prior(claim, "a", opponent_profiling=0.0) == pytest.approx(
             min(0.95, CALL_ODDS[claim].p_win)
         )
-    assert tracker.effective_prior(41, "a", reading=0.0) > CALL_ODDS[41].p_win
+    assert tracker.effective_prior(41, "a", opponent_profiling=0.0) > CALL_ODDS[41].p_win
 
 
 def test_effective_prior_scales_relative_not_absolute():
@@ -95,11 +95,11 @@ def test_effective_prior_scales_relative_not_absolute():
         tracker.reveal("a", was_bluff=True, kind="looked", claim=41)
     # Skalan är relativ: en spelare utan facit får bordets nivå, en känd bluffare
     # får mer, och taket håller emot även när urvalet är litet.
-    ärlig = tracker.effective_prior(41, "b", reading=1.0)
-    bluffare = tracker.effective_prior(41, "a", reading=1.0)
+    ärlig = tracker.effective_prior(41, "b", opponent_profiling=1.0)
+    bluffare = tracker.effective_prior(41, "a", opponent_profiling=1.0)
     assert bluffare > ärlig
     assert bluffare <= 0.95
-    utan = tracker.effective_prior(41, "okänd", reading=1.0)
+    utan = tracker.effective_prior(41, "okänd", opponent_profiling=1.0)
     assert utan == pytest.approx(tracker.level_bluff_rate(41))
 
 

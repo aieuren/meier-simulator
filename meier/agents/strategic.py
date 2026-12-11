@@ -5,7 +5,7 @@ Uppdelningen är hela poängen:
 - :mod:`meier.agents.legality` äger reglerna. Den räknar upp vilka drag som är
   lagliga i ett givet läge.
 - :mod:`meier.agents.profile_text` beskriver profilen i ord, så att ``caution``,
-  ``statistics``, ``unpredictability`` och ``reading`` blir en människa att
+  ``statistics_trust``, ``unpredictability`` och ``opponent_profiling`` blir en människa att
   spela som — inte tal i en formel.
 - LLM:en väljer drag bland de lagliga. Den får aldrig bryta mot reglerna, men
   den bestämmer själv vad den vill göra.
@@ -128,12 +128,12 @@ class StrategicAgent(Agent):
         """Motståndarprofilen för ``opponent``, eller ``None`` om ingen bedömning.
 
         Utan läsande agent (``axel``), utan motståndare eller utan tracker finns
-        ingen bild. ``reading = 0`` stänger också av bedömningen.
+        ingen bild. ``opponent_profiling = 0`` stänger också av bedömningen.
 
         Bilden är den spelaren hade med sig in i matchen. Den räknas aldrig om
         mitt i partiet; det görs i :meth:`assess_opponents` när matchen är slut.
         """
-        if self.tracker is None or opponent is None or self.params.reading <= 0.0:
+        if self.tracker is None or opponent is None or self.params.opponent_profiling <= 0.0:
             return None
         profile = self.reader.profile(self.tracker, opponent)
         if profile is not None:
@@ -142,13 +142,13 @@ class StrategicAgent(Agent):
 
     def refresh_profiles(self) -> None:
         """Läs in bilden från förra matchslutet, oförändrad."""
-        if self.tracker is None or self.params.reading <= 0.0:
+        if self.tracker is None or self.params.opponent_profiling <= 0.0:
             return
         self.profiles = dict(self.reader.assessed(self.tracker))
 
     def assess_opponents(self, opponents: list[str]) -> None:
         """Gör om bilden av motståndarna. Anropas en gång, när matchen är slut."""
-        if self.tracker is None or self.params.reading <= 0.0:
+        if self.tracker is None or self.params.opponent_profiling <= 0.0:
             return
         self.profiles = self.reader.assess(
             self.tracker, [n for n in opponents if n != self.name]
@@ -168,9 +168,9 @@ class StrategicAgent(Agent):
         )
         # En spelare som bedömer noga får också veta hur mycket bilden bör väga.
         # Utan den raden behandlar modellen en tunn gissning som ett faktum.
-        if self.params.reading < 0.35:
+        if self.params.opponent_profiling < 0.35:
             text += " Du litar mest på ditt eget spel och tar hennes vanor med en nypa salt."
-        elif self.params.reading >= 0.6:
+        elif self.params.opponent_profiling >= 0.6:
             text += " Du är van att läsa motståndare och låter hennes vanor styra dina val."
         return f"\nMOTSTÅNDAREN {opponent}\n{text}\n"
 
@@ -180,7 +180,7 @@ class StrategicAgent(Agent):
         Används bara av regelspelaren (``llm is None``). LLM:en får motståndaren
         i ord i stället.
         """
-        if self.tracker is None or self.params.reading <= 0.0:
+        if self.tracker is None or self.params.opponent_profiling <= 0.0:
             return None
         base = self.tracker.level_bluff_rate(claim)
         profile = self.opponent_profile(opponent)
@@ -188,10 +188,10 @@ class StrategicAgent(Agent):
             return base
         factor = self.tracker.bluff_factor(profile)
         # Hur mycket bilden får styra beror både på hur duktig spelaren är på
-        # att läsa (``reading``) och på hur läsbar motståndaren bedöms vara
+        # att läsa (``opponent_profiling``) och på hur läsbar motståndaren bedöms vara
         # (``predictability``). Mot en oläsbar motståndare hjälper ingen
         # skicklighet, och då lutar spelaren mot bordets genomsnitt i stället.
-        trust = self.tracker.read_trust(profile, self.params.reading)
+        trust = self.tracker.read_trust(profile, self.params.opponent_profiling)
         factor = 1.0 + trust * (factor - 1.0)
         return min(0.95, base * factor)
 

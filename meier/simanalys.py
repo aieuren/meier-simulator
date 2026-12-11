@@ -52,9 +52,9 @@ TABLES: dict[str, dict[str, Any]] = {
             ("role", "text", "rollen vid bordet: axel eller slump1–slump4"),
             ("is_random", "bool", "spelarens fyra tal drogs för den här simuleringen"),
             ("caution", "float", "dragen försiktighet (0–1)"),
-            ("statistics", "float", "dragen statistikvikt (0–1)"),
+            ("statistics_trust", "float", "dragen statistikvikt (0–1)"),
             ("unpredictability", "float", "dragen oförutsägbarhet (0–1)"),
-            ("reading", "float", "dragen profilering (0–1)"),
+            ("opponent_profiling", "float", "dragen motståndarprofilering (0–1)"),
             ("tactic", "text", "taktiken profilen spelade med"),
             ("matches", "int", "antal matcher spelaren var med i"),
             ("wins", "int", "antal matcher spelaren vann"),
@@ -153,9 +153,9 @@ def build(sources: dict[str, list[dict[str, Any]]]) -> dict[str, list[dict[str, 
                         "role": p.get("roll"),
                         "is_random": bool(p.get("slump")),
                         "caution": params.get("caution"),
-                        "statistics": params.get("statistics"),
+                        "statistics_trust": params.get("statistics_trust"),
                         "unpredictability": params.get("unpredictability"),
-                        "reading": params.get("reading"),
+                        "opponent_profiling": params.get("opponent_profiling"),
                         "tactic": p.get("taktik"),
                         "matches": p.get("matcher") or 0,
                         "wins": vinster,
@@ -281,7 +281,7 @@ def render_digest_text(digest: dict[str, Any]) -> str:
 _PLAN_PROMPT = """\
 Du är dataanalytiker för tärningsspelet Meier (bluffspel med två tärningar).
 Materialet är simuleringskörningar: i varje simulering dras slumpspelarnas fyra
-tal (försiktighet, statistiktilltro, oförutsägbarhet, profilering) och en
+tal (försiktighet, statistiktilltro, oförutsägbarhet, motståndarprofilering) och en
 taktik, och
 sedan spelas ett antal matcher med den profilen. Du får en datamodell och en
 fråga från användaren.

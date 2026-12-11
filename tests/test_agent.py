@@ -179,7 +179,7 @@ def test_roster_has_the_five_players_and_the_four_slump_players():
 def test_axel_is_the_llm_free_base_model():
     axel = ROSTER["axel"]
     assert axel.uses_llm is False
-    assert axel.params.reading == 0.0
+    assert axel.params.opponent_profiling == 0.0
     # Axel och Berit delar taktik; bara beslutsmotorn skiljer dem.
     assert axel.params == ROSTER["berit"].params
 

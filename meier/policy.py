@@ -8,7 +8,7 @@ alla roller spelar så när en serie körs med ``with_llm=False``. Finns en
 LLM-klient är det modellen som fattar besluten
 (:class:`~meier.agents.strategic.StrategicAgent`), och då anropas policyn inte
 alls. Profilens parametrar följer ändå med: de beskrivs som profil i
-systemprompten, och ``reading`` styr hur motståndarhistoriken vägs in.
+systemprompten, och ``opponent_profiling`` styr hur motståndarhistoriken vägs in.
 
 Slumpen i spelarens egna val är liten och styrs av ``unpredictability``.
 
@@ -136,14 +136,15 @@ CALL_ODDS: dict[int, CallOdds] = {value: _call_odds(value) for value in rules.RA
 class AgentParams:
     """En agents beteendeprofil: fyra oberoende dimensioner på skalan 0–1.
 
-    ``caution``           – hur gärna agenten undviker risk och låter andra ta
-                            besluten. Hög försiktighet höjer tröskeln för att syna.
-    ``statistics``        – hur mycket agenten styr sina beslut av sannolikheter.
-                            Noll betyder en enda fast tro; ett betyder fullt ut
-                            den påståendespecifika tabellen.
-    ``unpredictability``  – hur mycket agenten varierar sitt spel för att vara
-                            svår att läsa.
-    ``reading``           – hur mycket motståndarnas tidigare beteende får styra.
+    ``caution``            – hur gärna agenten undviker risk och låter andra ta
+                             besluten. Hög försiktighet höjer tröskeln för att syna.
+    ``statistics_trust``   – hur mycket agenten styr sina beslut av sannolikheter.
+                             Noll betyder en enda fast tro; ett betyder fullt ut
+                             den påståendespecifika tabellen.
+    ``unpredictability``   – hur mycket agenten varierar sitt spel för att vara
+                             svår att läsa.
+    ``opponent_profiling`` – hur mycket motståndarnas tidigare beteende får
+                             styra.
 
     Bluffandet är **inte** en parameter. I Meier måste man höja över det som
     står, och då blir en del påståenden bluffar vad man än vill. Bluffen är ett
@@ -151,12 +152,12 @@ class AgentParams:
     """
 
     caution: float = 0.5
-    statistics: float = 0.5
+    statistics_trust: float = 0.5
     unpredictability: float = 0.2
-    reading: float = 0.0
+    opponent_profiling: float = 0.0
 
     def __post_init__(self) -> None:
-        for name in ("caution", "statistics", "unpredictability", "reading"):
+        for name in ("caution", "statistics_trust", "unpredictability", "opponent_profiling"):
             v = getattr(self, name)
             if not 0.0 <= v <= 1.0:
                 raise ValueError(f"{name} måste vara mellan 0 och 1, fick {v}")
@@ -241,7 +242,7 @@ class BasePolicy:
         motståndaren väljer nivå — se ``docs/bluffbilden.md``.
 
         En bedömning flyttar bilden mot vad spelaren sett vid bordet, och
-        ``statistics`` avgör hur tungt den väger: 0 ger tärningarna, 1 ger
+        ``statistics_trust`` avgör hur tungt den väger: 0 ger tärningarna, 1 ger
         bedömningen fullt ut.
 
         ``situation`` är hur påståendet restes. Vid :data:`OPENING` svarar inte
@@ -256,7 +257,7 @@ class BasePolicy:
         tärningar = CALL_ODDS[claim].p_win
         if opponent_q is None:
             return tärningar
-        weight = self.params.statistics
+        weight = self.params.statistics_trust
         return weight * opponent_q + (1.0 - weight) * tärningar
 
     def _situation(self, claim: int, lives: int, q: float) -> dict[str, float]:
@@ -304,7 +305,7 @@ class BasePolicy:
 
         ``opponent_q`` är en motståndarspecifik bluffskattning (för läsande
         agenter). Utan den används bordets inlärda nivå, blandad med
-        utgångsvärdet enligt ``statistics``.
+        utgångsvärdet enligt ``statistics_trust``.
 
         Synen avgörs av det förväntade livsöverskottet, med en liten
         tröghetströskel: att skicka vidare ger noll chans att vinna omgången, så

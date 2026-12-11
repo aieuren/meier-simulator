@@ -1,9 +1,9 @@
-# Lyfter oförutsägbarheten. Profileringen är 0,5, som hos alla varianter.
+# Lyfter oförutsägbarheten. Motståndarprofileringen är 0,5, som hos alla varianter.
 profil: elsa
 namn: Elsa
 beskrivning: Oförutsägbar. Varierar sitt spel för att vara svår att läsa.
 försiktighet: 0.5
 statistiktilltro: 0.5
 oförutsägbarhet: 0.8
-profilering: 0.5
+motståndarprofilering: 0.5
 speltaktik: kallhamrad

@@ -55,9 +55,9 @@ def test_readme_parameters_match_the_roster():
         shown = cells[2:6]
         expected = [
             f"{profile.params.caution:.2f}".replace(".", ","),
-            f"{profile.params.statistics:.2f}".replace(".", ","),
+            f"{profile.params.statistics_trust:.2f}".replace(".", ","),
             f"{profile.params.unpredictability:.2f}".replace(".", ","),
-            f"{profile.params.reading:.2f}".replace(".", ","),
+            f"{profile.params.opponent_profiling:.2f}".replace(".", ","),
         ]
         assert shown == expected, (
             f"{profile.name}: README visar {shown}, koden har {expected}"
@@ -71,9 +71,9 @@ def test_readme_plain_language_matches_generated_text():
         expected = _flat(
             describe_params(
                 profile.params.caution,
-                profile.params.statistics,
+                profile.params.statistics_trust,
                 profile.params.unpredictability,
-                profile.params.reading,
+                profile.params.opponent_profiling,
             )
         )
         assert expected in text, (
@@ -132,9 +132,9 @@ def test_om_meier_player_table_matches_the_roster():
         cells = [c.strip() for c in row.split("|")[1:-1]]
         for cell, value in zip(cells[1:5], (
             profile.params.caution,
-            profile.params.statistics,
+            profile.params.statistics_trust,
             profile.params.unpredictability,
-            profile.params.reading,
+            profile.params.opponent_profiling,
         )):
             assert cell == f"{value:.2f}".replace(".", ","), (
                 f"{profile.name}: Om meier-simulatorn visar {cell}, koden har {value}"
@@ -628,7 +628,7 @@ def test_axel_section_tables_match_the_policy():
     )
 
     axel = policy.BasePolicy(
-        policy.AgentParams(caution=0.5, statistics=0.5, unpredictability=0.0, reading=0.0)
+        policy.AgentParams(caution=0.5, statistics_trust=0.5, unpredictability=0.0, opponent_profiling=0.0)
     )
 
     # Öppningspåståendet: tabellen säger att agenten säger vad tärningarna visar.
@@ -665,7 +665,7 @@ def test_axel_section_says_there_is_no_voluntary_bluff():
     flat = " ".join(text.split())
 
     axel = policy.BasePolicy(
-        policy.AgentParams(caution=0.5, statistics=0.5, unpredictability=0.0, reading=0.0)
+        policy.AgentParams(caution=0.5, statistics_trust=0.5, unpredictability=0.0, opponent_profiling=0.0)
     )
     for shown in rules.RANKING:
         assert axel.decide_claim(shown).claim == shown, (
@@ -817,7 +817,7 @@ def test_axel_section_puts_the_boundary_where_the_policy_puts_it():
     flat = " ".join(_om().split())
 
     axel = policy.BasePolicy(
-        policy.AgentParams(caution=0.5, statistics=0.5, unpredictability=0.0, reading=0.0)
+        policy.AgentParams(caution=0.5, statistics_trust=0.5, unpredictability=0.0, opponent_profiling=0.0)
     )
     assert axel.decide_response(63).action == "syna"
     assert axel.decide_response(62).action == "skicka"
@@ -861,7 +861,7 @@ def test_axel_section_example_part_moves_match_the_policy():
     from meier import policy, rules
 
     axel = policy.BasePolicy(
-        policy.AgentParams(caution=0.5, statistics=0.5, unpredictability=0.0, reading=0.0)
+        policy.AgentParams(caution=0.5, statistics_trust=0.5, unpredictability=0.0, opponent_profiling=0.0)
     )
     assert axel.decide_response(31).action == "slå"
     assert axel.decide_response(41).action == "skicka"

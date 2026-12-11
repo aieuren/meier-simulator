@@ -39,8 +39,8 @@ bytt ut ska inte tillbaka, och nya ord ska in i listan.
 - Omgång är enheten. Ett varv är bara att bägaren går laget runt med samma
   påstående, och ett helt varv med Meier är ett Meier-varv — det avslutar
   omgången utan att kosta liv.
-- En **profil** är parametrarna (`caution`, `statistics`, `unpredictability`,
-  `reading`) plus en **speltaktik**: en mall och dess tal. "Persona" och
+- En **profil** är parametrarna (`caution`, `statistics_trust`, `unpredictability`,
+  `opponent_profiling`) plus en **speltaktik**: en mall och dess tal. "Persona" och
   "personlighet" är bortlagda ord (2026-12-03), och `personality.py` heter nu
   `profile_text.py`.
 - Profilen gäller hela matchen och hela serien. Parametrar och speltaktik får
@@ -711,7 +711,7 @@ Automatiskt, utan kodändring:
 | Ändring i profilen | Var det syns |
 | --- | --- |
 | `name`, `description` | första raderna i systemprompten |
-| `caution`, `statistics`, `unpredictability` | `DIN SPELSTIL` (nivåord och talet, t.ex. "medel (55 av 100)") och `SÅ SPELAR DU` |
+| `caution`, `statistics_trust`, `unpredictability` | `DIN SPELSTIL` (nivåord och talet, t.ex. "medel (55 av 100)") och `SÅ SPELAR DU` |
 | `reading = 0` | ingen motståndarbild alls, trots att det finns en tracker |
 
 En sak ändras inte av en profil:
@@ -1279,8 +1279,8 @@ Three rules that keep the companion doc honest:
 ## Conventions
 
 - Code comments and docstrings are in Swedish, matching the domain. Keep them.
-- A player's profile lives in four numbers (`caution`, `statistics`,
-  `unpredictability`, `reading`), never in the player's name. Names are
+- A player's profile lives in four numbers (`caution`, `statistics_trust`,
+  `unpredictability`, `opponent_profiling`), never in the player's name. Names are
   deliberately neutral: an evocative label makes
   the model play a caricature of the label instead of playing the game, and then
   you cannot tell whether it wins on tactics or on its name. The old roles
@@ -1376,7 +1376,7 @@ fallback to `BasePolicy` is gone.
 ## Profile parameters were renamed
 
 The old names `risk` and `press` are gone. Current fields on `AgentParams` are
-`caution`, `statistics`, `unpredictability`, `reading`. On `OpponentProfile`
+`caution`, `statistics_trust`, `unpredictability`, `opponent_profiling`. On `OpponentProfile`
 the pair is `call_rate` (was `risk`) and `bluff_rate` (was `press`),
 and the factor helpers are `call_factor` / `bluff_factor` with
 `START_CALL_RATE` / `START_BLUFF_LEVEL` (was `NEUTRAL_RISK` / `NEUTRAL_PRESS`).
@@ -1794,8 +1794,8 @@ gone — replaced by four neutral-named players in `meier/agents/roster.py`:
   - `meier/legality.py` owns the rules: it enumerates the legal claims,
     responses and forced choices for a position, and rejects everything else.
     A player can never break the rules, whatever the model says.
-  - `meier/agents/profile_text.py` turns `caution`/`statistics`/
-    `unpredictability`/`reading` into prose
+  - `meier/agents/profile_text.py` turns `caution`/`statistics_trust`/
+    `unpredictability`/`opponent_profiling` into prose
     for the prompt. The params describe a human to play as; they are no longer
     fed into a formula that computes the move.
   - An illegal or unparseable answer is retried up to `DECISION_ATTEMPTS`
@@ -1853,7 +1853,7 @@ gone — replaced by four neutral-named players in `meier/agents/roster.py`:
 - Absolute in the picture, relative in the decision. The profile stores the
   player's own rate; `bluff_factor` divides it by `table_bluff_rate()` (the table's
   own revealed claims, prior-blended) and damps with `confidence`, so the factor
-  stays around 1.0. The agent's own `reading` scales how much of the signal it
+  stays around 1.0. The agent's own `opponent_profiling` scales how much of the signal it
   wants. This preserves the `reading = 0 → exact bordets nivåtro` invariant.
   Feeding an absolute rate straight into `P(win | claim)` would make the agent
   call claims that are almost always true — that trap is why the ratio exists.
@@ -1913,7 +1913,7 @@ python3 -m meier.cli match axel berit cecilia david --count 200 \
 
 Baseline (400 matches, four players, chance 25 %): Axel 31 %, Berit 28 %,
 Cecilia 22 %, David 19 %. David is weakest despite (or because of) the highest
-`statistics`; the flat-prior baseline reads the claim level less.
+`statistics_trust`; the flat-prior baseline reads the claim level less.
 
 ## Två analysflikar: Matchanalys och Simuleringsanalys (2026-11-26)
 
@@ -1935,23 +1935,30 @@ Två saker att komma ihåg när fliken ändras:
   falskt för alla när ingen vann någon match. Det är avsiktligt: noll vinster
   säger inget om spelaren.
 
-## Statistiktilltro och profilering (2026-11-26)
+## Statistiktilltro och motståndarprofilering (2026-11-26)
 
-De svenska namnen på två av parametrarna byttes. `statistics` heter nu
-**statistiktilltro** och `reading` heter **profilering**; förut hette de
-*statistik* och *bedömningsförmåga*. Skälet: alla fyra parametrarna svarar på
-"hur mycket får den här aspekten styra", inte "hur bra är spelaren". Namnet
-*bedömningsförmåga* lovade en färdighet som koden inte har – `reading` räknar
-inte fram bilden av motståndaren, den väger den. En spelare med 1,0 bedömer
-alltså inte bättre än en med 0,5, bara tyngre. *Statistik* var samma sak i
-mildare form: det lät som en egenskap hos spelaren i stället för en vikt på
-sannolikhetstabellen.
+Två av parametrarna bytte namn, hela vägen: svenska, engelska nycklar, tabell-
+kolumner, frågespråk, webbapp och loggar. `statistics` heter nu
+`statistics_trust` och `reading` heter nu `opponent_profiling`; de svenska
+namnen är **statistiktilltro** och **motståndarprofilering**. Förut hette de
+*statistik* och *bedömningsförmåga*.
 
-De svenska namnen bor i `PROFIL_NYCKLAR` i `meier/taktik.py`, i
-`profiler/*.yaml` och i texterna. Kodens engelska nycklar, loggarna och
-frågespråket är orörda, så gamla serier går att analysera som förut.
+Skälet: alla fyra parametrarna svarar på "hur mycket får den här aspekten
+styra", inte "hur bra är spelaren". *Bedömningsförmåga* lovade en färdighet som
+koden inte har – `opponent_profiling` räknar inte fram bilden av motståndaren,
+den väger den. En spelare med 1,0 bedömer alltså inte bättre än en med 0,5,
+bara tyngre. *Statistik* var samma sak i mildare form: det lät som en egenskap
+hos spelaren i stället för en vikt på sannolikhetstabellen. *Profilering* togs
+först, men krockade med fliken Profilen och med `OpponentProfile`; därför
+*motståndarprofilering*.
+
+Det finns ingen bakåtkompatibilitet: de gamla nycklarna läses ingenstans.
+`PROFIL_NYCKLAR` i `meier/taktik.py`, `profiler/*.yaml`, tabellschemana i
+`meier/tables.py` och `meier/simanalys.py`, `AgentParams` i `meier/policy.py`
+och texterna använder de nya namnen. Loggar skrivna före bytet har kvar
+`statistics`/`reading` i `params` och får migreras om de ska analyseras.
 `source = "statistik"` i motståndarbilden är något annat – det är *metoden*
-(aritmetik i stället för LLM), inte parametern.
+(aritmetik i stället för LLM), inte parametern, och den är orörd.
 
 ## Urvalet i simuleringsanalysen sparas (2026-11-26)
 

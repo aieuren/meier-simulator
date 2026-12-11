@@ -465,9 +465,9 @@ def test_record_carries_player_params(monkeypatch):
     for p in d["players"]:
         assert set(p["params"]) == {
             "caution",
-            "statistics",
+            "statistics_trust",
             "unpredictability",
-            "reading",
+            "opponent_profiling",
         }
         assert p["lives_at_start"] == 3
 
@@ -478,7 +478,7 @@ def test_record_marks_rule_player_without_llm(monkeypatch):
     d = match.play_match(["axel", "berit"], game=1).to_dict()
     axel = next(p for p in d["players"] if p["role"] == "axel")
     assert axel["uses_llm"] is False
-    assert axel["params"]["reading"] == 0.0
+    assert axel["params"]["opponent_profiling"] == 0.0
 
 
 # -- Spelsätt: vad som faktiskt lönar sig -----------------------------------
@@ -814,7 +814,7 @@ def test_a_reading_only_match_reports_its_calls(monkeypatch):
         players = []
         for key in role_keys:
             player = make_rule_player(key)
-            if player.params.reading > 0.0:
+            if player.params.opponent_profiling > 0.0:
                 player.reader = OpponentReader(llm=ReadingClient())
             players.append(player)
         return players
@@ -850,7 +850,7 @@ def test_a_failed_reading_becomes_a_dropout(monkeypatch):
         players = []
         for key in role_keys:
             player = make_rule_player(key)
-            if player.params.reading > 0.0:
+            if player.params.opponent_profiling > 0.0:
                 player.reader = OpponentReader(llm=BrokenReadingClient())
             players.append(player)
         return players

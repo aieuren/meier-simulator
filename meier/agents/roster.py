@@ -1,25 +1,25 @@
 """Spelarregistret: de fem profilerna som möts i matcherna.
 
-Spelarens egen profil bor i **parametrarna** (``caution``, ``statistics``,
-``unpredictability``, ``reading``), inte i namnet. Namnen är neutrala med flit.
+Spelarens egen profil bor i **parametrarna** (``caution``, ``statistics_trust``,
+``unpredictability``, ``opponent_profiling``), inte i namnet. Namnen är neutrala med flit.
 En värderande etikett som "Rackar-Rakel" säger åt modellen vem den *ska vara*,
 och då spelar den en karikatyr i stället för att spela spelet.
 
 Fem profiler, byggda som **två baslinjer och tre varianter**:
 
-- **Axel** är grundtaktiken: utan LLM, med ``reading = 0``. Han är den fasta
+- **Axel** är grundtaktiken: utan LLM, med ``opponent_profiling = 0``. Han är den fasta
   mätstickan de andra jämförs mot.
 - **Berit** har exakt samma parametrar som Axel men använder LLM. Skillnaden
   mellan dem visar effekten av att byta beslutsmotor från regler till
   LLM — inget annat skiljer dem.
 - **Cecilia**, **David** och **Elsa** lyfter en dimension var: försiktighet,
-  statistik respektive oförutsägbarhet. Alla tre har ``reading = 0,5``, alltså
-  samma profilering som varandra. De jämförs med varandra, inte med baslinjen,
-  eftersom de skiljer sig från baslinjen i två avseenden (den lyfta dimensionen
-  *och* profileringen).
+  statistik respektive oförutsägbarhet. Alla tre har ``opponent_profiling = 0,5``, alltså
+  samma motståndarprofilering som varandra. De jämförs med varandra, inte med
+  baslinjen, eftersom de skiljer sig från baslinjen i två avseenden (den lyfta
+  dimensionen *och* motståndarprofileringen).
 
-``reading = 0`` betyder att agenten inte använder motståndarnas historik alls.
-Det är därför Axel och Berit får ``reading = 0`` och varianterna ``0,5``.
+``opponent_profiling = 0`` betyder att agenten inte använder motståndarnas historik alls.
+Det är därför Axel och Berit får ``opponent_profiling = 0`` och varianterna ``0,5``.
 
 Bluffandet finns inte som parameter. I Meier måste den som slår alltid höja över
 det som står, och då blir en del påståenden bluffar vad spelaren än vill. Bluffen
@@ -221,7 +221,7 @@ def make_players(keys, *, llm_factory=None, reader_factory=None, profiles=None):
             player = make_player(key, llm=llm_factory(), profile=profile)
         else:
             player = make_rule_player(key, profile=profile)
-        if player.params.reading > 0.0:
+        if player.params.opponent_profiling > 0.0:
             from .reader import OpponentReader
 
             player.tracker = tracker

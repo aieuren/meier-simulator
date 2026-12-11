@@ -8,7 +8,7 @@ def test_every_level_has_an_instruction():
     """Fem nivåer per egenskap, och alla ska ha en rad om vad spelaren gör."""
     for tabell in (
         profile_text._CAUTION_DO,
-        profile_text._STATISTICS_DO,
+        profile_text._STATISTICS_TRUST_DO,
         profile_text._UNPREDICTABILITY_DO,
     ):
         assert set(tabell) == set(profile_text._LEVELS)

@@ -6,5 +6,5 @@ beskrivning: Grundtaktiken. Regelstyrd utan LLM, bedömer ingen motståndare.
 försiktighet: 0.5
 statistiktilltro: 0.5
 oförutsägbarhet: 0.2
-profilering: 0.0
+motståndarprofilering: 0.0
 speltaktik: default

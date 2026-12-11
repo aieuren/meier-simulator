@@ -60,7 +60,7 @@ def test_shaking_is_a_real_choice_in_matches():
     En enskild match kan sakna ``slå`` beroende på vem som börjar, så svepet går
     över flera matcher.
     """
-    calm = AgentParams(unpredictability=0.0, reading=0.0)
+    calm = AgentParams(unpredictability=0.0, opponent_profiling=0.0)
     actions: set[str] = set()
     for _ in range(10):
         tracker = OpponentTracker()
@@ -129,7 +129,7 @@ def test_base_model_uses_no_llm_and_no_reading():
     axel = make_player("axel")
     assert axel.llm is None
     assert axel.tracker is None
-    assert axel.params.reading == 0.0
+    assert axel.params.opponent_profiling == 0.0
 
 
 def test_reading_changes_the_prior():
@@ -142,8 +142,8 @@ def test_reading_changes_the_prior():
         tracker.observe_claim("ärlig", kind="looked")
         tracker.reveal("ärlig", was_bluff=False, kind="looked", claim=41)
 
-    reader = make("reader", AgentParams(reading=1.0), tracker)
-    unseen = make("unseen", AgentParams(reading=0.0), tracker)
+    reader = make("reader", AgentParams(opponent_profiling=1.0), tracker)
+    unseen = make("unseen", AgentParams(opponent_profiling=0.0), tracker)
     # Bilden görs vid ett matchslut, så här är det slutet på förra matchen.
     reader.assess_opponents(["bluffare", "ärlig"])
 
@@ -189,7 +189,7 @@ def test_a_played_match_ends_with_an_assessment():
     session.play_to_end()
 
     for player in players:
-        if player.params.reading > 0.0:
+        if player.params.opponent_profiling > 0.0:
             assert tracker.assessed(player.name), f"{player.name} bedömde ingen"
         else:
             assert not tracker.assessed(player.name), "axel läser inget"
@@ -215,7 +215,7 @@ def test_make_players_shares_one_tracker_among_readers():
     # Axel läser inget: ingen tracker.
     assert by_key["axel"].tracker is None
     # Alla läsande spelare delar samma tracker.
-    readers = [p for p in players if p.params.reading > 0.0]
+    readers = [p for p in players if p.params.opponent_profiling > 0.0]
     assert readers, "minst en spelare ska läsa"
     assert all(p.tracker is tracker for p in readers)
     # Axel får aldrig en LLM-klient.

@@ -138,7 +138,7 @@ def test_evidence_is_public_only():
     assert ev["bluff_rate"] == 1.0
     assert ev["call_rate"] == 1.0
     # Inga fält läcker motståndarens interna parametrar eller bedömarens omdöme.
-    assert not {"caution", "statistics", "unpredictability", "reading"} & set(ev)
+    assert not {"caution", "statistics_trust", "unpredictability", "opponent_profiling"} & set(ev)
     assert not {"kind", "confidence", "predictability"} & set(ev)
 
 
@@ -381,7 +381,7 @@ def test_read_bluff_tendency_reaches_the_response():
     from meier.agents.strategic import StrategicAgent
     from meier.policy import AgentParams
 
-    def agent_for(bluff_was_true: bool, reading: float = 1.0) -> StrategicAgent:
+    def agent_for(bluff_was_true: bool, opponent_profiling: float = 1.0) -> StrategicAgent:
         # X och Y ger bordet en motvikt: utan den är X själv bordets nivå, och
         # då finns ingen skillnad att läsa.
         tracker = OpponentTracker()
@@ -392,7 +392,7 @@ def test_read_bluff_tendency_reaches_the_response():
         role = Role(key="t", name="Test", description="", style="")
         agent = StrategicAgent(
             role,
-            AgentParams(caution=0.5, statistics=0.5, unpredictability=0.0, reading=reading),
+            AgentParams(caution=0.5, statistics_trust=0.5, unpredictability=0.0, opponent_profiling=opponent_profiling),
             tracker=tracker,
         )
         # Bilden görs vid ett matchslut; här är det slutet på "förra matchen".
@@ -412,10 +412,10 @@ def test_read_bluff_tendency_reaches_the_response():
     assert svar(ärlig, 63) == "skicka", "läste den ärlige som bluffare"
 
     # Utan bedömning ska de båda svara likadant: bedömningen är det som skiljer.
-    utan_bluffare = agent_for(bluff_was_true=False, reading=0.0)
-    utan_ärlig = agent_for(bluff_was_true=True, reading=0.0)
+    utan_bluffare = agent_for(bluff_was_true=False, opponent_profiling=0.0)
+    utan_ärlig = agent_for(bluff_was_true=True, opponent_profiling=0.0)
     assert svar(utan_bluffare, 63) == svar(utan_ärlig, 63), (
-        "bedömning påverkade trots reading=0.0"
+        "bedömning påverkade trots opponent_profiling=0.0"
     )
 
 
@@ -484,7 +484,7 @@ def test_a_readable_opponent_moves_the_belief_more_than_an_unreadable_one():
 
     tracker = OpponentTracker()
     role = Role(key="t", name="Test", description="", style="")
-    params = AgentParams(caution=0.5, statistics=0.5, unpredictability=0.0, reading=0.9)
+    params = AgentParams(caution=0.5, statistics_trust=0.5, unpredictability=0.0, opponent_profiling=0.9)
 
     def prior_for(predictability):
         agent = StrategicAgent(role, params, tracker=tracker, reader=FixedReader(predictability))

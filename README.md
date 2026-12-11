@@ -141,9 +141,9 @@ Namnen på parametrarna är korta; här är vad de står för:
 | Parameter | Enkelt namn | Betydelse |
 |---|---|---|
 | `caution` | Försiktighet | Hur gärna spelaren undviker risk. Hög försiktighet ger färre synar |
-| `statistics` | Statistik | Hur mycket spelaren styr sina beslut av sannolikheter |
+| `statistics_trust` | Statistiktilltro | Hur mycket spelaren styr sina beslut av sannolikheter |
 | `unpredictability` | Oförutsägbarhet | Hur mycket spelaren varierar sitt spel för att vara svår att genomskåda |
-| `reading` | Bedömningsförmåga | Hur mycket spelaren använder information om andras tidigare spel |
+| `opponent_profiling` | Motståndarprofilering | Hur mycket spelaren använder information om andras tidigare spel |
 
 Spelarna själva står i `profiler/<nyckel>.yaml`: namn, beskrivning, de fyra
 parametrarna och vilken speltaktik de följer. Speltaktiken står i
@@ -174,7 +174,7 @@ En spelare får aldrig veta en motståndares verkliga parametrar. Bedömaren
 Registret (`ROSTER`) sätter värdena. Det är två baslinjer, tre varianter och
 fyra slumpspelare:
 
-| Nyckel | Namn | Försiktighet | Statistiktilltro | Oförutsägbarhet | Profilering | LLM | Profil |
+| Nyckel | Namn | Försiktighet | Statistiktilltro | Oförutsägbarhet | Motståndarprofilering | LLM | Profil |
 |---|---|---:|---:|---:|---:|---|---|
 | `axel` | Axel | 0,50 | 0,50 | 0,20 | 0,00 | nej | Grundtaktiken; referens utan LLM |
 | `berit` | Berit | 0,50 | 0,50 | 0,20 | 0,00 | ja | Samma taktik som Axel, men med LLM |
@@ -188,29 +188,35 @@ fyra slumpspelare:
 
 Axel och Berit har exakt samma parametrar. Skillnaden mellan dem är bara
 beslutsmotorn: regler mot LLM. Cecilia, David och Elsa har samma
-profilering som varandra, så deras inbördes jämförelse handlar bara om den
-dimension de lyfter.
+motståndarprofilering som varandra, så deras inbördes jämförelse handlar bara
+om den dimension de lyfter.
 
 Samma tabell i klartext, som webbappen visar den:
 
 - Axel – Väger risk mot vinst, väger in sannolikheter och spelar förutsägbart;
   bedömer ingen motståndare
-  (försiktighet 50 %, statistiktilltro 50 %, oförutsägbarhet 20 %, profilering 0 %).
+  (försiktighet 50 %, statistiktilltro 50 %, oförutsägbarhet 20 %,
+  motståndarprofilering 0 %).
 - Berit – Väger risk mot vinst, väger in sannolikheter och spelar förutsägbart;
   bedömer ingen motståndare
-  (försiktighet 50 %, statistiktilltro 50 %, oförutsägbarhet 20 %, profilering 0 %).
+  (försiktighet 50 %, statistiktilltro 50 %, oförutsägbarhet 20 %,
+  motståndarprofilering 0 %).
 - Cecilia – Undviker risk nästan alltid, väger in sannolikheter och spelar
   förutsägbart; bedömer motståndarna
-  (försiktighet 80 %, statistiktilltro 50 %, oförutsägbarhet 20 %, profilering 50 %).
+  (försiktighet 80 %, statistiktilltro 50 %, oförutsägbarhet 20 %,
+  motståndarprofilering 50 %).
 - David – Väger risk mot vinst, räknar hårt på sannolikheterna och spelar
   förutsägbart; bedömer motståndarna
-  (försiktighet 50 %, statistiktilltro 80 %, oförutsägbarhet 20 %, profilering 50 %).
+  (försiktighet 50 %, statistiktilltro 80 %, oförutsägbarhet 20 %,
+  motståndarprofilering 50 %).
 - Elsa – Väger risk mot vinst, väger in sannolikheter och byter spel hela
   tiden; bedömer motståndarna
-  (försiktighet 50 %, statistiktilltro 50 %, oförutsägbarhet 80 %, profilering 50 %).
+  (försiktighet 50 %, statistiktilltro 50 %, oförutsägbarhet 80 %,
+  motståndarprofilering 50 %).
 - Slumpen 1–4 – mallen säger Väger risk mot vinst, väger in sannolikheter och
   varierar sitt spel; bedömer motståndarna
-  (försiktighet 50 %, statistiktilltro 50 %, oförutsägbarhet 50 %, profilering 50 %).
+  (försiktighet 50 %, statistiktilltro 50 %, oförutsägbarhet 50 %,
+  motståndarprofilering 50 %).
   Vid spel är det de dragna talen som gäller, inte mallens.
 
 Slumpspelarnas rad i tabellen är en **mall**, inte en profil. Talen och
@@ -434,7 +440,7 @@ under Datamodellen – vad du kan fråga om.
 | Tabell | En rad per | Exempel på kolumner |
 |---|---|---|
 | `match` | match | `mode`, `rounds`, `winner`, `starter_won`, `calls`, `caller_wins`, `bluffs`, `tokens` |
-| `player_match` | spelare och match | `role`, `position`, `caution`/`statistics`/`unpredictability`/`reading`, `bluff_rate`, `call_rate`, `call_success_rate` |
+| `player_match` | spelare och match | `role`, `position`, `caution`/`statistics_trust`/`unpredictability`/`opponent_profiling`, `bluff_rate`, `call_rate`, `call_success_rate` |
 | `action` | spelåtgärd | `round`, `round_seq`, `action`, `claim`, `claim_steps`, `shown`, `claim_true`, `bluff`, `actor_lives`, `belief`, `ev_syna`, `ev_skicka`, `ev_sla`, `noise_cost` |
 | `round` | omgång | `start_shown`, `end_shown`, `rolls`, `claims`, `calls`, `lives_lost`, `ended_by` |
 | `read` | bedömare, motståndare och match | `predictability`, `confidence`, `true_predictability`, `predictability_error`, `decisions_seen` |
@@ -483,7 +489,7 @@ men tabellerna är andra, eftersom en simuleringsrad inte har några matcher:
 | Tabell | En rad per | Exempel på kolumner |
 |---|---|---|
 | `simulation` | simulering | `matches`, `lives`, `aborted`, `dropouts`, `players`, `duration_s`, `top_player`, `top_wins` |
-| `sim_player` | spelare och simulering | `role`, `is_random`, `caution`/`statistics`/`unpredictability`/`reading`, `tactic`, `matches`, `wins`, `win_rate`, `bluff_rate`, `call_rate`, `call_success_rate` |
+| `sim_player` | spelare och simulering | `role`, `is_random`, `caution`/`statistics_trust`/`unpredictability`/`opponent_profiling`, `tactic`, `matches`, `wins`, `win_rate`, `bluff_rate`, `call_rate`, `call_success_rate` |
 
 Exempel på frågor som går att ställa:
 

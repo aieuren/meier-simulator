@@ -1,9 +1,9 @@
-# Lyfter statistiktilltron. Profileringen är 0,5, som hos alla varianter.
+# Lyfter statistiktilltron. Motståndarprofileringen är 0,5, som hos alla varianter.
 profil: david
 namn: David
 beskrivning: Statistisk. Håller sig hårt till sannolikheterna.
 försiktighet: 0.5
 statistiktilltro: 0.8
 oförutsägbarhet: 0.2
-profilering: 0.5
+motståndarprofilering: 0.5
 speltaktik: oberäknelig

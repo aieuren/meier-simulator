@@ -36,9 +36,9 @@ def _record(game: int = 1, **overrides) -> dict:
                 "lives_at_start": 1,
                 "params": {
                     "caution": 0.5,
-                    "statistics": 0.5,
+                    "statistics_trust": 0.5,
                     "unpredictability": 0.2,
-                    "reading": 0.5,
+                    "opponent_profiling": 0.5,
                 },
             },
             {
@@ -49,9 +49,9 @@ def _record(game: int = 1, **overrides) -> dict:
                 "lives_at_start": 1,
                 "params": {
                     "caution": 0.1,
-                    "statistics": 0.9,
+                    "statistics_trust": 0.9,
                     "unpredictability": 0.8,
-                    "reading": 0.0,
+                    "opponent_profiling": 0.0,
                 },
             },
         ],

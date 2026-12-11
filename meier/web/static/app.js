@@ -139,9 +139,9 @@ function playerCard(r) {
   const p = r.params || {};
   const numbers = [
     `försiktighet ${Math.round((p.caution ?? 0) * 100)} %`,
-    `statistiktilltro ${Math.round((p.statistics ?? 0) * 100)} %`,
+    `statistiktilltro ${Math.round((p.statistics_trust ?? 0) * 100)} %`,
     `oförutsägbarhet ${Math.round((p.unpredictability ?? 0) * 100)} %`,
-    `profilering ${Math.round((p.reading ?? 0) * 100)} %`,
+    `motståndarprofilering ${Math.round((p.opponent_profiling ?? 0) * 100)} %`,
   ].join(" · ");
   const style = r.style_text || numbers;
   const kind = r.uses_llm ? "" : " · basmodell utan LLM";
@@ -225,9 +225,9 @@ function renderProfiler(data) {
     for (const text of [
       r.name,
       pct(p.caution),
-      pct(p.statistics),
+      pct(p.statistics_trust),
       pct(p.unpredictability),
-      pct(p.reading),
+      pct(p.opponent_profiling),
     ]) {
       const td = document.createElement("td");
       td.textContent = text;
@@ -2016,9 +2016,9 @@ function simRowElement(row) {
         `<tr>` +
         `<td>${s.namn}${s.slump ? ' <span class="slump-tag">slump</span>' : ""}</td>` +
         `<td>${pct(p.caution)}</td>` +
-        `<td>${pct(p.statistics)}</td>` +
+        `<td>${pct(p.statistics_trust)}</td>` +
         `<td>${pct(p.unpredictability)}</td>` +
-        `<td>${pct(p.reading)}</td>` +
+        `<td>${pct(p.opponent_profiling)}</td>` +
         `<td>${s.taktik || "–"}</td>` +
         `<td>${s.vinster}</td>` +
         `<td>${pct(s.vinst_andel)}</td>` +
@@ -2038,7 +2038,7 @@ function simRowElement(row) {
           <th scope="col">Förs.</th>
           <th scope="col">Tilltro</th>
           <th scope="col">Oför.</th>
-          <th scope="col">Profil.</th>
+          <th scope="col">Motst.profil.</th>
           <th scope="col">Taktik</th>
           <th scope="col">Vinster</th>
           <th scope="col">Vinst%</th>

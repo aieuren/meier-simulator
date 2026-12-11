@@ -1,9 +1,9 @@
-# Lyfter försiktigheten. Profileringen är 0,5, som hos alla varianter.
+# Lyfter försiktigheten. Motståndarprofileringen är 0,5, som hos alla varianter.
 profil: cecilia
 namn: Cecilia
 beskrivning: Försiktig. Undviker risk och låter andra ta besluten.
 försiktighet: 0.8
 statistiktilltro: 0.5
 oförutsägbarhet: 0.2
-profilering: 0.5
+motståndarprofilering: 0.5
 speltaktik: misstänksam

@@ -26,7 +26,7 @@ from .policy import AgentParams
 from .taktik import TAKTIKER, Taktik, ladda_taktik
 
 #: De fyra talen som dras. Samma namn som i :class:`~meier.policy.AgentParams`.
-TAL = ("caution", "statistics", "unpredictability", "reading")
+TAL = ("caution", "statistics_trust", "unpredictability", "opponent_profiling")
 
 
 @lru_cache(maxsize=1)

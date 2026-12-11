@@ -32,7 +32,6 @@ här står bara termen och en rad om vad den är.
 | Bedömare (`OpponentReader`) | Den som gör bedömningen: LLM:en när den är på, annars formeln. |
 | Bedömning (`assess`) | Bilden av en motståndare; görs om en gång per match. |
 | Bedömningsanrop (`reader_calls`) | Den del av anropen som gick till bedömningen i stället för till dragen. |
-| Bedömningsförmåga (`reading`) | Parametern som avgör hur mycket bilden får styra dragen. |
 | Bild | Det bedömaren kommer fram till om en motståndare. |
 | Bluff | Ett påstående som är högre än tärningarna visar. |
 | Bordet | Tillståndet som följer med mellan matcherna i en serie. |
@@ -55,6 +54,7 @@ här står bara termen och en rad om vad den är.
 | Meier | Påståendet 21, spelets högsta; kostar två liv. |
 | Meier-varv (`lap`) | Meier utan syn ett helt varv; omgången tar slut utan livsförlust. |
 | Motståndarprofil (`OpponentProfile`) | Bedömarens bild av en motståndare, i tal. |
+| Motståndarprofilering (`opponent_profiling`) | Parametern som avgör hur mycket bilden får styra dragen. |
 | Oförutsägbarhet (`unpredictability`) | Parametern som styr hur mycket spelaren varierar sig. |
 | Omgång (`round`) | Från första påståendet till syn, eller till ett Meier-varv. |
 | Profil (`profile`) | Parametrarna och speltaktiken; gäller hela matchen och hela serien. |
@@ -69,7 +69,7 @@ här står bara termen och en rad om vad den är.
 | Slump (`jitter`) | Oförutsägbarheten som kan flytta en värdering; loggen säger att slumpen avgjorde. |
 | Slå | Att skaka en ny bägare. |
 | Speltaktik (`tactic`) | Hur spelaren väljer drag: formeln bor i koden, talen och undantagen i taktikfilen. |
-| Statistik (`statistics`) | Parametern som styr hur mycket sannolikheter får väga. |
+| Statistiktilltro (`statistics_trust`) | Parametern som styr hur mycket sannolikheter får väga. |
 | Svar (`response`) | Det spelaren svarar på ett påstående med: syna, skicka vidare eller slå. |
 | Syna (`decide_call`) | Att ifrågasätta påståendet; den som har fel tappar liv. |
 | Tal (`tal`) | De åtta talen i taktikfilen som styr formeln. |
@@ -85,6 +85,7 @@ här står bara termen och en rad om vad den är.
 
 | Ord | Använd i stället |
 |---|---|
+| bedömningsförmåga | motståndarprofilering (`opponent_profiling`) |
 | blint, spelar blint | utan bild av motståndarna |
 | brus, brusar, brusigt | slumpen, slumpar, osäkert |
 | brytare, LLM-brytare | val (LLM eller inte) |
@@ -98,8 +99,8 @@ här står bara termen och en rad om vad den är.
 | modell, om LLM:en | LLM; modell bara om leverantörens modellnamn, och spelmodellen om simulatorns egen modell |
 | persona | profil (`profile`) |
 | personlighet | profil (`profile`) |
-| profilering | bedömningsförmåga (`reading`) |
 | runda | omgång (`round`) |
 | språkmodell | LLM |
+| statistik | statistiktilltro (`statistics_trust`) |
 | titta på motståndarna | bedöma motståndarna; titta gäller bara egna tärningar |
 | utvärderingsläge | utan LLM |

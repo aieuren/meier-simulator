@@ -327,15 +327,15 @@ def list_roles() -> dict:
                 "active": p.key in active,
                 "params": {
                     "caution": p.params.caution,
-                    "statistics": p.params.statistics,
+                    "statistics_trust": p.params.statistics_trust,
                     "unpredictability": p.params.unpredictability,
-                    "reading": p.params.reading,
+                    "opponent_profiling": p.params.opponent_profiling,
                 },
                 "style_text": describe_params(
                     p.params.caution,
-                    p.params.statistics,
+                    p.params.statistics_trust,
                     p.params.unpredictability,
-                    p.params.reading,
+                    p.params.opponent_profiling,
                 ),
             }
             for p in ROSTER.values()
@@ -524,7 +524,7 @@ def session_new(req: NewSessionRequest) -> dict:
         players = [_get_agent(key) for key in roles]
         tracker = OpponentTracker()
         for p in players:
-            if getattr(p, "params", None) is not None and p.params.reading > 0.0:
+            if getattr(p, "params", None) is not None and p.params.opponent_profiling > 0.0:
                 p.tracker = tracker
     else:
         # Bara ena rollen med LLM, eller en slumpspelare med färska värden:

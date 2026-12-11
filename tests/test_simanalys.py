@@ -13,7 +13,7 @@ def _spelare(namn, roll, *, vinster, matcher=3, taktik="default", slump=False, p
         "namn": namn,
         "slump": slump,
         "params": params
-        or {"caution": 0.5, "statistics": 0.5, "unpredictability": 0.2, "reading": 0.0},
+        or {"caution": 0.5, "statistics_trust": 0.5, "unpredictability": 0.2, "opponent_profiling": 0.0},
         "taktik": taktik,
         "matcher": matcher,
         "vinster": vinster,

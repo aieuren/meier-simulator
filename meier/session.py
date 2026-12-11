@@ -1368,10 +1368,10 @@ class Session:
         for idx in self.order:
             player = self.players[idx]
             view = views.get(player.name)
-            reading = getattr(getattr(player, "params", None), "reading", 0.0) or 0.0
+            profiling = getattr(getattr(player, "params", None), "opponent_profiling", 0.0) or 0.0
             if view is not None:
                 note = ""
-            elif reading <= 0.0:
+            elif profiling <= 0.0:
                 note = "Bedömer ingen motståndare – spelar på grundtaktiken."
             else:
                 note = "Har inte hunnit se tillräckligt för att bilda sig en uppfattning."
@@ -1379,7 +1379,7 @@ class Session:
                 {
                     "agent": player.name,
                     "role": player.role.key,
-                    "reads": reading > 0.0,
+                    "reads": profiling > 0.0,
                     "profiles": view["profiles"] if view else [],
                     "note": note,
                 }

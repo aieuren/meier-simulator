@@ -7,7 +7,7 @@ motorn och analysen bygger på, särskilt de som höll på att gå förlorade:
 - påståendet är alltid lagligt och strikt högre vid höjning,
 - svaret på ett påstående har tre lagliga val (syna, skicka, slå) och ingen av dem
   tvingas fram av en regel — bara av värderingen,
-- ``caution``, ``statistics``, ``unpredictability`` och ``reading`` är de enda
+- ``caution``, ``statistics_trust``, ``unpredictability`` och ``opponent_profiling`` är de enda
   profilmåtten; bluffandet är ingen parameter,
 - den påståendespecifika tron följer den frysta tabellen.
 """
@@ -52,9 +52,9 @@ def test_no_voluntary_bluffing():
     """
     assert {f.name for f in AgentParams.__dataclass_fields__.values()} == {
         "caution",
-        "statistics",
+        "statistics_trust",
         "unpredictability",
-        "reading",
+        "opponent_profiling",
     }
 
     for caution in (0.0, 0.5, 1.0):
@@ -63,9 +63,9 @@ def test_no_voluntary_bluffing():
                 p = BasePolicy(
                     AgentParams(
                         caution=caution,
-                        statistics=statistics,
+                        statistics_trust=statistics,
                         unpredictability=unpredictability,
-                        reading=0.0,
+                        opponent_profiling=0.0,
                     )
                 )
                 for shown in rules.RANKING:
@@ -166,7 +166,7 @@ def test_response_offers_all_three_actions():
     for caution in (0.0, 0.5, 1.0):
         for statistics in (0.0, 0.5, 1.0):
             policy = BasePolicy(
-                AgentParams(caution=caution, statistics=statistics, reading=0.0)
+                AgentParams(caution=caution, statistics_trust=statistics, opponent_profiling=0.0)
             )
             seen |= {policy.decide_response(claim).action for claim in rules.RANKING}
     assert seen == {"syna", "skicka", "slå"}
@@ -208,7 +208,7 @@ def test_the_opening_belief_is_the_tal():
 def test_the_opening_picture_does_not_move_with_the_statistics():
     # Statistiken gäller nivåer, inte öppningar. En spelare som väger bedömningen
     # fullt ut tror ändå på en öppning, för bordet har inget sagt om öppningar.
-    bedömare = BasePolicy(AgentParams(statistics=1.0, reading=1.0))
+    bedömare = BasePolicy(AgentParams(statistics_trust=1.0, opponent_profiling=1.0))
     assert bedömare.belief(66, opponent_q=0.9, situation=OPENING) == 0.0
 
 
@@ -299,7 +299,7 @@ def test_call_odds_break_even_is_sane():
 # -- Parametervalidering ---------------------------------------------------
 
 def test_params_must_be_in_unit_range():
-    for field in ("caution", "statistics", "unpredictability", "reading"):
+    for field in ("caution", "statistics_trust", "unpredictability", "opponent_profiling"):
         with pytest.raises(ValueError):
             AgentParams(**{field: 1.5})
 
@@ -314,15 +314,15 @@ def test_baseline_pair_share_every_parameter():
 def test_each_variant_lifts_exactly_one_dimension():
     """Cecilia, David och Elsa ska skilja sig från baslinjen i en dimension var.
 
-    Alla tre delar samma ``reading``, så deras inbördes jämförelse handlar bara
+    Alla tre delar samma ``opponent_profiling``, så deras inbördes jämförelse handlar bara
     om den dimension de lyfter.
     """
     base = ROSTER["axel"].params
     variants = {key: ROSTER[key].params for key in ("cecilia", "david", "elsa")}
-    dimensions = ("caution", "statistics", "unpredictability")
+    dimensions = ("caution", "statistics_trust", "unpredictability")
 
-    readings = {v.reading for v in variants.values()}
-    assert readings == {0.5}, f"varianterna ska dela profilering: {readings}"
+    readings = {v.opponent_profiling for v in variants.values()}
+    assert readings == {0.5}, f"varianterna ska dela motståndarprofilering: {readings}"
 
     for key, params in variants.items():
         differs = {
@@ -337,8 +337,8 @@ def test_each_variant_lifts_exactly_one_dimension():
 
 
 def test_axel_reads_no_opponent():
-    assert ROSTER["axel"].params.reading == 0.0
-    assert ROSTER["berit"].params.reading == 0.0
+    assert ROSTER["axel"].params.opponent_profiling == 0.0
+    assert ROSTER["berit"].params.opponent_profiling == 0.0
 
 
 # -- Höjningens längd: två olika beslut, två olika regler ------------------
@@ -372,7 +372,7 @@ def test_forced_raise_is_the_minimal_legal_step():
     visar. Den ska alltid ta det minsta steget, oavsett profil.
     """
     for statistics in (0.0, 0.5, 1.0):
-        p = BasePolicy(AgentParams(statistics=statistics, unpredictability=0.0))
+        p = BasePolicy(AgentParams(statistics_trust=statistics, unpredictability=0.0))
         for shown in rules.RANKING:
             for previous in rules.RANKING:
                 if rules.is_meier(previous):

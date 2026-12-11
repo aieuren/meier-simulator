@@ -1,6 +1,6 @@
 """Profilen som **prosa**, inte som formel.
 
-Parametrarna ``caution``, ``statistics``, ``unpredictability`` och ``reading``
+Parametrarna ``caution``, ``statistics_trust``, ``unpredictability`` och ``opponent_profiling``
 beskriver en människa. Tidigare matades de in i en formel som räknade fram
 draget, vilket gjorde varje spelare till samma algoritm med olika tal. Här
 översätts de i stället till en beskrivning som LLM:en får läsa, så att modellen
@@ -50,7 +50,7 @@ _CAUTION = {
     "mycket hög": "Du synar nästan bara när du är säker, och lägger dig hellre än chansar.",
 }
 
-_STATISTICS = {
+_STATISTICS_TRUST = {
     "mycket låg": "Du spelar på känsla och bryr dig inte om hur sannolikt något är.",
     "låg": "Du lutar åt känslan och räknar sällan på oddsen.",
     "medel": "Du väger in sannolikheterna när du tvekar.",
@@ -66,7 +66,7 @@ _UNPREDICTABILITY = {
     "mycket hög": "Du byter spel hela tiden; ingen ska kunna förutse vad du gör härnäst.",
 }
 
-_READING = {
+_OPPONENT_PROFILING = {
     "mycket låg": "Du spelar ditt eget spel och struntar i vad motståndarna gör.",
     "låg": "Du spelar ditt eget spel och bryr dig föga om motståndarnas mönster.",
     "medel": "Du lägger märke till hur motståndarna brukar påstå och syna.",
@@ -85,7 +85,7 @@ _CAUTION_DO = {
     "mycket hög": "Syna nästan aldrig utan att vara säker. Skicka vidare eller slå hellre.",
 }
 
-_STATISTICS_DO = {
+_STATISTICS_TRUST_DO = {
     "mycket låg": "Bestäm på känsla och strunta i siffrorna.",
     "låg": "Låt känslan väga tyngst och siffrorna vara ett stöd.",
     "medel": "Väg oddsen mot känslan.",
@@ -105,21 +105,21 @@ _UNPREDICTABILITY_DO = {
 def describe(params: AgentParams) -> str:
     """Beskriv spelarens sätt att spela: hur hen är, och vad hen gör."""
     caution = _level(params.caution)
-    statistics = _level(params.statistics)
+    statistics_trust = _level(params.statistics_trust)
     unpredictability = _level(params.unpredictability)
-    reading = _level(params.reading)
+    profiling = _level(params.opponent_profiling)
     return (
         f"- Försiktighet: {caution} ({_scale(params.caution)} av 100). {_CAUTION[caution]}\n"
-        f"- Statistiktilltro: {statistics} ({_scale(params.statistics)} av 100). "
-        f"{_STATISTICS[statistics]}\n"
+        f"- Statistiktilltro: {statistics_trust} ({_scale(params.statistics_trust)} av 100). "
+        f"{_STATISTICS_TRUST[statistics_trust]}\n"
         f"- Oförutsägbarhet: {unpredictability} "
         f"({_scale(params.unpredictability)} av 100). {_UNPREDICTABILITY[unpredictability]}\n"
-        f"- Profilering: {reading} ({_scale(params.reading)} av 100). "
-        f"{_READING[reading]}\n"
+        f"- Motståndarprofilering: {profiling} ({_scale(params.opponent_profiling)} av 100). "
+        f"{_OPPONENT_PROFILING[profiling]}\n"
         "\n"
         "SÅ SPELAR DU\n"
         f"- Syna: {_CAUTION_DO[caution]}\n"
-        f"- Räkna: {_STATISTICS_DO[statistics]}\n"
+        f"- Räkna: {_STATISTICS_TRUST_DO[statistics_trust]}\n"
         f"- Variera dig: {_UNPREDICTABILITY_DO[unpredictability]}"
     )
 

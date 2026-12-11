@@ -152,29 +152,29 @@ def pct(value: float) -> str:
 
 def describe_params(
     caution: float,
-    statistics: float,
+    statistics_trust: float,
     unpredictability: float,
-    reading: float,
+    opponent_profiling: float,
 ) -> str:
     """En spelares **egna profil** i klartext, med siffrorna i parentes.
 
     Används i spelarlistan. Detta är spelarens kända inställning, till skillnad
     från :meth:`OpponentProfile.describe`, som är en *gissning* om någon annan.
     """
-    if reading <= 0.0:
+    if opponent_profiling <= 0.0:
         reading_words = "bedömer ingen motståndare"
-    elif reading < 0.35:
+    elif opponent_profiling < 0.35:
         reading_words = "bedömer motståndarna lite"
-    elif reading < 0.6:
+    elif opponent_profiling < 0.6:
         reading_words = "bedömer motståndarna"
     else:
         reading_words = "bedömer motståndarna noga"
     return (
         f"{_caution_words(caution).capitalize()}, "
-        f"{_statistics_words(statistics)} och "
+        f"{_statistics_trust_words(statistics_trust)} och "
         f"{_unpredictability_words(unpredictability)}; {reading_words} "
-        f"(försiktighet {pct(caution)}, statistiktilltro {pct(statistics)}, "
-        f"oförutsägbarhet {pct(unpredictability)}, profilering {pct(reading)})."
+        f"(försiktighet {pct(caution)}, statistiktilltro {pct(statistics_trust)}, "
+        f"oförutsägbarhet {pct(unpredictability)}, motståndarprofilering {pct(opponent_profiling)})."
     )
 
 
@@ -190,14 +190,14 @@ def _caution_words(caution: float) -> str:
     return "undviker risk nästan alltid"
 
 
-def _statistics_words(statistics: float) -> str:
-    if statistics < 0.25:
+def _statistics_trust_words(statistics_trust: float) -> str:
+    if statistics_trust < 0.25:
         return "spelar på känsla"
-    if statistics < 0.45:
+    if statistics_trust < 0.45:
         return "lutar åt känslan"
-    if statistics < 0.6:
+    if statistics_trust < 0.6:
         return "väger in sannolikheter"
-    if statistics < 0.75:
+    if statistics_trust < 0.75:
         return "håller sig till sannolikheterna"
     return "räknar hårt på sannolikheterna"
 
@@ -546,15 +546,18 @@ class OpponentTracker:
             return 1.0
         return self.bluff_estimate(player) / base
 
-    def effective_prior(self, claim: int, player: str, *, reading: float) -> float:
+    def effective_prior(
+        self, claim: int, player: str, *, opponent_profiling: float
+    ) -> float:
         """Påståendespecifik tro på att en syn vinner, justerad för spelaren.
 
-        ``reading = 0`` ger bordets inlärda nivå (ingen bedömning av spelaren).
-        ``reading = 1`` ger spelarens relativa benägenhet fullt ut. Resultatet
-        hålls inom rimliga gränser så en liten urvalsstorlek inte kan slå över.
+        ``opponent_profiling = 0`` ger bordets inlärda nivå (ingen bild av
+        spelaren). ``opponent_profiling = 1`` ger spelarens relativa benägenhet
+        fullt ut. Resultatet hålls inom rimliga gränser så en liten
+        urvalsstorlek inte kan slå över.
         """
         base = self.level_bluff_rate(claim)
-        ratio = self.bluff_ratio(player) ** reading
+        ratio = self.bluff_ratio(player) ** opponent_profiling
         return min(0.95, base * ratio)
 
     def give_up_rate(self, player: str) -> float | None:
@@ -700,17 +703,17 @@ class OpponentTracker:
             source="statistik",
         )
 
-    def read_trust(self, profile: OpponentProfile, reading: float) -> float:
+    def read_trust(self, profile: OpponentProfile, opponent_profiling: float) -> float:
         """Hur mycket en bedömning får styra, 0–1.
 
-        ``reading`` säger hur duktig spelaren är på att läsa motståndare.
+        ``opponent_profiling`` säger hur mycket bilden av motståndaren får väga.
         ``predictability`` säger hur läsbar **den här** motståndaren är. De två
         verkar tillsammans: en skicklig bedömare har ingen nytta av sin skicklighet
         mot en motståndare som byter spel hela tiden, och en oläsbar motståndare
         ger en svag bedömare nästan ingenting.
 
         Skalan är centrerad så att ``predictability = 0,5`` ger exakt samma
-        vikt som ``reading`` ensamt. Det gör att en **omätt** förutsägbarhet
+        vikt som ``opponent_profiling`` ensamt. Det gör att en **omätt** förutsägbarhet
         (``None``) inte ändrar något: då är ``scale`` 1,0 och beteendet är det
         gamla. Ett uppmätt värde drar däremot bedömningen uppåt eller nedåt.
         """
@@ -718,7 +721,7 @@ class OpponentTracker:
             scale = 1.0
         else:
             scale = 0.5 + profile.predictability
-        return min(1.0, max(0.0, reading * scale))
+        return min(1.0, max(0.0, opponent_profiling * scale))
 
     def decision_variety(self, player: str) -> float | None:
         """Hur jämnt en spelares svar fördelar sig över de tre valen, 0–1.

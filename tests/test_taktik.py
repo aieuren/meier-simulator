@@ -51,9 +51,9 @@ def test_profilerna_kommer_ur_filerna():
         assert profil.name == data["namn"]
         assert profil.description == data["beskrivning"]
         assert profil.params.caution == data["params"]["caution"]
-        assert profil.params.statistics == data["params"]["statistics"]
+        assert profil.params.statistics_trust == data["params"]["statistics_trust"]
         assert profil.params.unpredictability == data["params"]["unpredictability"]
-        assert profil.params.reading == data["params"]["reading"]
+        assert profil.params.opponent_profiling == data["params"]["opponent_profiling"]
         assert profil.taktik.namn == data["taktik"]
     assert ROSTER["axel"].uses_llm is False
     assert ROSTER["berit"].uses_llm is True

@@ -139,11 +139,11 @@ går från 0 till 1.
 
 - `caution` – försiktighet: hur gärna spelaren undviker risk. Hög försiktighet
   ger färre synar
-- `statistics` – statistiktilltro: hur mycket spelaren styr sina beslut av
+- `statistics_trust` – statistiktilltro: hur mycket spelaren styr sina beslut av
   sannolikheter
 - `unpredictability` – oförutsägbarhet: hur mycket spelaren varierar sitt spel
   för att vara svår att genomskåda
-- `reading` – profilering: hur mycket spelaren låter information om andras
+- `opponent_profiling` – motståndarprofilering: hur mycket spelaren låter information om andras
   tidigare spel styra
 
 Bluffandet är ingen parameter. I Meier måste den som slår alltid höja över det
@@ -173,8 +173,8 @@ Berit har exakt samma parametrar som Axel. Skillnaden mellan dem är bara
 beslutsmotorn, regler mot LLM. Varje spelare har sin egen profil, även när talen
 sammanfaller med en annans: profilen hör till rollen, inte till siffrorna.
 Cecilia, David och Elsa lyfter en dimension var, och alla tre har samma
-profilering som varandra. Jämfört med Berit skiljer de sig alltså i två
-saker: den dimension de lyfter och profileringen.
+motståndarprofilering som varandra. Jämfört med Berit skiljer de sig alltså i
+två saker: den dimension de lyfter och motståndarprofileringen.
 
 Kravet på Axel är att taktiken inte innehåller någon LLM. Han lär sig
 inget om motståndarna under matchens gång och anpassar sig inte efter dem.
@@ -331,8 +331,8 @@ onödan.
 
 Därför håller de spelare som bedömer motståndarna reda på de andra: hur ofta de
 synar, hur ofta de bluffar, och om de går att genomskåda. Det är en gissning,
-inte ett facit. Axel och Berit har profileringen noll och håller ingen bild
-alls.
+inte ett facit. Axel och Berit har motståndarprofileringen noll och håller ingen
+bild alls.
 
 Gissningen styr spelarens egna drag. Tror hen att motståndaren bluffar synar hen
 oftare. Tror hen att motståndaren är lätt att genomskåda höjer hen hellre än
@@ -676,16 +676,17 @@ du titta på två frågor:
 
 - Vilken spelstil som vinner oftast. Här finns bara ett mått: den som står kvar
   sist har vunnit, för den som mist tre liv är ute. Det finns ingen poängliga.
-- Om profileringen lönar sig. Cecilia, David och Elsa bedömer motståndarna,
-  Axel och Berit inte alls. Varje variant lyfter också en egen dimension, så
-  skillnaden mot Berit är inte ren bedömning. Syns profileringen ändå, eller
-  väger tur och bordets övriga spelare tyngre?
+- Om motståndarprofileringen lönar sig. Cecilia, David och Elsa bedömer
+  motståndarna, Axel och Berit inte alls. Varje variant lyfter också en egen
+  dimension, så skillnaden mot Berit är inte ren bedömning. Syns
+  motståndarprofileringen ändå, eller väger tur och bordets övriga spelare
+  tyngre?
 
-Om det sista: `reading` är medvetet satt lågt, och taket för hur mycket
-profileringen får väga är strängt. Det betyder inte att det är värdelöst
-att bedöma motståndarna – det betyder att LLM:en inte vill överskatta en
-gissning byggd på få synar. Om profileringen inte syns i siffrorna är det en
-upplysning om bedömningsmodellen, inte om spelet.
+Om det sista: `opponent_profiling` är medvetet satt lågt, och taket för hur mycket
+motståndarprofileringen får väga är strängt. Det betyder inte att det är
+värdelöst att bedöma motståndarna – det betyder att LLM:en inte vill överskatta
+en gissning byggd på få synar. Om motståndarprofileringen inte syns i siffrorna
+är det en upplysning om bedömningsmodellen, inte om spelet.
 
 En viktig varning: enstaka matcher säger nästan ingenting. Meier har hög
 slump i sig, och flera spelare med liv som tar slut gör att en enskild match kan
