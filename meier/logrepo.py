@@ -1,7 +1,7 @@
 """Automatisk incheckning av matchloggar till ett separat GitHub-repo.
 
 Varje matchserie skrivs som en egen JSONL-fil med datum och klockslag i
-namnet, i en klon av loggrepet. Efter varje färdig match checkas filen in
+namnet, i katalogen ``matchserie/`` i en klon av loggrepet. Efter varje färdig match checkas filen in
 (commit + push) så att resultatet finns kvar även om miljön rivs.
 
 Token skickas till git via en credential-helper som läser den från en fil,
@@ -37,8 +37,18 @@ def _env(name: str, default: str = "") -> str:
     return os.environ.get(name, default).strip()
 
 
+#: Katalogen i loggrepet där serieloggarna ligger. Simuleringarna har en egen
+#: (``simulering.MAPPA``), så att de två slagen av innehåll inte blandas.
+MAPPA = "matchserie"
+
+
 def logs_dir() -> Path:
     return Path(_env("MEIER_LOGS_DIR", DEFAULT_DIR))
+
+
+def series_dir(directory: Path | str | None = None) -> Path:
+    """Katalogen för serieloggarna, i en klon eller i den lokala reserven."""
+    return (Path(directory) if directory else logs_dir()) / MAPPA
 
 
 def logs_repo() -> str:
@@ -278,7 +288,7 @@ class LogRepo:
         if sync:
             self.sync()
         out: list[dict] = []
-        for p in sorted(self.directory.glob("*.jsonl")):
+        for p in sorted(series_dir(self.directory).glob("*.jsonl")):
             try:
                 stat = p.stat()
             except OSError:
@@ -294,7 +304,7 @@ class LogRepo:
 
     def log_path(self, name: str) -> Path:
         """Sökväg till en logg i klonen. Skyddar mot sökvägar utanför klonen."""
-        path = self.directory / check_name(name)
+        path = series_dir(self.directory) / check_name(name)
         if not path.is_file():
             raise LogRepoError(f"Loggen finns inte: {name}")
         return path
@@ -334,7 +344,7 @@ class LogRepo:
         veta hur incheckningen gick. Ogiltiga namn kastar däremot
         :class:`LogRepoError` — de ska aldrig nå git.
         """
-        paths = [self.directory / check_name(n) for n in names]
+        paths = [series_dir(self.directory) / check_name(n) for n in names]
         removed = 0
         for path in paths:
             proc = self._git("rm", "-q", "--", str(path), check=False)

@@ -372,10 +372,11 @@ lower claim). Multiple agents with distinct roles can also play full games.
   download; when the run is done the whole run is checked in **once**, as one
   file under `simuleringar/` in the log repo (`simulering.checka_in`). The
   folder is deliberate: one row per simulation is a different kind of content
-  than a match protocol, so it must not mix with the series logs at the repo
-  root. The local copies live in the same directory as the series and are
-  skipped by the analysis list (`simulering.FILPREFIX`). A failed push leaves
-  the local copy and says so in `push_status`.
+  than a match protocol, so it must not mix with the series logs, which live in
+  `matchserie/` (`logrepo.MAPPA` + `logrepo.series_dir()`). The local copies
+  live in the same directory as the series and are skipped by the analysis list
+  (`simulering.FILPREFIX`). A failed push leaves the local copy and says so in
+  `push_status`.
   `filnamn` writes the stamp in UTC, like the series names. `last-sim.json`
   points at the file, so the tab shows the last run (and how the check-in
   went) after a restart. There is no total across the run's simulations — the

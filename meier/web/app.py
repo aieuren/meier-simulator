@@ -707,8 +707,14 @@ class _MatchJob:
                 self.push_status = f"Incheckning avstängd: {exc}"
                 repo = None
         if repo is not None:
-            path = repo.directory / logrepo.series_filename()
+            path = logrepo.series_dir(repo.directory) / logrepo.series_filename()
+            try:
+                path.parent.mkdir(parents=True, exist_ok=True)
+            except OSError as exc:
+                self.push_status = f"Kunde inte skapa {path.parent}: {exc}"
         else:
+            # Den lokala reserven ligger kvar platt: den är en undantagskatalog
+            # i /workspace, inte loggrepet, och inget man bläddrar i.
             path = _local_log_dir() / logrepo.series_filename()
             # En lokal serie får eget namn, så att en ny körning inte skriver
             # över den förra. Incheckade serier har redan datum i namnet.
@@ -1220,7 +1226,7 @@ def _path_for_log(entry: dict) -> Path:
     """Sökvägen till en logg, antingen i loggrepet eller lokalt."""
     if entry.get("local"):
         return _local_log_dir() / entry["name"]
-    return logrepo.LogRepo().directory / entry["name"]
+    return logrepo.series_dir(logrepo.LogRepo().directory) / entry["name"]
 
 
 class _SelectLogsRequest(BaseModel):
@@ -1280,7 +1286,7 @@ def analysis_delete(req: _DeleteLogsRequest) -> dict:
 
     repo = logrepo.LogRepo()
     local_dir = _local_log_dir()
-    in_repo = [n for n in names if (repo.directory / n).is_file()]
+    in_repo = [n for n in names if (logrepo.series_dir(repo.directory) / n).is_file()]
     local = [n for n in names if (local_dir / n).is_file()]
     if not in_repo and not local:
         raise HTTPException(status_code=404, detail="Loggarna finns inte längre.")

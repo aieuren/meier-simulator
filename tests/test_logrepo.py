@@ -99,17 +99,25 @@ def test_series_label_falls_back_to_the_name():
     assert logrepo.parse_series_time("trasig.jsonl") is None
 
 
+def _serie(work: Path, namn: str) -> Path:
+    """Lägg en seriefil där serierna ska ligga, i klonen."""
+    katalog = logrepo.series_dir(work)
+    katalog.mkdir(parents=True, exist_ok=True)
+    path = katalog / namn
+    path.write_text('{"game": 1}\n', encoding="utf-8")
+    return path
+
+
 def test_commit_and_push_publishes_the_file(log_repo):
     repo, remote, work = log_repo
-    path = work / "2026-11-12-014813.jsonl"
-    path.write_text('{"game": 1}\n', encoding="utf-8")
+    path = _serie(work, "2026-11-12-014813.jsonl")
 
     status = repo.commit_and_push(path, "Meier: 1 match")
 
     assert "pushat" in status.lower()
-    # Filen ska finnas i fjärren efter push.
+    # Filen ska finnas i fjärren efter push, i seriekatalogen.
     names = _git("--git-dir", str(remote), "ls-tree", "-r", "--name-only", "HEAD").stdout
-    assert "2026-11-12-014813.jsonl" in names
+    assert "matchserie/2026-11-12-014813.jsonl" in names
     # Och en commit ska ha skapats.
     log = _git("--git-dir", str(remote), "log", "--oneline", "HEAD").stdout
     assert "Meier: 1 match" in log
@@ -128,8 +136,7 @@ def test_push_failure_is_reported_not_raised(log_repo):
     repo, remote, work = log_repo
     # Gör fjärren oåtkomlig.
     subprocess.run(["rm", "-rf", str(remote)], check=True)
-    path = work / "2026-11-12-014813.jsonl"
-    path.write_text('{"game": 1}\n', encoding="utf-8")
+    path = _serie(work, "2026-11-12-014813.jsonl")
 
     status = repo.commit_and_push(path, "Meier: 1 match")
 
@@ -152,8 +159,7 @@ def test_ensure_clone_without_token_raises(tmp_path: Path):
 def test_delete_logs_removes_the_file_from_the_remote(log_repo):
     """Borttagningen ska gå till fjärren, inte bara till disk."""
     repo, remote, work = log_repo
-    path = work / "2026-11-12-014813.jsonl"
-    path.write_text('{"game": 1}\n', encoding="utf-8")
+    path = _serie(work, "2026-11-12-014813.jsonl")
     repo.commit_and_push(path, "Meier: 1 match")
 
     status = repo.delete_logs(["2026-11-12-014813.jsonl"], "Meier: tar bort 1 logg")
@@ -169,8 +175,7 @@ def test_delete_logs_removes_the_file_from_the_remote(log_repo):
 def test_delete_logs_handles_a_file_that_was_never_committed(log_repo):
     """En olokaliserad fil i klonen ska gå att ta bort utan att git klagar."""
     repo, remote, work = log_repo
-    path = work / "2026-11-12-020000.jsonl"
-    path.write_text('{"game": 2}\n', encoding="utf-8")
+    path = _serie(work, "2026-11-12-020000.jsonl")
 
     status = repo.delete_logs(["2026-11-12-020000.jsonl"], "städar")
 
@@ -187,14 +192,35 @@ def test_delete_logs_rejects_names_outside_the_clone(log_repo):
 
 def test_delete_logs_reports_push_failure(log_repo):
     repo, remote, work = log_repo
-    path = work / "2026-11-12-030000.jsonl"
-    path.write_text('{"game": 3}\n', encoding="utf-8")
+    path = _serie(work, "2026-11-12-030000.jsonl")
     repo.commit_and_push(path, "Meier: 1 match")
     subprocess.run(["rm", "-rf", str(remote)], check=True)
 
     status = repo.delete_logs(["2026-11-12-030000.jsonl"], "städar")
 
     assert "misslyckades" in status.lower()
+
+
+def test_list_logs_reads_the_series_folder_only(log_repo):
+    """Serierna listas ur matchserie/, inte ur klonens rot."""
+    repo, _remote, work = log_repo
+    _serie(work, "2026-11-12-014813.jsonl")
+    (work / "2026-11-13-014813.jsonl").write_text('{"game": 1}\n', encoding="utf-8")
+
+    namn = [e["name"] for e in repo.list_logs(sync=False)]
+
+    assert namn == ["2026-11-12-014813.jsonl"]
+
+
+def test_log_path_finds_a_series_in_the_folder(log_repo):
+    repo, _remote, work = log_repo
+    _serie(work, "2026-11-12-014813.jsonl")
+
+    assert repo.log_path("2026-11-12-014813.jsonl") == (
+        work / "matchserie" / "2026-11-12-014813.jsonl"
+    )
+    with pytest.raises(logrepo.LogRepoError):
+        repo.log_path("../rymmer.jsonl")
 
 
 def test_newest_first_sorts_on_the_stamp_in_the_name():

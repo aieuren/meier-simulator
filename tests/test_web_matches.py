@@ -354,8 +354,8 @@ def test_check_in_runs_even_when_client_says_no(monkeypatch, tmp_path):
     data = _wait_done(client)
 
     assert data["error"] is None
-    # Filen hamnade i klonen, inte i den lokala katalogen.
-    assert (clone / data["file"]).exists()
+    # Filen hamnade i klonen, i seriekatalogen, inte i den lokala katalogen.
+    assert (clone / "matchserie" / data["file"]).exists()
     assert "Incheckat" in data["push_status"]
 
 
