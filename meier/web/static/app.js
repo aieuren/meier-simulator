@@ -1447,6 +1447,13 @@ function outcomeTable(split) {
 
 // Vinstfrekvens per förmågenivå. Grupperat på nivå, inte på spelare, så att
 // serien svarar på vilka förmågor som lönar sig.
+const ABILITY_LABELS = {
+  caution: "Försiktighet",
+  statistics_trust: "Statistiktilltro",
+  unpredictability: "Oförutsägbarhet",
+  opponent_profiling: "Motståndarprofilering",
+};
+
 function abilityTables(abilities) {
   const keys = Object.keys(abilities || {});
   if (!keys.length) return "";
@@ -1473,7 +1480,7 @@ function abilityTables(abilities) {
       return `
         <table class="stat-table">
           <thead><tr>
-            <th>${ability}</th><th>Spelare</th><th>Matcher</th><th>Vinst%</th>
+            <th>${ABILITY_LABELS[ability] || ability}</th><th>Spelare</th><th>Matcher</th><th>Vinst%</th>
             <th>Snitt liv −</th><th>Bluff%</th><th>Syn%</th><th>Syn träffar</th>
           </tr></thead>
           <tbody>${rows}</tbody>
