@@ -1187,12 +1187,18 @@ def analysis_match(source: str, game: int) -> dict:
 
 
 def _local_log_files() -> list[dict]:
-    """JSONL-serier i den lokala katalogen, nyaste först."""
+    """JSONL-serier i den lokala katalogen, nyaste först.
+
+    Simuleringskörningarna ligger i samma katalog men hoppas över: de är en rad
+    per simulering, inte ett matchprotokoll, och ger inga tabeller i analysen.
+    """
     directory = _local_log_dir()
     out: list[dict] = []
     if not directory.is_dir():
         return out
     for p in sorted(directory.glob("*.jsonl")):
+        if p.name.startswith(simulering.FILPREFIX):
+            continue
         try:
             stat = p.stat()
         except OSError:
@@ -1331,9 +1337,9 @@ def analysis_ask(req: AnalysisAskRequest) -> dict:
 #
 # Skillnaden mot matchserien är vad som sparas. Serien skriver varje match med
 # alla händelser; simuleringen skriver en rad per simulering med den dragna profilen
-# och nyckeltalen. Filen hamnar i /workspace och checkas inte in i loggrepet:
-# den är underlag för jämförelser över tid, inte ett protokoll att läsa matcher
-# ur.
+# och nyckeltalen. Körningen checkas in samlad när alla simuleringar är klara,
+# under simuleringar/ i loggrepet — skilt från serieloggarna, eftersom det är
+# ett annat slags innehåll. Den lokala kopian ligger kvar för nedladdning.
 
 _SIM_POINTER = "last-sim.json"
 
@@ -1409,6 +1415,7 @@ class _SimJob:
         self.current = 0
         self.match_no = 0
         self.file: Path | None = None
+        self.push_status: str | None = None
         self.started_at = time.time()
         self.finished_at: float | None = None
         self.running = True
@@ -1441,6 +1448,9 @@ class _SimJob:
                     with self.lock:
                         self.rows.append(row)
                         self.done += 1
+            self.push_status = simulering.checka_in(
+                path, antal=self.simulations, matcher=self.matches
+            )
         except Exception as exc:  # pragma: no cover - skyddsnät
             self.error = f"Oväntat fel: {exc}"
         finally:
@@ -1450,6 +1460,7 @@ class _SimJob:
             info = _sim_pointer()
             if info:
                 info["finished_at"] = self.finished_at
+                info["push_status"] = self.push_status
                 _write_sim_pointer(info)
 
     def _on_progress(self, nr: int, match_nr: int, antal: int) -> None:
@@ -1471,7 +1482,8 @@ class _SimJob:
                 "error": self.error,
                 "file": self.file.name if self.file else None,
                 "rows": rows,
-                "totals": simulering.sammanstall(rows),
+                "push_status": self.push_status,
+                "sim_folder": simulering.MAPPA,
                 "started_at": self.started_at,
                 "finished_at": self.finished_at,
                 "download_url": "/api/sim/download",
@@ -1539,7 +1551,8 @@ def _sim_status_from_file() -> dict:
         "error": None,
         "file": path.name if path is not None else None,
         "rows": rows,
-        "totals": simulering.sammanstall(rows),
+        "push_status": info.get("push_status"),
+        "sim_folder": simulering.MAPPA,
         "started_at": info.get("started_at"),
         "finished_at": info.get("finished_at"),
         "download_url": "/api/sim/download",

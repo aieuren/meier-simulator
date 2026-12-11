@@ -10,16 +10,30 @@ Det som sparas är en rad per simulering: den dragna profilen med taktik, och
 nyckeltalen med **vinster först**. Matcherna i sig sparas inte. Simuleringen är
 till för mönster över många simuleringar, inte för att läsa enskilda matcher — den
 detaljnivån finns i matchserien.
+
+Hela körningen checkas in i loggrepet som en fil, under ``simuleringar/``. Där
+ligger simuleringarna för sig, skilda från serieloggarna i roten: en rad per
+simulering är ett annat slags innehåll än ett matchprotokoll.
 """
 
 from __future__ import annotations
 
+import shutil
 import time
-from datetime import datetime
+from datetime import datetime, timezone
+from pathlib import Path
 from typing import Any, Callable, Iterator
 
+from . import logrepo
 from .agents.roster import ROSTER
 from .match import run_matches, summarize
+
+#: Katalogen i loggrepet där körningarna hamnar. Serieloggarna ligger i roten.
+MAPPA = "simuleringar"
+
+#: Prefix i körningens filnamn. Analysen hoppar över filer med det: en
+#: simuleringsrad är inte ett matchprotokoll och ger inga tabeller.
+FILPREFIX = "simuleringar-"
 
 #: Spelaren som spelar räkneregel i varje simulering.
 RÄKNARSPELARE = "axel"
@@ -48,9 +62,13 @@ Progress = Callable[[int, int, int], None]
 
 
 def filnamn(nu: float | None = None) -> str:
-    """Filnamn för en simuleringskörning, med tiden i namnet."""
-    t = datetime.fromtimestamp(nu if nu is not None else time.time())
-    return f"simuleringar-{t:%Y-%m-%d-%H%M%S}.jsonl"
+    """Filnamn för en simuleringskörning, med tiden i namnet.
+
+    Tidsstämpeln skrivs i UTC, som seriernas. Containern kan stå i en annan
+    tidszon än den som läser filen, och en stämpel utan zon går då inte att tolka.
+    """
+    t = datetime.fromtimestamp(nu if nu is not None else time.time(), timezone.utc)
+    return f"{FILPREFIX}{t:%Y-%m-%d-%H%M%S}.jsonl"
 
 
 def _spelare(profiler: list[dict[str, Any]], summary: dict[str, Any]) -> list[dict]:
@@ -140,29 +158,32 @@ def kör_simuleringar(
         yield _rad(nr, records, started, time.time(), liv)
 
 
-def sammanstall(rows: list[dict]) -> dict:
-    """Summera simuleringarna: matcher och vinster per roll, över alla simuleringar.
+def checka_in(path: Path, *, antal: int, matcher: int) -> str:
+    """Lägg en färdig körning i loggrepet under :data:`MAPPA` och pusha.
 
-    Bara räkning, ingen tolkning. Vinster först, för det är dem en simulering
-    jämför.
+    Körningen checkas in samlad: en fil per körning, med en rad per simulering,
+    när alla simuleringar är klara. Filen kopieras, så den lokala kopian och
+    nedladdningen finns kvar även om pushen inte går igenom. Returnerar en
+    statusrad; fel kastas inte, för körningen är redan klar och sparad lokalt.
     """
-    per_roll: dict[str, dict] = {}
-    for row in rows:
-        for s in row.get("spelare") or []:
-            roll = s.get("roll")
-            if not roll:
-                continue
-            b = per_roll.setdefault(
-                roll,
-                {"roll": roll, "namn": s.get("namn"), "simuleringar": 0, "matcher": 0, "vinster": 0},
-            )
-            b["simuleringar"] += 1
-            b["matcher"] += s.get("matcher") or 0
-            b["vinster"] += s.get("vinster") or 0
-    for b in per_roll.values():
-        b["vinst_andel"] = b["vinster"] / b["matcher"] if b["matcher"] else None
-    return {
-        "simuleringar": len(rows),
-        "matcher": sum(row.get("matcher") or 0 for row in rows),
-        "spelare": sorted(per_roll.values(), key=lambda b: (-b["vinster"], b["namn"] or "")),
-    }
+    if not logrepo.push_enabled():
+        return "Incheckning avstängd (MEIER_LOGS_PUSH=0)."
+    repo = logrepo.LogRepo()
+    try:
+        repo.ensure_clone()
+        repo.sync()
+    except logrepo.LogRepoError as exc:
+        return f"Incheckning avstängd: {exc}"
+
+    namn = path.name
+    try:
+        katalog = repo.directory / MAPPA
+        katalog.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(path, katalog / namn)
+    except OSError as exc:
+        return f"Incheckning misslyckades: {exc}"
+
+    storlek = f"{antal} simuleringar om {matcher} matcher" if antal != 1 else (
+        f"1 simulering om {matcher} matcher"
+    )
+    return repo.commit_and_push(katalog / namn, f"Meier: {storlek} ({namn})")

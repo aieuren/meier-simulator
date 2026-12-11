@@ -1795,13 +1795,13 @@ async function pollMatchSeries() {
       }
       const name = data.file ? ` (${data.file})` : "";
       status.textContent = `Klart: ${data.done} matcher spelade${name}.`;
-      if (data.push_status) status.textContent += ` ${data.push_status}.`;
+      if (data.push_status) status.textContent += pushLine(data.push_status);
       setupQuota();
       btn.disabled = false;
       return;
     }
     status.textContent = matchProgressText(data);
-    if (data.push_status) status.textContent += ` ${data.push_status}.`;
+    if (data.push_status) status.textContent += pushLine(data.push_status);
   }
 }
 async function setupLogRepo() {
@@ -1848,6 +1848,11 @@ function antal(n, en, flera) {
   return `${n} ${n === 1 ? en : flera}`;
 }
 
+//: Incheckningens statusrad som en mening, utan att punkten dubblas.
+function pushLine(text) {
+  return ` ${String(text).replace(/\.$/, "")}.`;
+}
+
 function simProgressText(data) {
   const delar = [
     `${data.done} av ${antal(data.count, "simulering", "simuleringar")} klara`,
@@ -1863,8 +1868,6 @@ function simProgressText(data) {
 
 function clearSimResults() {
   $("simRows").innerHTML = "";
-  $("simTotals").hidden = true;
-  $("simTotalsBody").innerHTML = "";
   $("simDownload").hidden = true;
   $("simFileHint").hidden = true;
   _simRendered = 0;
@@ -1959,6 +1962,7 @@ async function pollSim() {
       status.className = "session-status";
       const name = data.file ? ` (${data.file})` : "";
       status.textContent = `Klart: ${antal(data.done, "simulering", "simuleringar")}${name}.`;
+      if (data.push_status) status.textContent += pushLine(data.push_status);
       btn.disabled = false;
       return;
     }
@@ -1988,7 +1992,8 @@ async function resumeSim() {
     $("simStatus").hidden = false;
     $("simStatus").textContent =
       `Senast körda simuleringar${data.file ? ` (${data.file})` : ""}: ` +
-      `${antal(data.done, "simulering", "simuleringar")}.`;
+      `${antal(data.done, "simulering", "simuleringar")}.` +
+      (data.push_status ? pushLine(data.push_status) : "");
   }
 }
 
@@ -2046,37 +2051,6 @@ function simRowElement(row) {
   return el;
 }
 
-function renderSimTotals(data) {
-  const box = $("simTotals");
-  const body = $("simTotalsBody");
-  if (!box || !body) return;
-  const totals = data.totals || {};
-  const spelare = totals.spelare || [];
-  if (!spelare.length) {
-    box.hidden = true;
-    body.innerHTML = "";
-    return;
-  }
-  const rader = spelare
-    .map(
-      (s) =>
-        `<tr><td>${s.namn}</td><td>${s.simuleringar}</td>` +
-        `<td>${s.matcher}</td><td>${s.vinster}</td>` +
-        `<td>${pct(s.vinst_andel)}</td></tr>`
-    )
-    .join("");
-  body.innerHTML =
-    `<p class="hint">${antal(totals.simuleringar, "simulering", "simuleringar")}, ` +
-    `${antal(totals.matcher, "match", "matcher")}. ` +
-    `Räkning över alla simuleringar, ingen tolkning.</p>` +
-    `<table class="stat-table">` +
-    `<thead><tr><th scope="col">Spelare</th><th scope="col">Simuleringar</th>` +
-    `<th scope="col">Matcher</th><th scope="col">Vinster</th>` +
-    `<th scope="col">Vinst%</th></tr></thead>` +
-    `<tbody>${rader}</tbody></table>`;
-  box.hidden = false;
-}
-
 function renderSim(data) {
   const rows = data.rows || [];
   for (const row of rows) {
@@ -2086,7 +2060,6 @@ function renderSim(data) {
     $("simRows").prepend(el);
     _simRendered = Math.max(_simRendered, row.simulering || 0);
   }
-  renderSimTotals(data);
   if (rows.length) {
     $("simDownload").hidden = false;
     if (data.file) $("simDownloadLink").setAttribute("download", data.file);
@@ -2095,8 +2068,8 @@ function renderSim(data) {
     const hint = $("simFileHint");
     hint.hidden = false;
     hint.textContent =
-      `Sparat i ${data.file}, en rad per simulering. Filen checkas inte in i ` +
-      `loggrepet; den ligger kvar i /workspace och går att ladda ner här.`;
+      `Sparat som ${data.file}, en rad per simulering, och incheckat i ` +
+      `loggrepet under ${data.sim_folder}/.`;
   }
 }
 
