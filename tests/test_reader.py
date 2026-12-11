@@ -41,6 +41,9 @@ class FakeLLM:
         return (
             '{"estimated_call": 0.7, "estimated_bluff": 0.9, '
             '"estimated_predictability": 0.3, "type": "bluffbenägen", '
+            '"estimated_caution": 0.2, "estimated_statistics_trust": 0.8, '
+            '"estimated_unpredictability": 0.4, '
+            '"estimated_opponent_profiling": null, '
             f'"confidence": {self.confidence}}}'
         )
 
@@ -226,6 +229,31 @@ def test_confidence_grows_as_more_calls_are_revealed():
         seen.append(_assess(reader, tracker, "bluffare").bluff_confidence)
     assert seen[0] < seen[1] < seen[2]
     assert seen == sorted(seen)
+
+
+def test_the_reader_guesses_the_four_traits_one_at_a_time():
+    """Modellens gissningar ska hamna i profilen, och bara de som gavs."""
+    tracker = _tracker_with_bluffer()
+    profile = _assess(OpponentReader(llm=FakeLLM()), tracker, "bluffare")
+    assert profile.guessed["caution"] == pytest.approx(0.2)
+    assert profile.guessed["statistics_trust"] == pytest.approx(0.8)
+    assert profile.guessed["unpredictability"] == pytest.approx(0.4)
+    # Modellen svarade null om profileringen: då är den inte bedömd.
+    assert "opponent_profiling" not in profile.guessed
+
+
+def test_the_summary_shows_what_she_answered_and_whom_she_met():
+    """Bedömaren ska se det en människa ser: vad hon svarade på och mot vem."""
+    tracker = OpponentTracker()
+    for _ in range(3):
+        tracker.observe_decision("bluffare", "syna", claim=41, holder="axel")
+        tracker.observe_decision("bluffare", "skicka", claim=21, holder="berit")
+    llm = FakeLLM()
+    _assess(OpponentReader(llm=llm), tracker, "bluffare")
+    assert "Vad hon svarade på" in llm.last_user
+    assert "band 0" in llm.last_user
+    assert "axel: synade 3 av 3" in llm.last_user
+    assert "berit: synade 0 av 3" in llm.last_user
 
 
 def test_reader_never_sends_hidden_information():

@@ -166,6 +166,7 @@ class StrategicAgent(Agent):
             call_confidence=profile.call_confidence,
             bluff_confidence=profile.bluff_confidence,
             predictability=profile.predictability,
+            traits=profile.describe_traits(),
         )
         # En spelare som bedömer noga får också veta hur mycket bilden bör väga.
         # Utan den raden behandlar modellen en tunn gissning som ett faktum.

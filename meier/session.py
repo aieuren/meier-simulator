@@ -636,9 +636,14 @@ class Session:
         if self.tracker is not None:
             self.tracker.observe_claim(player_name, kind=kind)
 
-    def _notify_decision(self, player_name: str, action: str) -> None:
+    def _notify_decision(
+        self, player_name: str, action: str, *, claim: int, holder: str
+    ) -> None:
+        """Ett svar är offentligt: både vad som sades och vem som bar det."""
         if self.tracker is not None:
-            self.tracker.observe_decision(player_name, action)
+            self.tracker.observe_decision(
+                player_name, action, claim=claim, holder=holder
+            )
 
     def _notify_reveal(
         self, bearer_idx: int, *, kind: str, was_bluff: bool, claim: int
@@ -942,11 +947,15 @@ class Session:
         decision = self._ask_decide(player, claim)
 
         if decision.action == "syna":
-            self._notify_decision(player.name, "syna")
+            self._notify_decision(
+                player.name, "syna", claim=claim, holder=self.name_of(self.holder)
+            )
             return self._resolve_call(player, decision)
 
         if decision.action == "slå":
-            self._notify_decision(player.name, "slå")
+            self._notify_decision(
+                player.name, "slå", claim=claim, holder=self.name_of(self.holder)
+            )
             # Spelaren skakar bägaren på nytt. Reglerna låter spelaren lyfta på
             # locket på sitt eget slag; att avstå är ett eget val (fintaktik).
             dice = rules.roll(self.rng)
@@ -982,7 +991,9 @@ class Session:
             return entry
 
         # Skicka vidare: samma påstående går vidare. Spelaren tar över ansvaret för påståendet.
-        self._notify_decision(player.name, "skicka")
+        self._notify_decision(
+            player.name, "skicka", claim=claim, holder=self.name_of(self.holder)
+        )
         # Att skicka vidare är också ett påstående: spelaren tar över ansvaret
         # för det utan att ha tittat.
         self._notify_claim(player.name, kind="sent_on")

@@ -39,6 +39,7 @@ här står bara termen och en rad om vad den är.
 | Bära påståendet | Att vara den som betalar om påståendet fälls. |
 | Försiktighet (`caution`) | Parametern som styr hur gärna spelaren undviker risk. |
 | Genomskåda | Att kunna förutse en spelares drag ur mönstret. |
+| Gissning (`guessed`) | Bedömarens tro om en av motståndarens fyra egenskaper, en i taget. |
 | Grundtaktik (`BasePolicy`) | Den fasta räkneregeln som spelar när LLM:en är av. |
 | Höja | Att säga ett strikt högre påstående än det som står. |
 | Kliv | Hur många steg över det som stod ett påstående ligger. Synligt för alla. |

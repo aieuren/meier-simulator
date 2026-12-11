@@ -1825,7 +1825,7 @@ gone — replaced by four neutral-named players in `meier/agents/roster.py`:
   alone what the numbers mean. The reader is fed only
   `tracker.evidence(player)` — never the session log — so it cannot see hidden
   dice. Ask "who judges?" and the answer is: the LLM. The secretary only writes.
-- `OpponentProfile` has `call_rate`, `bluff_rate`, `bluff_by_band`,
+- `OpponentProfile` has `call_rate`, `bluff_rate`, `bluff_by_band`, `guessed`,
   `predictability`, `kind`, `call_confidence`, `bluff_confidence`, `source`.
   `source` is `"llm"`, `"statistik"` (fallback without LLM) or `"bordet"` (no
   data). `call_rate` and `bluff_rate` are **absolute**: the player's own share of
@@ -1995,6 +1995,42 @@ namnet. Serier som checkats in före bytet ligger i `matchserier/` utan undantag
 – det finns ingen gammal katalog kvar att falla tillbaka på. Ser fliken
 Matchanalys tom ut efter ett byte, är det klonen som inte hunnit hämta:
 `git -C /workspace/meier-logs pull --rebase`.
+
+## Fyra egenskaper gissas, en i taget (2026-11-26)
+
+Bedömningen var en tabell över vad motståndaren gjort, inte ett omdöme om
+henne. Nu bär `OpponentProfile.guessed` spelarens **tro** om hennes fyra
+egenskaper — samma fyra hon själv har (`TRAITS`: `caution`,
+`statistics_trust`, `unpredictability`, `opponent_profiling`) — och varje
+egenskap gissas för sig ur det som hör till just den:
+
+* `caution_guess`: `1/(1+hennes synfrekvens/bordets)`. Som bordet → 0,5.
+* `statistics_trust_guess`: skillnaden i synfrekvens mellan de låga och de höga
+  banden, delad med 0,5. En som synar lågt och lägger sig för högt räknar.
+* `unpredictability_guess`: `decision_variety`, alltså hur mycket hon varierar.
+* `opponent_profiling_guess`: spridningen i synfrekvens mellan de motståndare
+  hon mött minst `GUESS_MIN_MEETINGS` gånger. Behandlar hon alla lika blir den 0.
+
+För det krävdes att spåraren ser **vad** och **vem** ett svar gällde:
+`observe_decision(player, action, claim=..., holder=...)`, som `session.py`
+matar med `pending_claim` och `self.holder`. Räkningen hamnar i
+`decisions_by_band`/`calls_by_band` och `decisions_by_holder`/`calls_by_holder`
+och följer med i `evidence()`.
+
+Regler: en egenskap i taget (ingen gissning lånar underlag från en annan), och
+en egenskap som underlaget inte räcker för **utelämnas** — aldrig 0,5, som
+skulle läsas som "medel". `guess_all` samlar de som går; `describe_traits()`
+gör dem till en mening ("Hon väger risk mot vinst, räknar hårt på
+sannolikheterna …") som går till agenten via `describe_opponent(traits=...)`
+och till loggen som `guessed`.
+
+Med LLM svarar modellen på fyra frågor, en per egenskap
+(`estimated_caution` …), och får underlaget för varje: `_faced` (svar per band)
+och `_against` (synar per motståndare). Utan LLM räknar `statistical_profile`
+samma fyra ur samma siffror.
+
+Gissningarna styr inga trösklar. Dragets sannolikheter räknas fortfarande ur de
+uppmätta frekvenserna; omdömet når agenten som text och loggen som data.
 
 ## Bedömningen räknas per fält och per band (2026-11-26)
 

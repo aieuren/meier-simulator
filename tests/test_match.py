@@ -640,7 +640,8 @@ def test_record_carries_what_the_players_thought_of_each_other():
     names = {p["name"] for p in d["players"]}
     fields = {
         "call_rate", "bluff_rate", "predictability",
-        "kind", "call_confidence", "bluff_confidence", "bluff_by_band", "source",
+        "kind", "call_confidence", "bluff_confidence", "bluff_by_band",
+        "guessed", "source",
     }
     for view in d["reads"]:
         assert view["agent"] in names

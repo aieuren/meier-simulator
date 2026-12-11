@@ -64,8 +64,24 @@ _SYSTEM = (
     "ger låg confidence.\n"
     "  type: en kort etikett på svenska, t.ex. 'bluffbenägen', 'försiktig', "
     "'oförutsägbar' eller 'okänd'.\n"
+    "\n"
+    "Gissa dig sedan till hennes fyra egenskaper, en i taget, 0–1. Sätt null "
+    "på den du inte sett något som pekar åt något håll för:\n"
+    "  estimated_caution: hur rädd hon är om sina liv. Synar hon ofta och "
+    "tidigt är hon orädd (lågt tal); ger hon hellre upp än synar är hon "
+    "försiktig (högt tal).\n"
+    "  estimated_statistics_trust: hur mycket hon går på oddsen. Följer synarna "
+    "påståendets nivå — låga påståenden synas, höga läggs — räknar hon (högt "
+    "tal). Synar hon huller om buller, eller alltid, gör hon det inte (lågt).\n"
+    "  estimated_unpredictability: hur svår hon är att förutse. Gör hon samma "
+    "sak i samma läge är talet lågt; överraskar hon är det högt.\n"
+    "  estimated_opponent_profiling: hur mycket hon spelar motståndaren i "
+    "stället för korten. Behandlar hon olika spelare olika — synar den kände "
+    "bluffaren, lägger sig för den försiktige — är talet högt.\n"
     'Svara med JSON: {"estimated_call": 0.25, "estimated_bluff": 0.4, '
-    '"estimated_predictability": 0.5, "type": "...", "confidence": 0.0}'
+    '"estimated_predictability": 0.5, "estimated_caution": 0.5, '
+    '"estimated_statistics_trust": 0.5, "estimated_unpredictability": 0.5, '
+    '"estimated_opponent_profiling": 0.5, "type": "...", "confidence": 0.0}'
 )
 
 
@@ -81,6 +97,32 @@ def _optional_rate(value: Any) -> float | None:
 
 def _fmt_rate(value: Any) -> str:
     return "–" if value is None else f"{float(value):.2f}"
+
+
+def _faced(ev: dict) -> str:
+    """Vilka påståenden hon svarade på: nivåerna i band, lägst först."""
+    band = ev.get("decisions_by_band") or {}
+    if not band:
+        return "Vad hon svarade på: inget än"
+
+    delar = []
+    for i in sorted(band):
+        synar = (ev.get("calls_by_band") or {}).get(i, 0)
+        delar.append(f"band {i} (0 = lägst): synade {synar} av {band[i]}")
+    return "Vad hon svarade på — " + ", ".join(delar)
+
+
+def _against(ev: dict) -> str:
+    """Vem hon mötte, och hur ofta hon synade just den."""
+    mot = ev.get("decisions_by_holder") or {}
+    if not mot:
+        return "Vem hon mötte: ingen än"
+    synar = ev.get("calls_by_holder") or {}
+    delar = [
+        f"{namn}: synade {synar.get(namn, 0)} av {antal}"
+        for namn, antal in sorted(mot.items(), key=lambda rad: -rad[1])[:6]
+    ]
+    return "Vem hon mötte — " + ", ".join(delar)
 
 
 def _summarise(
@@ -124,6 +166,8 @@ def _summarise(
         "Svara med själva andelen (0,7 = sju av tio), inte med en avvikelse.",
         "",
         f"Synar som avgjorts vid bordet hittills (alla spelare): {table_reveals}",
+        _faced(ev),
+        _against(ev),
         f"Underlag om just hennes svar: {call_strength:.2f} av 1,00 "
         "(0 = inget svar än, 1 = gott om svar)",
         f"Underlag om just hennes facit: {bluff_strength:.2f} av 1,00 "
@@ -243,11 +287,31 @@ class OpponentReader:
             # Saknar modellen åsikt om förutsägbarheten lämnas fältet tomt.
             # Ett påhittat 0,5 skulle läsas som "ganska förutsägbar".
             predictability=None if estimated is None else _clamp01(estimated),
+            guessed=_guessed(data),
             kind=str(data.get("type") or "okänd")[:32],
             call_confidence=min(asked, tracker.call_confidence(player)),
             bluff_confidence=min(asked, tracker.bluff_confidence(player)),
             source="llm",
         )
+
+
+#: Modellens fält för de fyra egenskaperna.
+_GUESS_FIELDS = {
+    "caution": "estimated_caution",
+    "statistics_trust": "estimated_statistics_trust",
+    "unpredictability": "estimated_unpredictability",
+    "opponent_profiling": "estimated_opponent_profiling",
+}
+
+
+def _guessed(data: dict) -> dict[str, float]:
+    """Modellens gissningar om egenskaperna, en i taget. Tomma utelämnas."""
+    gissat: dict[str, float] = {}
+    for trait, field in _GUESS_FIELDS.items():
+        value = _optional_rate(data.get(field))
+        if value is not None:
+            gissat[trait] = value
+    return gissat
 
 
 def tracker_has_evidence(ev: dict) -> bool:

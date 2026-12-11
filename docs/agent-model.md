@@ -589,6 +589,44 @@ glida isär.
 Båda underlagen skickas med i sammanställningen till modellen, så den vet hur
 tunt det är när den dömer.
 
+### 6.04 Fyra egenskaper gissas, en i taget
+
+Profilen bär inte bara tal över vad motståndaren gjort. Den bär också
+bedömarens **gissning** om hennes fyra egenskaper — samma fyra som varje
+spelare själv har: försiktighet, statistiktilltro, oförutsägbarhet och
+motståndarprofilering. Det är en tro, inte en mätning, och den tas fram en
+egenskap i taget, som en människa läser av en motståndare vid bordet.
+
+| Egenskap | Det spelaren ser | Gissningen |
+|---|---|---|
+| Försiktighet | hur ofta hon synar jämfört med bordet | `1/(1+kvoten)`: synar hon som bordet blir det 0,5 |
+| Statistiktilltro | om synarna följer påståendets nivå | skillnaden i synfrekvens mellan låga och höga band, delad med 0,5 |
+| Oförutsägbarhet | om hon gör samma sak i samma läge | variationen i hennes svar |
+| Motståndarprofilering | om hon behandlar olika spelare olika | spridningen i synfrekvens mellan dem hon mött ofta |
+
+Tre saker gäller för alla fyra:
+
+- **En egenskap i taget.** Varje gissning bygger bara på det som hör till den
+  egenskapen. Att hon synar mycket säger något om försiktigheten och inget om
+  profileringen.
+- **Tomt är tomt.** Räcker inte underlaget lämnas egenskapen ogissad i stället
+  för att fyllas med 0,5. Ett mittental skulle läsas som "medel", och det är en
+  åsikt ingen har.
+- **Ord, inte bara tal.** Gissningarna skrivs ut som en mening till agenten
+  ("Hon väger risk mot vinst, räknar hårt på sannolikheterna …") och sparas i
+  loggen som `guessed`. Det är den meningen en människa hade sagt till sin
+  granne, inte procentsatserna.
+
+Med en LLM gör modellen gissningarna själv och får då underlaget för varje
+egenskap: vad hon svarade på, band för band, och vem hon mötte, motståndare för
+motståndare. Utan LLM räknas samma fyra ur samma siffror, så en serie utan
+nätverk får en bild den också.
+
+Gissningarna är ett omdöme, inte ett mått. De används där ett omdöme hör hemma:
+i orden agenten får läsa om motståndaren, och i analysen av vad spelarna trodde
+om varandra. Sannolikheterna i draget räknas fortfarande ur de uppmätta
+frekvenserna (6.06–6.07), så ett omdöme kan aldrig flytta en tröskel.
+
 ### 6.05 Klartext för människan
 
 Profilen är tekniska tal. För att en människa ska kunna se vad agenten *tror*

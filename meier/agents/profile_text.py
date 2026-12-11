@@ -132,6 +132,7 @@ def describe_opponent(
     call_confidence: float,
     bluff_confidence: float,
     predictability: float | None = None,
+    traits: str = "",
 ) -> str:
     """Beskriv en motståndare som spelaren har bedömt, i ord.
 
@@ -176,7 +177,8 @@ def describe_opponent(
         f"behöver, och för bluffbilden {_scale(bluff_confidence)} %."
     )
     detalj = f" Hon {', '.join(siffror)}." if siffror else ""
+    egenskaper = f" {traits}" if traits else ""
     return (
         f"{hedge} Hon verkar vara av typen \"{kind}\", med "
-        f"{call_words} och {bluff_words}.{detalj}{underlag} {readable}"
+        f"{call_words} och {bluff_words}.{detalj}{egenskaper}{underlag} {readable}"
     )

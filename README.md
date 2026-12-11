@@ -443,7 +443,7 @@ under Datamodellen – vad du kan fråga om.
 | `player_match` | spelare och match | `role`, `position`, `caution`/`statistics_trust`/`unpredictability`/`opponent_profiling`, `bluff_rate`, `call_rate`, `call_success_rate` |
 | `action` | spelåtgärd | `round`, `round_seq`, `action`, `claim`, `claim_steps`, `shown`, `claim_true`, `bluff`, `actor_lives`, `belief`, `ev_syna`, `ev_skicka`, `ev_sla`, `noise_cost` |
 | `round` | omgång | `start_shown`, `end_shown`, `rolls`, `claims`, `calls`, `lives_lost`, `ended_by` |
-| `read` | bedömare, motståndare och match | `bluff_by_band`, `predictability`, `call_confidence`, `bluff_confidence`, `true_predictability`, `predictability_error`, `decisions_seen` |
+| `read` | bedömare, motståndare och match | `bluff_by_band`, `guessed`, `predictability`, `call_confidence`, `bluff_confidence`, `true_predictability`, `predictability_error`, `decisions_seen` |
 
 Två kolumner är värda att peka på: `read.predictability_error` (skattning minus
 sanning, alltså hur rätt spelarna bedömer varandra) och `action.noise_cost` (vad

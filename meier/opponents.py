@@ -34,6 +34,18 @@ CLAIM_KINDS = ("looked", "unlooked", "sent_on", "full_lap")
 #: Med färre blir entropin ren slump och skulle se ut som en bedömning.
 VARIETY_MIN_DECISIONS = 4
 
+#: De fyra egenskaper en spelare kan gissa sig till om en motståndare. Samma
+#: fyra som en spelare själv har — det är dem man försöker läsa av.
+TRAITS = ("caution", "statistics_trust", "unpredictability", "opponent_profiling")
+
+#: Minsta antal svar i en grupp innan en gissning bygger på den. En människa
+#: drar inga slutsatser av att ha sett en syn; två säger något, ett säger inget.
+GUESS_MIN_DECISIONS = 2
+
+#: Minsta antal gånger en spelare mött samma motståndare innan hennes synar mot
+#: just den räknas som ett spår av profilering.
+GUESS_MIN_MEETINGS = 3
+
 #: Utgångsvärdet för hur ofta en spelare synar, innan bordet visat något.
 #: Ansatt, inte mätt: en av fyra svar. Används av
 #: :meth:`OpponentTracker.call_ratio` som nämnare när en spelares synfrekvens
@@ -109,6 +121,12 @@ class OpponentProfile:
                          det betyder att värdet saknas, och då ska beskrivningen
                          säga det i stället för att hitta på en egenskap.
     ``kind``           – kort etikett, t.ex. "bluffbenägen" eller "försiktig".
+    ``guessed``        – gissningar om motståndarens fyra egenskaper, nycklade
+                         med :data:`TRAITS` (``caution``, ``statistics_trust``,
+                         ``unpredictability``, ``opponent_profiling``). Detta är
+                         bedömarens **tro** om henne, inte uppmätta tal: en
+                         människa läser av en motståndare en egenskap i taget.
+                         En egenskap som saknas i tabellen är inte bedömd.
     ``call_confidence``  – hur mycket av synbilden som är spelarens egna svar.
     ``bluff_confidence`` – hur mycket av bluffbilden som är spelarens egna facit.
                          Konfidensen räknas **per fält och per spelare**: en bild
@@ -121,6 +139,7 @@ class OpponentProfile:
     call_rate: float | None = None
     bluff_rate: float | None = None
     bluff_by_band: dict[int, float] = field(default_factory=dict)
+    guessed: dict[str, float] = field(default_factory=dict)
     predictability: float | None = None
     kind: str = "okänd"
     call_confidence: float = 0.0
@@ -138,6 +157,12 @@ class OpponentProfile:
             if _optional_clamp(rate) is not None
         }
         object.__setattr__(self, "bluff_by_band", band)
+        gissat = {
+            trait: _clamp01(rate)
+            for trait, rate in (self.guessed or {}).items()
+            if trait in TRAITS and _optional_clamp(rate) is not None
+        }
+        object.__setattr__(self, "guessed", gissat)
 
     def to_dict(self) -> dict:
         return {
@@ -145,6 +170,11 @@ class OpponentProfile:
             "bluff_rate": None if self.bluff_rate is None else round(self.bluff_rate, 3),
             "bluff_by_band": {
                 band: round(rate, 3) for band, rate in sorted(self.bluff_by_band.items())
+            },
+            "guessed": {
+                trait: round(rate, 3)
+                for trait, rate in self.guessed.items()
+                if trait in TRAITS
             },
             "predictability": (
                 None
@@ -156,6 +186,34 @@ class OpponentProfile:
             "bluff_confidence": round(self.bluff_confidence, 3),
             "source": self.source,
         }
+
+    def describe_traits(self) -> str:
+        """De gissade egenskaperna i ord, med talen i parentes.
+
+        En människa säger "hon är feg och räknar mycket", inte "bluff 34 %".
+        Raden är det spelaren får läsa om motståndaren, och den tar egenskaperna
+        i samma ordning som de gissas: försiktighet, statistiktilltro,
+        oförutsägbarhet, motståndarprofilering. Tom sträng när inget är gissat.
+        """
+        if not self.guessed:
+            return ""
+        ord = {
+            "caution": _caution_words,
+            "statistics_trust": _statistics_trust_words,
+            "unpredictability": _unpredictability_words,
+            "opponent_profiling": _profiling_words,
+        }
+        satser = [
+            f"{ord[trait](self.guessed[trait])} ({trait_sv(trait)} "
+            f"{pct(self.guessed[trait])})"
+            for trait in TRAITS
+            if trait in self.guessed
+        ]
+        if len(satser) == 1:
+            text = satser[0]
+        else:
+            text = ", ".join(satser[:-1]) + " och " + satser[-1]
+        return f"Hon {text}."
 
     def describe(self) -> str:
         """Motståndarbilden i klartext, med siffrorna i parentes.
@@ -272,6 +330,28 @@ def _unpredictability_words(unpredictability: float) -> str:
     return "byter spel hela tiden"
 
 
+def _profiling_words(opponent_profiling: float) -> str:
+    if opponent_profiling < 0.25:
+        return "spelar mest mot korten"
+    if opponent_profiling < 0.45:
+        return "tar viss hänsyn till motståndaren"
+    if opponent_profiling < 0.6:
+        return "väger in vem hon möter"
+    if opponent_profiling < 0.75:
+        return "spelar mycket mot motståndaren"
+    return "spelar nästan bara mot motståndaren"
+
+
+def trait_sv(trait: str) -> str:
+    """Egenskapens svenska namn, för texter som ska läsas av människor."""
+    return {
+        "caution": "försiktighet",
+        "statistics_trust": "statistiktilltro",
+        "unpredictability": "oförutsägbarhet",
+        "opponent_profiling": "motståndarprofilering",
+    }[trait]
+
+
 def _call_words(call_rate: float) -> str:
     if call_rate < 0.1:
         return "synar nästan aldrig"
@@ -378,6 +458,10 @@ class OpponentStats:
     raises: int = 0
     calls: int = 0
     calls_won: int = 0
+    decisions_by_band: dict[int, int] = field(default_factory=dict)
+    calls_by_band: dict[int, int] = field(default_factory=dict)
+    decisions_by_holder: dict[str, int] = field(default_factory=dict)
+    calls_by_holder: dict[str, int] = field(default_factory=dict)
 
     def revealed_by_kind(self) -> dict[str, int]:
         return {kind: getattr(self, f"revealed_{kind}") for kind in CLAIM_KINDS}
@@ -414,6 +498,10 @@ class OpponentStats:
             "raises": self.raises,
             "calls": self.calls,
             "calls_won": self.calls_won,
+            "decisions_by_band": self.decisions_by_band,
+            "calls_by_band": self.calls_by_band,
+            "decisions_by_holder": self.decisions_by_holder,
+            "calls_by_holder": self.calls_by_holder,
         }
 
 
@@ -476,16 +564,44 @@ class OpponentTracker:
         field = f"claims_{kind}"
         setattr(bucket, field, getattr(bucket, field) + 1)
 
-    def observe_decision(self, player: str, action: str) -> None:
-        """En spelare svarar på ett påstående: ``slå``, ``skicka`` eller ``syna``."""
+    def observe_decision(
+        self,
+        player: str,
+        action: str,
+        *,
+        claim: int | None = None,
+        holder: str | None = None,
+    ) -> None:
+        """En spelare svarar på ett påstående: ``slå``, ``skicka`` eller ``syna``.
+
+        ``claim`` är påståendet hon svarade på och ``holder`` den som bar det.
+        Båda är offentliga. De sparas för att en bedömare ska kunna se **vad**
+        hon svarade på, inte bara hur ofta: en spelare som synar låga påståenden
+        och lägger sig för höga räknar, och en som behandlar en motståndare
+        annorlunda än en annan profilerar.
+        """
         bucket = self._bucket(player)
         bucket.decisions += 1
+        if claim is not None:
+            band = level_band(claim)
+            bucket.decisions_by_band[band] = bucket.decisions_by_band.get(band, 0) + 1
+        if holder is not None:
+            bucket.decisions_by_holder[holder] = (
+                bucket.decisions_by_holder.get(holder, 0) + 1
+            )
         if action == "skicka":
             bucket.passes += 1
         elif action == "slå":
             bucket.raises += 1
         elif action == "syna":
             bucket.calls += 1
+            if claim is not None:
+                band = level_band(claim)
+                bucket.calls_by_band[band] = bucket.calls_by_band.get(band, 0) + 1
+            if holder is not None:
+                bucket.calls_by_holder[holder] = (
+                    bucket.calls_by_holder.get(holder, 0) + 1
+                )
 
     @staticmethod
     def _bump_level(table: dict[int, dict[str, int]], level: int, kind: str) -> None:
@@ -760,6 +876,10 @@ class OpponentTracker:
                 "raises": 0,
                 "calls": 0,
                 "calls_won": 0,
+                "decisions_by_band": {},
+                "calls_by_band": {},
+                "decisions_by_holder": {},
+                "calls_by_holder": {},
                 "bluff_rate": None,
                 "pass_rate": None,
                 "call_rate": None,
@@ -789,6 +909,10 @@ class OpponentTracker:
             "raises": bucket.raises,
             "calls": bucket.calls,
             "calls_won": bucket.calls_won,
+            "decisions_by_band": dict(bucket.decisions_by_band),
+            "calls_by_band": dict(bucket.calls_by_band),
+            "decisions_by_holder": dict(bucket.decisions_by_holder),
+            "calls_by_holder": dict(bucket.calls_by_holder),
             "bluff_rate": (bluffs / revealed) if revealed else None,
             "pass_rate": (bucket.passes / bucket.decisions) if bucket.decisions else None,
             "call_rate": (bucket.calls / bucket.decisions) if bucket.decisions else None,
@@ -831,11 +955,26 @@ class OpponentTracker:
             # proxy: en som alltid synar går att läsa, en som varierar gör det inte.
             # Är underlaget för tunt blir värdet None — inte en gissning.
             predictability=self.predictability_from_variety(player),
+            guessed=self.guess_all(player),
             kind="okänd",
             call_confidence=self.call_confidence(player),
             bluff_confidence=self.bluff_confidence(player),
             source="statistik",
         )
+
+    def guess_all(self, player: str) -> dict[str, float]:
+        """Alla fyra gissningarna som går att göra, en i taget.
+
+        Egenskapsvis, precis som en människa: varje gissning bygger bara på det
+        som hör till den egenskapen. Den som inte går att gissa utelämnas i
+        stället för att fyllas med ett mittental.
+        """
+        gissat: dict[str, float] = {}
+        for trait in TRAITS:
+            varde = self.guess(trait, player)
+            if varde is not None:
+                gissat[trait] = round(varde, 3)
+        return gissat
 
     def _profile_bands(self, player: str) -> dict[int, float]:
         """Spelarens bluff-frekvens per band, för de band hon har facit i.
@@ -950,6 +1089,84 @@ class OpponentTracker:
             return _clamp01(0.5 + 0.5 * (START_VARIETY - variety) / span)
         span = max(1e-9, 1.0 - START_VARIETY)
         return _clamp01(0.5 - 0.5 * (variety - START_VARIETY) / span)
+
+    # -- Gissningar om motståndarens egenskaper --------------------------
+    def guess(self, trait: str, player: str) -> float | None:
+        """En gissning om **en** av motståndarens fyra egenskaper, 0–1.
+
+        Egenskaperna tas en i taget, för det är så en människa läser av en
+        motståndare: först "är hon rädd om livet?", sedan "räknar hon eller
+        chansar hon?", och så vidare. ``None`` betyder att det spelaren sett
+        inte pekar åt något håll — inte att egenskapen är medelmåttig.
+        """
+        if trait not in TRAITS:
+            raise ValueError(f"okänd egenskap: {trait}")
+        return getattr(self, f"{trait}_guess")(player)
+
+    def caution_guess(self, player: str) -> float | None:
+        """Hur rädd hon verkar vara om sina liv.
+
+        Det spelaren ser är hur ofta hon synar jämfört med bordet. Gissningen är
+        ``1 / (1 + kvoten)``: synar hon som bordet hamnar hon på 0,5, synar hon
+        dubbelt så ofta blir hon en våghals (0,33) och hälften så ofta en fegis
+        (0,67). Ett enkelt mått, för en människa räknar inte odds vid bordet.
+        """
+        rate = self.call_rate(player)
+        base = self.table_call_rate()
+        if rate is None or base <= 0.0:
+            return None
+        return 1.0 / (1.0 + rate / base)
+
+    def statistics_trust_guess(self, player: str) -> float | None:
+        """Hur mycket hon verkar gå på oddsen i stället för på känsla.
+
+        Det spelaren ser är om synarna följer påståendets nivå: en som synar
+        låga påståenden och lägger sig för höga räknar. Gissningen är skillnaden
+        i synfrekvens mellan de låga och de höga banden, delad med 0,5, så att
+        en tydlig skillnad ger ett tydligt utslag och en jämn fördelning ger
+        "spelar på känsla".
+        """
+        bucket = self.stats.get(player)
+        if bucket is None:
+            return None
+        låg = sum(bucket.decisions_by_band.get(b, 0) for b in (0, 1))
+        låg_syn = sum(bucket.calls_by_band.get(b, 0) for b in (0, 1))
+        hög = sum(bucket.decisions_by_band.get(b, 0) for b in (2, 3))
+        hög_syn = sum(bucket.calls_by_band.get(b, 0) for b in (2, 3))
+        if låg < GUESS_MIN_DECISIONS or hög < GUESS_MIN_DECISIONS:
+            return None
+        skillnad = låg_syn / låg - hög_syn / hög
+        return _clamp01(skillnad / 0.5)
+
+    def unpredictability_guess(self, player: str) -> float | None:
+        """Hur svår hon verkar vara att förutse.
+
+        Det spelaren ser är om hon gör samma sak i samma läge eller överraskar.
+        Måttet är variationen i hennes svar: alltid samma val betyder lätt att läsa,
+        jämn fördelning över alla tre betyder svår.
+        """
+        return self.decision_variety(player)
+
+    def opponent_profiling_guess(self, player: str) -> float | None:
+        """Hur mycket hon verkar spela motståndaren i stället för korten.
+
+        Det spelaren ser är om hon behandlar olika spelare olika: synar den
+        kände bluffaren och lägger sig för den försiktige. Gissningen är
+        spridningen i hennes synfrekvens mellan de motståndare hon mött
+        tillräckligt ofta. Behandlar hon alla lika blir spridningen noll, och då
+        syns ingen profilering alls.
+        """
+        bucket = self.stats.get(player)
+        if bucket is None:
+            return None
+        frekvenser = [
+            bucket.calls_by_holder.get(namn, 0) / antal
+            for namn, antal in bucket.decisions_by_holder.items()
+            if antal >= GUESS_MIN_MEETINGS
+        ]
+        if len(frekvenser) < 2:
+            return None
+        return _clamp01((max(frekvenser) - min(frekvenser)) / 0.5)
 
     def bluff_factor(self, profile: OpponentProfile, claim: int | None = None) -> float:
         """Översätt en motståndarprofils ``bluff_rate`` till en **relativ** faktor.
