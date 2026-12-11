@@ -3,7 +3,7 @@ profil: berit
 namn: Berit
 beskrivning: Samma parametrar som Axel, men besluten fattas av en LLM.
 försiktighet: 0.5
-statistik: 0.5
+statistiktilltro: 0.5
 oförutsägbarhet: 0.2
-bedömningsförmåga: 0.0
+profilering: 0.0
 speltaktik: tålmodig

@@ -8,7 +8,7 @@ namn: Slumpen 3
 beskrivning: Slumpspelare. Profilvärdena och speltaktiken dras på nytt vid varje match.
 slump: true
 försiktighet: 0.5
-statistik: 0.5
+statistiktilltro: 0.5
 oförutsägbarhet: 0.5
-bedömningsförmåga: 0.5
+profilering: 0.5
 speltaktik: default

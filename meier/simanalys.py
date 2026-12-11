@@ -54,7 +54,7 @@ TABLES: dict[str, dict[str, Any]] = {
             ("caution", "float", "dragen försiktighet (0–1)"),
             ("statistics", "float", "dragen statistikvikt (0–1)"),
             ("unpredictability", "float", "dragen oförutsägbarhet (0–1)"),
-            ("reading", "float", "dragen bedömningsförmåga (0–1)"),
+            ("reading", "float", "dragen profilering (0–1)"),
             ("tactic", "text", "taktiken profilen spelade med"),
             ("matches", "int", "antal matcher spelaren var med i"),
             ("wins", "int", "antal matcher spelaren vann"),
@@ -281,7 +281,7 @@ def render_digest_text(digest: dict[str, Any]) -> str:
 _PLAN_PROMPT = """\
 Du är dataanalytiker för tärningsspelet Meier (bluffspel med två tärningar).
 Materialet är simuleringskörningar: i varje simulering dras slumpspelarnas fyra
-tal (försiktighet, statistikvikt, oförutsägbarhet, bedömningsförmåga) och en
+tal (försiktighet, statistiktilltro, oförutsägbarhet, profilering) och en
 taktik, och
 sedan spelas ett antal matcher med den profilen. Du får en datamodell och en
 fråga från användaren.

@@ -1935,6 +1935,24 @@ Två saker att komma ihåg när fliken ändras:
   falskt för alla när ingen vann någon match. Det är avsiktligt: noll vinster
   säger inget om spelaren.
 
+## Statistiktilltro och profilering (2026-11-26)
+
+De svenska namnen på två av parametrarna byttes. `statistics` heter nu
+**statistiktilltro** och `reading` heter **profilering**; förut hette de
+*statistik* och *bedömningsförmåga*. Skälet: alla fyra parametrarna svarar på
+"hur mycket får den här aspekten styra", inte "hur bra är spelaren". Namnet
+*bedömningsförmåga* lovade en färdighet som koden inte har – `reading` räknar
+inte fram bilden av motståndaren, den väger den. En spelare med 1,0 bedömer
+alltså inte bättre än en med 0,5, bara tyngre. *Statistik* var samma sak i
+mildare form: det lät som en egenskap hos spelaren i stället för en vikt på
+sannolikhetstabellen.
+
+De svenska namnen bor i `PROFIL_NYCKLAR` i `meier/taktik.py`, i
+`profiler/*.yaml` och i texterna. Kodens engelska nycklar, loggarna och
+frågespråket är orörda, så gamla serier går att analysera som förut.
+`source = "statistik"` i motståndarbilden är något annat – det är *metoden*
+(aritmetik i stället för LLM), inte parametern.
+
 ## Urvalet i simuleringsanalysen sparas (2026-11-26)
 
 Materialet ligger i processminnet, så en omstart tömde det medan kryssen i

@@ -173,8 +173,8 @@ def describe_params(
         f"{_caution_words(caution).capitalize()}, "
         f"{_statistics_words(statistics)} och "
         f"{_unpredictability_words(unpredictability)}; {reading_words} "
-        f"(försiktighet {pct(caution)}, statistik {pct(statistics)}, "
-        f"oförutsägbarhet {pct(unpredictability)}, bedömning {pct(reading)})."
+        f"(försiktighet {pct(caution)}, statistiktilltro {pct(statistics)}, "
+        f"oförutsägbarhet {pct(unpredictability)}, profilering {pct(reading)})."
     )
 
 

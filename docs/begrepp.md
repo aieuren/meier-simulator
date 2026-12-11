@@ -30,7 +30,7 @@ här står bara termen och en rad om vad den är.
 | Bastaktik (`default`) | Den speltaktik som finns först; nya taktiker jämförs mot den. |
 | Bedöma | Att av offentligt beteende dra slutsatser om en motståndare. |
 | Bedömare (`OpponentReader`) | Den som gör bedömningen: LLM:en när den är på, annars formeln. |
-| Bedömning (`reading`, `assess`) | Bilden av en motståndare; görs om en gång per match. |
+| Bedömning (`assess`) | Bilden av en motståndare; görs om en gång per match. |
 | Bedömningsanrop (`reader_calls`) | Den del av anropen som gick till bedömningen i stället för till dragen. |
 | Bedömningsförmåga (`reading`) | Parametern som avgör hur mycket bilden får styra dragen. |
 | Bild | Det bedömaren kommer fram till om en motståndare. |
@@ -93,12 +93,12 @@ här står bara termen och en rad om vad den är.
 | läsa, läser, om motståndare | bedöma, bedömer |
 | läsanrop | bedömningsanrop |
 | läsare | bedömare |
-| läsförmåga | bedömningsförmåga (`reading`) |
 | läsning | bedömning |
 | lättläst | lätt att genomskåda |
 | modell, om LLM:en | LLM; modell bara om leverantörens modellnamn, och spelmodellen om simulatorns egen modell |
 | persona | profil (`profile`) |
 | personlighet | profil (`profile`) |
+| profilering | bedömningsförmåga (`reading`) |
 | runda | omgång (`round`) |
 | språkmodell | LLM |
 | titta på motståndarna | bedöma motståndarna; titta gäller bara egna tärningar |

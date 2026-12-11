@@ -811,7 +811,7 @@ fattas av en LLM i stället för direkt av kärnan. Paret Axel/Berit mäter
 alltså värdet av LLM:en och inget annat.
 
 Cecilia, David och Elsa är samma kärna med **en** dimension lyft var, och samma
-bedömningsförmåga. Deras inbördes jämförelse handlar därför bara om den dimension de
+profilering. Deras inbördes jämförelse handlar därför bara om den dimension de
 lyfter: försiktighet, statistik eller oförutsägbarhet.
 
 Värdena är startpunkter. De kalibreras när vi utvärderar tillsammans. En

@@ -169,9 +169,9 @@ profil: axel
 namn: Axel
 beskrivning: Grundtaktiken. Regelstyrd utan LLM, bedömer ingen motståndare.
 försiktighet: 0.5
-statistik: 0.5
+statistiktilltro: 0.5
 oförutsägbarhet: 0.2
-bedömningsförmåga: 0.0
+profilering: 0.0
 speltaktik: default
 ```
 
@@ -181,7 +181,7 @@ De fem profilerna i dag: Axel och Berit `(0,5, 0,5, 0,2, 0)`, Cecilia
 Filen äger namn, beskrivning, parametrar och taktikval. **Valet av LLM hör inte
 hit** — det görs per serie, som `decide_with_llm` i `docs/att-gora.md`.
 
-`statistik` gör ingenting när `bedömningsförmåga` är 0: då finns ingen `nivå` att
+`statistiktilltro` gör ingenting när `profilering` är 0: då finns ingen `nivå` att
 blanda in, och `q` är tärningarna. Det gäller Axel och Berit, och det ska stå i
 beskrivningen av parametern i stället för att upptäckas på kuppen.
 
@@ -291,7 +291,7 @@ eftersom `ingen` är standard.
 5. `spelrum` flyttar från taktikfilen till serien, och `följ` är ombedd, inte
    tvingad.
 6. `statistik` påstås inte få tillbaka någon betydelse: den gör inget när
-   bedömningsförmågan är 0.
+   profileringen är 0.
 7. Omfånget gäller per delsteg.
 8. Avvikelsen mäts i värde, inte i utfall.
 

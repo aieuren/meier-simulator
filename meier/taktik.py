@@ -315,9 +315,9 @@ def ladda_taktik(path: str | Path) -> Taktik:
 #: Profilens nycklar i filen, och vilken parameter de motsvarar i koden.
 PROFIL_NYCKLAR = {
     "försiktighet": "caution",
-    "statistik": "statistics",
+    "statistiktilltro": "statistics",
     "oförutsägbarhet": "unpredictability",
-    "bedömningsförmåga": "reading",
+    "profilering": "reading",
 }
 
 

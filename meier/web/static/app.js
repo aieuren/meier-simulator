@@ -139,9 +139,9 @@ function playerCard(r) {
   const p = r.params || {};
   const numbers = [
     `försiktighet ${Math.round((p.caution ?? 0) * 100)} %`,
-    `statistik ${Math.round((p.statistics ?? 0) * 100)} %`,
+    `statistiktilltro ${Math.round((p.statistics ?? 0) * 100)} %`,
     `oförutsägbarhet ${Math.round((p.unpredictability ?? 0) * 100)} %`,
-    `bedömning ${Math.round((p.reading ?? 0) * 100)} %`,
+    `profilering ${Math.round((p.reading ?? 0) * 100)} %`,
   ].join(" · ");
   const style = r.style_text || numbers;
   const kind = r.uses_llm ? "" : " · basmodell utan LLM";
@@ -2036,9 +2036,9 @@ function simRowElement(row) {
         <tr>
           <th scope="col">Spelare</th>
           <th scope="col">Förs.</th>
-          <th scope="col">Stat.</th>
+          <th scope="col">Tilltro</th>
           <th scope="col">Oför.</th>
-          <th scope="col">Bed.</th>
+          <th scope="col">Profil.</th>
           <th scope="col">Taktik</th>
           <th scope="col">Vinster</th>
           <th scope="col">Vinst%</th>

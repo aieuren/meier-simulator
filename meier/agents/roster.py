@@ -14,9 +14,9 @@ Fem profiler, byggda som **två baslinjer och tre varianter**:
   LLM — inget annat skiljer dem.
 - **Cecilia**, **David** och **Elsa** lyfter en dimension var: försiktighet,
   statistik respektive oförutsägbarhet. Alla tre har ``reading = 0,5``, alltså
-  samma bedömningsförmåga som varandra. De jämförs med varandra, inte med baslinjen,
+  samma profilering som varandra. De jämförs med varandra, inte med baslinjen,
   eftersom de skiljer sig från baslinjen i två avseenden (den lyfta dimensionen
-  *och* bedömningsförmågan).
+  *och* profileringen).
 
 ``reading = 0`` betyder att agenten inte använder motståndarnas historik alls.
 Det är därför Axel och Berit får ``reading = 0`` och varianterna ``0,5``.

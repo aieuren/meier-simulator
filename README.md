@@ -174,12 +174,12 @@ En spelare får aldrig veta en motståndares verkliga parametrar. Bedömaren
 Registret (`ROSTER`) sätter värdena. Det är två baslinjer, tre varianter och
 fyra slumpspelare:
 
-| Nyckel | Namn | Försiktighet | Statistik | Oförutsägbarhet | Bedömning | LLM | Profil |
+| Nyckel | Namn | Försiktighet | Statistiktilltro | Oförutsägbarhet | Profilering | LLM | Profil |
 |---|---|---:|---:|---:|---:|---|---|
 | `axel` | Axel | 0,50 | 0,50 | 0,20 | 0,00 | nej | Grundtaktiken; referens utan LLM |
 | `berit` | Berit | 0,50 | 0,50 | 0,20 | 0,00 | ja | Samma taktik som Axel, men med LLM |
 | `cecilia` | Cecilia | 0,80 | 0,50 | 0,20 | 0,50 | ja | Lyfter försiktigheten |
-| `david` | David | 0,50 | 0,80 | 0,20 | 0,50 | ja | Lyfter statistiken |
+| `david` | David | 0,50 | 0,80 | 0,20 | 0,50 | ja | Lyfter statistiktilltron |
 | `elsa` | Elsa | 0,50 | 0,50 | 0,80 | 0,50 | ja | Lyfter oförutsägbarheten |
 | `slump1` | Slumpen 1 | 0,50 | 0,50 | 0,50 | 0,50 | ja | Slumpspelare; drar om allt |
 | `slump2` | Slumpen 2 | 0,50 | 0,50 | 0,50 | 0,50 | ja | Slumpspelare; drar om allt |
@@ -188,29 +188,29 @@ fyra slumpspelare:
 
 Axel och Berit har exakt samma parametrar. Skillnaden mellan dem är bara
 beslutsmotorn: regler mot LLM. Cecilia, David och Elsa har samma
-bedömningsförmåga som varandra, så deras inbördes jämförelse handlar bara om den
+profilering som varandra, så deras inbördes jämförelse handlar bara om den
 dimension de lyfter.
 
 Samma tabell i klartext, som webbappen visar den:
 
 - Axel – Väger risk mot vinst, väger in sannolikheter och spelar förutsägbart;
   bedömer ingen motståndare
-  (försiktighet 50 %, statistik 50 %, oförutsägbarhet 20 %, bedömning 0 %).
+  (försiktighet 50 %, statistiktilltro 50 %, oförutsägbarhet 20 %, profilering 0 %).
 - Berit – Väger risk mot vinst, väger in sannolikheter och spelar förutsägbart;
   bedömer ingen motståndare
-  (försiktighet 50 %, statistik 50 %, oförutsägbarhet 20 %, bedömning 0 %).
+  (försiktighet 50 %, statistiktilltro 50 %, oförutsägbarhet 20 %, profilering 0 %).
 - Cecilia – Undviker risk nästan alltid, väger in sannolikheter och spelar
   förutsägbart; bedömer motståndarna
-  (försiktighet 80 %, statistik 50 %, oförutsägbarhet 20 %, bedömning 50 %).
+  (försiktighet 80 %, statistiktilltro 50 %, oförutsägbarhet 20 %, profilering 50 %).
 - David – Väger risk mot vinst, räknar hårt på sannolikheterna och spelar
   förutsägbart; bedömer motståndarna
-  (försiktighet 50 %, statistik 80 %, oförutsägbarhet 20 %, bedömning 50 %).
+  (försiktighet 50 %, statistiktilltro 80 %, oförutsägbarhet 20 %, profilering 50 %).
 - Elsa – Väger risk mot vinst, väger in sannolikheter och byter spel hela
   tiden; bedömer motståndarna
-  (försiktighet 50 %, statistik 50 %, oförutsägbarhet 80 %, bedömning 50 %).
+  (försiktighet 50 %, statistiktilltro 50 %, oförutsägbarhet 80 %, profilering 50 %).
 - Slumpen 1–4 – mallen säger Väger risk mot vinst, väger in sannolikheter och
   varierar sitt spel; bedömer motståndarna
-  (försiktighet 50 %, statistik 50 %, oförutsägbarhet 50 %, bedömning 50 %).
+  (försiktighet 50 %, statistiktilltro 50 %, oförutsägbarhet 50 %, profilering 50 %).
   Vid spel är det de dragna talen som gäller, inte mallens.
 
 Slumpspelarnas rad i tabellen är en **mall**, inte en profil. Talen och

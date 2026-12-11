@@ -110,11 +110,11 @@ def describe(params: AgentParams) -> str:
     reading = _level(params.reading)
     return (
         f"- Försiktighet: {caution} ({_scale(params.caution)} av 100). {_CAUTION[caution]}\n"
-        f"- Statistik: {statistics} ({_scale(params.statistics)} av 100). "
+        f"- Statistiktilltro: {statistics} ({_scale(params.statistics)} av 100). "
         f"{_STATISTICS[statistics]}\n"
         f"- Oförutsägbarhet: {unpredictability} "
         f"({_scale(params.unpredictability)} av 100). {_UNPREDICTABILITY[unpredictability]}\n"
-        f"- Bedömning av motståndare: {reading} ({_scale(params.reading)} av 100). "
+        f"- Profilering: {reading} ({_scale(params.reading)} av 100). "
         f"{_READING[reading]}\n"
         "\n"
         "SÅ SPELAR DU\n"
