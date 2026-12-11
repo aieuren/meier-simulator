@@ -361,7 +361,11 @@ lower claim). Multiple agents with distinct roles can also play full games.
   (four numbers plus the tactic) and the key figures are kept — one JSONL row
   per simulation, wins first; the matches themselves are dropped. That is the
   whole difference from `meier/match.py`: the series logs every match, the
-  simulation logs one row per series. `/api/sim/run`, `/api/sim/status` and
+  simulation logs one row per series. The board is **fixed**:
+  `simulering.bordet()` is Axel plus every role with `slump: true` in the
+  roster. The selection in the *Spelarna* tab does not apply here (the user
+  asked for that 2026-12-11), and the endpoint takes no `roles` field.
+  `/api/sim/run`, `/api/sim/status` and
   `/api/sim/download` back the *Spelarsimulering* tab, the job runs in a
   background thread like the series, and the file is written to
   `MEIER_LOCAL_LOG_DIR` (`/workspace/meier-runs`) and is **not** checked into
