@@ -1982,3 +1982,14 @@ Matchanalys tom ut efter ett byte, är det klonen som inte hunnit hämta:
 `No module named 'pytest'` och `could not read Password` (försvunnen
 `/tmp/askpush.sh`). Återställ med `pip install -q -r requirements.txt pytest`,
 återskapa askpass-hjälparen och kör `./run.sh --background`.
+
+Askpass-hjälparen läser token från `/workspace/meier-secrets/github.token`
+(meier-simulator) eller `logs.token` (meier-logs). `GITHUB_TOKEN` är tom i
+skalet, så `git push` frågar efter lösenord utan hjälparen:
+
+```
+printf '%s\n' '#!/bin/sh' 'case "$1" in' '  Username*) echo "x-access-token" ;;' \
+  '  *) cat /workspace/meier-secrets/github.token ;;' 'esac' > /tmp/askpush.sh
+chmod +x /tmp/askpush.sh
+GIT_ASKPASS=/tmp/askpush.sh git push origin main
+```
