@@ -31,6 +31,11 @@ from .match import run_matches, summarize
 #: Katalogen i loggrepet där körningarna hamnar. Serieloggarna ligger i roten.
 MAPPA = "simuleringar"
 
+def map_path(directory: Path | str) -> Path:
+    """Katalogen för körningarna, i en klon eller i den lokala katalogen."""
+    return Path(directory) / MAPPA
+
+
 #: Prefix i körningens filnamn. Analysen hoppar över filer med det: en
 #: simuleringsrad är inte ett matchprotokoll och ger inga tabeller.
 FILPREFIX = "simuleringar-"
@@ -177,7 +182,7 @@ def checka_in(path: Path, *, antal: int, matcher: int) -> str:
 
     namn = path.name
     try:
-        katalog = repo.directory / MAPPA
+        katalog = map_path(repo.directory)
         katalog.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(path, katalog / namn)
     except OSError as exc:

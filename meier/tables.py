@@ -185,21 +185,29 @@ TABLES: dict[str, dict[str, Any]] = {
 }
 
 
-def table_schema() -> dict[str, dict[str, Any]]:
+def table_schema(
+    spec: dict[str, dict[str, Any]] | None = None,
+) -> dict[str, dict[str, Any]]:
     """Datamodellen som en dict: tabell → korn, kolumner, typer."""
     return {
         name: {
-            "grain": spec["grain"],
-            "columns": [{"name": c, "type": t, "about": about} for c, t, about in spec["columns"]],
+            "grain": table["grain"],
+            "columns": [
+                {"name": c, "type": t, "about": about} for c, t, about in table["columns"]
+            ],
         }
-        for name, spec in TABLES.items()
+        for name, table in (spec or TABLES).items()
     }
 
 
-def render_schema() -> str:
-    """Datamodellen som text, för analysmodellen och för webbläsaren."""
+def render_schema(spec: dict[str, dict[str, Any]] | None = None) -> str:
+    """Datamodellen som text, för analysmodellen och för webbläsaren.
+
+    ``spec`` låter en annan tabellsamling (t.ex. simuleringsraderna) använda
+    samma utskrift, så att datamodellen ser likadan ut i båda analysflikarna.
+    """
     lines: list[str] = []
-    for name, spec in TABLES.items():
+    for name, spec in (spec or TABLES).items():
         lines.append(f"{name} – {spec['grain']}")
         for column, kind, about in spec["columns"]:
             lines.append(f"  {column} ({kind}): {about}")

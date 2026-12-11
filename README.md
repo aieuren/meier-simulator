@@ -20,7 +20,7 @@ roller kan spela hela spel mot varandra.
 
 ## Vad som finns
 
-- Webbapp med åtta flikar:
+- Webbapp med tio flikar:
   - Om simulatorn – vad simulatorn är, del för del.
   - Profilen – de fyra parametrarna, och talen spelarna har i dag.
   - Speltaktiken – hur regelspelaren väljer bland de tre svaren.
@@ -28,8 +28,12 @@ roller kan spela hela spel mot varandra.
   - Enskild spelare – skriv in tärningsutfallet (två tärningar) och se spelarens svar.
   - En match – spelarna spelar mot varandra i ett fullt flöde fram till en syn.
   - Matchserie – kör många matcher och få statistik + ett JSONL-protokoll för analys.
-  - Analys – välj bland loggarna och ställ frågor mot materialet.
-    Svaren kommer från en LLM och kan innehålla diagram (stapel, linje eller tabell).
+  - Spelarsimulering – många serier i följd, med ny dragning av slumpspelarna
+    i varje. Bara profilen och nyckeltalen sparas.
+  - Matchanalys – välj bland matchloggarna och ställ frågor mot materialet.
+  - Simuleringsanalys – välj bland simuleringskörningarna och ställ frågor mot
+    dem. Båda analysflikarna svarar med en LLM och kan rita diagram (stapel,
+    linje eller tabell).
 - Nio spelare – Axel, Berit, Cecilia, David, Elsa och Slumpen 1–4. Åtta av
   dem är LLM-agenter som fattar sina egna beslut inom spelets regler. Axel är
   referensen utan LLM. Slumpspelarna drar om sin profil för varje match.
@@ -387,9 +391,9 @@ Filen skrivs radvis medan serien spelas. Kryssa i Checka in loggen till GitHub
 efter varje match innan du startar serien, så checkas loggen in i loggrepet
 efter varje färdig match. Se avsnittet om loggrepet ovan.
 
-## Analys
+## Matchanalys
 
-Fliken Analys låter dig borra vidare i insamlat material. Under
+Fliken Matchanalys låter dig borra vidare i insamlat matchmaterial. Under
 Välj datakällor markerar du de matchloggar som redan checkats in i
 loggrepet. En markerad logg läses in direkt, och avmarkerar du den tas den ur
 analysen igen. Listan har den nyaste serien överst, och varje rad visar datum
@@ -464,6 +468,40 @@ Fyra saker är värda att veta:
 - Saknar tabellerna det frågan kräver visas en röd notis: *Underlaget räcker
   inte*, med vilken uppgift som fattas. Det är den signalen som säger vad
   loggen borde innehålla härnäst.
+
+## Simuleringsanalys
+
+Fliken Simuleringsanalys gör samma sak med simuleringskörningarna i stället för
+matchserierna. Under Välj körningar markerar du de körningar som checkats in
+under `simuleringar/` i loggrepet (och de lokala filer som ännu inte kommit dit).
+Flera körningar sammanställs, och det är poängen: en enskild dragning säger
+nästan inget, medan många dragningar säger något om profilen och taktiken.
+
+Frågespråket är detsamma som i Matchanalys – filter, grupperingar och mått –
+men tabellerna är andra, eftersom en simuleringsrad inte har några matcher:
+
+| Tabell | En rad per | Exempel på kolumner |
+|---|---|---|
+| `simulation` | simulering | `matches`, `lives`, `aborted`, `dropouts`, `players`, `duration_s`, `top_player`, `top_wins` |
+| `sim_player` | spelare och simulering | `role`, `is_random`, `caution`/`statistics`/`unpredictability`/`reading`, `tactic`, `matches`, `wins`, `win_rate`, `bluff_rate`, `call_rate`, `call_success_rate` |
+
+Exempel på frågor som går att ställa:
+
+- Vilken taktik vinner mest? (`sim_player` grupperat på `tactic`,
+  `sum(wins)` och `sum(matches)` – viktat per match, inte per dragning)
+- Hänger försiktighet ihop med vinst? (`sim_player`,
+  `correlate(caution, win_rate)`)
+- Bluffar en taktik mer än en annan? (`sim_player` grupperat på `tactic`,
+  `mean(bluff_rate)`)
+
+Två saker skiljer sig från Matchanalys:
+
+- Materialet är litet per körning: en körning med 5 simuleringar ger 5 rader i
+  `simulation` och 25 i `sim_player`. Svaret säger till när underlaget inte
+  räcker till en slutsats.
+- Slumpspelarna är nya dragningar i varje simulering. Namnet `Slumpen 3` är
+  alltså inte samma spelare två gånger, utan två dragningar. Jämför profiler och
+  taktiker, inte personer.
 - Vill du analysera i ett riktigt verktyg går tabellerna att exportera:
   `python -m meier.export meier-logs/*.jsonl --sqlite meier-logs.sqlite` (eller
   `--csv katalog`). Samma schema som appen använder, så en fråga som fungerar
@@ -635,6 +673,7 @@ meier/
   query.py            Frågespråket: filter, grupperingar och mått mot tabellerna
   export.py           Kommando: protokoll → SQLite eller CSV
   analysis.py         Analys: datamodell + LLM som ställer frågor och svarar
+  simanalys.py        Samma analys för simuleringskörningarna (egna tabeller)
   cli.py              Kommandoradsgränssnitt
   opponents.py        Motståndarprofilen: statistik och klartext
   slump.py            Slumpspelarna: profilen och taktiken dras om

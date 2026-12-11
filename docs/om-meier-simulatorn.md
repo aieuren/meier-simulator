@@ -658,8 +658,14 @@ matchen. Och han bluffar aldrig för nöjes skull, bara när regeln tvingar hono
   LLM:en ska välja dragen och om den ska sköta bedömningen av
   motståndarna. Bordet minns alltid mellan matcherna, så serien spelas i ordning.
   Sammanfattningen visar bortfall och vilka modeller som faktiskt svarade.
-- Analys – välj bland loggarna och ställ frågor om materialet. Svaren kommer
-  från en LLM och kan innehålla diagram.
+- Spelarsimulering – många serier i följd, med ny dragning av slumpspelarna i
+  varje. Körningen checkas in samlad när alla simuleringar är klara, så att
+  profiler och taktiker går att jämföra över tid.
+- Matchanalys – välj bland matchloggarna och ställ frågor om materialet. Svaren
+  kommer från en LLM och kan innehålla diagram.
+- Simuleringsanalys – välj bland simuleringskörningarna och ställ frågor om de
+  dragna profilerna, taktikerna och nyckeltalen. Samma frågespråk som
+  Matchanalys, men andra tabeller.
 
 ---
 

@@ -22,7 +22,8 @@
   <button class="tab" data-tab="tab-agenter" role="tab" aria-selected="false">En match</button>
   <button class="tab" data-tab="tab-spel" role="tab" aria-selected="false">Matchserie</button>
   <button class="tab" data-tab="tab-sim" role="tab" aria-selected="false">Spelarsimulering</button>
-  <button class="tab" data-tab="tab-analys" role="tab" aria-selected="false">Analys</button>
+  <button class="tab" data-tab="tab-analys" role="tab" aria-selected="false">Matchanalys</button>
+  <button class="tab" data-tab="tab-simanalys" role="tab" aria-selected="false">Simuleringsanalys</button>
 </nav>
 
 <main>
@@ -86,9 +87,14 @@
               Bara profilen och nyckeltalen sparas.</td>
           </tr>
           <tr>
-            <td>Analys</td>
+            <td>Matchanalys</td>
             <td>Varje serie loggas. Ur loggen byggs tabeller som går att ställa
               frågor mot.</td>
+          </tr>
+          <tr>
+            <td>Simuleringsanalys</td>
+            <td>Körningarna checkas in. Ur dem byggs tabeller över dragna
+              profiler, taktiker och nyckeltal, som går att ställa frågor mot.</td>
           </tr>
         </tbody>
       </table>
@@ -563,7 +569,7 @@
     </section>
   </div>
 
-  <!-- Flik 9: analys – ställ frågor mot insamlade matchprotokoll -->
+  <!-- Flik 9: matchanalys – ställ frågor mot insamlade matchprotokoll -->
   <div class="tab-panel" id="tab-analys" hidden>
     <section class="card">
       <h2>Välj datakällor</h2>
@@ -623,6 +629,68 @@
     <details class="card advanced">
       <summary>Översikt och datamodell som skickas till modellen</summary>
       <pre id="analysisDigest" class="analysis-digest"></pre>
+    </details>
+  </div>
+
+  <!-- Flik 10: simuleringsanalys – ställ frågor mot de incheckade körningarna -->
+  <div class="tab-panel" id="tab-simanalys" hidden>
+    <section class="card">
+      <h2>Välj körningar</h2>
+      <p class="hint">
+        Markera de simuleringskörningar du vill fråga om. En körning är en fil
+        med en rad per simulering: den dragna profilen, taktiken och
+        nyckeltalen. Flera körningar sammanställs till ett större material, och
+        det är poängen – en enskild dragning säger nästan inget.
+      </p>
+      <div class="analysis-actions">
+        <button id="simAnalysisRefreshBtn">Uppdatera listan</button>
+        <span id="simAnalysisStatus" class="hint"></span>
+      </div>
+      <div id="simAnalysisLogList" class="analysis-log-list"></div>
+    </section>
+
+    <section class="card">
+      <h2>Ställ frågor</h2>
+      <p class="hint">
+        Frågan besvaras genom att modellen ställer frågor mot materialets
+        tabeller (simuleringar, och spelare per simulering). Siffrorna räknas
+        alltid fram ur hela materialet – modellen hittar inte på dem – och du
+        ser vilka frågor som kördes under svaret. Du kan också be om ett
+        diagram.
+      </p>
+      <div class="analysis-ask">
+        <textarea id="simAnalysisQuestion" rows="3"
+          placeholder="T.ex. Vilken taktik vinner mest, och hur mycket beror det på försiktigheten?"></textarea>
+        <button id="simAnalysisAskBtn" class="primary">Analysera</button>
+      </div>
+    </section>
+
+    <section class="card" id="simAnalysisResultCard" hidden>
+      <h2>Resultat</h2>
+      <div id="simAnalysisCannot" class="analysis-cannot" hidden></div>
+      <div id="simAnalysisAnswer" class="analysis-answer"></div>
+      <div id="simAnalysisChart" class="analysis-chart"></div>
+      <div id="simAnalysisFollowups" class="analysis-followups"></div>
+      <div id="simAnalysisUsage" class="analysis-usage"></div>
+      <details id="simAnalysisQueriesBox" class="analysis-queries" hidden>
+        <summary id="simAnalysisQueriesSummary">Frågor mot materialet</summary>
+        <div id="simAnalysisQueries"></div>
+      </details>
+    </section>
+
+    <details class="card advanced">
+      <summary>Datamodellen – vad du kan fråga om</summary>
+      <p class="hint">
+        Tabellerna byggs ur simuleringsraderna. Varje fråga i analysen är en
+        gruppering, ett filter och några mått mot de här kolumnerna, så nya
+        frågetyper behöver ingen ny kod.
+      </p>
+      <pre id="simAnalysisSchema" class="analysis-digest"></pre>
+    </details>
+
+    <details class="card advanced">
+      <summary>Översikt och datamodell som skickas till modellen</summary>
+      <pre id="simAnalysisDigest" class="analysis-digest"></pre>
     </details>
   </div>
 </main>

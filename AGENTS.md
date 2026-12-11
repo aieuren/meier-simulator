@@ -321,8 +321,9 @@ lower claim). Multiple agents with distinct roles can also play full games.
   *En match* (the interactive session), *Matchserie* (run a
   series of matches and show per-player statistics plus a downloadable JSONL
   protocol), *Spelarsimulering* (many series in a row, with a fresh draw of the
-  slump players before each one; see `meier/simulering.py`), and *Analys* (ask
-  questions about loaded protocols).
+  slump players before each one; see `meier/simulering.py`), *Matchanalys* (ask
+  questions about loaded match protocols) and *Simuleringsanalys* (the same,
+  against the simulation runs; see `meier/simanalys.py`).
   `/api/roles` returns each role's `style` too, so the
   first tab can show the full character text. Tab switching just toggles
   `[hidden]` on `.tab-panel`; a single `[hidden] { display: none !important }`
@@ -410,6 +411,21 @@ lower claim). Multiple agents with distinct roles can also play full games.
   `/api/analysis/select` sets the selection — chosen names are read in,
   dropped names are removed (`LogRepo.log_path` rejects anything outside the
   clone).
+- Simulation analysis (`meier/simanalys.py`). Same ask loop as the match
+  analysis but other tables, because a simulation row is one summarised
+  simulation, not a match: `simulation` (one row per run of the series) and
+  `sim_player` (one row per player and simulation, with the drawn parameters,
+  tactic and rates). The two modules share the machinery in `analysis.py`:
+  `analysis.ask_tables` takes the digest text, the schema, the two prompts and
+  an `AnalysisStore` built with `parse`/`build_tables`/`digest_builder`/
+  `count_key`. `query.run` takes a `schema`, so the query language is one
+  implementation over two schemas. Endpoints: `/api/simanalysis/logs`,
+  `/api/simanalysis/select`, `/api/simanalysis/data`, `/api/simanalysis/ask`;
+  files are read from `simulering.map_path(repo.directory)` and from the local
+  runs directory, and the timestamp in the list comes from the part of the
+  filename after `simulering.FILPREFIX`. In the frontend the two tabs share
+  `askFlow`, `renderAskResult`, `renderQueryBox` and `analysisEls`, because the
+  elements are named `<prefix>Question`, `<prefix>Answer` and so on.
 - Drill-down in the analysis tab. `/api/analysis/matches?source=` returns the
   match briefs of one log without events, and `/api/analysis/match?source=&game=`
   returns one match with `rounds_list` (from `match.group_rounds`). Both resolve
@@ -1895,6 +1911,26 @@ python3 -m meier.cli match axel berit cecilia david --count 200 \
 Baseline (400 matches, four players, chance 25 %): Axel 31 %, Berit 28 %,
 Cecilia 22 %, David 19 %. David is weakest despite (or because of) the highest
 `statistics`; the flat-prior baseline reads the claim level less.
+
+## Två analysflikar: Matchanalys och Simuleringsanalys (2026-11-26)
+
+Den gamla Analys-fliken heter nu Matchanalys, och bredvid den ligger
+Simuleringsanalys. Båda frågar en LLM på samma sätt – modellen föreslår frågor,
+frågorna körs mot tabellerna, modellen skriver svaret – men mot olika material:
+matchprotokollen i `matchserie/` respektive simuleringsraderna i
+`simuleringar/`. Kärnan ligger i `analysis.ask_tables`; `analysis.ask` är bara
+en tunn wrapper för matchtabellerna, och `simanalys.ask` skickar in egna
+tabeller, egen överblick och egna promptar. `query.run` tar emot sitt schema,
+så frågespråket behövde ingen kopia.
+
+Två saker att komma ihåg när fliken ändras:
+
+- Simuleringens filnamn bär tidsstämpeln efter prefixet
+  (`simuleringar-2026-12-11-095713.jsonl`), inte först som serierna. Listan
+  klipper därför bort `simulering.FILPREFIX` innan den tolkar tiden.
+- `sim_player.won_most` är sant för alla som delade högsta antalet vinster, och
+  falskt för alla när ingen vann någon match. Det är avsiktligt: noll vinster
+  säger inget om spelaren.
 
 ## Miljön: containern startar om ibland
 

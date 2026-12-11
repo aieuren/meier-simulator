@@ -32,8 +32,8 @@ class QueryError(ValueError):
     """Frågan går inte att köra. Meddelandet ska gå att rätta efter."""
 
 
-def _columns(table: str) -> list[str]:
-    return [name for name, _, _ in TABLES[table]["columns"]]
+def _columns(table: str, schema: dict[str, Any] | None = None) -> list[str]:
+    return [name for name, _, _ in (schema or TABLES)[table]["columns"]]
 
 
 def _is_number(value: Any) -> bool:
@@ -48,13 +48,19 @@ def _as_number(value: Any) -> float | None:
     return None
 
 
-def _match_condition(row: dict[str, Any], cond: dict[str, Any], table: str) -> bool:
+def _match_condition(
+    row: dict[str, Any],
+    cond: dict[str, Any],
+    table: str,
+    schema: dict[str, Any] | None = None,
+) -> bool:
     if not isinstance(cond, dict):
         raise QueryError(f"Filtervillkoren ska vara objekt, fick {cond!r}")
     column = cond.get("col")
-    if column not in _columns(table):
+    if column not in _columns(table, schema):
         raise QueryError(
-            f"Kolumnen {column!r} finns inte i {table}. Användbara: {', '.join(_columns(table))}"
+            f"Kolumnen {column!r} finns inte i {table}. "
+            f"Användbara: {', '.join(_columns(table, schema))}"
         )
     op = cond.get("op", "==")
     if op not in OPS:
@@ -126,7 +132,12 @@ def _pearson(rows: list[dict[str, Any]], a: str, b: str) -> float | None:
     return round(cov / (sx * sy), 4)
 
 
-def _metric(rows: list[dict[str, Any]], spec: dict[str, Any], table: str) -> tuple[str, Any]:
+def _metric(
+    rows: list[dict[str, Any]],
+    spec: dict[str, Any],
+    table: str,
+    schema: dict[str, Any] | None = None,
+) -> tuple[str, Any]:
     """Räkna ett mått. Returnerar (kolumnnamn, värde)."""
     fn = spec.get("fn")
     if fn not in FNS:
@@ -137,14 +148,16 @@ def _metric(rows: list[dict[str, Any]], spec: dict[str, Any], table: str) -> tup
     if fn == "correlate":
         other = spec.get("col2")
         for name in (column, other):
-            if name not in _columns(table):
+            if name not in _columns(table, schema):
                 raise QueryError(
-                    f"Kolumnen {name!r} finns inte i {table}. Användbara: {', '.join(_columns(table))}"
+                    f"Kolumnen {name!r} finns inte i {table}. "
+                    f"Användbara: {', '.join(_columns(table, schema))}"
                 )
         return f"corr_{column}_{other}", _pearson(rows, column, other)
-    if column not in _columns(table):
+    if column not in _columns(table, schema):
         raise QueryError(
-            f"Kolumnen {column!r} finns inte i {table}. Användbara: {', '.join(_columns(table))}"
+            f"Kolumnen {column!r} finns inte i {table}. "
+            f"Användbara: {', '.join(_columns(table, schema))}"
         )
     if fn == "nunique":
         return f"nunique_{column}", len({row.get(column) for row in rows})
@@ -186,16 +199,29 @@ def _share_hit(actual: Any, target: Any) -> bool:
     return actual == target
 
 
-def run(tables: dict[str, list[dict[str, Any]]], spec: dict[str, Any]) -> dict[str, Any]:
-    """Kör en fråga och returnera en tabell med kolumnnamn och rader."""
+def run(
+    tables: dict[str, list[dict[str, Any]]],
+    spec: dict[str, Any],
+    *,
+    schema: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Kör en fråga och returnera en tabell med kolumnnamn och rader.
+
+    ``schema`` är datamodellen frågan gäller. Standard är matchtabellerna; en
+    annan samling tabeller skickar in sin egen, så att frågespråket är detsamma
+    överallt.
+    """
+    schema = schema or TABLES
     if not isinstance(spec, dict):
         raise QueryError("Frågan ska vara ett objekt")
     table = spec.get("table")
-    if table not in TABLES:
-        raise QueryError(f"Tabellen {table!r} finns inte. Användbara: {', '.join(TABLES)}")
+    if table not in schema:
+        raise QueryError(
+            f"Tabellen {table!r} finns inte. Användbara: {', '.join(schema)}"
+        )
     rows = tables.get(table) or []
     for cond in spec.get("where") or []:
-        rows = [row for row in rows if _match_condition(row, cond, table)]
+        rows = [row for row in rows if _match_condition(row, cond, table, schema)]
 
     group = spec.get("group") or []
     if isinstance(group, str):
@@ -203,9 +229,10 @@ def run(tables: dict[str, list[dict[str, Any]]], spec: dict[str, Any]) -> dict[s
     if len(group) > 2:
         raise QueryError("Gruppera på högst två kolumner")
     for name in group:
-        if name not in _columns(table):
+        if name not in _columns(table, schema):
             raise QueryError(
-                f"Kolumnen {name!r} finns inte i {table}. Användbara: {', '.join(_columns(table))}"
+                f"Kolumnen {name!r} finns inte i {table}. "
+                f"Användbara: {', '.join(_columns(table, schema))}"
             )
 
     metrics = spec.get("metrics") or [{"fn": "count"}]
@@ -225,14 +252,14 @@ def run(tables: dict[str, list[dict[str, Any]]], spec: dict[str, Any]) -> dict[s
         values: list[Any] = list(key)
         row = {name: value for name, value in zip(group, key)}
         for metric_spec in metrics:
-            name, value = _metric(bucket, metric_spec, table)
+            name, value = _metric(bucket, metric_spec, table, schema)
             named.append((name, value))
             row[name] = value
         out_rows.append(row)
 
     metric_names: list[str] = []
     for metric_spec in metrics:
-        name, _ = _metric(rows[:1] if rows else [], metric_spec, table)
+        name, _ = _metric(rows[:1] if rows else [], metric_spec, table, schema)
         if name not in metric_names:
             metric_names.append(name)
 

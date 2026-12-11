@@ -24,7 +24,7 @@ import json
 import threading
 from collections import Counter
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable
 
 from . import protocol
 from . import query
@@ -252,7 +252,12 @@ def _clean_chart(chart: Any) -> dict[str, Any] | None:
 
 
 def plan_queries(
-    digest_text: str, question: str, *, llm: LLMClient, seen: str = ""
+    digest_text: str,
+    question: str,
+    *,
+    llm: LLMClient,
+    seen: str = "",
+    prompt: str = _PLAN_PROMPT,
 ) -> dict[str, Any]:
     """Låt modellen föreslå frågor. Returnerar ``{"queries": [...], "cannot": ...}``."""
     user = f"DATAMODELL\n{digest_text}\n\nFRÅGA\n{question}"
@@ -261,7 +266,7 @@ def plan_queries(
             "\n\nREDAN KÖRDA FRÅGOR OCH RESULTAT\n"
             f"{seen}\n\nBehöver du fler frågor? Svara med dem, annars en tom lista."
         )
-    raw = llm.complete(_PLAN_PROMPT, user, json_mode=True)
+    raw = llm.complete(prompt, user, json_mode=True)
     try:
         data = parse_json_object(raw)
     except LLMError:
@@ -277,13 +282,16 @@ def plan_queries(
 
 
 def run_queries(
-    table_data: dict[str, list[dict[str, Any]]], specs: list[dict[str, Any]]
+    table_data: dict[str, list[dict[str, Any]]],
+    specs: list[dict[str, Any]],
+    *,
+    schema: dict[str, Any] | None = None,
 ) -> list[dict[str, Any]]:
     """Kör frågorna. Ett fel blir ett resultat med feltext, inte ett avbrott."""
     results = []
     for spec in specs:
         try:
-            result = query.run(table_data, spec)
+            result = query.run(table_data, spec, schema=schema)
         except query.QueryError as exc:
             results.append({"spec": spec, "error": str(exc)})
             continue
@@ -322,12 +330,38 @@ def ask(
     max_rounds: int = MAX_ROUNDS,
 ) -> dict[str, Any]:
     """Låt en LLM svara på en fråga genom att ställa frågor mot tabellerna."""
+    return ask_tables(
+        table_data,
+        render_digest_text(digest),
+        question,
+        client=client,
+        max_rounds=max_rounds,
+    )
+
+
+def ask_tables(
+    table_data: dict[str, list[dict[str, Any]]],
+    digest_text: str,
+    question: str,
+    *,
+    schema: dict[str, Any] | None = None,
+    plan_prompt: str = _PLAN_PROMPT,
+    answer_prompt: str = _ANSWER_PROMPT,
+    client: LLMClient | None = None,
+    max_rounds: int = MAX_ROUNDS,
+) -> dict[str, Any]:
+    """Fråga-svar-kärnan, delad av analysflikarna.
+
+    Den tar översikten och datamodellen som färdig text, så att en annan
+    tabellsamling (t.ex. simuleringsraderna) kan använda samma flöde med egen
+    överblick och egna promptar. Siffrorna räknas alltid här, aldrig av
+    modellen.
+    """
     question = (question or "").strip()
     if not question:
         raise ValueError("Frågan är tom")
 
     llm = client or _client()
-    digest_text = render_digest_text(digest)
     results: list[dict[str, Any]] = []
     cannot = None
 
@@ -337,12 +371,13 @@ def ask(
             question,
             llm=llm,
             seen=_results_text(results) if results else "",
+            prompt=plan_prompt,
         )
         cannot = plan.get("cannot") or cannot
         specs = plan.get("queries") or []
         if not specs:
             break
-        batch = run_queries(table_data, specs)
+        batch = run_queries(table_data, specs, schema=schema)
         results.extend(batch)
         # En fråga som inte gick att köra (fel kolumnnamn, fel operator) är det
         # enda som är värt en omgång till: då får modellen se felet och rätta.
@@ -354,7 +389,7 @@ def ask(
         f"RESULTAT AV FRÅGORNA\n{_results_text(results) or '(inga frågor kunde köras)'}\n\n"
         f"FRÅGA\n{question}"
     )
-    raw = llm.complete(_ANSWER_PROMPT, user, json_mode=True)
+    raw = llm.complete(answer_prompt, user, json_mode=True)
 
     try:
         data = parse_json_object(raw)
@@ -392,7 +427,22 @@ class AnalysisStore:
     när användaren avmarkerar den. Tabellerna byggs om när materialet ändras.
     """
 
-    def __init__(self) -> None:
+    def __init__(
+        self,
+        *,
+        parse: Callable[[str], tuple[list[dict[str, Any]], int]] | None = None,
+        build_tables: Callable[
+            [dict[str, list[dict[str, Any]]]], dict[str, list[dict[str, Any]]]
+        ]
+        | None = None,
+        digest_builder: Callable[[dict[str, list[dict[str, Any]]]], dict[str, Any]]
+        | None = None,
+        count_key: str = "games",
+    ) -> None:
+        self._count_key = count_key
+        self._parse = parse or parse_jsonl_text
+        self._build_tables = build_tables or tables_module.build_many
+        self._build_digest = digest_builder or build_digest
         self._sources: dict[str, list[dict[str, Any]]] = {}
         self._skipped: dict[str, int] = {}
         self._tables: dict[str, list[dict[str, Any]]] | None = None
@@ -400,8 +450,8 @@ class AnalysisStore:
         self.lock = threading.Lock()
 
     def add_text(self, name: str, text: str) -> int:
-        """Läs in protokollen i en JSONL-text under ``name``. Returnerar antalet."""
-        records, skipped = parse_jsonl_text(text)
+        """Läs in raderna i en JSONL-text under ``name``. Returnerar antalet."""
+        records, skipped = self._parse(text)
         with self.lock:
             self._sources[name] = records
             self._skipped[name] = skipped
@@ -447,19 +497,19 @@ class AnalysisStore:
         """Analystabellerna, byggda en gång per material."""
         with self.lock:
             if self._tables is None:
-                self._tables = tables_module.build_many(self._sources)
+                self._tables = self._build_tables(self._sources)
             return self._tables
 
     def digest(self) -> dict[str, Any]:
         with self.lock:
             if self._digest is None:
-                self._digest = build_digest(self._sources)
+                self._digest = self._build_digest(self._sources)
             return self._digest
 
     def info(self) -> dict[str, Any]:
         with self.lock:
             return {
-                "games": sum(len(v) for v in self._sources.values()),
+                self._count_key: sum(len(v) for v in self._sources.values()),
                 "sources": list(self._sources),
                 "skipped": sum(self._skipped.values()),
             }

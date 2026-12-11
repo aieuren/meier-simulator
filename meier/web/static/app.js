@@ -109,6 +109,7 @@ async function boot() {
   // serien står stilla mellan matcherna.
   setInterval(setupQuota, 60000);
   setupAnalysis();
+  setupSimAnalysis();
 }
 
 function setupTabs() {
@@ -2127,13 +2128,42 @@ function renderQuotaLine(q) {
 
 // -- Flik 5: analys mot insamlade matchprotokoll ---------------------------
 
+// De två analysflikarna har samma form: källista, frågeruta, svar. Elementen
+// heter <prefix>Question, <prefix>Answer och så vidare, så samma kod kan rita
+// båda svaren utan att veta vilken flik den arbetar i.
+function analysisEls(prefix) {
+  return {
+    prefix,
+    question: $(`${prefix}Question`),
+    button: $(`${prefix}AskBtn`),
+    card: $(`${prefix}ResultCard`),
+    cannot: $(`${prefix}Cannot`),
+    answer: $(`${prefix}Answer`),
+    chart: $(`${prefix}Chart`),
+    followups: $(`${prefix}Followups`),
+    usage: $(`${prefix}Usage`),
+    queries: $(`${prefix}Queries`),
+    queriesBox: $(`${prefix}QueriesBox`),
+    queriesSummary: $(`${prefix}QueriesSummary`),
+  };
+}
+
 function setupAnalysis() {
   const refresh = $("analysisRefreshBtn");
   if (!refresh) return;
   refresh.onclick = refreshAnalysisLogs;
   $("analysisAskBtn").onclick = askAnalysis;
   refreshAnalysisLogs();
-  refreshAnalysisData();
+  refreshAnalysisData("analysis", "/api/analysis/data");
+}
+
+function setupSimAnalysis() {
+  const refresh = $("simAnalysisRefreshBtn");
+  if (!refresh) return;
+  refresh.onclick = refreshSimAnalysisLogs;
+  $("simAnalysisAskBtn").onclick = askSimAnalysis;
+  refreshSimAnalysisLogs();
+  refreshAnalysisData("simAnalysis", "/api/simanalysis/data");
 }
 
 // Hämta listan över loggar som finns incheckade i loggrepet.
@@ -2207,6 +2237,78 @@ function renderAnalysisLogs(data) {
   });
 }
 
+// Simuleringskörningarna: samma lista, men en körning är en fil med en rad per
+// simulering. Ingen borttagning och ingen genomgång – det finns inga matcher i
+// filen att bläddra i, bara raderna.
+async function refreshSimAnalysisLogs() {
+  const box = $("simAnalysisLogList");
+  box.innerHTML = '<p class="hint">Hämtar körningar…</p>';
+  try {
+    const res = await fetch("/api/simanalysis/logs");
+    const data = await res.json();
+    if (!res.ok) throw new Error(errorText(data) || "Fel");
+    renderSimAnalysisLogs(data);
+  } catch (e) {
+    box.innerHTML = `<p class="error">Kunde inte hämta körningarna: ${e.message}</p>`;
+  }
+}
+
+function renderSimAnalysisLogs(data) {
+  const box = $("simAnalysisLogList");
+  box.innerHTML = "";
+  if (!data.logs.length) {
+    box.innerHTML =
+      '<p class="hint">Inga körningar än. Gör en spelarsimulering, då checkas ' +
+      "körningen in och dyker upp här.</p>";
+    return;
+  }
+  data.logs.forEach((log) => {
+    const row = document.createElement("div");
+    row.className = "analysis-log" + (log.local ? " is-local" : "");
+    const cb = document.createElement("input");
+    cb.type = "checkbox";
+    cb.value = log.name;
+    cb.checked = !!log.loaded;
+    cb.title = "Läs in i analysen";
+    cb.onchange = syncSelectedSimLogs;
+    const name = document.createElement("label");
+    name.className = "analysis-log-name";
+    name.textContent =
+      log.started_at != null ? formatTime(log.started_at) : log.label || log.name;
+    name.title = log.local ? `Lokal fil: ${log.name}` : log.name;
+    name.onclick = () => {
+      cb.checked = !cb.checked;
+      cb.onchange();
+    };
+    const meta = document.createElement("span");
+    meta.className = "analysis-log-meta";
+    const antal = log.simulations;
+    meta.textContent =
+      `${antal} simulering${antal === 1 ? "" : "ar"}` + (log.local ? " · lokal" : "");
+    row.append(cb, name, meta);
+    box.appendChild(row);
+  });
+}
+
+async function syncSelectedSimLogs() {
+  const names = Array.from(
+    $("simAnalysisLogList").querySelectorAll("input[type=checkbox]:checked")
+  ).map((cb) => cb.value);
+  try {
+    const res = await fetch("/api/simanalysis/select", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ names }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(errorText(data) || "Fel");
+    await refreshAnalysisData("simAnalysis", "/api/simanalysis/data");
+  } catch (e) {
+    $("simAnalysisLogList").innerHTML =
+      `<p class="error">Kunde inte läsa in: ${e.message}</p>`;
+  }
+}
+
 // Ta bort en logg. Frågar en gång extra, eftersom filen raderas även ur
 // loggrepet på GitHub och borttagningen inte går att ångra.
 async function deleteLog(log, row) {
@@ -2241,7 +2343,7 @@ async function deleteLog(log, row) {
     status.className = "hint warn";
   }
   await refreshAnalysisLogs();
-  await refreshAnalysisData();
+  await refreshAnalysisData("analysis", "/api/analysis/data");
 }
 
 // En hopfälld rad per logg: match → omgång → händelse, hämtat lat.
@@ -2305,107 +2407,113 @@ async function syncSelectedLogs() {
     });
     const data = await res.json();
     if (!res.ok) throw new Error(errorText(data) || "Fel");
-    await refreshAnalysisData();
+    await refreshAnalysisData("analysis", "/api/analysis/data");
   } catch (e) {
     $("analysisLogList").innerHTML =
       `<p class="error">Kunde inte läsa in: ${e.message}</p>`;
   }
 }
 
-async function refreshAnalysisData() {
+async function refreshAnalysisData(prefix, url) {
   let data;
   try {
-    const res = await fetch("/api/analysis/data");
+    const res = await fetch(url);
     data = await res.json();
     if (!res.ok) throw new Error(errorText(data) || "Fel");
   } catch (e) {
     return;
   }
-  $("analysisDigest").textContent = data.digest_text || "";
-  const schema = $("analysisSchema");
+  $(`${prefix}Digest`).textContent = data.digest_text || "";
+  const schema = $(`${prefix}Schema`);
   if (schema) schema.textContent = data.schema_text || "";
 }
 
-async function askAnalysis() {
-  const q = $("analysisQuestion").value.trim();
+function askAnalysis() {
+  askFlow("analysis", "/api/analysis/ask");
+}
+
+function askSimAnalysis() {
+  askFlow("simAnalysis", "/api/simanalysis/ask");
+}
+
+async function askFlow(prefix, url) {
+  const els = analysisEls(prefix);
+  const q = els.question.value.trim();
   if (!q) return;
-  const btn = $("analysisAskBtn");
-  const card = $("analysisResultCard");
-  btn.disabled = true;
-  btn.textContent = "Analyserar…";
-  card.hidden = false;
-  $("analysisAnswer").innerHTML = '<p class="hint">Tänker…</p>';
-  $("analysisCannot").hidden = true;
-  $("analysisChart").innerHTML = "";
-  $("analysisFollowups").innerHTML = "";
-  $("analysisUsage").textContent = "";
-  $("analysisQueries").innerHTML = "";
-  $("analysisQueriesBox").hidden = true;
+  const ask = () => askFlow(prefix, url);
+  els.button.disabled = true;
+  els.button.textContent = "Analyserar…";
+  els.card.hidden = false;
+  els.answer.innerHTML = '<p class="hint">Tänker…</p>';
+  els.cannot.hidden = true;
+  els.chart.innerHTML = "";
+  els.followups.innerHTML = "";
+  els.usage.textContent = "";
+  els.queries.innerHTML = "";
+  els.queriesBox.hidden = true;
 
   try {
-    const res = await fetch("/api/analysis/ask", {
+    const res = await fetch(url, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ question: q }),
     });
     const data = await res.json();
     if (!res.ok) throw new Error(errorText(data) || "Fel");
-    renderAnalysisResult(data);
+    renderAskResult(data, els, ask);
   } catch (e) {
-    $("analysisAnswer").innerHTML = `<p class="error">Fel: ${e.message}</p>`;
+    els.answer.innerHTML = `<p class="error">Fel: ${e.message}</p>`;
   } finally {
-    btn.disabled = false;
-    btn.textContent = "Analysera";
+    els.button.disabled = false;
+    els.button.textContent = "Analysera";
   }
 }
 
-function renderAnalysisResult(data) {
-  const note = $("analysisCannot");
+function renderAskResult(data, els, ask) {
   if (data.cannot_answer) {
-    note.hidden = false;
-    note.textContent = `Underlaget räcker inte: ${data.cannot_answer}`;
+    els.cannot.hidden = false;
+    els.cannot.textContent = `Underlaget räcker inte: ${data.cannot_answer}`;
   } else {
-    note.hidden = true;
-    note.textContent = "";
+    els.cannot.hidden = true;
+    els.cannot.textContent = "";
   }
-  $("analysisAnswer").innerHTML = markdownLite(data.answer || "");
-  $("analysisChart").innerHTML = "";
-  if (data.chart) renderChart($("analysisChart"), data.chart);
+  els.answer.innerHTML = markdownLite(data.answer || "");
+  els.chart.innerHTML = "";
+  if (data.chart) renderChart(els.chart, data.chart);
 
-  const fu = $("analysisFollowups");
-  fu.innerHTML = "";
+  els.followups.innerHTML = "";
   (data.followups || []).forEach((f) => {
     const b = document.createElement("button");
     b.className = "analysis-suggest";
     b.type = "button";
     b.textContent = f;
     b.onclick = () => {
-      $("analysisQuestion").value = f;
-      askAnalysis();
+      els.question.value = f;
+      ask();
     };
-    fu.appendChild(b);
+    els.followups.appendChild(b);
   });
 
   const u = data.usage || {};
-  $("analysisUsage").textContent = u.total_tokens
+  els.usage.textContent = u.total_tokens
     ? `Modellanrop: ${u.total_tokens} tokens.`
     : "";
 
-  renderAnalysisQueries(data.queries || []);
+  renderQueryBox(data.queries || [], els);
 }
 
 // Frågorna som faktiskt kördes mot materialet, med resultatet. De gör svaret
 // kontrollerbart: siffrorna går att räkna om för hand ur tabellerna.
-function renderAnalysisQueries(queries) {
-  const box = $("analysisQueries");
-  const wrap = $("analysisQueriesBox");
+function renderQueryBox(queries, els) {
+  const box = els.queries;
+  const wrap = els.queriesBox;
   box.innerHTML = "";
   if (!queries.length) {
     wrap.hidden = true;
     return;
   }
   wrap.hidden = false;
-  $("analysisQueriesSummary").textContent =
+  els.queriesSummary.textContent =
     `Frågor mot materialet (${queries.length}) – klicka för att se dem`;
 
   queries.forEach((q, i) => {

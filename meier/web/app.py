@@ -32,7 +32,7 @@ from ..match import (
 from ..opponents import OpponentTracker, describe_params
 from ..session import Session
 from ..taktik import tal_rader
-from .. import analysis, logrepo, quota, simulering, tables
+from .. import analysis, logrepo, quota, simanalys, simulering, tables
 
 STATIC_DIR = Path(__file__).parent / "static"
 RULES_PDF = Path(__file__).resolve().parents[2] / "docs" / "regler" / "meier-regler.pdf"
@@ -1573,6 +1573,159 @@ def sim_download() -> FileResponse:
     if path is None or not path.exists():
         raise HTTPException(status_code=404, detail="Ingen simulering gjord ännu.")
     return FileResponse(path, media_type="application/x-ndjson", filename=path.name)
+
+
+# -- Simuleringsanalys: frågor mot de incheckade körningarna --------------------
+#
+# Samma flöde som matchanalysen – välj källor, ställ en fråga, få svar med de
+# frågor som kördes – men mot simuleringsraderna: en rad per simulering, inte
+# per match. Materialet ligger under simuleringar/ i loggrepet, skilt från
+# serierna, och läses därifrån.
+
+_sim_store = analysis.AnalysisStore(
+    parse=simanalys.parse_text,
+    build_tables=simanalys.build_many,
+    digest_builder=simanalys.build_digest,
+    count_key="simulations",
+)
+
+
+def _count_simulations(path: Path) -> int:
+    """Antal simuleringsrader i en fil, i en version vi kan läsa."""
+    antal = 0
+    try:
+        with open(path, encoding="utf-8") as fh:
+            for line in fh:
+                line = line.strip()
+                if not line:
+                    continue
+                try:
+                    if simanalys.is_row(json.loads(line)):
+                        antal += 1
+                except ValueError:
+                    continue
+    except OSError:
+        return 0
+    return antal
+
+
+def _sim_entry(path: Path, *, local: bool) -> dict:
+    try:
+        stat = path.stat()
+    except OSError:
+        stat = None
+    # Tidsstämpeln står efter filprefixet, inte först som i serienamnen.
+    namn = path.name
+    stamp = (
+        namn[len(simulering.FILPREFIX):]
+        if namn.startswith(simulering.FILPREFIX)
+        else namn
+    )
+    return {
+        "name": namn,
+        "label": logrepo.series_label(stamp),
+        "started_at": logrepo.series_epoch(stamp),
+        "size": stat.st_size if stat else 0,
+        "modified": int(stat.st_mtime) if stat else 0,
+        "local": local,
+        "simulations": _count_simulations(path),
+    }
+
+
+def _sim_log_files() -> list[dict]:
+    """Simuleringsfiler i loggrepet och lokalt, nyaste först.
+
+    En lokal fil kan heta samma sak som en incheckad (samma tidsstämpel); då
+    vinner den incheckade, precis som för serierna.
+    """
+    out: list[dict] = []
+    repo = logrepo.LogRepo()
+    if repo.is_repo():
+        for p in sorted(simulering.map_path(repo.directory).glob("*.jsonl")):
+            out.append(_sim_entry(p, local=False))
+    kanda = {e["name"] for e in out}
+    for p in sorted(_local_log_dir().glob(f"{simulering.FILPREFIX}*.jsonl")):
+        if p.name not in kanda:
+            out.append(_sim_entry(p, local=True))
+    return logrepo.newest_first(out)
+
+
+def _sim_path(name: str) -> Path:
+    """Sökvägen till en simuleringsfil, i loggrepet eller lokalt."""
+    logrepo.check_name(name)
+    local = _local_log_dir() / name
+    if local.is_file():
+        return local
+    path = simulering.map_path(logrepo.LogRepo().directory) / name
+    if not path.is_file():
+        raise HTTPException(status_code=404, detail=f"Simuleringen finns inte: {name}")
+    return path
+
+
+@app.get("/api/simanalysis/logs")
+def simanalysis_logs() -> dict:
+    """Lista simuleringskörningarna: de incheckade och de lokala."""
+    logs = _sim_log_files()
+    loaded = set(_sim_store.sources())
+    for entry in logs:
+        entry["loaded"] = entry["name"] in loaded
+    return {"ready": True, "logs": logs, "local_dir": str(_local_log_dir())}
+
+
+class SimAnalysisSelectRequest(BaseModel):
+    names: list[str] = Field(default_factory=list, description="Valda filnamn")
+
+
+@app.post("/api/simanalysis/select")
+def simanalysis_select(req: SimAnalysisSelectRequest) -> dict:
+    """Sätt vilka körningar som är inlästa. Valda läses in, övriga tas bort."""
+    wanted = list(dict.fromkeys(n for n in req.names if n))
+    loaded = set(_sim_store.sources())
+    for name in wanted:
+        if name in loaded:
+            continue
+        try:
+            path = _sim_path(name)
+        except logrepo.LogRepoError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        _sim_store.add_file(path)
+    for name in loaded:
+        if name not in wanted:
+            _sim_store.remove(name)
+    return _sim_store.info()
+
+
+@app.get("/api/simanalysis/data")
+def simanalysis_data() -> dict:
+    """Vad som finns inläst: antal simuleringar, tabeller och datamodellen."""
+    info = _sim_store.info()
+    digest = _sim_store.digest()
+    return {
+        **info,
+        "digest": digest,
+        "digest_text": simanalys.render_digest_text(digest),
+        "schema": digest.get("schema") or {},
+        "schema_text": simanalys.render_schema(),
+        "table_rows": digest.get("table_rows") or {},
+    }
+
+
+class SimAnalysisAskRequest(BaseModel):
+    question: str = Field(..., min_length=1, description="Frågan till analysen")
+
+
+@app.post("/api/simanalysis/ask")
+def simanalysis_ask(req: SimAnalysisAskRequest) -> dict:
+    """Ställ en fråga mot simuleringsmaterialet och få svar (+ ev. diagram)."""
+    if not _sim_store.snapshot():
+        raise HTTPException(status_code=400, detail="Inget material inläst ännu.")
+    try:
+        result = simanalys.ask(_sim_store.tables(), _sim_store.digest(), req.question)
+    except LLMError as exc:
+        raise HTTPException(status_code=502, detail=f"LLM-fel: {exc}") from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    return result
 
 
 app.mount("/static", NoCacheStaticFiles(directory=STATIC_DIR), name="static")
