@@ -5,8 +5,7 @@ Spelarens egen profil bor i **parametrarna** (``caution``, ``statistics_trust``,
 En värderande etikett som "Rackar-Rakel" säger åt modellen vem den *ska vara*,
 och då spelar den en karikatyr i stället för att spela spelet.
 
-Registret har **två baslinjer, tre varianter och Filip**, som har en egen
-speltaktik:
+Registret har **två baslinjer, tre varianter, Filip och Görel**:
 
 - **Axel** är grundtaktiken: utan LLM, med ``opponent_profiling = 0``. Han är den fasta
   mätstickan de andra jämförs mot.
@@ -21,6 +20,7 @@ speltaktik:
   biter bara genom statistiktilltron, så det är hos honom vikten syns i dragen.
 - **Filip** har alla fyra talen nära mitten och en egen speltaktik,
   `beräknande`, byggd för dem.
+- **Görel** spelar samma speltaktik som Filip, med egna tal.
 
 ``opponent_profiling = 0`` betyder att agenten inte använder motståndarnas
 historik alls. Det är därför Axel och Berit får ``opponent_profiling = 0``.
@@ -86,6 +86,7 @@ _ORDNING = (
     "david",
     "elsa",
     "filip",
+    "görel",
     "slump1",
     "slump2",
     "slump3",

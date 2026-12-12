@@ -34,8 +34,8 @@ roller kan spela hela spel mot varandra.
   - Simuleringsanalys – välj bland simuleringskörningarna och ställ frågor mot
     dem. Båda analysflikarna svarar med en LLM och kan rita diagram (stapel,
     linje eller tabell).
-- Tio spelare – Axel, Berit, Cecilia, David, Elsa, Filip och Slumpen 1–4. Nio
-  av dem är LLM-agenter som fattar sina egna beslut inom spelets regler. Axel är
+- Elva spelare – Axel, Berit, Cecilia, David, Elsa, Filip, Görel och Slumpen
+  1–4. Tio av dem är LLM-agenter som fattar sina egna beslut inom spelets regler. Axel är
   referensen utan LLM. Slumpspelarna drar om sin profil för varje match.
 - Interaktiv spelsession – spelarna möter varandra i ett fullt flöde
   fram till en syn. Slumpen avgör ordningen och vem som börjar. Varje steg
@@ -181,7 +181,8 @@ sammansättning och fyra slumpspelare:
 | `cecilia` | Cecilia | 0,80 | 0,50 | 0,20 | 0,50 | ja | Lyfter försiktigheten |
 | `david` | David | 0,50 | 0,80 | 0,20 | 0,80 | ja | Lyfter statistiktilltron och profileringen |
 | `elsa` | Elsa | 0,50 | 0,50 | 0,80 | 0,50 | ja | Lyfter oförutsägbarheten |
-| `filip` | Filip | 0,502 | 0,479 | 0,318 | 0,42 | ja | Sammansättning; egen taktik (`beräknande`) |
+| `filip` | Filip | 0,502 | 0,479 | 0,318 | 0,42 | ja | Egen taktik (`beräknande`) |
+| `görel` | Görel | 0,4964 | 0,4842 | 0,3942 | 0,4028 | ja | Filips speltaktik (`beräknande`) |
 | `slump1` | Slumpen 1 | 0,50 | 0,50 | 0,50 | 0,50 | ja | Slumpspelare; drar om allt |
 | `slump2` | Slumpen 2 | 0,50 | 0,50 | 0,50 | 0,50 | ja | Slumpspelare; drar om allt |
 | `slump3` | Slumpen 3 | 0,50 | 0,50 | 0,50 | 0,50 | ja | Slumpspelare; drar om allt |
@@ -222,6 +223,10 @@ Samma tabell i klartext, som webbappen visar den:
   bedömer motståndarna
   (försiktighet 50 %, statistiktilltro 48 %, oförutsägbarhet 32 %,
   motståndarprofilering 42 %).
+- Görel – Väger risk mot vinst, väger in sannolikheter och varierar sig lite;
+  bedömer motståndarna
+  (försiktighet 50 %, statistiktilltro 48 %, oförutsägbarhet 39 %,
+  motståndarprofilering 40 %).
 - Slumpen 1–4 – mallen säger Väger risk mot vinst, väger in sannolikheter och
   varierar sitt spel; bedömer motståndarna
   (försiktighet 50 %, statistiktilltro 50 %, oförutsägbarhet 50 %,

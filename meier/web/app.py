@@ -57,7 +57,15 @@ _agents: dict[str, object] = {}
 #: om sin profil för varje match, och ett bord på nio spelare som standard skulle
 #: göra varje serie dyrare och långsammare utan att någon bett om det. De klickas
 #: i i fliken Spelarna när de ska vara med.
-STANDARD_SPELARE = ("axel", "berit", "cecilia", "david", "elsa", "filip")
+STANDARD_SPELARE = (
+    "axel",
+    "berit",
+    "cecilia",
+    "david",
+    "elsa",
+    "filip",
+    "görel",
+)
 
 
 class ActivePlayers:
