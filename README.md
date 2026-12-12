@@ -169,7 +169,7 @@ Skilj på tre saker:
 En spelare får aldrig veta en motståndares verkliga parametrar. Bedömaren
 (`OpponentReader`) gissar, och gissningen kan vara fel.
 
-`BASE` kallas grundtaktik: den kalla grundstrategin utan bedömning.
+`BASE` kallas grundtaktik: den kalla grundstrategin utan motståndarbild.
 
 Registret (`ROSTER`) sätter värdena. Det är två baslinjer, tre varianter och
 fyra slumpspelare:
@@ -198,11 +198,11 @@ oförändrat.
 Samma tabell i klartext, som webbappen visar den:
 
 - Axel – Väger risk mot vinst, väger in sannolikheter och spelar förutsägbart;
-  bedömer ingen motståndare
+  bedömer men använder det inte
   (försiktighet 50 %, statistiktilltro 50 %, oförutsägbarhet 20 %,
   motståndarprofilering 0 %).
 - Berit – Väger risk mot vinst, väger in sannolikheter och spelar förutsägbart;
-  bedömer ingen motståndare
+  bedömer men använder det inte
   (försiktighet 50 %, statistiktilltro 50 %, oförutsägbarhet 20 %,
   motståndarprofilering 0 %).
 - Cecilia – Undviker risk nästan alltid, väger in sannolikheter och spelar
@@ -347,7 +347,7 @@ Protokollet är byggt för efteranalys, och formatet beskrivs i
 - `player_stats`: per spelare antal påståenden, slag utan att titta, bluffar,
   sanningar, synar, höjningar, förlorade liv och om spelaren slogs ut,
 - `reads`: vad spelarna trodde om varandra när matchen var slut, en rad per
-  läsande spelare med en profil per motståndare (syn- och bluffbenägenhet,
+  spelare med en profil per motståndare (syn- och bluffbenägenhet,
   förutsägbarhet, etikett, säkerhet, källa) **och** `evidence`: sekreterarens
   råa räkning (synliga påståenden, avslöjanden, beslut). Utan den går det inte
   att skilja "bedömde fel" från "hade knappt sett något". Det är den enda bilden

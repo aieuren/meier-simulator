@@ -244,7 +244,8 @@ def opponent_views(
 
     En agent har en ``profiles``-mapp (motståndarnamn → profil). Den fylls vid
     matchslutet, när bedömaren bedömer motståndarna, och bärs sedan med in i nästa
-    match. En agent utan bedömning (Axel) får aldrig någon.
+    match. Alla bedömer, även den med vikten 0: hennes bild syns här men lämnas
+    aldrig till henne själv.
 
     Bilder som saknar underlag (``source == "bordet"``) hoppas över: de
     säger inget om motståndaren och skulle bara skräpa i listan. ``with_text``
@@ -812,11 +813,12 @@ class Session:
         self._assess_opponents()
 
     def _assess_opponents(self) -> None:
-        """Låt varje bedömare bedöma motståndarna. En gång, när matchen är slut.
+        """Låt varje spelare bedöma motståndarna. En gång, när matchen är slut.
 
-        Under matchen spelar läsarna på bilden de hade med sig in, för en
-        människa kan inte bedöma en motståndare efter ett påstående — knappt
-        efter en omgång. Det är först nu underlaget för en ny bild finns.
+        Under matchen spelar var och en på den bild hon hade med sig in — om hon
+        använder den — för en människa kan inte bedöma en motståndare efter ett
+        påstående, knappt efter en omgång. Det är först nu underlaget för en ny
+        bild finns.
         """
         names = [self.name_of(i) for i in self.order]
         for idx in self.order:
@@ -1383,13 +1385,15 @@ class Session:
             if view is not None:
                 note = ""
             elif profiling <= 0.0:
-                note = "Bedömer ingen motståndare – spelar på grundtaktiken."
+                note = "Bedömer, men använder inte bilden – spelar på grundtaktiken."
             else:
                 note = "Har inte hunnit se tillräckligt för att bilda sig en uppfattning."
             rows.append(
                 {
                     "agent": player.name,
                     "role": player.role.key,
+                    # Alla bedömer nu. Flaggan säger om spelaren också
+                    # använder bilden när hon väljer drag.
                     "reads": profiling > 0.0,
                     "profiles": view["profiles"] if view else [],
                     "note": note,

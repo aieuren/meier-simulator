@@ -1029,7 +1029,7 @@ incheckade och lokala serier blandas i en enda tidsordning med nyaste överst.
 ## Spelarnas motståndarbilder loggas per match (2026-11-27)
 
 Läsningen fanns bara i sessionens vy (`Session._views`), så efter en serie fanns
-ingen bild kvar. Nu sparas `reads` i varje matchpost: en rad per läsande spelare
+ingen bild kvar. Nu sparas `reads` i varje matchpost: en rad per spelare
 med en profil per motståndare (`call_rate`, `bluff_rate`,
 `predictability`, `kind`, `confidence`, `source`).
 
@@ -1060,7 +1060,7 @@ bild som räknas om vid varje nytt bevis utan att väga in det.
   underlagets signatur + profil), inte i läsaren. Läsaren byggs om per match i
   `play_match`, men trackern är bordets minne och följer med i en serie.
 * Under match 1 finns ingen bild: `_opponent_prior` faller då tillbaka på
-  bordets nivå, precis som för en spelare som inte läser. Det är meningen.
+  bordets nivå, precis som för en spelare som inte använder bilden. Det är meningen.
 * Har underlaget inte ändrats sedan förra bedömningen står bilden kvar, så en
   utslagen motståndare inte köper ett nytt modellanrop varje match.
 * Följden för protokollet: `read_snapshots` (bilden per rundbyte) är borta, och

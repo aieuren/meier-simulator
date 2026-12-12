@@ -102,14 +102,16 @@ def _new_agents_no_llm(role_keys: Iterable[str], *, profiles=None):
 
 
 def _attach_tracker(agents: list) -> "OpponentTracker":
-    """Ge varje bedömande spelare samma motståndarmodell. Returnera den."""
+    """Ge varje spelare samma motståndarmodell. Returnera den.
+
+    Alla får den, även den med vikten 0: bilden byggs åt alla, och bara den
+    som har en vikt får se den (se ``StrategicAgent.opponent_profile``).
+    """
     from .opponents import OpponentTracker
 
     tracker = OpponentTracker()
     for agent in agents:
-        params = getattr(agent, "params", None)
-        if params is not None and params.opponent_profiling > 0.0:
-            agent.tracker = tracker
+        agent.tracker = tracker
     return tracker
 
 
@@ -319,9 +321,7 @@ def play_match(
         agents = _new_agents_no_llm(role_keys, profiles=profiles)
     tracker = tracker or _attach_tracker(agents)
     for agent in agents:
-        params = getattr(agent, "params", None)
-        if params is not None and params.opponent_profiling > 0.0:
-            agent.tracker = tracker
+        agent.tracker = tracker
     session = Session.new(agents, lives=lives)
     session.tracker = tracker
     ordered = lambda: [agents[i] for i in session.order]  # noqa: E731

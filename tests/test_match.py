@@ -634,9 +634,10 @@ def test_record_carries_what_the_players_thought_of_each_other():
     rec = match.play_match(["axel", "berit", "cecilia", "david"], decide_with_llm=False, read_with_llm=False)
     d = rec.to_dict()
 
-    assert d["reads"], "minst en läsande spelare ska ha en bild"
-    # Axel läser ingen och får därför aldrig någon bild.
-    assert all(v["agent"] != "Axel" for v in d["reads"])
+    assert d["reads"], "varje spelare ska ha en bild"
+    # Alla bedömer, även Axel med vikten 0: bilden finns i protokollet även om
+    # han aldrig använder den.
+    assert {v["agent"] for v in d["reads"]} == {"Axel", "Berit", "Cecilia", "David"}
     names = {p["name"] for p in d["players"]}
     fields = {
         "call_rate", "bluff_rate", "predictability",

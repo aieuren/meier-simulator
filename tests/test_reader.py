@@ -732,5 +732,5 @@ def test_describe_params_reads_as_a_character():
     assert "ar stora risker" in bold
     # Siffrorna finns kvar i parentesen.
     assert "80 %" in cautious and "10 %" in bold
-    # Ingen bedömning ska sägas rakt ut, inte som "0 %".
-    assert "bedömer ingen motståndare" in describe_params(0.5, 0.5, 0.2, 0.0)
+    # Vikten 0 ska sägas i ord, inte som "0 %".
+    assert "bedömer men använder det inte" in describe_params(0.5, 0.5, 0.2, 0.0)
