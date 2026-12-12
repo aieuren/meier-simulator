@@ -524,8 +524,7 @@ def session_new(req: NewSessionRequest) -> dict:
         players = [_get_agent(key) for key in roles]
         tracker = OpponentTracker()
         for p in players:
-            if getattr(p, "params", None) is not None and p.params.opponent_profiling > 0.0:
-                p.tracker = tracker
+            p.tracker = tracker
     else:
         # Bara ena rollen med LLM, eller en slumpspelare med färska värden:
         # spelarna byggs för den här sessionen i stället.

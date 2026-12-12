@@ -167,7 +167,7 @@ med som exempel.
 ```yaml
 profil: axel
 namn: Axel
-beskrivning: Grundtaktiken. Regelstyrd utan LLM, bedömer ingen motståndare.
+beskrivning: Grundtaktiken. Regelstyrd utan LLM, bedömer men använder inte bilden.
 försiktighet: 0.5
 statistiktilltro: 0.5
 oförutsägbarhet: 0.2

@@ -292,7 +292,7 @@ def describe_params(
     från :meth:`OpponentProfile.describe`, som är en *gissning* om någon annan.
     """
     if opponent_profiling <= 0.0:
-        reading_words = "bedömer ingen motståndare"
+        reading_words = "bedömer men använder det inte"
     elif opponent_profiling < 0.35:
         reading_words = "bedömer motståndarna lite"
     elif opponent_profiling < 0.6:

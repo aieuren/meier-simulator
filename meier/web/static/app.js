@@ -768,7 +768,8 @@ function assessmentBlock(assessment) {
     <div class="assess-title">Så bedömer spelarna varandra</div>
     <p class="assess-hint">Varje bild är byggd ur offentligt spel: påståenden, svar
       och de synar som avslöjats. Ingen har sett en annans tärningar. Bilden
-      räknas fram när matchen tar slut, inte under spelets gång.</p>
+      räknas fram när matchen tar slut, inte under spelets gång. Alla bedömer;
+      bara den med en vikt över noll använder bilden när hon väljer drag.</p>
     <div class="assess-list">${cards}</div>
   `;
   return box;

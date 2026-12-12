@@ -314,8 +314,8 @@ Här vet agenten inte vad tärningarna visar. Den kan bara använda:
 - sin tro på hur ofta `B` är en bluff,
 - ställningen (egna liv, antal spelare kvar).
 
-Detta är den svagaste punkten för en agent som inte bedömer, och det är därför
-`q`-modellen (avsnitt 5) behövs.
+Detta är den svagaste punkten för en agent som inte använder en bild av
+motståndaren, och det är därför `q`-modellen (avsnitt 5) behövs.
 
 Policy:
 
@@ -348,7 +348,8 @@ regelmässigt korrekt: valet är gjort innan locket lyfts.
 
 ## 5. q-modellen: BASE:s fasta tro
 
-BASE bedömer ingen: den bygger ingen modell av enskilda motståndare. Men en
+BASE använder ingen bild av motståndarna: hennes tro är bordets nivå, inte den
+enskilda motståndarens. Men en
 agent som överväger att syna måste anta något om sannolikheten att påståendet är
 en bluff. Två ytterligheter är oanvändbara:
 
@@ -459,7 +460,7 @@ Med den påståendespecifika tabellen synar BASE selektivt: låga påståenden (
 vidare, höga påståenden (61–66) synas när EV går jämnt upp, och Meier syns eftersom
 priset att bära det är så högt. Detta är starkare än både "syna allt" och "syna
 aldrig", och BASE vinner ca 32 % mot de fyra preseterna (baslinje 25 %, fyra
-spelare). En bedömande agent (högre `opponent_profiling`) kan slå BASE genom att skjuta tron
+spelare). En agent som väger in bilden (högre `opponent_profiling`) kan slå BASE genom att skjuta tron
 rätt per motståndare.
 
 BASE svarar alltså på ett påstående med tre lagliga val — syna, skicka vidare eller
@@ -470,7 +471,7 @@ pålagd regel.
 
 ---
 
-## 6. Motståndarprofil (bedömande agenter)
+## 6. Motståndarprofil (bilden av motståndaren)
 
 `opponent_profiling` avgör hur mycket agenten låter en motståndarprofil styra sina
 beslut. Bilden **byggs åt alla**, även åt en spelare med vikten 0: att göra en
@@ -782,12 +783,12 @@ information in. Testet är en del av fas 1.
 
 ---
 
-## 7. BASE — den starka referensen utan bedömning
+## 7. BASE — den starka referensen utan motståndarbild
 
 BASE är en stark, fryst, motståndaroberoende referens. Den:
 
 - maximerar förväntad överlevnad/slutplacering (avsnitt 2), inte poäng per steg,
-- har bordets nivåtro (avsnitt 5) och bedömer inte enskilda motståndare,
+- har bordets nivåtro (avsnitt 5) och använder ingen bild av enskilda motståndare,
 - deltar i matcherna och är samtidigt jämförelsenivå för AI-agenterna.
 
 Att BASE deltar (inte bara räknar offline) ger interaktionseffekter: vi kan se om
@@ -828,7 +829,7 @@ konkret exempel på varför frysning + färsk kalibrering är ett krav.
   påstående kan nå bordet.
 - Ingen höjning finns (påståendet är Meier): `slå` är omöjligt. Policyn väljer
   `syna` eller `skicka` — och synar alltid (avsnitt 5.2).
-- Saknad motståndardata: med för få observationer faller den bedömande agenten
+- Saknad motståndardata: med för få observationer faller agenten
   tillbaka på bordets nivåtro. `opponent_profiling` skalar hur snabbt profilen får genomslag.
 - Tom historik (första omgången): alla agenter spelar som BASE tills data finns.
 - LLM otillgänglig: matchen **avbryts**. En LLM-spelare får tre försök per
@@ -887,7 +888,7 @@ explicita parametrar, aldrig av namnet.
 | David | `david` | 0,50 | 0,80 | 0,20 | 0,80 | ja | Statistisk; håller sig till sannolikheterna |
 | Elsa | `elsa` | 0,50 | 0,50 | 0,80 | 0,50 | ja | Oförutsägbar; varierar sitt spel |
 
-Axel är basmodellen (BASE): utan bedömning och utan LLM. Han är referensen — de
+Axel är basmodellen (BASE): utan motståndarbild och utan LLM. Han är referensen — de
 andra jämförs mot honom, och han får förlora ofta. Han är avsiktligt "good
 enough", inte optimerad. Hans taktik innehåller ingen LLM; däremot
 behöver hans enskilda drag inte vara reproducerbara ner på slumpnivå.

@@ -22,10 +22,10 @@ ställa frågor om materialet.
   - hur mycket den räknar på sannolikheter
   - hur mycket den varierar sitt spel
   - hur mycket den bedömer motståndarna.
-- **Spelarna bedömer varandra.** De som bedömer håller reda på hur de andra
-  synar, hur ofta de bluffar och hur lätta de är att genomskåda. Det är en
-  bedömning byggd på vad alla spelare kan se och höra under spelet, och den styr
-  de egna dragen.
+- **Spelarna bedömer varandra.** Alla håller reda på hur de andra synar, hur
+  ofta de bluffar och hur lätta de är att genomskåda. Bedömningen är byggd på vad
+  alla spelare kan se och höra under spelet. Den styr de egna dragen bara hos den
+  som har en vikt över noll.
   Bedömningarna görs om en gång per match, när matchen är slut, och följer med
   till nästa match vid samma bord.
 - **LLM:er kan användas.** Antingen görs dragen av en fast taktik eller så görs
@@ -168,13 +168,13 @@ början och behåller värdena hela serien. De är inte med när appen startar �
 klickas i i fliken Spelarna.
 
 Upplägget är två baslinjer och tre varianter. Axel är referensen: han har ingen
-LLM utan spelar en fast räkneregel, och han bedömer ingen motståndare.
+LLM utan spelar en fast räkneregel, och han använder ingen bild av motståndarna.
 Berit har exakt samma parametrar som Axel. Skillnaden mellan dem är bara
 beslutsmotorn, regler mot LLM. Varje spelare har sin egen profil, även när talen
 sammanfaller med en annans: profilen hör till rollen, inte till siffrorna.
-Cecilia, David och Elsa lyfter en dimension var, och alla tre har samma
-motståndarprofilering som varandra. Jämfört med Berit skiljer de sig alltså i
-två saker: den dimension de lyfter och motståndarprofileringen.
+Cecilia, David och Elsa lyfter en dimension var, och alla tre använder en
+motståndarbild. David väger den tyngst (0,8 mot 0,5), eftersom profileringen bara
+biter genom statistiktilltron och han är den som räknar mest.
 
 Kravet på Axel är att taktiken inte innehåller någon LLM. Han lär sig
 inget om motståndarna under matchens gång och anpassar sig inte efter dem.
@@ -325,14 +325,13 @@ läget.
 
 ### Vad bedömningen går ut på
 
-En spelare som inte bedömer motståndarna spelar utan bild av dem. Hen synar lika
-ofta mot en som alltid bluffar som mot en som aldrig gör det, och förlorar liv i
-onödan.
+En spelare som inte använder bilden spelar som om alla motståndare var lika. Hon
+synar lika ofta mot en som alltid bluffar som mot en som aldrig gör det, och
+förlorar liv i onödan.
 
-Därför håller de spelare som bedömer motståndarna reda på de andra: hur ofta de
-synar, hur ofta de bluffar, och om de går att genomskåda. Det är en gissning,
-inte ett facit. Axel och Berit har motståndarprofileringen noll och håller ingen
-bild alls.
+Därför håller spelarna reda på de andra: hur ofta de synar, hur ofta de bluffar,
+och om de går att genomskåda. Det är en gissning, inte ett facit. Axel och Berit
+har motståndarprofileringen noll: de bedömer, men bilden når aldrig deras drag.
 
 Gissningen styr spelarens egna drag. Tror hen att motståndaren bluffar synar hen
 oftare. Tror hen att motståndaren är lätt att genomskåda höjer hen hellre än

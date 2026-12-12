@@ -1295,7 +1295,7 @@ def test_assessment_is_none_until_the_match_is_finished():
     assert [row["agent"] for row in rows] == [session.name_of(i) for i in session.order]
 
 
-def test_assessment_explains_a_player_who_does_not_read():
+def test_assessment_explains_a_player_who_does_not_use_the_picture():
     players = [make_player(k, ScriptedLLM()) for k in ("a", "b")]
     session = Session.new(players)
     session.run_to_end()
@@ -1303,7 +1303,7 @@ def test_assessment_explains_a_player_who_does_not_read():
     for row in session.to_dict()["assessment"]:
         assert row["reads"] is False
         assert row["profiles"] == []
-        assert "Bedömer ingen motståndare" in row["note"]
+        assert "Bedömer, men använder inte bilden" in row["note"]
 
 
 def _lap_session(claims, actions, steg=8):
