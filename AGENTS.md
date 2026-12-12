@@ -1988,6 +1988,18 @@ först, men krockade med fliken Profilen och med `OpponentProfile`; därför
 *motståndarprofilering*.
 
 Det finns ingen bakåtkompatibilitet: de gamla nycklarna läses ingenstans.
+
+### Bedömningen görs åt alla, vikten avgör om den syns
+
+Spåraren och bedömaren sätts på varje spelare, och `assess_opponents` hoppar inte
+längre över vikten 0. Bilden byggs alltså åt Axel och Berit också, men
+`opponent_profile` lämnar den aldrig till dem, så deras drag är oförändrade och
+Berits prompt får ingen motståndarrad. Skälet är mätning: analysen får en
+bedömare per spelare, inte bara de tre läsande, och `reads` bär alla.
+
+David väger bilden tyngst (0,8 mot de andras 0,5). Profileringen biter bara
+genom statistiktilltron, så det är hos honom vikten syns i dragen; Cecilia och
+Elsa står kvar på 0,5.
 `PROFIL_NYCKLAR` i `meier/taktik.py`, `profiler/*.yaml`, tabellschemana i
 `meier/tables.py` och `meier/simanalys.py`, `AgentParams` i `meier/policy.py`
 och texterna använder de nya namnen. Loggar skrivna före bytet har kvar

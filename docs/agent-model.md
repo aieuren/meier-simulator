@@ -473,7 +473,13 @@ pålagd regel.
 ## 6. Motståndarprofil (bedömande agenter)
 
 `opponent_profiling` avgör hur mycket agenten låter en motståndarprofil styra sina
-beslut. Arbetet är delat i två roller med skarp gräns:
+beslut. Bilden **byggs åt alla**, även åt en spelare med vikten 0: att göra en
+bedömning och att använda den är två skilda saker. Vikten 0 stänger dörren —
+`opponent_profile` lämnar aldrig ut bilden — men bedömningen står kvar i bordets
+minne och i loggen, så analysen får en bedömare per spelare i stället för bara
+de läsande.
+
+Arbetet är delat i två roller med skarp gräns:
 
 - Sekreteraren (`OpponentTracker`) bokför vad som hänt vid bordet: antal påståenden,
   hur många som avslöjats genom en syn, hur många av dem som var bluffar, hur
@@ -878,7 +884,7 @@ explicita parametrar, aldrig av namnet.
 | Axel | `axel` | 0,50 | 0,50 | 0,20 | 0,00 | nej | Grundtaktiken; referens utan LLM |
 | Berit | `berit` | 0,50 | 0,50 | 0,20 | 0,00 | ja | Samma taktik som Axel, men med LLM |
 | Cecilia | `cecilia` | 0,80 | 0,50 | 0,20 | 0,50 | ja | Försiktig; undviker risk |
-| David | `david` | 0,50 | 0,80 | 0,20 | 0,50 | ja | Statistisk; håller sig till sannolikheterna |
+| David | `david` | 0,50 | 0,80 | 0,20 | 0,80 | ja | Statistisk; håller sig till sannolikheterna |
 | Elsa | `elsa` | 0,50 | 0,50 | 0,80 | 0,50 | ja | Oförutsägbar; varierar sitt spel |
 
 Axel är basmodellen (BASE): utan bedömning och utan LLM. Han är referensen — de

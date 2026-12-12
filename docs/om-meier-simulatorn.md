@@ -155,7 +155,7 @@ ett nödvändigt ont i spelet, inte en egenskap att skruva på.
 | **Axel** | 0,50 | 0,50 | 0,20 | 0,00 | nej | Grundtaktik. Referens utan LLM. |
 | **Berit** | 0,50 | 0,50 | 0,20 | 0,00 | ja | Samma taktik som Axel, men med LLM. |
 | **Cecilia** | 0,80 | 0,50 | 0,20 | 0,50 | ja | Lyfter försiktigheten. |
-| **David** | 0,50 | 0,80 | 0,20 | 0,50 | ja | Lyfter statistiken. |
+| **David** | 0,50 | 0,80 | 0,20 | 0,80 | ja | Lyfter statistiken och profileringen. |
 | **Elsa** | 0,50 | 0,50 | 0,80 | 0,50 | ja | Lyfter oförutsägbarheten. |
 | **Slumpen 1** | 0,50 | 0,50 | 0,50 | 0,50 | ja | Slumpspelare. Allt dras om vid spel. |
 | **Slumpen 2** | 0,50 | 0,50 | 0,50 | 0,50 | ja | Slumpspelare. Allt dras om vid spel. |

@@ -710,8 +710,12 @@ def test_session_views_show_agents_picture_of_the_others():
 
     views = session.to_dict()["views"]
     assert views, "minst en agent ska ha en bild"
-    # Axel läser ingen och får därför aldrig någon bild.
-    assert all(v["agent"] != "Axel" for v in views)
+    # Alla bedömer nu, även den med vikten 0, och bilden syns i vyn. Men den
+    # når aldrig spelaren själv: dörren är stängd vid vikten 0.
+    assert {v["agent"] for v in views} == {p.name for p in players}
+    for player in players:
+        if player.params.opponent_profiling == 0.0:
+            assert player.opponent_profile("Cecilia") is None
     for v in views:
         assert v["profiles"], "en listad agent ska ha minst en bild"
         for p in v["profiles"]:

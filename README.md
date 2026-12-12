@@ -179,7 +179,7 @@ fyra slumpspelare:
 | `axel` | Axel | 0,50 | 0,50 | 0,20 | 0,00 | nej | Grundtaktiken; referens utan LLM |
 | `berit` | Berit | 0,50 | 0,50 | 0,20 | 0,00 | ja | Samma taktik som Axel, men med LLM |
 | `cecilia` | Cecilia | 0,80 | 0,50 | 0,20 | 0,50 | ja | Lyfter försiktigheten |
-| `david` | David | 0,50 | 0,80 | 0,20 | 0,50 | ja | Lyfter statistiktilltron |
+| `david` | David | 0,50 | 0,80 | 0,20 | 0,80 | ja | Lyfter statistiktilltron och profileringen |
 | `elsa` | Elsa | 0,50 | 0,50 | 0,80 | 0,50 | ja | Lyfter oförutsägbarheten |
 | `slump1` | Slumpen 1 | 0,50 | 0,50 | 0,50 | 0,50 | ja | Slumpspelare; drar om allt |
 | `slump2` | Slumpen 2 | 0,50 | 0,50 | 0,50 | 0,50 | ja | Slumpspelare; drar om allt |
@@ -187,9 +187,13 @@ fyra slumpspelare:
 | `slump4` | Slumpen 4 | 0,50 | 0,50 | 0,50 | 0,50 | ja | Slumpspelare; drar om allt |
 
 Axel och Berit har exakt samma parametrar. Skillnaden mellan dem är bara
-beslutsmotorn: regler mot LLM. Cecilia, David och Elsa har samma
-motståndarprofilering som varandra, så deras inbördes jämförelse handlar bara
-om den dimension de lyfter.
+beslutsmotorn: regler mot LLM. Alla tre varianterna använder en motståndarbild,
+men David väger den tyngre (0,80 mot 0,50): profileringen biter bara genom
+statistiktilltron, så det är hos honom vikten syns i dragen.
+
+Bilden byggs åt alla nio, även åt Axel och Berit. Vikten 0 betyder att bilden
+aldrig lämnas till spelaren — den finns i loggen och i analysen, men spelet är
+oförändrat.
 
 Samma tabell i klartext, som webbappen visar den:
 
@@ -206,9 +210,9 @@ Samma tabell i klartext, som webbappen visar den:
   (försiktighet 80 %, statistiktilltro 50 %, oförutsägbarhet 20 %,
   motståndarprofilering 50 %).
 - David – Väger risk mot vinst, räknar hårt på sannolikheterna och spelar
-  förutsägbart; bedömer motståndarna
+  förutsägbart; bedömer motståndarna noga
   (försiktighet 50 %, statistiktilltro 80 %, oförutsägbarhet 20 %,
-  motståndarprofilering 50 %).
+  motståndarprofilering 80 %).
 - Elsa – Väger risk mot vinst, väger in sannolikheter och byter spel hela
   tiden; bedömer motståndarna
   (försiktighet 50 %, statistiktilltro 50 %, oförutsägbarhet 80 %,
