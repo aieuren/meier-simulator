@@ -54,12 +54,13 @@ def test_readme_parameters_match_the_roster():
         cells = [c.strip() for c in row.split("|")[1:-1]]
         shown = cells[2:6]
         expected = [
-            f"{profile.params.caution:.2f}".replace(".", ","),
-            f"{profile.params.statistics_trust:.2f}".replace(".", ","),
-            f"{profile.params.unpredictability:.2f}".replace(".", ","),
-            f"{profile.params.opponent_profiling:.2f}".replace(".", ","),
+            profile.params.caution,
+            profile.params.statistics_trust,
+            profile.params.unpredictability,
+            profile.params.opponent_profiling,
         ]
-        assert shown == expected, (
+        tal = [float(c.replace(",", ".")) for c in shown]
+        assert tal == pytest.approx(expected, abs=5e-4), (
             f"{profile.name}: README visar {shown}, koden har {expected}"
         )
 
@@ -130,15 +131,16 @@ def test_om_meier_player_table_matches_the_roster():
         )
         assert row is not None, f"Om meier-simulatorn saknar tabellrad för {profile.name}"
         cells = [c.strip() for c in row.split("|")[1:-1]]
-        for cell, value in zip(cells[1:5], (
+        tal = [float(c.replace(",", ".")) for c in cells[1:5]]
+        facit = [
             profile.params.caution,
             profile.params.statistics_trust,
             profile.params.unpredictability,
             profile.params.opponent_profiling,
-        )):
-            assert cell == f"{value:.2f}".replace(".", ","), (
-                f"{profile.name}: Om meier-simulatorn visar {cell}, koden har {value}"
-            )
+        ]
+        assert tal == pytest.approx(facit, abs=5e-4), (
+            f"{profile.name}: Om meier-simulatorn visar {cells[1:5]}, koden har {facit}"
+        )
 
 
 def test_om_meier_describes_the_machine_not_its_results():

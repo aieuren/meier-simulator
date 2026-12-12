@@ -17,7 +17,7 @@ Du kan sitta bredvid och titta, mata in ett tärningsslag själv och se vad en
 spelare skulle svara, eller låta dem spela hundratals matcher i följd och sedan
 ställa frågor om materialet.
 
-- **Fem spelare med var sin profil.** Profilen sitter i fyra tal mellan 0 och 1:
+- **Sex spelare med var sin profil.** Profilen sitter i fyra tal mellan 0 och 1:
   - hur försiktig spelaren är
   - hur mycket den räknar på sannolikheter
   - hur mycket den varierar sitt spel
@@ -157,6 +157,7 @@ ett nödvändigt ont i spelet, inte en egenskap att skruva på.
 | **Cecilia** | 0,80 | 0,50 | 0,20 | 0,50 | ja | Lyfter försiktigheten. |
 | **David** | 0,50 | 0,80 | 0,20 | 0,80 | ja | Lyfter statistiken och profileringen. |
 | **Elsa** | 0,50 | 0,50 | 0,80 | 0,50 | ja | Lyfter oförutsägbarheten. |
+| **Filip** | 0,502 | 0,479 | 0,318 | 0,42 | ja | Sammansättning med egen taktik. |
 | **Slumpen 1** | 0,50 | 0,50 | 0,50 | 0,50 | ja | Slumpspelare. Allt dras om vid spel. |
 | **Slumpen 2** | 0,50 | 0,50 | 0,50 | 0,50 | ja | Slumpspelare. Allt dras om vid spel. |
 | **Slumpen 3** | 0,50 | 0,50 | 0,50 | 0,50 | ja | Slumpspelare. Allt dras om vid spel. |
@@ -167,14 +168,16 @@ varje gång de spelar. En match drar nytt varje gång; en serie drar en gång i
 början och behåller värdena hela serien. De är inte med när appen startar — de
 klickas i i fliken Spelarna.
 
-Upplägget är två baslinjer och tre varianter. Axel är referensen: han har ingen
+Upplägget är två baslinjer, tre varianter och en sammansättning. Axel är referensen: han har ingen
 LLM utan spelar en fast räkneregel, och han använder ingen bild av motståndarna.
 Berit har exakt samma parametrar som Axel. Skillnaden mellan dem är bara
 beslutsmotorn, regler mot LLM. Varje spelare har sin egen profil, även när talen
 sammanfaller med en annans: profilen hör till rollen, inte till siffrorna.
 Cecilia, David och Elsa lyfter en dimension var, och alla tre använder en
 motståndarbild. David väger den tyngst (0,8 mot 0,5), eftersom profileringen bara
-biter genom statistiktilltron och han är den som räknar mest.
+biter genom statistiktilltron och han är den som räknar mest. Filip lyfter ingen
+dimension: han är en sammansättning av fyra tal nära mitten, med en egen
+speltaktik byggd för dem.
 
 Kravet på Axel är att taktiken inte innehåller någon LLM. Han lär sig
 inget om motståndarna under matchens gång och anpassar sig inte efter dem.
@@ -310,7 +313,7 @@ Tvånget att höja gäller alla lika. Bluffen är därför ingen ratt man skruva
 
 Här går spelarna isär. **Axel**, den fasta räkneregeln, bluffar aldrig
 frivilligt: han säger vad tärningarna visar och bluffar bara när regeln tvingar
-honom. **Berit, Cecilia, David och Elsa**, som kan styras av en LLM, får välja själva
+honom. **Berit, Cecilia, David, Elsa och Filip**, som kan styras av en LLM, får välja själva
 och kan lägga sig var de vill i ordningen: under tärningarna, på dem eller över
 dem. Med LLM:en av spelar de efter samma regel som Axel, med sina egna profiler.
 Räkneregeln lägger sig aldrig under tärningarna. Den säger det tärningarna visar
@@ -675,7 +678,7 @@ du titta på två frågor:
 
 - Vilken spelstil som vinner oftast. Här finns bara ett mått: den som står kvar
   sist har vunnit, för den som mist tre liv är ute. Det finns ingen poängliga.
-- Om motståndarprofileringen lönar sig. Cecilia, David och Elsa bedömer
+- Om motståndarprofileringen lönar sig. Cecilia, David, Elsa och Filip bedömer
   motståndarna, Axel och Berit inte alls. Varje variant lyfter också en egen
   dimension, så skillnaden mot Berit är inte ren bedömning. Syns
   motståndarprofileringen ändå, eller väger tur och bordets övriga spelare

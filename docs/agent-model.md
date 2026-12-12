@@ -887,6 +887,7 @@ explicita parametrar, aldrig av namnet.
 | Cecilia | `cecilia` | 0,80 | 0,50 | 0,20 | 0,50 | ja | Försiktig; undviker risk |
 | David | `david` | 0,50 | 0,80 | 0,20 | 0,80 | ja | Statistisk; håller sig till sannolikheterna |
 | Elsa | `elsa` | 0,50 | 0,50 | 0,80 | 0,50 | ja | Oförutsägbar; varierar sitt spel |
+| Filip | `filip` | 0,502 | 0,479 | 0,318 | 0,42 | ja | Beräknande; sammansatt profil med egen taktik |
 
 Axel är basmodellen (BASE): utan motståndarbild och utan LLM. Han är referensen — de
 andra jämförs mot honom, och han får förlora ofta. Han är avsiktligt "good
@@ -900,6 +901,14 @@ alltså värdet av LLM:en och inget annat.
 Cecilia, David och Elsa är samma kärna med **en** dimension lyft var, och samma
 motståndarprofilering. Deras inbördes jämförelse handlar därför bara om den
 dimension de lyfter: försiktighet, statistik eller oförutsägbarhet.
+
+Filip är det medvetna undantaget. Han lyfter ingen dimension: alla fyra talen
+ligger nära mitten utan att vara mitten, och hans speltaktik, `beräknande`, är
+skriven för just de talen. Han går därför inte att ställa mot de tre andra i en
+jämförelse om vilken dimension som gör jobbet — han skiljer sig från baslinjen i
+allt på en gång. Priset för att para ihop profil och taktik är alltså att
+resultatet inte går att dela upp; det är samma skäl som gjorde att taktikerna
+annars delas ut i rollordning (9.1).
 
 Värdena är startpunkter. De kalibreras när vi utvärderar tillsammans. En
 självspelning utan LLM (400 matcher, fem spelare, baslinje 20 %) gav:
@@ -940,7 +949,7 @@ Speltaktiken är tre saker:
 - **Undantagen** — en platt lista i samma fil, för det formeln inte kan uttrycka
   ("ett liv kvar mot 11: syna"). Den första regeln som stämmer gäller.
 
-Fem taktiker finns. De fyra utöver bastaktiken är fyra skolor, inte fyra grader
+Sex taktiker finns. De fem utöver bastaktiken är fem skolor, inte fem grader
 av samma sak:
 
 | Taktik | Spelare | Skolan |
@@ -950,10 +959,14 @@ av samma sak:
 | `misstänksam` | Cecilia | Utgår från att en höjning är en bluff och synar tidigt |
 | `oberäknelig` | David | Går inte att läsa: påstår ibland utan att titta och värderar ojämnt |
 | `kallhamrad` | Elsa | Räknar utan känslor; motståndarens liv väger som ett eget |
+| `beräknande` | Filip | Tålmodig som tålmodig, men motståndarens liv väger mer och svajet är litet: få syner, och de ska fällas på underlaget |
 
 Taktikerna är parade med spelarna i rollordning, inte efter parametrar. Skälet är
 mätningen: om varje taktik fick den spelare den passade bäst skulle taktik och
 profil samvariera, och serien kunde inte säga vilken av dem som gjorde jobbet.
+Filip är undantaget som bekräftar regeln: hans taktik är skriven för hans tal,
+och därför får hans resultat läsas som "profilen och taktiken tillsammans", inte
+som något av dem för sig.
 
 Vad spelaren tror om ett påstående — och varför det inte är en fast andel
 bluffar — står i [bluffbilden](bluffbilden.md).

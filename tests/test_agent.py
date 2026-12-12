@@ -160,13 +160,14 @@ def test_decide_cannot_raise_over_meier():
     assert decision.claim is None
 
 
-def test_roster_has_the_five_players_and_the_four_slump_players():
+def test_roster_has_the_six_players_and_the_four_slump_players():
     assert set(ROSTER) == {
         "axel",
         "berit",
         "cecilia",
         "david",
         "elsa",
+        "filip",
         "slump1",
         "slump2",
         "slump3",

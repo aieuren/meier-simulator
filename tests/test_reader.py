@@ -18,7 +18,8 @@ import pytest
 
 from meier import rules
 from meier.llm import LLMError
-from meier.agents.reader import OpponentReader
+from meier.agents.reader import OpponentReader, make_reader
+from meier.agents.roster import make_player, make_players
 from meier import reading
 from meier.opponents import START_BLUFF_LEVEL, OpponentProfile, OpponentTracker
 
@@ -77,6 +78,23 @@ def _tracker_with_bluffer() -> OpponentTracker:
     for _ in range(6):
         tracker.observe_decision("bluffare", "syna")
     return tracker
+
+
+def test_bara_den_som_anvander_bilden_far_en_modell_som_bedomer():
+    """Vikten 0 ger en räknande bedömare, oavsett vilken väg som bygger spelaren.
+
+    Appen bygger spelarna på två sätt: cachade när båda kryssen är i, annars
+    ombyggda för sessionen. Förut gav de två vägarna olika bedömare åt samma
+    spelare, så samma kryss kunde ge olika metod i loggen.
+    """
+    assert make_reader(weight=0.0, factory=lambda: "klient").llm is None
+    assert make_reader(weight=0.42, factory=lambda: "klient").llm == "klient"
+
+    assert make_player("berit", llm="klient").reader.llm is None
+    players, _ = make_players(
+        ["axel", "berit", "cecilia", "filip"], reader_factory=lambda: "klient"
+    )
+    assert [p.reader.llm is not None for p in players] == [False, False, True, True]
 
 
 def _assess(reader: OpponentReader, tracker: OpponentTracker, player: str):

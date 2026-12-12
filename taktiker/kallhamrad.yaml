@@ -18,8 +18,8 @@ tal:
   bluff_oppning:                0.10   # så ofta en öppning är en bluff
 
   # Liv. Ett värde är ett förväntat livsöverskott; bara skillnader betyder något.
-  synmarginal:                  0.06   # så mycket bättre än alternativen synen måste se ut
-  synmarginal_per_försiktighet: 0.25   # ...och marginalen växer per steg i försiktighet
+  synmarginal:                  0.06   # försprånget en syn får; högre värde ger fler synar
+  synmarginal_per_försiktighet: 0.25   # ...och försprånget minskar per steg i försiktighet
   svaj_i_liv:                   0.03   # så mycket får värderingarna svaja vid full oförutsägbarhet
 
 undantag: []

@@ -1,11 +1,12 @@
-"""Spelarregistret: de fem profilerna som möts i matcherna.
+"""Spelarregistret: profilerna som möts i matcherna.
 
 Spelarens egen profil bor i **parametrarna** (``caution``, ``statistics_trust``,
 ``unpredictability``, ``opponent_profiling``), inte i namnet. Namnen är neutrala med flit.
 En värderande etikett som "Rackar-Rakel" säger åt modellen vem den *ska vara*,
 och då spelar den en karikatyr i stället för att spela spelet.
 
-Fem profiler, byggda som **två baslinjer och tre varianter**:
+Profilerna är byggda som **två baslinjer, tre varianter och en
+sammansättning**:
 
 - **Axel** är grundtaktiken: utan LLM, med ``opponent_profiling = 0``. Han är den fasta
   mätstickan de andra jämförs mot.
@@ -18,6 +19,11 @@ Fem profiler, byggda som **två baslinjer och tre varianter**:
   eftersom de skiljer sig från baslinjen i två avseenden (den lyfta dimensionen
   *och* motståndarprofileringen). David har 0,8 och de andra 0,5: profileringen
   biter bara genom statistiktilltron, så det är hos honom vikten syns i dragen.
+- **Filip** är ingen variant utan en **sammansättning**: alla fyra talen ligger
+  nära mitten men inte på den, och han har en egen speltaktik byggd för dem.
+  Därför är han inte utbytbar mot de tre andra i en jämförelse — han skiljer sig
+  från baslinjen i allt. Han finns för att en profil och en taktik kan passa
+  ihop, inte för att han ska visa vilken dimension som gör jobbet.
 
 ``opponent_profiling = 0`` betyder att agenten inte använder motståndarnas
 historik alls. Det är därför Axel och Berit får ``opponent_profiling = 0``.
@@ -28,7 +34,7 @@ Bluffandet finns inte som parameter. I Meier måste den som slår alltid höja �
 det som står, och då blir en del påståenden bluffar vad spelaren än vill. Bluffen
 är ett nödvändigt ont i spelet, inte en egenskap hos profilen att skruva på.
 
-Alla fem går genom samma :class:`~meier.agents.strategic.StrategicAgent`. LLM:en,
+Alla går genom samma :class:`~meier.agents.strategic.StrategicAgent`. LLM:en,
 när den finns, äger draget. Repliken byggs i stället lokalt ur draget, så att
 modellen aldrig behöver hitta på vad spelaren säger. Utan LLM faller agenten
 tillbaka på :class:`~meier.policy.BasePolicy`.
@@ -82,6 +88,7 @@ _ORDNING = (
     "cecilia",
     "david",
     "elsa",
+    "filip",
     "slump1",
     "slump2",
     "slump3",
@@ -224,15 +231,16 @@ def make_players(keys, *, llm_factory=None, reader_factory=None, profiles=None):
             player = make_player(key, llm=llm_factory(), profile=profile)
         else:
             player = make_rule_player(key, profile=profile)
-        from .reader import OpponentReader
+        from .reader import make_reader
 
         # Bilden byggs åt alla. Vikten avgör om spelaren får se den, inte om
         # den görs: en spelare med vikten 0 bär en bild hon aldrig tittar i.
         player.tracker = tracker
         # Bedömaren sätts alltid om, så att en spelare som väljer drag med
         # modellen ändå kan få en bedömare som räknar — och tvärtom.
-        player.reader = OpponentReader(
-            llm=reader_factory() if reader_factory is not None else None,
+        player.reader = make_reader(
+            weight=profile.params.opponent_profiling,
+            factory=reader_factory,
             owner=player.name,
         )
         players.append(player)

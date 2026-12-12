@@ -42,7 +42,7 @@ from . import profile_text
 from .rules_text import CRITERIA, RULES
 from .base import Agent, Role
 from .player import ActionDecision, Announcement
-from .reader import OpponentReader
+from .reader import OpponentReader, make_reader
 
 #: Antal försök en LLM-spelare får per beslut innan matchen avbryts.
 #:
@@ -81,7 +81,9 @@ class StrategicAgent(Agent):
         self.taktik = taktik
         self.tracker = tracker
         self.policy = policy or BasePolicy(params)
-        self.reader = reader or OpponentReader(llm=llm, owner=role.name)
+        self.reader = reader or make_reader(
+            weight=params.opponent_profiling, llm=llm, owner=role.name
+        )
         #: Senaste profilen per motståndare, för insyn i loggen.
         self.profiles: dict[str, OpponentProfile] = {}
         #: Källa till bordets läge, satt av sessionen. Utan den får modellen

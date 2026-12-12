@@ -35,7 +35,14 @@ def test_de_fyra_slumpspelarna_finns_och_ar_markerade():
 
 def test_dragningen_ger_tal_i_spannet_och_en_av_taktikerna():
     namnen = {t.namn for t in taktikerna()}
-    assert namnen == {"default", "kallhamrad", "misstänksam", "oberäknelig", "tålmodig"}
+    assert namnen == {
+        "beräknande",
+        "default",
+        "kallhamrad",
+        "misstänksam",
+        "oberäknelig",
+        "tålmodig",
+    }
     for _ in range(20):
         profil = drag_profil(ROSTER["slump1"])
         assert profil.slump is True

@@ -34,8 +34,8 @@ roller kan spela hela spel mot varandra.
   - Simuleringsanalys – välj bland simuleringskörningarna och ställ frågor mot
     dem. Båda analysflikarna svarar med en LLM och kan rita diagram (stapel,
     linje eller tabell).
-- Nio spelare – Axel, Berit, Cecilia, David, Elsa och Slumpen 1–4. Åtta av
-  dem är LLM-agenter som fattar sina egna beslut inom spelets regler. Axel är
+- Tio spelare – Axel, Berit, Cecilia, David, Elsa, Filip och Slumpen 1–4. Nio
+  av dem är LLM-agenter som fattar sina egna beslut inom spelets regler. Axel är
   referensen utan LLM. Slumpspelarna drar om sin profil för varje match.
 - Interaktiv spelsession – spelarna möter varandra i ett fullt flöde
   fram till en syn. Slumpen avgör ordningen och vem som börjar. Varje steg
@@ -171,8 +171,8 @@ En spelare får aldrig veta en motståndares verkliga parametrar. Bedömaren
 
 `BASE` kallas grundtaktik: den kalla grundstrategin utan motståndarbild.
 
-Registret (`ROSTER`) sätter värdena. Det är två baslinjer, tre varianter och
-fyra slumpspelare:
+Registret (`ROSTER`) sätter värdena. Det är två baslinjer, tre varianter, en
+sammansättning och fyra slumpspelare:
 
 | Nyckel | Namn | Försiktighet | Statistiktilltro | Oförutsägbarhet | Motståndarprofilering | LLM | Profil |
 |---|---|---:|---:|---:|---:|---|---|
@@ -181,6 +181,7 @@ fyra slumpspelare:
 | `cecilia` | Cecilia | 0,80 | 0,50 | 0,20 | 0,50 | ja | Lyfter försiktigheten |
 | `david` | David | 0,50 | 0,80 | 0,20 | 0,80 | ja | Lyfter statistiktilltron och profileringen |
 | `elsa` | Elsa | 0,50 | 0,50 | 0,80 | 0,50 | ja | Lyfter oförutsägbarheten |
+| `filip` | Filip | 0,502 | 0,479 | 0,318 | 0,42 | ja | Sammansättning; egen taktik (`beräknande`) |
 | `slump1` | Slumpen 1 | 0,50 | 0,50 | 0,50 | 0,50 | ja | Slumpspelare; drar om allt |
 | `slump2` | Slumpen 2 | 0,50 | 0,50 | 0,50 | 0,50 | ja | Slumpspelare; drar om allt |
 | `slump3` | Slumpen 3 | 0,50 | 0,50 | 0,50 | 0,50 | ja | Slumpspelare; drar om allt |
@@ -191,7 +192,14 @@ beslutsmotorn: regler mot LLM. Alla tre varianterna använder en motståndarbild
 men David väger den tyngre (0,80 mot 0,50): profileringen biter bara genom
 statistiktilltron, så det är hos honom vikten syns i dragen.
 
-Bilden byggs åt alla nio, även åt Axel och Berit. Vikten 0 betyder att bilden
+Filip är ingen variant som lyfter en dimension. Han är en **sammansättning**:
+fyra tal nära mitten men inte på den, och en egen speltaktik, `beräknande`,
+byggd för dem. Därför går han inte att byta ut mot någon av de tre i en
+jämförelse — han skiljer sig från baslinjen i allt. Han finns för att en profil
+och en taktik kan passa ihop, inte för att peka ut vilken dimension som gör
+jobbet.
+
+Bilden byggs åt alla tio, även åt Axel och Berit. Vikten 0 betyder att bilden
 aldrig lämnas till spelaren — den finns i loggen och i analysen, men spelet är
 oförändrat.
 
@@ -217,6 +225,10 @@ Samma tabell i klartext, som webbappen visar den:
   tiden; bedömer motståndarna
   (försiktighet 50 %, statistiktilltro 50 %, oförutsägbarhet 80 %,
   motståndarprofilering 50 %).
+- Filip – Väger risk mot vinst, väger in sannolikheter och varierar sig lite;
+  bedömer motståndarna
+  (försiktighet 50 %, statistiktilltro 48 %, oförutsägbarhet 32 %,
+  motståndarprofilering 42 %).
 - Slumpen 1–4 – mallen säger Väger risk mot vinst, väger in sannolikheter och
   varierar sitt spel; bedömer motståndarna
   (försiktighet 50 %, statistiktilltro 50 %, oförutsägbarhet 50 %,
@@ -255,7 +267,7 @@ drogs (`slump`). Kvittot — fliken En match och fliken Matchserie — skriver u
 samma sak som ren text, att kopiera och spara.
 
 Slumpspelarna är inte med när appen startar. De klickas i i fliken Spelarna,
-så att en serie inte blir ett bord på nio spelare utan att någon bett om det.
+så att en serie inte blir ett bord på tio spelare utan att någon bett om det.
 
 Axel har ingen LLM med flit — han är referensen som de andra mäts mot. Hans
 taktik innehåller ingen LLM. Däremot behöver hans enskilda drag inte

@@ -22,7 +22,7 @@ stället för att en tyst formel tar över.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Any, Iterable
+from typing import Any, Callable, Iterable
 
 from .. import reading
 from ..policy import START_BLUFF_LEVEL
@@ -174,6 +174,28 @@ def _summarise(
         "(0 = inget facit än, 1 = gott om facit)",
     ]
     return "\n".join(lines)
+
+
+def make_reader(
+    *,
+    weight: float,
+    llm: LLMClient | None = None,
+    factory: Callable[[], LLMClient] | None = None,
+    owner: str = "",
+) -> "OpponentReader":
+    """Bedömaren för en spelare som väger bilden ``weight``.
+
+    Vikten 0 ger en **räknande** bedömare: bilden byggs ändå, men ingen modell
+    anropas för en bild som spelaren aldrig tittar i. Regeln bor här och inte
+    hos den som bygger spelaren, så att alla vägar ger samma svar — annars får
+    samma kryss i gränssnittet olika metod beroende på vilken väg som råkade
+    användas.
+    """
+    if weight <= 0.0:
+        return OpponentReader(llm=None, owner=owner)
+    if factory is not None:
+        llm = factory()
+    return OpponentReader(llm=llm, owner=owner)
 
 
 @dataclass

@@ -2017,6 +2017,51 @@ Klartexten för vikten 0 säger "bedömer men använder det inte"
 `test_docs` jämför README mot `describe_params`, så ändras orden måste README
 följa med.
 
+## Bedömaren följer vikten, i alla vägar (2026-11-27)
+
+Regeln bor i `agents.reader.make_reader`: vikten 0 ger en **räknande** bedömare,
+annars en modell. Både `StrategicAgent.__init__` och `make_players` går genom
+den. Förut låg regeln bara i `make_players`, så appens cachade väg gav Berit en
+modell som bedömare medan den ombyggda vägen gav Axel en. Samma kryss gav alltså
+olika metod i `reads` beroende på om en slumpspelare råkade sitta vid bordet, och
+protokollet skriver inte upp vilken metod som användes.
+`tests/test_reader.py::test_bara_den_som_anvander_bilden_far_en_modell_som_bedomer`
+låser båda vägarna. Kostnaden är att Berits bild räknas i stället för att
+modelleras — den kostade fyra anrop per match och användes aldrig.
+
+## Filip och taktiken beräknande (2026-11-27)
+
+Filip är den sjätte fasta spelaren: försiktighet 0,502, statistiktilltro 0,479,
+oförutsägbarhet 0,318, motståndarprofilering 0,42. Han är ingen variant som
+lyfter en dimension utan en **sammansättning**, och hans speltaktik
+`beräknande` är skriven för hans tal. Det bryter mot regeln att taktikerna delas
+ut i rollordning (se 9.1 i `docs/agent-model.md`); priset är att hans resultat
+inte går att dela upp i profil och taktik, och det står utskrivet i båda
+dokumenten.
+
+Taktiken är tålmodigs tålamod (synchans 0,05/0,30, avstå titt 0,25, bluff vid
+öppning 0,02, Meier-undantaget) med kallhamrads låga svaj (0,055) och en
+livsvikt mellan föräldrarnas (0,40). Mätt i 120 matcher utan LLM mot Axel, Berit
+och Cecilia synar han 4 % av svaren och 55 % av synarna gick hem, mot Berits
+19 % och 50 %. Talen är valda på beteende, inte som medelvärde: mittpunkten av
+föräldrarnas tal gav samma syn-tröskel som grundtaktiken (0,28) eftersom hans
+försiktighet ligger på 0,5 och `synmarginal_per_försiktighet` då nästan inte
+verkar.
+
+Två riktningar som är lätta att ta fel på, och som kostade en felskriven taktik:
+
+- **`synmarginal` är ett försprång för synen, inte en tröskel.** Den läggs till
+  synens värde (`BasePolicy.inertia`), så högre värde ger **fler** synar. Mätt på
+  påstående 55 flyttar 0,00 tröskeln till 0,39 och 0,22 till 0,20.
+  `synmarginal_per_försiktighet` drar i motsatt riktning över 0,5 i försiktighet.
+- **`annans_liv_vikt` är hur mycket en syn kan vinna, inte hur rädd spelaren är.**
+  Låg vikt ger få synar. Kallhamrad har 1,00 och synar därför beredvilligt
+  (tröskel 0,21), inte försiktigt.
+
+`docs/forslag-styrfiler.md` och taktikfilernas kommentarer sa förut att
+`synmarginal` var "så mycket bättre synen måste se ut", alltså omvänt mot koden.
+Texterna är rättade; `MENINGAR` i `meier/taktik.py` hade rätt hela tiden.
+
 ## Urvalet i simuleringsanalysen sparas (2026-11-26)
 
 Materialet ligger i processminnet, så en omstart tömde det medan kryssen i
