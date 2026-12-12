@@ -207,7 +207,10 @@ och `logs.token` för `meier-simulator-logs` (den senare läses av
 `meier/logrepo.py`, inget att göra manuellt).
 
 Plattformens `GITHUB_TOKEN` är läs-only, och den förinställda
-credential-helpern (`~/.openhands/git-credential-helper`) hämtar just den.
+credential-helpern (`~/.openhands/git-credential-helper`) hämtar just den. Den
+kan också vara **utgången** och svara 401 mot API:et — då ser det ut som att
+rätten saknas. Filerna i `/workspace/meier-secrets/` är den väg som fungerar;
+`/tmp/askpush.sh` försvinner vid omstart av containern och måste skrivas om.
 Helpern vinner över det du skickar i kommandoraden, så felet
 
 ```
