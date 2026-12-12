@@ -2091,6 +2091,21 @@ Riktlinjen för texterna: dokumentationen följer koden. Det är användarens be
 2026-11-27. Ser en text ut att beskriva motsatsen till vad koden gör, är det
 texten som ska ändras.
 
+## Görel och delad speltaktik (2026-11-27)
+
+Görel är den sjunde fasta spelaren: försiktighet 0,4964, statistiktilltro
+0,4842, oförutsägbarhet 0,3942, motståndarprofilering 0,4028, och
+`speltaktik: beräknande` — samma fil som Filip. Talen kom från användaren och
+skrevs av rakt in; ingen serie kördes för att ta fram eller kontrollera dem.
+
+Att två spelare pekar på samma taktik är nytt och tillåtet. Provet
+`test_axel_behaller_bastaktiken_och_de_andra_har_egna` krävde förut att varje
+fast spelare hade sin egen; nu kräver det att bara Filip och Görel delar en.
+Delar fler, eller får någon annan `default`, faller provet.
+
+Görel står i standardbordet som appen startar med, alltså sju spelare i stället
+för sex. Det går att klicka ur henne i fliken Spelarna.
+
 ## Urvalet i simuleringsanalysen sparas (2026-11-26)
 
 Materialet ligger i processminnet, så en omstart tömde det medan kryssen i
