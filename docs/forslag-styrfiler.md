@@ -46,14 +46,14 @@ beskrivning: >
 
 tal:
   # Andelar, 0–1.
-  synchans_lägst:               0.10
-  synchans_högst:               0.50
-  avstå_titt_andel:             0.5
+  synchans_lägst:                0.10
+  synchans_högst:                0.50
+  avstå_titt_andel:              0.5
 
   # Liv. Ett värde är ett förväntat livsöverskott; bara skillnader betyder något.
-  synmarginal:                  0.13
-  synmarginal_per_försiktighet: 0.10
-  svaj_i_liv:                   0.15
+  synförsprång:                  0.13
+  synförsprång_per_försiktighet: 0.10
+  svaj_i_liv:                    0.15
 
 undantag: []
 ```
@@ -70,16 +70,16 @@ spelar som i dag.
 | `avstå_titt_andel` | andel | 0,5 | Hur stor del av oförutsägbarheten som styr chansen att avstå titten |
 | `annans_liv_vikt` | andel | 0,5 | Ett liv som en motståndare förlorar räknas som denna andel av ett eget |
 | `bluff_oppning` | andel | 0,0 | Så ofta spelaren räknar med att en öppning är en bluff |
-| `synmarginal` | liv | 0,13 | Försprånget en syn får: så mycket sämre än alternativen den får se ut och ändå väljas. Högre värde ger fler synar |
-| `synmarginal_per_försiktighet` | liv | 0,10 | Hur mycket försprånget minskar per steg i försiktighet över 0,5, och ökar under. Högre värde gör en försiktig spelare mer återhållsam |
+| `synförsprång` | liv | 0,13 | Försprånget en syn får: så mycket sämre än alternativen den får se ut och ändå väljas. Högre värde ger fler synar |
+| `synförsprång_per_försiktighet` | liv | 0,10 | Hur mycket försprånget minskar per steg i försiktighet över 0,5, och ökar under. Högre värde gör en försiktig spelare mer återhållsam |
 | `svaj_i_liv` | liv | 0,15 | Så mycket får värderingarna svaja vid full oförutsägbarhet |
 
 Ett värde i liv är ett förväntat livsöverskott: hur många liv draget i genomsnitt
 ger jämfört med ett annat drag. Bara skillnaden mellan två drag betyder något;
-nollpunkten är godtycklig. `synmarginal = 0,13` betyder alltså inte "13 % chans"
+nollpunkten är godtycklig. `synförsprång = 0,13` betyder alltså inte "13 % chans"
 utan att synen får drygt en åttondels liv i försprång: den väljs även när den ser
 så mycket sämre ut än att skicka vidare. Mätt på påstående 55 flyttar
-`synmarginal` syn-tröskeln från 0,39 (0,00) till 0,20 (0,22): högre värde, fler
+`synförsprång` syn-tröskeln från 0,39 (0,00) till 0,20 (0,22): högre värde, fler
 synar.
 
 ### Rimliga värden
@@ -95,8 +95,8 @@ skruva, och varför. Kolumnen **koden** är den spärr som finns i dag; kolumnen
 | `avstå_titt_andel` | 0–1 | 0–1 | Chansen att avstå titten är talet gånger oförutsägbarheten. Hela spannet är meningsfullt: 1,0 ger avstå varje gång, men bara för en spelare med full oförutsägbarhet. |
 | `annans_liv_vikt` | större än 0 och högst 1 | 0,2–1,0 | Vikten på den sida av kalkylen där motståndaren förlorar ett liv. Under 0,2 blir motståndarens liv nästan värdelöst och spelaren synar nästan aldrig; 1,0 är spelets egen syn, där bådas liv väger lika. |
 | `bluff_oppning` | 0–1 | 0–0,5 | Ersätter tärningarna som tro på en öppning. 0,5 betyder att varannan öppning antas vara bluff, vilket redan är en stark misstanke; 1,0 betyder att spelaren synar varje öppning utan att tveka. |
-| `synmarginal` | minst 0 | 0–2 | Läggs till synens värde. De värden som jämförs är förväntade livsöverskott på sin höjd ett par liv, så en marginal över omkring 2 liv vinner varje jämförelse och talet slutar styra något. |
-| `synmarginal_per_försiktighet` | minst 0 | 0–4 | Multipliceras med `(0,5 - försiktighet)`, som aldrig är större än 0,5. Taket blir därför dubbelt mot `synmarginal`. |
+| `synförsprång` | minst 0 | 0–2 | Läggs till synens värde. De värden som jämförs är förväntade livsöverskott på sin höjd ett par liv, så ett försprång över omkring 2 liv vinner varje jämförelse och talet slutar styra något. |
+| `synförsprång_per_försiktighet` | minst 0 | 0–4 | Multipliceras med `(0,5 - försiktighet)`, som aldrig är större än 0,5. Taket blir därför dubbelt mot `synförsprång`. |
 | `svaj_i_liv` | minst 0 | 0–1 | Svajet ska kunna bryta en jämn värdering, inte ersätta den. Är det större än skillnaderna det ska bryta, alltså ett par liv, blir draget slumpmässigt i stället för värderat. |
 
 Taken är inte konstanter. De följer av hur stora väntevärdena är, och de flyttar
@@ -112,7 +112,7 @@ bluff, `nivå` är bordets eller motståndarens inlärda nivå, och `styrka` är
 påståendets plats i ordningen (Meier = 1,0, lägst = 0,0).
 
 ```
-marginal = synmarginal + synmarginal_per_försiktighet * (0,5 - försiktighet)
+försprång = synförsprång + synförsprång_per_försiktighet * (0,5 - försiktighet)
 q        = statistik * nivå + (1 - statistik) * tärningarna   # utan bedömning: q = tärningarna
 synchans = synchans_lägst + (synchans_högst - synchans_lägst) * styrka(påståendet)
 svaj     = likformig(-1, 1) * oförutsägbarhet * svaj_i_liv      # en dragning per beslut
@@ -121,7 +121,7 @@ svaj     = likformig(-1, 1) * oförutsägbarhet * svaj_i_liv      # en dragning 
 De tre svaren värderas som spelarens eget förväntade livsöverskott:
 
 ```
-syna    = q * l_win - (1 - q) * l_lose + marginal + svaj
+syna    = q * l_win - (1 - q) * l_lose + försprång + svaj
 skicka  = synchans * ((1 - vinstchans) * l_lose - vinstchans * l_win) - svaj
 slå     = hållvärdet för den höjning som slå-valet avser       + svaj
 ```

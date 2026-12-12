@@ -8,6 +8,7 @@ tyst.
 from __future__ import annotations
 
 import random
+import re
 
 import pytest
 
@@ -84,9 +85,11 @@ def test_filen_ger_samma_beslut_som_dagens_konstanter():
 
 
 def test_ett_annat_tal_ger_ett_annat_spel(tmp_path):
-    """Högre synmarginal ska syna oftare. Det är hela poängen med att talen bor i filen."""
-    text = (TAKTIKER / "default.yaml").read_text(encoding="utf-8").replace(
-        "synmarginal:              0.13", "synmarginal:              0.60"
+    """Högre synförsprång ska syna oftare. Det är hela poängen med att talen bor i filen."""
+    text = re.sub(
+        r"(synförsprång: +)0\.13",
+        r"\g<1>0.60",
+        (TAKTIKER / "default.yaml").read_text(encoding="utf-8"),
     )
     generös = _taktik(tmp_path, text)
 
@@ -122,7 +125,7 @@ def test_talet_maste_vara_ett_tal(tmp_path):
 
 def test_dubblettnyckel_faller(tmp_path):
     """PyYAML tar annars tyst den sista, och en rad försvinner."""
-    text = "taktik: default\ntal:\n  synmarginal: 0.13\n  synmarginal: 0.20\n"
+    text = "taktik: default\ntal:\n  synförsprång: 0.13\n  synförsprång: 0.20\n"
     with pytest.raises(TaktikFel, match="dubblettnyckel"):
         _taktik(tmp_path, text)
 
@@ -281,7 +284,7 @@ def test_varje_tal_har_en_mening():
     rader = tal_rader(Tal())
     assert [r["nyckel"] for r in rader] == list(ORDNING)
     rad = {r["nyckel"]: r for r in rader}
-    assert rad["synmarginal"]["visas"] == "0,13 liv"
-    assert "0,13 liv" in rad["synmarginal"]["mening"]
+    assert rad["synförsprång"]["visas"] == "0,13 liv"
+    assert "0,13 liv" in rad["synförsprång"]["mening"]
     assert rad["synchans_lägst"]["visas"] == "10 %"
     assert rad["annans_liv_vikt"]["visas"] == "50 %"

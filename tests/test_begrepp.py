@@ -140,6 +140,7 @@ _FORBJUDNA = (
     r"personlighet\w*",
     r"runda\w*",
     r"språkmodell\w*",
+    r"synmarginal\w*",
     r"utvärderingsläge\w*",
 )
 

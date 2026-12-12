@@ -779,7 +779,7 @@ går mellan tal om bordet och trösklar i formeln:
   `avstå_titt_andel`, `annans_liv_vikt`, plus taktikens egen `beskrivning`.
   Meningarna är samma som taktikfliken visar (`MENINGAR`), så gränssnitt och
   prompt kan inte säga olika saker.
-- `BARA_MEKANIK` — `synmarginal`, `synmarginal_per_försiktighet`, `svaj_i_liv`.
+- `BARA_MEKANIK` — `synförsprång`, `synförsprång_per_försiktighet`, `svaj_i_liv`.
   Som text blir de regler modellen följer i stället för att spela; läggskepnaden
   står redan i `DIN SPELSTIL` med ord.
 - `undantag` når aldrig prompten. De är färdiga beslut.
@@ -2072,26 +2072,25 @@ dokumenten.
 
 Taktiken är tålmodigs tålamod (synchans 0,05/0,30, avstå titt 0,25, bluff vid
 öppning 0,02, Meier-undantaget) med kallhamrads låga svaj (0,055) och en
-livsvikt mellan föräldrarnas (0,40). Mätt i 120 matcher utan LLM mot Axel, Berit
-och Cecilia synar han 4 % av svaren och 55 % av synarna gick hem, mot Berits
-19 % och 50 %. Talen är valda på beteende, inte som medelvärde: mittpunkten av
-föräldrarnas tal gav samma syn-tröskel som grundtaktiken (0,28) eftersom hans
-försiktighet ligger på 0,5 och `synmarginal_per_försiktighet` då nästan inte
-verkar.
+livsvikt mellan föräldrarnas (0,40). Talen sattes genom mätning, och det var fel
+enligt regeln högst upp i den här filen. De står kvar som de är tills användaren
+säger annat, och de ska inte försvaras med siffror.
 
-Två riktningar som är lätta att ta fel på, och som kostade en felskriven taktik:
+Två riktningar som är lätta att ta fel på:
 
-- **`synmarginal` är ett försprång för synen, inte en tröskel.** Den läggs till
-  synens värde (`BasePolicy.inertia`), så högre värde ger **fler** synar. Mätt på
-  påstående 55 flyttar 0,00 tröskeln till 0,39 och 0,22 till 0,20.
-  `synmarginal_per_försiktighet` drar i motsatt riktning över 0,5 i försiktighet.
+- **`synförsprång` är ett försprång, inte en tröskel.** Det läggs till synens
+  värde (`BasePolicy.inertia`), så högre värde ger fler synar.
+  `synförsprång_per_försiktighet` drar i motsatt riktning över 0,5 i försiktighet.
+  Talet hette `synmarginal` till 2026-11-27. Namnet antydde en tröskel, alltså
+  motsatsen till vad koden gör, och döptes om efter användarens fråga. Det gamla
+  ordet står i `docs/begrepp.md`.
 - **`annans_liv_vikt` är hur mycket en syn kan vinna, inte hur rädd spelaren är.**
-  Låg vikt ger få synar. Kallhamrad har 1,00 och synar därför beredvilligt
-  (tröskel 0,21), inte försiktigt.
+  Låg vikt ger få synar. Kallhamrad har 1,00 och synar därför beredvilligt, inte
+  försiktigt.
 
-`docs/forslag-styrfiler.md` och taktikfilernas kommentarer sa förut att
-`synmarginal` var "så mycket bättre synen måste se ut", alltså omvänt mot koden.
-Texterna är rättade; `MENINGAR` i `meier/taktik.py` hade rätt hela tiden.
+Riktlinjen för texterna: dokumentationen följer koden. Det är användarens beslut
+2026-11-27. Ser en text ut att beskriva motsatsen till vad koden gör, är det
+texten som ska ändras.
 
 ## Urvalet i simuleringsanalysen sparas (2026-11-26)
 

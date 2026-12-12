@@ -12,16 +12,16 @@ beskrivning: >
 
 tal:
   # Andelar, 0–1.
-  synchans_lägst:               0.05   # så ofta synas ett lågt påstående
-  synchans_högst:               0.30   # så ofta synas Meier
-  avstå_titt_andel:             0.25   # andel av oförutsägbarheten som styr chansen att avstå titten
-  annans_liv_vikt:              0.35   # en motståndares liv väger mindre än ett eget
-  bluff_oppning:                0.02   # så ofta en öppning är en bluff
+  synchans_lägst:                0.05   # så ofta synas ett lågt påstående
+  synchans_högst:                0.30   # så ofta synas Meier
+  avstå_titt_andel:              0.25   # andel av oförutsägbarheten som styr chansen att avstå titten
+  annans_liv_vikt:               0.35   # en motståndares liv väger mindre än ett eget
+  bluff_oppning:                 0.02   # så ofta en öppning är en bluff
 
   # Liv. Ett värde är ett förväntat livsöverskott; bara skillnader betyder något.
-  synmarginal:                  0.04   # försprånget en syn får; högre värde ger fler synar
-  synmarginal_per_försiktighet: 0.10   # ...och försprånget minskar per steg i försiktighet
-  svaj_i_liv:                   0.08   # så mycket får värderingarna svaja vid full oförutsägbarhet
+  synförsprång:                  0.04   # försprånget en syn får; högre värde ger fler synar
+  synförsprång_per_försiktighet: 0.10   # ...och försprånget minskar när försiktigheten stiger över 0,5
+  svaj_i_liv:                    0.08   # så mycket får värderingarna svaja vid full oförutsägbarhet
 
 undantag:
   - när: "påståendet är 21"
