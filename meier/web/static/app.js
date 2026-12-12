@@ -47,10 +47,7 @@ async function boot() {
   renderPlayers(data);
   renderProfiler(data);
   renderRoleCards(data);
-  fetch("/api/taktik")
-    .then((r) => r.json())
-    .then(renderTaktik)
-    .catch(() => {});
+  laddaTaktik();
 
   // Tidigare påstående + motståndarens påstående. Meier går inte att höja,
   // så det erbjuds inte som tidigare påstående.
@@ -165,6 +162,18 @@ function playerCard(r) {
   return div;
 }
 
+function laddaTaktik(roll) {
+  const fråga = roll ? `?roll=${encodeURIComponent(roll)}` : "";
+  fetch(`/api/taktik${fråga}`)
+    .then((r) => r.json())
+    .then(renderTaktik)
+    .catch(() => {});
+}
+
+function taktikNamn(data) {
+  return data.taktik === "default" ? "bastaktiken" : data.taktik;
+}
+
 function renderTaktik(data) {
   const body = $("taktikRader");
   if (!body) return;
@@ -196,13 +205,30 @@ function renderTaktik(data) {
     tr.append(namn, varde, mening);
     body.appendChild(tr);
   }
+  const väljare = $("taktikRoll");
+  if (väljare) {
+    väljare.innerHTML = "";
+    for (const v of data.val || []) {
+      const o = document.createElement("option");
+      o.value = v.roll;
+      o.textContent = v.spelare;
+      väljare.appendChild(o);
+    }
+    väljare.value = data.roll;
+    väljare.onchange = () => laddaTaktik(väljare.value);
+  }
+  const rubrik = $("taktikRubrik");
+  if (rubrik) {
+    const namn = taktikNamn(data);
+    rubrik.textContent = namn[0].toUpperCase() + namn.slice(1);
+  }
   const beskrivning = $("taktikBeskrivning");
   if (beskrivning) beskrivning.textContent = data.beskrivning;
   const fil = $("taktikFil");
   if (fil) {
     fil.textContent =
-      `Den heter ${data.taktik} och står i ${data.fil}. Ändrar du ett tal ` +
-      `spelar taktiken annorlunda vid nästa serie.`;
+      `${data.spelare} spelar ${taktikNamn(data)}, som står i ${data.fil}. ` +
+      `Ändrar du ett tal spelar taktiken annorlunda vid nästa serie.`;
   }
   const und = $("taktikUndantag");
   if (und) {

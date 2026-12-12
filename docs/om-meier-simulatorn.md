@@ -175,9 +175,7 @@ beslutsmotorn, regler mot LLM. Varje spelare har sin egen profil, även när tal
 sammanfaller med en annans: profilen hör till rollen, inte till siffrorna.
 Cecilia, David och Elsa lyfter en dimension var, och alla tre använder en
 motståndarbild. David väger den tyngst (0,8 mot 0,5), eftersom profileringen bara
-biter genom statistiktilltron och han är den som räknar mest. Filip lyfter ingen
-dimension: han är en sammansättning av fyra tal nära mitten, med en egen
-speltaktik byggd för dem.
+biter genom statistiktilltron och han är den som räknar mest.
 
 Kravet på Axel är att taktiken inte innehåller någon LLM. Han lär sig
 inget om motståndarna under matchens gång och anpassar sig inte efter dem.
@@ -645,9 +643,10 @@ matchen. Och han bluffar aldrig för nöjes skull, bara när regeln tvingar hono
 ## Vad du kan göra i webbappen
 
 - Om simulatorn – vad simulatorn är, del för del, för den som är ny.
-- Profilen – de fyra parametrarna, och talen de fem spelarna har i dag.
-- Speltaktiken – hur regelspelaren väljer bland de tre svaren, och varför.
-- Spelarna – de fem spelarna, deras profiler, och en kryssruta för vilka som ska
+- Profilen – de fyra parametrarna, och talen de sex spelarna har i dag.
+- Speltaktiken – hur en spelare väljer bland de tre svaren, med talen för den
+  spelare du väljer, och varför.
+- Spelarna – de sex spelarna, deras profiler, och en kryssruta för vilka som ska
   vara med.
 - Enskild spelare – skriv in två tärningar och se vad en spelare svarar, eller
   låt spelaren möta ett påstående och se vad hen gör då.

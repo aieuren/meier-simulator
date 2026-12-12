@@ -2063,12 +2063,11 @@ modelleras — den kostade fyra anrop per match och användes aldrig.
 ## Filip och taktiken beräknande (2026-11-27)
 
 Filip är den sjätte fasta spelaren: försiktighet 0,502, statistiktilltro 0,479,
-oförutsägbarhet 0,318, motståndarprofilering 0,42. Han är ingen variant som
-lyfter en dimension utan en **sammansättning**, och hans speltaktik
-`beräknande` är skriven för hans tal. Det bryter mot regeln att taktikerna delas
-ut i rollordning (se 9.1 i `docs/agent-model.md`); priset är att hans resultat
-inte går att dela upp i profil och taktik, och det står utskrivet i båda
-dokumenten.
+oförutsägbarhet 0,318, motståndarprofilering 0,42, och speltaktiken
+`beräknande`. Enligt användaren (2026-11-27) är han framsimulerad som den bästa
+profil och speltaktik vi hittat hittills, alltså ett resultat och inte en
+kontrollerad variant. Dokumenten ska därför inte förklara honom som ett
+undantag; han står med som alla andra.
 
 Taktiken är tålmodigs tålamod (synchans 0,05/0,30, avstå titt 0,25, bluff vid
 öppning 0,02, Meier-undantaget) med kallhamrads låga svaj (0,055) och en

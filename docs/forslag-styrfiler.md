@@ -273,7 +273,7 @@ avgöra för ett enskilt drag, eftersom ingen vet vad som hade hänt annars.
 ## 14. Vad som byggs nu
 
 1. `meier/taktik.py`: `Tal`, `Taktik`, `Undantag` och inläsning med validering.
-2. `taktiker/default.yaml` och `profiler/*.yaml` för de fem spelarna, med dagens
+2. `taktiker/default.yaml` och `profiler/*.yaml` för spelarna, med dagens
    värden.
 3. `roster.py` läser profilerna ur filerna. `uses_llm` stannar i koden.
 4. `BasePolicy` tar emot talen i stället för att läsa modulkonstanter, och

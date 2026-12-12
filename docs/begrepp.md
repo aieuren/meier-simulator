@@ -63,7 +63,7 @@ här står bara termen och en rad om vad den är.
 | Protokoll (`protocol`) | Den loggade redogörelsen för en match. |
 | Påstående (`claim`) | Det en spelare säger att tärningarna visar. |
 | Påståendeband (`LEVEL_BANDS`) | Fyra grupper av påståenden efter rang, som bär var sin bluff-frekvens. |
-| Roll (`role`) | En av de fem spelarna, med namn och profil. |
+| Roll (`role`) | En av spelarna, med namn och profil. |
 | Sammanställning (`OpponentTracker`) | Sekreterarens räkning av vad som hänt vid bordet, utan tolkning. |
 | Sekreteraren | Den aritmetiska bokföringen som ger bedömaren underlag. |
 | Serie | Många matcher i följd vid samma bord. |
