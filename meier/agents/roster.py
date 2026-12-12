@@ -5,8 +5,8 @@ Spelarens egen profil bor i **parametrarna** (``caution``, ``statistics_trust``,
 En värderande etikett som "Rackar-Rakel" säger åt modellen vem den *ska vara*,
 och då spelar den en karikatyr i stället för att spela spelet.
 
-Profilerna är byggda som **två baslinjer, tre varianter och en
-sammansättning**:
+Registret har **två baslinjer, tre varianter och Filip**, som har en egen
+speltaktik:
 
 - **Axel** är grundtaktiken: utan LLM, med ``opponent_profiling = 0``. Han är den fasta
   mätstickan de andra jämförs mot.
@@ -19,11 +19,8 @@ sammansättning**:
   eftersom de skiljer sig från baslinjen i två avseenden (den lyfta dimensionen
   *och* motståndarprofileringen). David har 0,8 och de andra 0,5: profileringen
   biter bara genom statistiktilltron, så det är hos honom vikten syns i dragen.
-- **Filip** är ingen variant utan en **sammansättning**: alla fyra talen ligger
-  nära mitten men inte på den, och han har en egen speltaktik byggd för dem.
-  Därför är han inte utbytbar mot de tre andra i en jämförelse — han skiljer sig
-  från baslinjen i allt. Han finns för att en profil och en taktik kan passa
-  ihop, inte för att han ska visa vilken dimension som gör jobbet.
+- **Filip** har alla fyra talen nära mitten och en egen speltaktik,
+  `beräknande`, byggd för dem.
 
 ``opponent_profiling = 0`` betyder att agenten inte använder motståndarnas
 historik alls. Det är därför Axel och Berit får ``opponent_profiling = 0``.

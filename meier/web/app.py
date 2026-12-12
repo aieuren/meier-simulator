@@ -346,10 +346,23 @@ def list_roles() -> dict:
 
 
 @app.get("/api/taktik")
-def list_taktik() -> dict:
-    """Speltaktiken som styr regelspelaren, med talen utskrivna som meningar."""
-    taktik = ROSTER[role_keys()[0]].taktik
+def list_taktik(roll: str | None = None) -> dict:
+    """Speltaktiken för en spelare, med talen utskrivna som meningar.
+
+    ``roll`` väljer spelare. Utan den visas den första aktiva spelarens taktik,
+    alltså bastaktiken så länge Axel sitter vid bordet. ``val`` räknar upp de
+    aktiva spelarna med sin taktik, så att gränssnittet kan bygga väljaren ur
+    samma svar i stället för att gissa vilka som sitter vid bordet.
+    """
+    val = _active.keys()
+    vald = roll or val[0]
+    if vald not in val:
+        raise HTTPException(status_code=400, detail=f"Okänd roll: {vald}")
+    profil = ROSTER[vald]
+    taktik = profil.taktik
     return {
+        "roll": vald,
+        "spelare": profil.name,
         "taktik": taktik.namn,
         "regler": taktik.regler,
         "beskrivning": taktik.beskrivning,
@@ -357,6 +370,10 @@ def list_taktik() -> dict:
         "tal": tal_rader(taktik.tal),
         "undantag": [
             {"när": u.text, "gör": u.gör} for u in taktik.undantag
+        ],
+        "val": [
+            {"roll": k, "spelare": ROSTER[k].name, "taktik": ROSTER[k].taktik.namn}
+            for k in val
         ],
     }
 

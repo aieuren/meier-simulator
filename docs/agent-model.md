@@ -902,14 +902,6 @@ Cecilia, David och Elsa är samma kärna med **en** dimension lyft var, och samm
 motståndarprofilering. Deras inbördes jämförelse handlar därför bara om den
 dimension de lyfter: försiktighet, statistik eller oförutsägbarhet.
 
-Filip är det medvetna undantaget. Han lyfter ingen dimension: alla fyra talen
-ligger nära mitten utan att vara mitten, och hans speltaktik, `beräknande`, är
-skriven för just de talen. Han går därför inte att ställa mot de tre andra i en
-jämförelse om vilken dimension som gör jobbet — han skiljer sig från baslinjen i
-allt på en gång. Priset för att para ihop profil och taktik är alltså att
-resultatet inte går att dela upp; det är samma skäl som gjorde att taktikerna
-annars delas ut i rollordning (9.1).
-
 Värdena är startpunkter. De kalibreras när vi utvärderar tillsammans. En
 självspelning utan LLM (400 matcher, fem spelare, baslinje 20 %) gav:
 Axel 31 %, Berit 28 %, Cecilia 22 %, David 19 %. Siffrorna gäller de fem
@@ -964,9 +956,6 @@ av samma sak:
 Taktikerna är parade med spelarna i rollordning, inte efter parametrar. Skälet är
 mätningen: om varje taktik fick den spelare den passade bäst skulle taktik och
 profil samvariera, och serien kunde inte säga vilken av dem som gjorde jobbet.
-Filip är undantaget som bekräftar regeln: hans taktik är skriven för hans tal,
-och därför får hans resultat läsas som "profilen och taktiken tillsammans", inte
-som något av dem för sig.
 
 Vad spelaren tror om ett påstående — och varför det inte är en fast andel
 bluffar — står i [bluffbilden](bluffbilden.md).

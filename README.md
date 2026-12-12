@@ -147,9 +147,9 @@ Namnen på parametrarna är korta; här är vad de står för:
 
 Spelarna själva står i `profiler/<nyckel>.yaml`: namn, beskrivning, de fyra
 parametrarna och vilken speltaktik de följer. Speltaktiken står i
-`taktiker/default.yaml`, och där ligger också de åtta tal som styr uträkningen. Ändrar
-du ett tal där ändras spelet vid nästa serie, utan kodändring; räkneregeln själv
-bor i `meier/policy.py`. Ett test kräver att filen och koden ger samma beslut, så
+`taktiker/<namn>.yaml`, bastaktiken i `taktiker/default.yaml`, och där ligger
+också de åtta tal som styr uträkningen. Ändrar du ett tal där ändras spelet vid
+nästa serie, utan kodändring; räkneregeln själv bor i `meier/policy.py`. Ett test kräver att filen och koden ger samma beslut, så
 att de inte kan glida isär.
 
 Bluffandet är **inte** en parameter, och grundtaktiken bluffar inte alls. Den
@@ -191,13 +191,6 @@ Axel och Berit har exakt samma parametrar. Skillnaden mellan dem är bara
 beslutsmotorn: regler mot LLM. Alla tre varianterna använder en motståndarbild,
 men David väger den tyngre (0,80 mot 0,50): profileringen biter bara genom
 statistiktilltron, så det är hos honom vikten syns i dragen.
-
-Filip är ingen variant som lyfter en dimension. Han är en **sammansättning**:
-fyra tal nära mitten men inte på den, och en egen speltaktik, `beräknande`,
-byggd för dem. Därför går han inte att byta ut mot någon av de tre i en
-jämförelse — han skiljer sig från baslinjen i allt. Han finns för att en profil
-och en taktik kan passa ihop, inte för att peka ut vilken dimension som gör
-jobbet.
 
 Bilden byggs åt alla tio, även åt Axel och Berit. Vikten 0 betyder att bilden
 aldrig lämnas till spelaren — den finns i loggen och i analysen, men spelet är
