@@ -314,15 +314,19 @@ def test_baseline_pair_share_every_parameter():
 def test_each_variant_lifts_exactly_one_dimension():
     """Cecilia, David och Elsa ska skilja sig från baslinjen i en dimension var.
 
-    Alla tre delar samma ``opponent_profiling``, så deras inbördes jämförelse handlar bara
-    om den dimension de lyfter.
+    Alla tre använder en motståndarbild. David väger den tyngre än de andra, och
+    det är avsiktligt: profileringen biter bara genom statistiktilltron, så det
+    är hos honom vikten syns i dragen. Jämförelsen dem emellan gäller därför
+    den dimension de lyfter, inte profileringen.
     """
     base = ROSTER["axel"].params
     variants = {key: ROSTER[key].params for key in ("cecilia", "david", "elsa")}
     dimensions = ("caution", "statistics_trust", "unpredictability")
 
     readings = {v.opponent_profiling for v in variants.values()}
-    assert readings == {0.5}, f"varianterna ska dela motståndarprofilering: {readings}"
+    assert min(readings) > 0.0, f"alla varianter ska använda en bild: {readings}"
+    assert readings - {0.5} == {0.8}, f"bara David ska lyfta profileringen: {readings}"
+    assert ROSTER["david"].params.opponent_profiling == 0.8
 
     for key, params in variants.items():
         differs = {

@@ -189,10 +189,12 @@ def test_a_played_match_ends_with_an_assessment():
     session.play_to_end()
 
     for player in players:
-        if player.params.opponent_profiling > 0.0:
-            assert tracker.assessed(player.name), f"{player.name} bedömde ingen"
-        else:
-            assert not tracker.assessed(player.name), "axel läser inget"
+        assert tracker.assessed(player.name), f"{player.name} bedömde ingen"
+
+    # Vikten 0 betyder att bilden byggs men aldrig lämnas till spelaren.
+    for player in players:
+        if player.params.opponent_profiling == 0.0:
+            assert player.opponent_profile("cecilia") is None
 
 
 def test_the_picture_carries_into_the_next_match():
@@ -212,12 +214,11 @@ def test_the_picture_carries_into_the_next_match():
 def test_make_players_shares_one_tracker_among_readers():
     players, tracker = make_players(["axel", "berit", "cecilia", "david", "elsa"])
     by_key = {p.role.key: p for p in players}
-    # Axel läser inget: ingen tracker.
-    assert by_key["axel"].tracker is None
-    # Alla läsande spelare delar samma tracker.
-    readers = [p for p in players if p.params.opponent_profiling > 0.0]
-    assert readers, "minst en spelare ska läsa"
-    assert all(p.tracker is tracker for p in readers)
+    # Bilden byggs åt alla, så alla delar samma tracker.
+    assert all(p.tracker is tracker for p in players)
+    # Men bara den med vikt får se den: Axel har vikten 0.
+    assert by_key["axel"].params.opponent_profiling == 0.0
+    assert by_key["axel"].reader is not None
     # Axel får aldrig en LLM-klient.
     assert by_key["axel"].llm is None
 

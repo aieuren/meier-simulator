@@ -13,13 +13,16 @@ Fem profiler, byggda som **två baslinjer och tre varianter**:
   mellan dem visar effekten av att byta beslutsmotor från regler till
   LLM — inget annat skiljer dem.
 - **Cecilia**, **David** och **Elsa** lyfter en dimension var: försiktighet,
-  statistik respektive oförutsägbarhet. Alla tre har ``opponent_profiling = 0,5``, alltså
-  samma motståndarprofilering som varandra. De jämförs med varandra, inte med
-  baslinjen, eftersom de skiljer sig från baslinjen i två avseenden (den lyfta
-  dimensionen *och* motståndarprofileringen).
+  statistik respektive oförutsägbarhet. Alla tre har motståndarprofilering över
+  noll, alltså en bild de använder. De jämförs med varandra, inte med baslinjen,
+  eftersom de skiljer sig från baslinjen i två avseenden (den lyfta dimensionen
+  *och* motståndarprofileringen). David har 0,8 och de andra 0,5: profileringen
+  biter bara genom statistiktilltron, så det är hos honom vikten syns i dragen.
 
-``opponent_profiling = 0`` betyder att agenten inte använder motståndarnas historik alls.
-Det är därför Axel och Berit får ``opponent_profiling = 0`` och varianterna ``0,5``.
+``opponent_profiling = 0`` betyder att agenten inte använder motståndarnas
+historik alls. Det är därför Axel och Berit får ``opponent_profiling = 0``.
+**Bilden byggs åt dem ändå** — den finns i loggen och i analysen, men
+``opponent_profile`` lämnar den aldrig till dem, så deras spel är oförändrat.
 
 Bluffandet finns inte som parameter. I Meier måste den som slår alltid höja över
 det som står, och då blir en del påståenden bluffar vad spelaren än vill. Bluffen
@@ -221,15 +224,16 @@ def make_players(keys, *, llm_factory=None, reader_factory=None, profiles=None):
             player = make_player(key, llm=llm_factory(), profile=profile)
         else:
             player = make_rule_player(key, profile=profile)
-        if player.params.opponent_profiling > 0.0:
-            from .reader import OpponentReader
+        from .reader import OpponentReader
 
-            player.tracker = tracker
-            # Bedömaren sätts alltid om, så att en spelare som väljer drag med
-            # modellen ändå kan få en bedömare som räknar — och tvärtom.
-            player.reader = OpponentReader(
-                llm=reader_factory() if reader_factory is not None else None,
-                owner=player.name,
-            )
+        # Bilden byggs åt alla. Vikten avgör om spelaren får se den, inte om
+        # den görs: en spelare med vikten 0 bär en bild hon aldrig tittar i.
+        player.tracker = tracker
+        # Bedömaren sätts alltid om, så att en spelare som väljer drag med
+        # modellen ändå kan få en bedömare som räknar — och tvärtom.
+        player.reader = OpponentReader(
+            llm=reader_factory() if reader_factory is not None else None,
+            owner=player.name,
+        )
         players.append(player)
     return players, tracker

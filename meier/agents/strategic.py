@@ -128,7 +128,8 @@ class StrategicAgent(Agent):
         """Motståndarprofilen för ``opponent``, eller ``None`` om ingen bedömning.
 
         Utan läsande agent (``axel``), utan motståndare eller utan tracker finns
-        ingen bild. ``opponent_profiling = 0`` stänger också av bedömningen.
+        ingen bild. ``opponent_profiling = 0`` stänger av **användningen**: bilden
+        byggs och sparas, men lämnas aldrig ut härifrån.
 
         Bilden är den spelaren hade med sig in i matchen. Den räknas aldrig om
         mitt i partiet; det görs i :meth:`assess_opponents` när matchen är slut.
@@ -147,9 +148,18 @@ class StrategicAgent(Agent):
         self.profiles = dict(self.reader.assessed(self.tracker))
 
     def assess_opponents(self, opponents: list[str]) -> None:
-        """Gör om bilden av motståndarna. Anropas en gång, när matchen är slut."""
-        if self.tracker is None or self.params.opponent_profiling <= 0.0:
+        """Gör om bilden av motståndarna. Anropas en gång, när matchen är slut.
+
+        Görs även när ``opponent_profiling`` är 0. Bilden sparas då i bordets
+        minne utan att spelaren någonsin får den: :meth:`opponent_profile`
+        lämnar den inte vidare, så dragen är oförändrade. Det är skillnaden
+        mellan att **göra** en bedömning och att **använda** den.
+        """
+        if self.tracker is None:
             return
+        # Bilden sparas hos alla, även den med vikten 0: den hör till bordets
+        # minne och till loggen. Dörren till den är ``opponent_profile``, och
+        # den är stängd vid vikten 0 — därför är spelet oförändrat.
         self.profiles = self.reader.assess(
             self.tracker, [n for n in opponents if n != self.name]
         )
