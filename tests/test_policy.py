@@ -29,6 +29,14 @@ def base():
     return BasePolicy(AgentParams())
 
 
+def test_filip_synar_aldrig_meier():
+    """Beräknande bär hellre Meier-varvet än betalar för att bli av med det."""
+    policy = ROSTER["filip"].policy()
+    for q in (0.0, 0.5, 1.0):
+        beslut = policy.decide_response(rules.MEIER, opponent_q=q)
+        assert beslut.action == "skicka", beslut
+
+
 # -- Påstående (beslut 1) --------------------------------------------------
 
 def test_claim_is_always_a_valid_value(base):

@@ -70,14 +70,17 @@ spelar som i dag.
 | `avstå_titt_andel` | andel | 0,5 | Hur stor del av oförutsägbarheten som styr chansen att avstå titten |
 | `annans_liv_vikt` | andel | 0,5 | Ett liv som en motståndare förlorar räknas som denna andel av ett eget |
 | `bluff_oppning` | andel | 0,0 | Så ofta spelaren räknar med att en öppning är en bluff |
-| `synmarginal` | liv | 0,13 | Så mycket bättre än alternativen synen måste se ut |
-| `synmarginal_per_försiktighet` | liv | 0,10 | Hur mycket marginalen växer per steg i försiktighet |
+| `synmarginal` | liv | 0,13 | Försprånget en syn får: så mycket sämre än alternativen den får se ut och ändå väljas. Högre värde ger fler synar |
+| `synmarginal_per_försiktighet` | liv | 0,10 | Hur mycket försprånget minskar per steg i försiktighet över 0,5, och ökar under. Högre värde gör en försiktig spelare mer återhållsam |
 | `svaj_i_liv` | liv | 0,15 | Så mycket får värderingarna svaja vid full oförutsägbarhet |
 
 Ett värde i liv är ett förväntat livsöverskott: hur många liv draget i genomsnitt
 ger jämfört med ett annat drag. Bara skillnaden mellan två drag betyder något;
 nollpunkten är godtycklig. `synmarginal = 0,13` betyder alltså inte "13 % chans"
-utan "synen måste se drygt en åttondels liv bättre ut än att skicka vidare".
+utan att synen får drygt en åttondels liv i försprång: den väljs även när den ser
+så mycket sämre ut än att skicka vidare. Mätt på påstående 55 flyttar
+`synmarginal` syn-tröskeln från 0,39 (0,00) till 0,20 (0,22): högre värde, fler
+synar.
 
 ### Rimliga värden
 
