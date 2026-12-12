@@ -285,8 +285,8 @@ def test_caution_guess_reads_who_calls_more_than_the_table():
     assert tracker.caution_guess("okand") is None
 
 
-def test_statistics_trust_guess_sees_whether_calls_follow_the_level():
-    """En som synar lågt och lägger sig för högt räknar; en som synar allt gör det inte."""
+def test_statistics_trust_guess_sees_whether_she_folds_the_strong_claims():
+    """En som lägger sig för de starka påståendena räknar; en som synar dem gör det inte."""
     räknande = OpponentTracker()
     _svar(räknande, "räknande", synar=4, passar=0, claim=41)   # lågt band
     _svar(räknande, "räknande", synar=0, passar=4, claim=21)   # högsta bandet
@@ -298,8 +298,23 @@ def test_statistics_trust_guess_sees_whether_calls_follow_the_level():
     assert chansare.statistics_trust_guess("chansare") == 0.0
 
 
-def test_statistics_trust_guess_keeps_quiet_until_both_halves_are_seen():
-    """Har hon bara mött låga påståenden finns ingen lutning att se."""
+def test_statistics_trust_guess_measures_against_the_dice():
+    """Gissningen mäts mot vad tärningarna säger, inte mot bordets vanor.
+
+    Tärningarna säger att ett starkt påstående är falskt i drygt åtta fall av
+    tio. Den som synar ett av åtta ligger långt under det och räknar; den som
+    synar alla följer tärningarna och räknar inte alls.
+    """
+    tracker = OpponentTracker()
+    _svar(tracker, "räknande", synar=1, passar=7, claim=21)
+    _svar(tracker, "känsla", synar=8, passar=0, claim=21)
+
+    assert tracker.statistics_trust_guess("räknande") > 0.8
+    assert tracker.statistics_trust_guess("känsla") == 0.0
+
+
+def test_statistics_trust_guess_keeps_quiet_until_the_strong_claims_are_seen():
+    """Har hon bara mött svaga påståenden finns inget att läsa av."""
     tracker = OpponentTracker()
     _svar(tracker, "a", synar=6, passar=0, claim=41)
     assert tracker.statistics_trust_guess("a") is None

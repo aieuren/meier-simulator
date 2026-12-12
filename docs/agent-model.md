@@ -600,9 +600,22 @@ egenskap i taget, som en människa läser av en motståndare vid bordet.
 | Egenskap | Det spelaren ser | Gissningen |
 |---|---|---|
 | Försiktighet | hur ofta hon synar jämfört med bordet | `1/(1+kvoten)`: synar hon som bordet blir det 0,5 |
-| Statistiktilltro | om synarna följer påståendets nivå | skillnaden i synfrekvens mellan låga och höga band, delad med 0,5 |
+| Statistiktilltro | hur ofta hon synar de **starka** påståendena | `1 − synfrekvens/tärningarnas`, där tärningarna säger 82 % |
 | Oförutsägbarhet | om hon gör samma sak i samma läge | variationen i hennes svar |
 | Motståndarprofilering | om hon behandlar olika spelare olika | spridningen i synfrekvens mellan dem hon mött ofta |
+
+Statistiktilltro syns bara i de starka påståendena. Tärningarna säger att ett
+starkt påstående är falskt i 82 fall av 100, så den som spelar på känsla synar
+dem. Den som räknar har sett att den som höjer oftast har täckning och lägger
+sig. I serierna synar en spelare med tilltro 0,5 mellan 25 och 40 % av de starka
+påståendena, medan en med 0,8 synar 2–8 %. De svaga påståendena synar nästan
+ingen, så de säger inget om tilltron.
+
+Riktningen var först omvänd — gissningen mätte hur mycket *mer* hon synade de
+starka påståendena, och golvet vid 0 gjorde att varje normal spelare fick
+exakt 0,0. Gissningen ligger nu omkring 0,1 för högt, eftersom trögheten gör att
+även en som följer tärningarna synar mindre än de säger; det är känt och
+accepterat, inte mätt.
 
 Tre saker gäller för alla fyra:
 

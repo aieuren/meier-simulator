@@ -2045,8 +2045,12 @@ egenskaper — samma fyra hon själv har (`TRAITS`: `caution`,
 egenskap gissas för sig ur det som hör till just den:
 
 * `caution_guess`: `1/(1+hennes synfrekvens/bordets)`. Som bordet → 0,5.
-* `statistics_trust_guess`: skillnaden i synfrekvens mellan de låga och de höga
-  banden, delad med 0,5. En som synar lågt och lägger sig för högt räknar.
+* `statistics_trust_guess`: hur långt under tärningarnas egen synfrekvens hon
+  ligger på de **starka** påståendena (`dice_call_rate(STRONG_BANDS)` ≈ 0,82).
+  Följer hon tärningarna blir det 0, lägger hon sig för dem blir det 1.
+  Riktningen var först omvänd och golvet vid 0 gav 0,0 för alla utom den som
+  faktiskt räknade; rättat 2026-11-26. Gissningen ligger ~0,1 för högt
+  eftersom trögheten dämpar även tärningsföljaren.
 * `unpredictability_guess`: `decision_variety`, alltså hur mycket hon varierar.
 * `opponent_profiling_guess`: spridningen i synfrekvens mellan de motståndare
   hon mött minst `GUESS_MIN_MEETINGS` gånger. Behandlar hon alla lika blir den 0.

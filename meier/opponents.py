@@ -77,6 +77,20 @@ POOL_STRENGTH = 6.0
 LEVEL_BANDS = ((15, 20), (10, 14), (5, 9), (0, 4))
 
 
+#: Banden där påståendet är så starkt att tärningarna säger "falskt".
+STRONG_BANDS = (2, 3)
+
+
+def dice_call_rate(bands: tuple[int, ...]) -> float:
+    """Hur ofta tärningarna säger att ett påstående i banden är falskt.
+
+    Det är den synfrekvens en spelare som bara går på tärningarna skulle ha,
+    alltså måttet som en gissning om statistiktilltro mäts mot.
+    """
+    chanser = [odds.p_win for claim, odds in CALL_ODDS.items() if level_band(claim) in bands]
+    return sum(chanser) / len(chanser)
+
+
 def level_band(claim: int) -> int:
     """Bandet ett påstående hör till, 0 (lägst) till 3 (högst).
 
@@ -1118,25 +1132,28 @@ class OpponentTracker:
         return 1.0 / (1.0 + rate / base)
 
     def statistics_trust_guess(self, player: str) -> float | None:
-        """Hur mycket hon verkar gå på oddsen i stället för på känsla.
+        """Hur mycket hon verkar räkna i stället för att gå på känsla.
 
-        Det spelaren ser är om synarna följer påståendets nivå: en som synar
-        låga påståenden och lägger sig för höga räknar. Gissningen är skillnaden
-        i synfrekvens mellan de låga och de höga banden, delad med 0,5, så att
-        en tydlig skillnad ger ett tydligt utslag och en jämn fördelning ger
-        "spelar på känsla".
+        Det spelaren ser är vad hon gör med de **starka** påståendena.
+        Tärningarna säger att ett sådant nästan alltid är falskt, så en som
+        spelar på känsla synar dem. En som räknar har sett att den som höjer
+        oftast har täckning, och lägger sig. Gissningen är hur långt under
+        tärningarnas egen synfrekvens hon ligger: synar hon dem som tärningarna
+        säger blir det 0, synar hon dem aldrig blir det 1.
+
+        Försiktighet drar gissningen uppåt, eftersom en försiktig spelare synar
+        mindre överallt. Det är priset för att regeln ska gå att säga i en
+        mening; de svaga påståendena synar nästan ingen, så de bär ingen
+        upplysning om tilltron.
         """
         bucket = self.stats.get(player)
         if bucket is None:
             return None
-        låg = sum(bucket.decisions_by_band.get(b, 0) for b in (0, 1))
-        låg_syn = sum(bucket.calls_by_band.get(b, 0) for b in (0, 1))
-        hög = sum(bucket.decisions_by_band.get(b, 0) for b in (2, 3))
-        hög_syn = sum(bucket.calls_by_band.get(b, 0) for b in (2, 3))
-        if låg < GUESS_MIN_DECISIONS or hög < GUESS_MIN_DECISIONS:
+        stark = sum(bucket.decisions_by_band.get(b, 0) for b in STRONG_BANDS)
+        stark_syn = sum(bucket.calls_by_band.get(b, 0) for b in STRONG_BANDS)
+        if stark < GUESS_MIN_DECISIONS:
             return None
-        skillnad = låg_syn / låg - hög_syn / hög
-        return _clamp01(skillnad / 0.5)
+        return _clamp01(1.0 - (stark_syn / stark) / dice_call_rate(STRONG_BANDS))
 
     def unpredictability_guess(self, player: str) -> float | None:
         """Hur svår hon verkar vara att förutse.
