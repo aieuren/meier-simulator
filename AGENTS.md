@@ -2,59 +2,22 @@
 
 Repository memory for the Meier AI-agent project.
 
-## Fråga eller uppdrag: ändra bara det som efterfrågas
+## Läs detta först: två regler agenten brutit mot
 
-Användaren bad om den här regeln uttryckligen (2026-11-26), och skärpte den
-samma dag efter att agenten svarat på en fråga och sedan ändrat koden.
+1. **Du bygger simulatorn. Du spelar inte.** Starta ingen serie för att välja
+   ett tal, trimma en speltaktik eller se vilken stil som vinner. Det gäller
+   även när uppdraget är att lägga till en spelare: talen kommer från
+   användaren. Får du inga tal, fråga — mät inte fram dem.
+2. **Hittar du något som ser fel ut: säg det. Ändra det inte.** En bugg, en
+   motsägelse i dokumentationen, ett tal som beter sig bakvänt — det rapporteras
+   i chatten med vad, var och varför. Användaren avgör om det ska ändras och i
+   vilken riktning.
 
-**Läs verbet innan du rör något.** Utan verb som säger åt dig att ändra något,
-ändrar du inget.
-
-- **Fråga** (var, hur, varför, hur många, vad händer om, "hur borde det se
-  ut") — svaret är hela leveransen. Ingen kod, inga tester, inga dokument,
-  ingen commit, ingen PR, ingen omstart.
-- **Uppdrag** (lägg till, fixa, kör, starta, ta bort, skriv in, byt ut) — ändra
-  just det, och bara det.
-- **Oklart** — fråga. En fråga till kostar en tur; en orörd commit kostar
-  användarens beslut.
-
-Beröm är inte ett uppdrag, och en inbjudande fråga är fortfarande en fråga.
-Utförligare, med ett exempel: "Fällor vid frågor" längre ner.
-
-## Terminologi: `docs/begrepp.md` gäller innan du skriver
-
-Användaren bad om den här regeln uttryckligen (2026-11-26): orden vi en gång
-bytt ut ska inte tillbaka, och nya ord ska in i listan.
-
-- Läs `docs/begrepp.md` innan du skriver prosa, promptar, gränssnittstext eller
-  commit-meddelanden. Står ordet i andra sektionen använder du ersättningen.
-- Ett ord vi kommer överens om i en tråd åker in i listan i samma ändring som
-  inför det, även när det bara byts på ett ställe.
-- Byter vi ord flyttas det gamla till andra sektionen med ersättningen bredvid.
-  Rader stryks aldrig.
-- `tests/test_begrepp.py` vaktar formen och de entydiga orden (språkmodell,
-  utvärderingsläge, läsförmåga, läsanrop, läsa/läsare/läsning om motståndare,
-  hållare, blint, brytare, lättläst, runda, persona/personlighet) i dokument,
-  kod, gränssnitt och tester.
-- Omgång är enheten. Ett varv är bara att bägaren går laget runt med samma
-  påstående, och ett helt varv med Meier är ett Meier-varv — det avslutar
-  omgången utan att kosta liv.
-- En **profil** är parametrarna (`caution`, `statistics_trust`, `unpredictability`,
-  `opponent_profiling`) plus en **speltaktik**: en mall och dess tal. "Persona" och
-  "personlighet" är bortlagda ord (2026-12-03), och `personality.py` heter nu
-  `profile_text.py`.
-- Profilen gäller hela matchen och hela serien. Parametrar och speltaktik får
-  ändras för en spelare, men bara som en **konfiguration** mellan serier —
-  aldrig under en match eller en pågående serie.
-- Speltaktiken gäller båda motorerna: för en regelspelare räknar mallen fram
-  draget, för en LLM-spelare avgränsar samma mall vilka drag som bjuds. Se
-  `docs/agent-model.md` 9.1.
-- **Ingen seedning.** Vi kör inte om enskilda matcher; underlaget är serien och
-  statistiken över tid. Lägg inte till `--seed` eller ett `seed`-fält i
-  protokollet, inte ens för testbarhetens skull — testerna använder skriptade
-  agenter i stället.
-- Regel-PDF:en är ett externt dokument och redigeras inte. Den använder inga av
-  de bortlagda orden (kontrollerat 2026-11-26), så den står kvar som den är.
+Båda bröts 2026-11-27 i samma uppdrag, och båda stod redan i den här filen i
+avsnitten "Vi bygger en simulator, inte en bra taktik" och "Fråga eller uppdrag".
+Det som saknades var inte principen utan att den gällde mitt i ett uppdrag:
+agenten hade fått i uppdrag att lägga till en spelare och lade då till egna
+mätningar och egna rättelser på vägen. Uppdragets rand är inte en licens.
 
 ## LLM-provider: Gemini only (beslut, läs detta först)
 
@@ -113,6 +76,60 @@ bara att något gick fel; kvotbrist, nätverksfel och modellfel kräver olika
 `tests/test_docs.py` vaktar att inget spår av den bortvalda leverantören
 smyger tillbaka.
 
+## Fråga eller uppdrag: ändra bara det som efterfrågas
+
+Användaren bad om den här regeln uttryckligen (2026-11-26), och skärpte den
+samma dag efter att agenten svarat på en fråga och sedan ändrat koden.
+
+**Läs verbet innan du rör något.** Utan verb som säger åt dig att ändra något,
+ändrar du inget.
+
+- **Fråga** (var, hur, varför, hur många, vad händer om, "hur borde det se
+  ut") — svaret är hela leveransen. Ingen kod, inga tester, inga dokument,
+  ingen commit, ingen PR, ingen omstart.
+- **Uppdrag** (lägg till, fixa, kör, starta, ta bort, skriv in, byt ut) — ändra
+  just det, och bara det.
+- **Oklart** — fråga. En fråga till kostar en tur; en orörd commit kostar
+  användarens beslut.
+
+Beröm är inte ett uppdrag, och en inbjudande fråga är fortfarande en fråga.
+Utförligare, med ett exempel: "Fällor vid frågor" längre ner.
+
+## Terminologi: `docs/begrepp.md` gäller innan du skriver
+
+Användaren bad om den här regeln uttryckligen (2026-11-26): orden vi en gång
+bytt ut ska inte tillbaka, och nya ord ska in i listan.
+
+- Läs `docs/begrepp.md` innan du skriver prosa, promptar, gränssnittstext eller
+  commit-meddelanden. Står ordet i andra sektionen använder du ersättningen.
+- Ett ord vi kommer överens om i en tråd åker in i listan i samma ändring som
+  inför det, även när det bara byts på ett ställe.
+- Byter vi ord flyttas det gamla till andra sektionen med ersättningen bredvid.
+  Rader stryks aldrig.
+- `tests/test_begrepp.py` vaktar formen och de entydiga orden (språkmodell,
+  utvärderingsläge, läsförmåga, läsanrop, läsa/läsare/läsning om motståndare,
+  hållare, blint, brytare, lättläst, runda, persona/personlighet) i dokument,
+  kod, gränssnitt och tester.
+- Omgång är enheten. Ett varv är bara att bägaren går laget runt med samma
+  påstående, och ett helt varv med Meier är ett Meier-varv — det avslutar
+  omgången utan att kosta liv.
+- En **profil** är parametrarna (`caution`, `statistics_trust`, `unpredictability`,
+  `opponent_profiling`) plus en **speltaktik**: en mall och dess tal. "Persona" och
+  "personlighet" är bortlagda ord (2026-12-03), och `personality.py` heter nu
+  `profile_text.py`.
+- Profilen gäller hela matchen och hela serien. Parametrar och speltaktik får
+  ändras för en spelare, men bara som en **konfiguration** mellan serier —
+  aldrig under en match eller en pågående serie.
+- Speltaktiken gäller båda motorerna: för en regelspelare räknar mallen fram
+  draget, för en LLM-spelare avgränsar samma mall vilka drag som bjuds. Se
+  `docs/agent-model.md` 9.1.
+- **Ingen seedning.** Vi kör inte om enskilda matcher; underlaget är serien och
+  statistiken över tid. Lägg inte till `--seed` eller ett `seed`-fält i
+  protokollet, inte ens för testbarhetens skull — testerna använder skriptade
+  agenter i stället.
+- Regel-PDF:en är ett externt dokument och redigeras inte. Den använder inga av
+  de bortlagda orden (kontrollerat 2026-11-26), så den står kvar som den är.
+
 ## Vi bygger en simulator, inte en bra taktik
 
 Användaren har sagt det flera gånger i tråden (2026-11-26) och bad uttryckligen
@@ -141,6 +158,20 @@ Vad det betyder i praktiken:
 - **Nya spelstilar jämförs genom att låta dem mötas**, inte genom att en agent
   väljer det bästa värdet i förväg. Det är därför flera speltaktiker ska kunna
   sättas upp och prövas mot varandra.
+- **Att lägga till en spelare eller en speltaktik är att skriva av användarens
+  tal, inte att ta fram dem.** Uppdraget "gör en kombination av de här två
+  taktikerna" betyder: sätt talen enligt det användaren beskriver och redovisa
+  vad det blev. Det betyder inte: kör serier, mät synfrekvens och välj det värde
+  som ger bäst siffror. Det senare är optimering med extra steg, och det var
+  precis vad agenten gjorde med Filips taktik 2026-11-27: över tusen simulerade
+  matcher i ett svep efter ett annat, för att landa en synfrekvens agenten själv
+  hade hittat på. Användaren hade inte bett om en enda mätning.
+- **En mätning som redan ligger i loggarna får läsas** som svar på en fråga om
+  vad simulatorn gör. Att starta en ny serie för att styra ett val är något
+  annat, och det görs inte utan att användaren bett om det.
+- **Ett fel som upptäcks på vägen rapporteras, det lagas inte på vägen.** Se
+  första avsnittet. Rätta det som uppdraget gäller; lämna resten som en rad i
+  chatten.
 
 ## Fällor vid frågor: beröm och inbjudande frågor
 
