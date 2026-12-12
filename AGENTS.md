@@ -207,7 +207,9 @@ och `logs.token` för `meier-simulator-logs` (den senare läses av
 `meier/logrepo.py`, inget att göra manuellt).
 
 Plattformens `GITHUB_TOKEN` är läs-only, och den förinställda
-credential-helpern (`~/.openhands/git-credential-helper`) hämtar just den.
+credential-helpern (`~/.openhands/git-credential-helper`) hämtar just den. Den
+kan också vara **utgången** och svara 401 mot API:et — då ser det ut som att
+rätten saknas. Filerna i `/workspace/meier-secrets/` är den väg som fungerar.
 Helpern vinner över det du skickar i kommandoraden, så felet
 
 ```
@@ -231,6 +233,25 @@ curl -s -X DELETE -H "Authorization: Bearer $T" $R/git/refs/heads/<branch>
 
 `create_pr`-verktyget använder plattformstoken och får 403 – använd curl.
 Efter merge: kontrollera att sviten är grön på den nya `main`.
+
+### Hemligheter: tre sätt att läcka dem, och vad som hände
+
+`/tmp/askpush.sh` skriver ut token när den anropas **utan argument** — det är
+hela dess funktion. Anropa den därför aldrig annat än som `GIT_ASKPASS`, och
+skriv aldrig en text som innehåller `` `/tmp/askpush.sh` `` i en
+double-quoted shell-sträng: backticks kör skriptet, och token hamnar i texten.
+
+Så gick det 2026-11-26: en PR-beskrivning byggdes med `python -c "..."` och
+innehöll sökvägen i backticks. Bash körde skriptet, token skrevs in i
+beskrivningen, och GitHub spärrade den automatiskt — därav 401:orna som såg ut
+som att rätten saknades. Lärdomar:
+
+* Bygg alltid text med quoted heredoc (`<<'PY'`), aldrig med `python -c "..."`.
+* Kontrollera det du skickar: `grep -c github_pat_` på filen före `curl -d @`.
+* Skriv aldrig ut en token, inte ens för att felsöka. Testa den mot API:et i
+  stället och läs statuskoden.
+* En token som hamnat i ett publikt repo är bränd. Regenerera den, och städa texten
+  där den ligger kvar — en stängd PR behåller sin beskrivning.
 
 ### Checklista när ett uppdrag är klart
 
