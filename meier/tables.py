@@ -162,7 +162,22 @@ TABLES: dict[str, dict[str, Any]] = {
             ("call_rate", "float", "målets synfrekvens, andel av sina svar (0–1)"),
             ("bluff_rate", "float", "målets blufffrekvens, andel av avslöjade påståenden (0–1)"),
             ("bluff_by_band", "text", "blufffrekvens per påståendeband (0 = lägst)"),
-            ("guessed", "text", "bedömarens gissning om målets fyra egenskaper (0–1)"),
+            ("guessed_caution", "float", "bedömarens gissning om målets försiktighet (0–1)"),
+            (
+                "guessed_statistics_trust",
+                "float",
+                "bedömarens gissning om målets statistiktilltro (0–1)",
+            ),
+            (
+                "guessed_unpredictability",
+                "float",
+                "bedömarens gissning om målets oförutsägbarhet (0–1)",
+            ),
+            (
+                "guessed_opponent_profiling",
+                "float",
+                "bedömarens gissning om målets motståndarprofilering (0–1)",
+            ),
             ("predictability", "float", "tror att målet går att läsa (0–1)"),
             ("label", "text", "bedömarens etikett på målet"),
             ("call_confidence", "float", "hur mycket av synbilden som är målets egna svar"),
@@ -183,6 +198,14 @@ TABLES: dict[str, dict[str, Any]] = {
             ("true_statistics_trust", "float", "målets statistiktilltro"),
             ("true_unpredictability", "float", "målets oförutsägbarhet"),
             ("predictability_error", "float", "skattning minus sanning"),
+            ("caution_error", "float", "gissad försiktighet minus sann (0–1)"),
+            ("statistics_trust_error", "float", "gissad statistiktilltro minus sann (0–1)"),
+            ("unpredictability_error", "float", "gissad oförutsägbarhet minus sann (0–1)"),
+            (
+                "opponent_profiling_error",
+                "float",
+                "gissad motståndarprofilering minus sann (0–1)",
+            ),
         ],
     },
 }
@@ -440,6 +463,18 @@ def _read_row(
     error = None
     if isinstance(predictability, (int, float)) and true_pred is not None:
         error = round(float(predictability) - true_pred, 4)
+
+    guessed = profile.get("guessed") or {}
+
+    def gissa(trait: str) -> float | None:
+        value = guessed.get(trait)
+        return round(float(value), 4) if isinstance(value, (int, float)) else None
+
+    def fel(trait: str, sanning: Any) -> float | None:
+        gissat = gissa(trait)
+        if gissat is None or not isinstance(sanning, (int, float)):
+            return None
+        return round(gissat - float(sanning), 4)
     return {
         "source": source,
         "game": rec.get("game"),
@@ -448,7 +483,10 @@ def _read_row(
         "call_rate": profile.get("call_rate"),
         "bluff_rate": profile.get("bluff_rate"),
         "bluff_by_band": profile.get("bluff_by_band"),
-        "guessed": profile.get("guessed"),
+        "guessed_caution": gissa("caution"),
+        "guessed_statistics_trust": gissa("statistics_trust"),
+        "guessed_unpredictability": gissa("unpredictability"),
+        "guessed_opponent_profiling": gissa("opponent_profiling"),
         "predictability": predictability,
         "label": profile.get("kind"),
         "call_confidence": profile.get("call_confidence"),
@@ -469,6 +507,14 @@ def _read_row(
         "true_statistics_trust": truth.get("statistics_trust"),
         "true_unpredictability": unpred,
         "predictability_error": error,
+        "caution_error": fel("caution", truth.get("caution")),
+        "statistics_trust_error": fel("statistics_trust", truth.get("statistics_trust")),
+        "unpredictability_error": fel(
+            "unpredictability", truth.get("unpredictability")
+        ),
+        "opponent_profiling_error": fel(
+            "opponent_profiling", truth.get("opponent_profiling")
+        ),
     }
 
 

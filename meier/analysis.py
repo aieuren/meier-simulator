@@ -196,7 +196,10 @@ Regler:
 - Gruppera på det du vill jämföra, och räkna mått i stället för att lista råa rader.
 - Behöver du jämföra en skattning med sanningen: read-tabellen har både
   predictability och true_predictability, och predictability_error som är
-  skillnaden. player_match har spelarnas sanna förmågor.
+  skillnaden. Spelarnas gissningar om varandras fyra egenskaper ligger som
+  guessed_caution, guessed_statistics_trust, guessed_unpredictability och
+  guessed_opponent_profiling, med tillhörande *_error mot true_*. Alla är tal
+  och går att korrelera. player_match har spelarnas sanna förmågor.
 - Fältet "cannot": sätt det bara om datamodellen saknar det som behövs. Skriv
   då vilken kolumn eller tabell som fattas, och lämna "queries" tom.
 - Ställ högst 8 frågor."""
