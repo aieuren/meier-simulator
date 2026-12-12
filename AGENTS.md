@@ -1989,23 +1989,33 @@ först, men krockade med fliken Profilen och med `OpponentProfile`; därför
 
 Det finns ingen bakåtkompatibilitet: de gamla nycklarna läses ingenstans.
 
-### Bedömningen görs åt alla, vikten avgör om den syns
-
-Spåraren och bedömaren sätts på varje spelare, och `assess_opponents` hoppar inte
-längre över vikten 0. Bilden byggs alltså åt Axel och Berit också, men
-`opponent_profile` lämnar den aldrig till dem, så deras drag är oförändrade och
-Berits prompt får ingen motståndarrad. Skälet är mätning: analysen får en
-bedömare per spelare, inte bara de tre läsande, och `reads` bär alla.
-
-David väger bilden tyngst (0,8 mot de andras 0,5). Profileringen biter bara
-genom statistiktilltron, så det är hos honom vikten syns i dragen; Cecilia och
-Elsa står kvar på 0,5.
 `PROFIL_NYCKLAR` i `meier/taktik.py`, `profiler/*.yaml`, tabellschemana i
 `meier/tables.py` och `meier/simanalys.py`, `AgentParams` i `meier/policy.py`
 och texterna använder de nya namnen. Loggar skrivna före bytet har kvar
 `statistics`/`reading` i `params` och får migreras om de ska analyseras.
 `source = "statistik"` i motståndarbilden är något annat – det är *metoden*
 (aritmetik i stället för LLM), inte parametern, och den är orörd.
+
+## Bedömningen görs åt alla, vikten avgör om den syns (2026-11-27)
+
+Spåraren och bedömaren sätts på varje spelare, och `assess_opponents` hoppar inte
+över vikten 0. Bilden byggs alltså åt Axel och Berit också, men
+`opponent_profile` lämnar den aldrig till dem, så deras drag är oförändrade och
+Berits prompt får ingen motståndarrad. Skälet är mätning: analysen får en
+bedömare per spelare, inte bara de med en vikt, och `reads` bär alla.
+
+David väger bilden tyngst (0,8 mot 0,5 hos Cecilia och Elsa). Profileringen biter
+bara genom statistiktilltron, så det är hos honom vikten syns i dragen.
+
+Grinden satt på fyra ställen, inte ett: `make_players`, `match._attach_tracker`,
+ompåläggningen i serieloopen och den cachade vägen i `web/app.py`. Alla fyra är
+borttagna. De tre sista glöms lätt bort – där blev bilden byggd i en spårare som
+kastades, så underlaget i protokollet blev tomt i stället för fel.
+
+Klartexten för vikten 0 säger "bedömer men använder det inte"
+(`describe_params`, `profiler/axel.yaml`, noten i `Session._assessment`).
+`test_docs` jämför README mot `describe_params`, så ändras orden måste README
+följa med.
 
 ## Urvalet i simuleringsanalysen sparas (2026-11-26)
 
