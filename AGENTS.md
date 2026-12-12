@@ -1996,6 +1996,25 @@ namnet. Serier som checkats in före bytet ligger i `matchserier/` utan undantag
 Matchanalys tom ut efter ett byte, är det klonen som inte hunnit hämta:
 `git -C /workspace/meier-logs pull --rebase`.
 
+## Gissningarna som talkolumner (2026-11-26)
+
+`guessed` var en textkolumn med en dict i, och analysen kunde inte korrelera
+den mot `true_caution`: frågespråkets `correlate` läser två talkolumner, fick
+noll talpar och svarade tomt. Nu ligger gissningarna som
+`guessed_caution`/`guessed_statistics_trust`/`guessed_unpredictability`/
+`guessed_opponent_profiling`, med `caution_error` och de andra felen mot
+`true_*` bredvid, precis som `predictability_error`. Textkolumnen är borta;
+råloggen har kvar dict:en i `reads`.
+
+Två saker att veta när analysen svarar "inga värden":
+
+* Gamla serier har inga gissningar alls — de spelades innan fältet fanns, och
+  då blir kolumnerna tomma. Facit (`true_*`) finns däremot på varje rad, för
+  det kommer ur spelarnas riktiga parametrar.
+* `correlate` ger `None` också när underlaget är för litet (färre än tre par)
+  eller när ena ledet inte varierar. Det betyder "går inte att räkna", inte
+  "kolumnen saknas".
+
 ## Fyra egenskaper gissas, en i taget (2026-11-26)
 
 Bedömningen var en tabell över vad motståndaren gjort, inte ett omdöme om
@@ -2051,6 +2070,13 @@ Två fel i bedömningen, båda i `meier/opponents.py`:
 Följder för schemat: `read` har `bluff_by_band`, `call_confidence` och
 `bluff_confidence` i stället för `confidence`. Ingen bakåtkompatibilitet — gamla
 loggar får tomma kolumner.
+
+Gissningarna ligger som fyra **talkolumner** (`guessed_caution`,
+`guessed_statistics_trust`, `guessed_unpredictability`,
+`guessed_opponent_profiling`) plus `*_error` mot `true_*`. Först låg de i en
+textkolumn (`guessed` med en dict), och då kunde analysen inte korrelera dem:
+`correlate` kräver två talkolumner och fick noll talpar. Samma information, men
+i den form frågespråket räknar på.
 
 ## Miljön: containern startar om ibland
 
