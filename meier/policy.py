@@ -275,7 +275,7 @@ class BasePolicy:
 
     def inertia(self) -> float:
         """Försprånget en syn får. ``caution`` minskar det, alltså synas mindre."""
-        return self.tal.synmarginal + self.tal.synmarginal_per_försiktighet * (
+        return self.tal.synförsprång + self.tal.synförsprång_per_försiktighet * (
             0.5 - self.params.caution
         )
 

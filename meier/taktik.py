@@ -63,8 +63,8 @@ class Tal:
     förut.
     """
 
-    synmarginal: float = 0.13
-    synmarginal_per_försiktighet: float = 0.10
+    synförsprång: float = 0.13
+    synförsprång_per_försiktighet: float = 0.10
     synchans_lägst: float = 0.10
     synchans_högst: float = 0.50
     svaj_i_liv: float = 0.15
@@ -384,15 +384,16 @@ MENINGAR: dict[str, tuple[str, str, str]] = {
         "andel",
         "Spelaren räknar med att en öppning är en bluff i {p} % av fallen.",
     ),
-    "synmarginal": (
-        "Synmarginal",
+    "synförsprång": (
+        "Synförsprång",
         "liv",
         "Synen får {v} liv i försprång innan den jämförs med de andra svaren.",
     ),
-    "synmarginal_per_försiktighet": (
-        "Synmarginal per försiktighet",
+    "synförsprång_per_försiktighet": (
+        "Synförsprång per försiktighet",
         "liv",
-        "Försprånget minskar med {v} liv för varje steg försiktigheten stiger.",
+        "Försprånget minskar med {v} liv per steg försiktigheten stiger över 0,5, "
+        "och ökar lika mycket under.",
     ),
     "svaj_i_liv": (
         "Svaj i liv",
@@ -417,8 +418,8 @@ ORDNING = (
     "avstå_titt_andel",
     "annans_liv_vikt",
     "bluff_oppning",
-    "synmarginal",
-    "synmarginal_per_försiktighet",
+    "synförsprång",
+    "synförsprång_per_försiktighet",
     "svaj_i_liv",
 )
 
@@ -456,8 +457,8 @@ TILL_PROMPTEN = (
 #: Talen som stannar i mekaniken, med skälet. De är trösklar och amplituder i
 #: formeln; som text blir de regler modellen följer i stället för att spela.
 BARA_MEKANIK = {
-    "synmarginal": "tröskel i formeln, inte en egenskap modellen kan resonera om",
-    "synmarginal_per_försiktighet": "samma tröskel skalad med försiktigheten",
+    "synförsprång": "försprång i formeln, inte en egenskap modellen kan resonera om",
+    "synförsprång_per_försiktighet": "samma försprång skalat med försiktigheten",
     "svaj_i_liv": "slumpens storlek i liv; modellen värderar inte i liv",
 }
 
