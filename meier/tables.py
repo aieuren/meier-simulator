@@ -238,6 +238,10 @@ def render_schema(spec: dict[str, dict[str, Any]] | None = None) -> str:
         for column, kind, about in spec["columns"]:
             lines.append(f"  {column} ({kind}): {about}")
         lines.append("")
+    lines.append(
+        "Alla talkolumner kan delas in i intervall i en gruppering: "
+        '{"col": "<kolumn>", "bin": 0.1} ger kolumnen <kolumn>_bin.'
+    )
     return "\n".join(lines).rstrip()
 
 
