@@ -1889,16 +1889,10 @@ function pushLine(text) {
 }
 
 function simProgressText(data) {
-  const delar = [
-    `${data.done} av ${antal(data.count, "simulering", "simuleringar")} klara`,
-  ];
-  if (data.running && data.current) {
-    delar.push(`simulering ${data.current}, match ${data.match_no} av ${data.matches}`);
-  }
   const elapsed = data.started_at
     ? ` · ${formatDuration(Date.now() / 1000 - data.started_at)}`
     : "";
-  return `${delar.join(" · ")}${elapsed}…`;
+  return `${data.done} av ${antal(data.count, "simulering", "simuleringar")}${elapsed}…`;
 }
 
 function clearSimResults() {
@@ -2091,7 +2085,6 @@ function renderSim(data) {
   for (const row of rows) {
     if ((row.simulering || 0) <= _simRendered) continue;
     const el = simRowElement(row);
-    el.open = row.simulering === rows.length;
     $("simRows").prepend(el);
     _simRendered = Math.max(_simRendered, row.simulering || 0);
   }
