@@ -498,10 +498,7 @@ Flera körningar sammanställs, och det är poängen: en enskild dragning säger
 nästan inget, medan många dragningar säger något om profilen och taktiken.
 
 Frågespråket är detsamma som i Matchanalys – filter, grupperingar och mått –
-men tabellerna är andra, eftersom en simuleringsrad inte har några matcher. En
-gruppering kan vara ett intervall: `{"col": "caution", "bin": 0.1}` delar in
-försiktigheten i tiondelar och ger en kolumn `caution_bin` med etiketter som
-`0.3–0.4`.
+men tabellerna är andra, eftersom en simuleringsrad inte har några matcher:
 
 | Tabell | En rad per | Exempel på kolumner |
 |---|---|---|
@@ -516,8 +513,6 @@ Exempel på frågor som går att ställa:
   `correlate(caution, win_rate)`)
 - Bluffar en taktik mer än en annan? (`sim_player` grupperat på `tactic`,
   `mean(bluff_rate)`)
-- Hur fördelar sig försiktigheten? (`sim_player` grupperat på
-  `{"col": "caution", "bin": 0.1}` med `count`)
 
 Två saker skiljer sig från Matchanalys:
 
