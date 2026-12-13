@@ -185,7 +185,13 @@ En fråga är ett objekt:
 
 - "table" måste vara en av tabellerna i datamodellen.
 - "where" kan utelämnas. Operatorer: ==, !=, <, <=, >, >=, in, not_in.
-- "group" är 0–2 kolumner. Utan group blir det en rad för hela urvalet.
+- "group" är 0–2 grupperingar. Utan group blir det en rad för hela urvalet.
+  En gruppering är ett kolumnnamn, eller ett intervall:
+  {"col": "caution", "bin": 0.1}. Intervallet ger en kolumn som heter
+  caution_bin med etiketter som "0.3–0.4" (halvöppna, [0.3, 0.4), utom det
+  översta som slutar vid kolumnens största värde), och rader utan värde hamnar
+  i "saknas". Använd det när frågan vill ha en fördelning
+  över ett spann.
 - "metrics" är 1–4 mått: count, share, mean, median, sum, min, max, std,
   nunique, correlate (correlate kräver "col" och "col2").
 - "share" räknar andelen rader där kolumnen är sann, eller lika med "value".
