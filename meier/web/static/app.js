@@ -2180,6 +2180,7 @@ function setupAnalysis() {
   if (!refresh) return;
   refresh.onclick = refreshAnalysisLogs;
   $("analysisAskBtn").onclick = askAnalysis;
+  setupQueryTool("analysis", "/api/analysis/query");
   refreshAnalysisLogs();
   refreshAnalysisData("analysis", "/api/analysis/data");
 }
@@ -2189,6 +2190,7 @@ function setupSimAnalysis() {
   if (!refresh) return;
   refresh.onclick = refreshSimAnalysisLogs;
   $("simAnalysisAskBtn").onclick = askSimAnalysis;
+  setupQueryTool("simAnalysis", "/api/simanalysis/query");
   refreshSimAnalysisLogs();
   refreshAnalysisData("simAnalysis", "/api/simanalysis/data");
 }
@@ -2455,6 +2457,320 @@ async function refreshAnalysisData(prefix, url) {
   if (schema) schema.textContent = data.schema_text || "";
 }
 
+// -- Frågeverktyget: en fråga direkt mot tabellerna, utan modell -------------
+//
+// Modellen är ett sätt att ställa frågor, inte det enda. Verktyget kör samma
+// frågespråk som modellen använder (meier/query.py) och visar tabellen med en
+// gång: ingen väntetid, inga tokens, och samma fråga går att köra om och ändra.
+// Frågorna sparas i webbläsaren, så de finns kvar mellan omstarter av appen.
+
+const QUERY_EXAMPLES = {
+  analysis: [
+    { table: "action", group: ["action"], metrics: [{ fn: "count" }] },
+    {
+      table: "player_match",
+      group: ["role"],
+      metrics: [
+        { fn: "mean", col: "bluff_rate" },
+        { fn: "mean", col: "call_rate" },
+      ],
+    },
+  ],
+  simAnalysis: [
+    {
+      table: "sim_player",
+      where: [{ col: "is_random", op: "==", value: true }],
+      group: [{ col: "caution", bin: 0.1 }],
+      metrics: [{ fn: "count" }],
+    },
+    {
+      table: "sim_player",
+      group: ["tactic"],
+      metrics: [
+        { fn: "sum", col: "wins" },
+        { fn: "sum", col: "matches" },
+      ],
+    },
+  ],
+};
+
+const QUERY_SAVED_PREFIX = "meier.queries.";
+
+function setupQueryTool(prefix, url) {
+  const spec = $(`${prefix}QuerySpec`);
+  if (!spec) return;
+  const els = {
+    prefix,
+    url,
+    spec,
+    run: $(`${prefix}QueryRunBtn`),
+    example: $(`${prefix}QueryExampleBtn`),
+    status: $(`${prefix}QueryStatus`),
+    name: $(`${prefix}QueryName`),
+    save: $(`${prefix}QuerySaveBtn`),
+    saved: $(`${prefix}QuerySaved`),
+    remove: $(`${prefix}QueryDeleteBtn`),
+    error: $(`${prefix}QueryError`),
+    result: $(`${prefix}QueryResult`),
+    examples: QUERY_EXAMPLES[prefix] || [],
+    exampleIndex: 0,
+  };
+  spec.value = els.examples.length ? JSON.stringify(els.examples[0]) : "";
+  els.run.onclick = () => runQueryTool(els);
+  els.example.onclick = () => {
+    if (!els.examples.length) return;
+    els.exampleIndex = (els.exampleIndex + 1) % els.examples.length;
+    els.spec.value = JSON.stringify(els.examples[els.exampleIndex]);
+    els.status.textContent = `Exempel ${els.exampleIndex + 1} av ${els.examples.length}`;
+  };
+  spec.addEventListener("keydown", (e) => {
+    if ((e.metaKey || e.ctrlKey) && e.key === "Enter") runQueryTool(els);
+  });
+  els.save.onclick = () => saveQueryTool(els);
+  els.remove.onclick = () => removeQueryTool(els);
+  els.saved.onchange = () => {
+    const text = savedQueries(prefix)[els.saved.value];
+    if (!text) return;
+    els.spec.value = text;
+    runQueryTool(els);
+  };
+  renderSavedQueries(els);
+}
+
+// Öppna en fråga som modellen körde i verktyget, så den går att ändra och köra om.
+function openInQueryTool(prefix, spec) {
+  const box = $(`${prefix}QuerySpec`);
+  if (!box) return;
+  box.value = JSON.stringify(spec, null, 2);
+  const card = $(`${prefix}QueryCard`);
+  if (card) card.scrollIntoView({ behavior: "smooth", block: "center" });
+  box.focus();
+}
+
+async function runQueryTool(els) {
+  els.error.hidden = true;
+  els.error.textContent = "";
+  let spec;
+  try {
+    spec = JSON.parse(els.spec.value);
+  } catch (e) {
+    showQueryToolError(els, `Frågan är inte giltig JSON: ${e.message}`);
+    return;
+  }
+  els.run.disabled = true;
+  els.status.textContent = "Kör…";
+  try {
+    const res = await fetch(els.url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ query: spec }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(errorText(data) || "Frågan kunde inte köras");
+    renderQueryToolResult(els, data);
+    els.status.textContent =
+      `${data.matched_rows ?? 0} rader matchade, ${data.group_count ?? 0} grupper`;
+  } catch (e) {
+    els.result.innerHTML = "";
+    els.status.textContent = "";
+    showQueryToolError(els, e.message);
+  } finally {
+    els.run.disabled = false;
+  }
+}
+
+function showQueryToolError(els, message) {
+  els.error.hidden = false;
+  els.error.textContent = message;
+}
+
+function renderQueryToolResult(els, data) {
+  const columns = data.columns || [];
+  const rows = data.rows || [];
+  const box = els.result;
+  box.innerHTML = "";
+  if (!rows.length) {
+    box.innerHTML = '<p class="hint">Frågan matchade inga rader.</p>';
+    return;
+  }
+
+  const table = document.createElement("div");
+  table.className = "analysis-table";
+  table.innerHTML = renderMdTable([
+    `| ${columns.join(" | ")} |`,
+    `| ${columns.map(() => "---").join(" | ")} |`,
+    ...rows.map(
+      (row) => `| ${row.map((v) => (v === null ? "" : String(v))).join(" | ")} |`
+    ),
+  ]);
+  box.appendChild(table);
+
+  const note = document.createElement("p");
+  note.className = "hint";
+  note.textContent =
+    `${data.matched_rows ?? 0} rader matchade, ${data.group_count ?? 0} grupper` +
+    (data.truncated ? `, visar de första ${rows.length}` : "");
+  box.appendChild(note);
+
+  const chart = queryToolChart(columns, rows);
+  if (chart) box.appendChild(chart);
+
+  const text = document.createElement("details");
+  text.className = "query-text";
+  const summary = document.createElement("summary");
+  summary.textContent = "Samma tabell som text";
+  const pre = document.createElement("pre");
+  pre.className = "analysis-query-spec";
+  pre.textContent = data.text || "";
+  text.appendChild(summary);
+  text.appendChild(pre);
+  box.appendChild(text);
+}
+
+// Diagrammet ritas ur resultatet som det kom: första gruppkolumnen blir
+// etiketter, en vald talkolumn blir värden. Inget skickas till modellen.
+function queryToolChart(columns, rows) {
+  const numeric = columns.filter((name, i) => {
+    const values = rows.map((row) => row[i]);
+    return (
+      values.some((v) => typeof v === "number") &&
+      values.every((v) => v === null || typeof v === "number")
+    );
+  });
+  if (!numeric.length) return null;
+  const groups = columns.filter((name) => !numeric.includes(name));
+
+  const wrap = document.createElement("div");
+  wrap.className = "query-chart";
+  const controls = document.createElement("div");
+  controls.className = "query-chart-controls";
+
+  const type = document.createElement("select");
+  [
+    ["", "Inget diagram"],
+    ["bar", "Stapel"],
+    ["line", "Linje"],
+  ].forEach(([value, label]) => {
+    const option = document.createElement("option");
+    option.value = value;
+    option.textContent = label;
+    type.appendChild(option);
+  });
+  type.value = groups.length ? "bar" : "";
+
+  const value = document.createElement("select");
+  numeric.forEach((name) => {
+    const option = document.createElement("option");
+    option.value = name;
+    option.textContent = name;
+    value.appendChild(option);
+  });
+
+  const draw = document.createElement("div");
+  draw.className = "analysis-chart";
+
+  const paint = () => {
+    draw.innerHTML = "";
+    if (!type.value) return;
+    const index = columns.indexOf(value.value);
+    const pairs = rows
+      .filter((row) => typeof row[index] === "number")
+      .map((row) => [
+        groups.length
+          ? groups.map((name) => String(row[columns.indexOf(name)])).join(" · ")
+          : String(row[index]),
+        row[index],
+      ]);
+    if (pairs.length < 2) return;
+    const labels = pairs.map(([label]) => label);
+    const values = pairs.map(([, v]) => v);
+    const title = groups.length
+      ? `${value.value} per ${groups.join(" + ")}`
+      : value.value;
+    if (type.value === "bar") {
+      renderChart(draw, { type: "bar", title, labels, values });
+    } else {
+      renderChart(draw, {
+        type: "line",
+        title,
+        labels,
+        series: [{ name: value.value, values }],
+      });
+    }
+  };
+  type.onchange = paint;
+  value.onchange = paint;
+
+  controls.appendChild(type);
+  controls.appendChild(value);
+  wrap.appendChild(controls);
+  wrap.appendChild(draw);
+  paint();
+  return wrap;
+}
+
+function savedQueries(prefix) {
+  try {
+    const data = JSON.parse(
+      localStorage.getItem(QUERY_SAVED_PREFIX + prefix) || "{}"
+    );
+    return data && typeof data === "object" ? data : {};
+  } catch (e) {
+    return {};
+  }
+}
+
+function writeSavedQueries(prefix, data) {
+  try {
+    localStorage.setItem(QUERY_SAVED_PREFIX + prefix, JSON.stringify(data));
+  } catch (e) {
+    // Privat läge eller full disk: frågan fungerar ändå, den sparas bara inte.
+  }
+}
+
+function renderSavedQueries(els) {
+  const names = Object.keys(savedQueries(els.prefix)).sort((a, b) =>
+    a.localeCompare(b, "sv")
+  );
+  els.saved.innerHTML = "";
+  const none = document.createElement("option");
+  none.value = "";
+  none.textContent = names.length ? "Sparade frågor…" : "Inga sparade frågor";
+  els.saved.appendChild(none);
+  names.forEach((name) => {
+    const option = document.createElement("option");
+    option.value = name;
+    option.textContent = name;
+    els.saved.appendChild(option);
+  });
+  els.remove.disabled = !names.length;
+}
+
+function saveQueryTool(els) {
+  const name = els.name.value.trim();
+  if (!name) {
+    els.status.textContent = "Ge frågan ett namn först.";
+    return;
+  }
+  const data = savedQueries(els.prefix);
+  data[name] = els.spec.value;
+  writeSavedQueries(els.prefix, data);
+  els.name.value = "";
+  renderSavedQueries(els);
+  els.saved.value = name;
+  els.status.textContent = `Sparad som ${name}.`;
+}
+
+function removeQueryTool(els) {
+  const name = els.saved.value;
+  if (!name) return;
+  const data = savedQueries(els.prefix);
+  delete data[name];
+  writeSavedQueries(els.prefix, data);
+  renderSavedQueries(els);
+  els.status.textContent = `Tog bort ${name}.`;
+}
+
 function askAnalysis() {
   askFlow("analysis", "/api/analysis/ask", refreshAnalysisLogs);
 }
@@ -2552,6 +2868,13 @@ function renderQueryBox(queries, els) {
     spec.className = "analysis-query-spec";
     spec.textContent = `${i + 1}. ${JSON.stringify(q.spec || {})}`;
     item.appendChild(spec);
+
+    const open = document.createElement("button");
+    open.type = "button";
+    open.className = "analysis-suggest";
+    open.textContent = "Öppna i frågeverktyget";
+    open.onclick = () => openInQueryTool(els.prefix, q.spec || {});
+    item.appendChild(open);
 
     if (q.error) {
       const err = document.createElement("p");

@@ -32,7 +32,7 @@ from ..match import (
 from ..opponents import OpponentTracker, describe_params
 from ..session import Session
 from ..taktik import tal_rader
-from .. import analysis, logrepo, quota, simanalys, simulering, tables
+from .. import analysis, logrepo, query, quota, simanalys, simulering, tables
 
 STATIC_DIR = Path(__file__).parent / "static"
 RULES_PDF = Path(__file__).resolve().parents[2] / "docs" / "regler" / "meier-regler.pdf"
@@ -1345,6 +1345,19 @@ def analysis_delete(req: _DeleteLogsRequest) -> dict:
     }
 
 
+def _run_query(table_data: dict, spec: dict, schema: dict) -> dict:
+    """Kör en fråga och lämna tabellen som den är, plus textvyn.
+
+    Felen går tillbaka precis som frågespråket skriver dem – de räknar upp
+    kolumnerna som finns – så att frågan går att rätta i verktyget.
+    """
+    try:
+        result = query.run(table_data, spec, schema=schema)
+    except query.QueryError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    return {**result, "text": query.render(result)}
+
+
 class AnalysisAskRequest(BaseModel):
     question: str = Field(..., min_length=1, description="Frågan till analysen")
 
@@ -1364,6 +1377,21 @@ def analysis_ask(req: AnalysisAskRequest) -> dict:
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     return result
+
+
+class QueryRequest(BaseModel):
+    query: dict = Field(..., description="Frågan: tabell, filter, gruppering och mått")
+
+
+@app.post("/api/analysis/query")
+def analysis_query(req: QueryRequest) -> dict:
+    """Kör en fråga direkt mot materialet. Ingen modell, inga tokens."""
+    if not _store.snapshot():
+        raise HTTPException(
+            status_code=400,
+            detail="Inget material inläst. Markera en eller flera loggar i listan ovan.",
+        )
+    return _run_query(_store.tables(), req.query, tables.TABLES)
 
 
 # -- Spelarsimulering: många simuleringar med ny dragning av slumpspelarna --------
@@ -1813,6 +1841,18 @@ def simanalysis_ask(req: SimAnalysisAskRequest) -> dict:
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     return result
+
+
+@app.post("/api/simanalysis/query")
+def simanalysis_query(req: QueryRequest) -> dict:
+    """Kör en fråga direkt mot simuleringsmaterialet. Ingen modell."""
+    _sim_store_restore()
+    if not _sim_store.snapshot():
+        raise HTTPException(
+            status_code=400,
+            detail="Inget material inläst. Markera en eller flera körningar i listan ovan.",
+        )
+    return _run_query(_sim_store.tables(), req.query, simanalys.TABLES)
 
 
 app.mount("/static", NoCacheStaticFiles(directory=STATIC_DIR), name="static")

@@ -783,3 +783,53 @@ def test_a_series_uses_no_llm_unless_asked():
     req = MatchRequest()
     assert req.decide_with_llm is False
     assert req.read_with_llm is False
+
+
+def test_query_tool_runs_a_query_without_the_model(monkeypatch, tmp_path):
+    """Frågeverktyget kör frågan direkt: ingen modell, inga tokens."""
+    client = _client(monkeypatch)
+    monkeypatch.setenv("MEIER_LOCAL_LOG_DIR", str(tmp_path / "serier"))
+    client.post("/api/matches/run", json={"count": 2})
+    done = _wait_done(client)
+    client.post("/api/analysis/select", json={"names": [done["file"]]})
+
+    res = client.post(
+        "/api/analysis/query",
+        json={"query": {"table": "match", "group": ["mode"], "metrics": [{"fn": "count"}]}},
+    )
+
+    assert res.status_code == 200
+    data = res.json()
+    assert data["columns"] == ["mode", "count"]
+    assert data["rows"] == [["policy", 2]]
+    assert data["matched_rows"] == 2
+    # Textvyn är samma som modellen får, så svaret går att klistra in någonstans.
+    assert data["text"].splitlines()[0] == "mode | count"
+
+
+def test_query_tool_explains_a_wrong_column(monkeypatch, tmp_path):
+    """Ett fel ska peka ut kolumnerna som finns, så frågan går att rätta."""
+    client = _client(monkeypatch)
+    monkeypatch.setenv("MEIER_LOCAL_LOG_DIR", str(tmp_path / "serier"))
+    client.post("/api/matches/run", json={"count": 1})
+    done = _wait_done(client)
+    client.post("/api/analysis/select", json={"names": [done["file"]]})
+
+    res = client.post(
+        "/api/analysis/query", json={"query": {"table": "match", "group": ["okänd"]}}
+    )
+
+    assert res.status_code == 400
+    detail = res.json()["detail"]
+    assert "finns inte" in detail
+    assert "mode" in detail
+
+
+def test_query_tool_requires_loaded_material(monkeypatch, tmp_path):
+    client = _client(monkeypatch)
+    web_app._store.clear()
+
+    res = client.post("/api/analysis/query", json={"query": {"table": "match"}})
+
+    assert res.status_code == 400
+    assert "Markera" in res.json()["detail"]

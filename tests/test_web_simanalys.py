@@ -225,3 +225,54 @@ def test_a_local_run_is_listed_when_it_is_not_checked_in(monkeypatch, tmp_path):
     assert [e["name"] for e in data["logs"]] == [NAMNET]
     assert data["logs"][0]["local"] is True
     assert client.post("/api/simanalysis/select", json={"names": [NAMNET]}).json()["simulations"] == 2
+
+
+def test_query_tool_runs_a_query_without_the_model(monkeypatch, tmp_path):
+    """Samma frågespråk som modellen använder, men kört direkt av användaren."""
+    _log_repo(monkeypatch, tmp_path)
+    client = _client()
+    client.post("/api/simanalysis/select", json={"names": [NAMNET]})
+
+    res = client.post(
+        "/api/simanalysis/query",
+        json={
+            "query": {
+                "table": "sim_player",
+                "where": [{"col": "is_random", "op": "==", "value": True}],
+                "group": [{"col": "caution", "bin": 0.1}],
+                "metrics": [{"fn": "count"}],
+            }
+        },
+    )
+
+    assert res.status_code == 200
+    data = res.json()
+    assert data["columns"] == ["caution_bin", "count"]
+    # Båda dragningarna har caution 0,5, som är kolumnens största värde och
+    # ligger på en kant: det sluter det översta intervallet.
+    assert data["rows"] == [["0.4–0.5", 2]]
+    assert data["text"].splitlines()[0] == "caution_bin | count"
+
+
+def test_query_tool_rejects_a_bad_interval(monkeypatch, tmp_path):
+    _log_repo(monkeypatch, tmp_path)
+    client = _client()
+    client.post("/api/simanalysis/select", json={"names": [NAMNET]})
+
+    res = client.post(
+        "/api/simanalysis/query",
+        json={"query": {"table": "sim_player", "group": [{"col": "caution", "bin": 0}]}},
+    )
+
+    assert res.status_code == 400
+    assert "positivt tal" in res.json()["detail"]
+
+
+def test_query_tool_requires_loaded_material(monkeypatch, tmp_path):
+    _log_repo(monkeypatch, tmp_path)
+    client = _client()
+
+    res = client.post("/api/simanalysis/query", json={"query": {"table": "sim_player"}})
+
+    assert res.status_code == 400
+    assert "Markera" in res.json()["detail"]

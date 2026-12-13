@@ -33,7 +33,8 @@ roller kan spela hela spel mot varandra.
     i varje. Bara profilen och nyckeltalen sparas.
   - Simuleringsanalys – välj bland simuleringskörningarna och ställ frågor mot
     dem. Båda analysflikarna svarar med en LLM och kan rita diagram (stapel,
-    linje eller tabell).
+    linje eller tabell). De har också ett frågeverktyg där du kör frågan själv,
+    utan modell.
 - Elva spelare – Axel, Berit, Cecilia, David, Elsa, Filip, Görel och Slumpen
   1–4. Tio av dem är LLM-agenter som fattar sina egna beslut inom spelets regler. Axel är
   referensen utan LLM. Slumpspelarna drar om sin profil för varje match.
@@ -434,7 +435,15 @@ en handskriven sammanställning utan ur **frågor mot materialets tabeller**. Du
 kan också be om ett diagram: stapel, linje eller tabell. Diagrammen ritas som
 ren SVG i webbläsaren, utan externa bibliotek.
 
-Så går det till:
+Under **Frågeverktyg** ställer du frågan själv, utan modell. Du skriver
+frågan som JSON – samma objekt som modellen använder – trycker Kör frågan och
+får tabellen direkt: ingen väntetid och inga tokens. Resultatet går att rita som
+stapel eller linje, och frågor du vill återanvända sparas i webbläsaren under ett
+namn. En fråga som modellen körde i ett svar har knappen Öppna i frågeverktyget,
+så du kan ta den, ändra ett filter och köra om. Felmeddelandet säger vilka
+kolumner som finns i stället, så en felstavad kolumn går att rätta på plats.
+
+Så går det till när du frågar i fritext:
 
 1. Protokollen viks ut till fem tabeller (se nedan). Det görs en gång per
    inläst material.
@@ -498,7 +507,11 @@ Flera körningar sammanställs, och det är poängen: en enskild dragning säger
 nästan inget, medan många dragningar säger något om profilen och taktiken.
 
 Frågespråket är detsamma som i Matchanalys – filter, grupperingar och mått –
-men tabellerna är andra, eftersom en simuleringsrad inte har några matcher:
+men tabellerna är andra, eftersom en simuleringsrad inte har några matcher. En
+gruppering kan vara ett intervall: `{"col": "caution", "bin": 0.1}` delar in
+försiktigheten i tiondelar och ger en kolumn `caution_bin` med etiketter som
+`0.3–0.4`. Frågeverktyget fungerar likadant här, med simuleringskörningarnas
+tabeller.
 
 | Tabell | En rad per | Exempel på kolumner |
 |---|---|---|
@@ -513,6 +526,8 @@ Exempel på frågor som går att ställa:
   `correlate(caution, win_rate)`)
 - Bluffar en taktik mer än en annan? (`sim_player` grupperat på `tactic`,
   `mean(bluff_rate)`)
+- Hur fördelar sig försiktigheten? (`sim_player` grupperat på
+  `{"col": "caution", "bin": 0.1}` med `count`)
 
 Två saker skiljer sig från Matchanalys:
 

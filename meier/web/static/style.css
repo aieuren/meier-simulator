@@ -850,6 +850,59 @@ footer { text-align: center; color: var(--muted); font-size: 0.82rem; padding: 1
   margin: 0 0 0.35rem;
 }
 .analysis-query-error { color: var(--bad); font-size: 0.82rem; }
+.analysis-query .analysis-suggest { margin-top: 0.4rem; }
+
+/* Frågeverktyget: egen ruta med eget resultat, utan modell inblandad. */
+.query-tool { display: grid; gap: 0.6rem; }
+.query-tool textarea {
+  width: 100%;
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  color: var(--text);
+  padding: 0.6rem 0.7rem;
+  font-family: var(--mono, monospace);
+  font-size: 0.8rem;
+  line-height: 1.45;
+  resize: vertical;
+}
+.query-actions,
+.query-saved,
+.query-chart-controls {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.query-actions button,
+.query-saved button { margin-top: 0; width: auto; }
+.query-saved input,
+.query-saved select,
+.query-chart-controls select {
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  color: var(--text);
+  padding: 0.35rem 0.5rem;
+  font: inherit;
+  font-size: 0.85rem;
+}
+.query-saved input { min-width: 12rem; }
+.query-error {
+  margin-top: 0.8rem;
+  color: var(--bad);
+  background: var(--panel-2);
+  border-left: 3px solid var(--bad);
+  border-radius: 8px;
+  padding: 0.5rem 0.7rem;
+  font-size: 0.85rem;
+  white-space: pre-wrap;
+}
+.query-result { margin-top: 0.8rem; }
+.query-chart { margin-top: 0.9rem; }
+.query-text { margin-top: 0.9rem; }
+.query-text summary { cursor: pointer; color: var(--muted); font-size: 0.85rem; }
+.query-text pre { margin: 0.5rem 0 0; }
 .analysis-answer p:first-child { margin-top: 0; }
 
 /* Taktikens egen kloss: namnet och texten som kommer ur taktikfilen. */

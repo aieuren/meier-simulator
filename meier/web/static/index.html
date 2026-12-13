@@ -573,6 +573,36 @@
       </details>
     </section>
 
+    <section class="card" id="analysisQueryCard">
+      <h2>Frågeverktyg</h2>
+      <p class="hint">
+        Kör en fråga direkt mot tabellerna i stället för att be modellen om den.
+        Ingen väntetid och inga tokens: du skriver frågan, den körs på hela
+        materialet och tabellen kommer tillbaka direkt. Formen är densamma som
+        modellen använder, så en fråga från ett svar går att öppna här och
+        ändra. Ett intervall som gruppering delar in en talkolumn:
+        <code>{"col": "caution", "bin": 0.1}</code>. Tabellerna är matcher,
+        spelare, åtgärder, omgångar och bedömningar.
+      </p>
+      <div class="query-tool">
+        <textarea id="analysisQuerySpec" rows="7" spellcheck="false"
+          placeholder="T.ex. {&quot;table&quot;: &quot;action&quot;, &quot;group&quot;: [&quot;action&quot;], &quot;metrics&quot;: [{&quot;fn&quot;: &quot;count&quot;}]}"></textarea>
+        <div class="query-actions">
+          <button id="analysisQueryRunBtn" class="primary">Kör frågan</button>
+          <button id="analysisQueryExampleBtn">Exempel</button>
+          <span id="analysisQueryStatus" class="hint"></span>
+        </div>
+        <div class="query-saved">
+          <input id="analysisQueryName" type="text" placeholder="Namn på frågan">
+          <button id="analysisQuerySaveBtn">Spara</button>
+          <select id="analysisQuerySaved"><option value="">Sparade frågor…</option></select>
+          <button id="analysisQueryDeleteBtn">Ta bort</button>
+        </div>
+      </div>
+      <div id="analysisQueryError" class="query-error" hidden></div>
+      <div id="analysisQueryResult" class="query-result"></div>
+    </section>
+
     <details class="card advanced">
       <summary>Datamodellen – vad du kan fråga om</summary>
       <p class="hint">
@@ -687,6 +717,36 @@
         <summary id="simAnalysisQueriesSummary">Frågor mot materialet</summary>
         <div id="simAnalysisQueries"></div>
       </details>
+    </section>
+
+    <section class="card" id="simAnalysisQueryCard">
+      <h2>Frågeverktyg</h2>
+      <p class="hint">
+        Kör en fråga direkt mot tabellerna i stället för att be modellen om den.
+        Ingen väntetid och inga tokens: du skriver frågan, den körs på hela
+        materialet och tabellen kommer tillbaka direkt. Formen är densamma som
+        modellen använder, så en fråga från ett svar går att öppna här och
+        ändra. Ett intervall som gruppering delar in en talkolumn:
+        <code>{"col": "caution", "bin": 0.1}</code>. Tabellerna är simuleringar
+        och spelare per simulering.
+      </p>
+      <div class="query-tool">
+        <textarea id="simAnalysisQuerySpec" rows="7" spellcheck="false"
+          placeholder="T.ex. {&quot;table&quot;: &quot;sim_player&quot;, &quot;group&quot;: [{&quot;col&quot;: &quot;caution&quot;, &quot;bin&quot;: 0.1}], &quot;metrics&quot;: [{&quot;fn&quot;: &quot;count&quot;}]}"></textarea>
+        <div class="query-actions">
+          <button id="simAnalysisQueryRunBtn" class="primary">Kör frågan</button>
+          <button id="simAnalysisQueryExampleBtn">Exempel</button>
+          <span id="simAnalysisQueryStatus" class="hint"></span>
+        </div>
+        <div class="query-saved">
+          <input id="simAnalysisQueryName" type="text" placeholder="Namn på frågan">
+          <button id="simAnalysisQuerySaveBtn">Spara</button>
+          <select id="simAnalysisQuerySaved"><option value="">Sparade frågor…</option></select>
+          <button id="simAnalysisQueryDeleteBtn">Ta bort</button>
+        </div>
+      </div>
+      <div id="simAnalysisQueryError" class="query-error" hidden></div>
+      <div id="simAnalysisQueryResult" class="query-result"></div>
     </section>
 
     <details class="card advanced">
