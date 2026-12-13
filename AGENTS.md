@@ -2214,6 +2214,59 @@ textkolumn (`guessed` med en dict), och då kunde analysen inte korrelera dem:
 `correlate` kräver två talkolumner och fick noll talpar. Samma information, men
 i den form frågespråket räknar på.
 
+## Intervall som gruppering i frågespråket (2026-11-28)
+
+Frågespråket kunde bara gruppera på råa kolumnvärden. Frågan "dela in
+försiktigheten i tiondelar och räkna hur många profiler som hamnar i varje" gick
+därför inte att ställa: modellen svarade att binning inte stöds, trots att
+planprompten föreslog "ett intervall av en parameter".
+
+En gruppering är nu antingen ett kolumnnamn eller ett objekt:
+`{"col": "caution", "bin": 0.1}`. Den ger en kolumn som heter `caution_bin` med
+etiketter som `0.3–0.4`, och raderna sorteras på intervallets undre kant även om
+frågan inte säger `order`. Etiketten skrivs med det antal decimaler som
+intervallbredden kräver, så `0.05` ger `0.05–0.10`.
+
+Tre saker att komma ihåg om `_bin_index` i `meier/query.py`:
+
+- `0.3/0.1` blir `2.9999…` i flyttal. Ett epsilon på `1e-9` lägger värdet på
+  rätt kant; utan det hamnar 0,3 i 0.2–0.3.
+- Det översta intervallet sluter vid kolumnens största värde. Simuleringsloggen
+  rundar de dragna talen till två decimaler, så ungefär 0,5 % av värdena skrivs
+  som exakt `1.0`. Utan regeln öppnade de ett eget `1.0–1.1` med ett tiotal
+  rader, och modellen lyfte fram det som en avvikelse i stället för att svara
+  med de tio spannen.
+- Rader utan värde hamnar i `saknas` i stället för att tystas bort, så att
+  summan av intervallen alltid är hela urvalet.
+
+Promptarna i `meier/analysis.py` och `meier/simanalys.py` och texten från
+`tables.render_schema` beskriver intervallet, annars planerar modellen inga
+sådana frågor.
+
+## Frågeverktyget i analysflikarna (2026-11-28)
+
+Analysflikarna hade en enda väg in i materialet: skriv en fråga i fritext och
+låt modellen översätta den. Varje undersökning blev ett modellanrop, och en
+fråga som modellen inte kunde planera gick inte att ställa alls.
+
+Nu finns **Frågeverktyg** som ett eget kort i båda flikarna. Det kör samma
+frågespråk som modellen (`meier/query.py`) direkt: användaren skriver JSON,
+trycker Kör frågan och får tabellen. Inga tokens, ingen väntetid.
+
+- `POST /api/analysis/query` och `POST /api/simanalysis/query` tar
+  `{"query": {...}}` och svarar med tabellen plus `text`, samma textvy som
+  modellen får. Båda går genom `_run_query` i `meier/web/app.py`, som gör
+  `QueryError` till 400 med frågespråkets eget meddelande – det räknar upp
+  kolumnerna som finns, så en felstavad kolumn går att rätta på plats.
+- Diagrammet ritas i webbläsaren ur resultatet (`queryToolChart` i `app.js`):
+  gruppkolumnerna blir etiketter och en vald talkolumn blir värden. Servern
+  ritar inget och modellen är inte inblandad.
+- Sparade frågor ligger i `localStorage` under `meier.queries.<flik>`, alltså i
+  webbläsaren och inte i repot. De överlever en omstart av appen men inte en
+  annan webbläsare.
+- En fråga som modellen körde i ett svar har knappen Öppna i frågeverktyget, så
+  svaret går att gräva vidare i utan att skriva om frågan för hand.
+
 ## Miljön: containern startar om ibland
 
 `/tmp` töms, pip-paketen försvinner och webappen stannar. Repot och

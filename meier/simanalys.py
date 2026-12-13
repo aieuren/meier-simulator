@@ -298,7 +298,13 @@ En fråga är ett objekt:
 
 - "table" måste vara en av tabellerna i datamodellen (simulation, sim_player).
 - "where" kan utelämnas. Operatorer: ==, !=, <, <=, >, >=, in, not_in.
-- "group" är 0–2 kolumner. Utan group blir det en rad för hela urvalet.
+- "group" är 0–2 grupperingar. Utan group blir det en rad för hela urvalet.
+  En gruppering är ett kolumnnamn, eller ett intervall:
+  {"col": "caution", "bin": 0.1}. Intervallet ger en kolumn som heter
+  caution_bin med etiketter som "0.3–0.4" (halvöppna, [0.3, 0.4), utom det
+  översta som slutar vid kolumnens största värde), och rader utan värde hamnar
+  i "saknas". Använd det när frågan vill ha en fördelning
+  över ett spann, t.ex. de fyra talen indelade i tiondelar.
 - "metrics" är 1–4 mått: count, share, mean, median, sum, min, max, std,
   nunique, correlate (correlate kräver "col" och "col2").
 - "share" räknar andelen rader där kolumnen är sann, eller lika med "value".
@@ -306,8 +312,8 @@ En fråga är ett objekt:
 
 Regler:
 - Ställ frågor som svarar på frågan, inte hela datamodellen. Ofta räcker 1–3.
-- Gruppera på det du vill jämföra (t.ex. taktik, eller ett intervall av en
-  parameter) och räkna mått, i stället för att lista råa rader.
+- Gruppera på det du vill jämföra (t.ex. taktik, eller en parameter indelad i
+  intervall) och räkna mått, i stället för att lista råa rader.
 - "win_rate" finns färdig per spelare och simulering, men vikta gärna med
   "matches" när du jämför taktiker: en simulering med 20 matcher väger mer än
   en med 3.
