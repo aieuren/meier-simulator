@@ -9,12 +9,6 @@ materialet – modellen räknar aldrig själv och kan därför inte hitta på si
 Ett filter är ``{"col": "action", "op": "==", "value": "syna"}``. Ett mått är
 ``{"fn": "mean", "col": "actor_lives"}``. Frågan kan grupperas på högst två
 kolumner och ge högst :data:`MAX_LIMIT` rader.
-
-En gruppering är ett kolumnnamn, eller ett intervall:
-``{"col": "caution", "bin": 0.1}``. Intervallet ger en kolumn som heter
-``caution_bin`` med etiketter som ``0.3–0.4``. Intervallen är halvöppna,
-``[0.3, 0.4)``, utom det översta som sluter vid kolumnens största värde, och
-rader utan värde hamnar i ``saknas``.
 """
 
 from __future__ import annotations
@@ -52,123 +46,6 @@ def _as_number(value: Any) -> float | None:
     if isinstance(value, (int, float)):
         return float(value)
     return None
-
-
-def _decimals(width: float) -> int:
-    """Antal decimaler som behövs för att skriva intervallets kanter."""
-    for d in range(0, 7):
-        if abs(round(width, d) - width) < 1e-12:
-            return d
-    return 6
-
-
-def _bin_index(value: Any, width: float, top: float | None = None) -> int | None:
-    """Vilket intervall värdet hör till, som ett heltal. ``None`` betyder saknas."""
-    if value is None:
-        return None
-    number = _as_number(value)
-    if number is None:
-        raise QueryError(
-            f"Kan inte dela in {value!r} i intervall: värdet är inte ett tal"
-        )
-    # 0.3/0.1 blir 2.9999… i flyttal, så epsilon lägger värdet på rätt kant.
-    index = math.floor(number / width + 1e-9)
-    # Det översta intervallet sluter vid kolumnens största värde. Ligger värdet
-    # exakt på en kant hör det därför till intervallet nedanför: annars öppnade
-    # 1.0 ett tomt 1.0–1.1 ovanför data.
-    if (
-        top is not None
-        and number == top
-        and index > 0
-        and abs(number - index * width) < 1e-9
-    ):
-        index -= 1
-    return index
-
-
-def _bin_label(value: Any, width: float, top: float | None = None) -> str:
-    """Intervallet som text, t.ex. ``0.3–0.4``."""
-    index = _bin_index(value, width, top)
-    if index is None:
-        return "saknas"
-    d = _decimals(width)
-    return f"{index * width:.{d}f}–{(index + 1) * width:.{d}f}"
-
-
-def _sort_key(value: Any) -> tuple:
-    """Nyckel som går att jämföra mellan tal, text och tomma värden."""
-    if value is None:
-        return (2, "")
-    number = _as_number(value)
-    if number is not None:
-        return (0, number)
-    return (1, str(value))
-
-
-def _groupers(
-    group: list[Any],
-    rows: list[dict[str, Any]],
-    table: str,
-    schema: dict[str, Any] | None = None,
-) -> list[dict[str, Any]]:
-    """Grupperingen som kolumner och intervall.
-
-    Ett namn är en kolumn. Ett objekt är ett intervall:
-    ``{"col": "caution", "bin": 0.1}``, som ger kolumnen ``caution_bin``.
-    """
-    columns = _columns(table, schema)
-    out: list[dict[str, Any]] = []
-    for item in group:
-        if isinstance(item, str):
-            if item not in columns:
-                raise QueryError(
-                    f"Kolumnen {item!r} finns inte i {table}. "
-                    f"Användbara: {', '.join(columns)}"
-                )
-            out.append(
-                {
-                    "name": item,
-                    "bin": False,
-                    "value": lambda row, c=item: row.get(c),
-                    "key": lambda row, c=item: _sort_key(row.get(c)),
-                }
-            )
-            continue
-        if not isinstance(item, dict):
-            raise QueryError(
-                "En gruppering ska vara ett kolumnnamn eller ett intervall, "
-                f"fick {item!r}"
-            )
-        column = item.get("col")
-        if column not in columns:
-            raise QueryError(
-                f"Kolumnen {column!r} finns inte i {table}. "
-                f"Användbara: {', '.join(columns)}"
-            )
-        width = item.get("bin")
-        if not _is_number(width) or width <= 0:
-            raise QueryError(
-                f"Intervallet för {column!r} ska vara ett positivt tal, t.ex. "
-                f'{{"col": "{column}", "bin": 0.1}}'
-            )
-        width = float(width)
-        numbers = [_as_number(row.get(column)) for row in rows]
-        top = max((n for n in numbers if n is not None), default=None)
-        out.append(
-            {
-                "name": f"{column}_bin",
-                "bin": True,
-                "value": lambda row, c=column, w=width, t=top: _bin_label(
-                    row.get(c), w, t
-                ),
-                "key": lambda row, c=column, w=width, t=top: (
-                    (2, 0)
-                    if row.get(c) is None
-                    else (0, _bin_index(row.get(c), w, t))
-                ),
-            }
-        )
-    return out
 
 
 def _match_condition(
@@ -347,33 +224,33 @@ def run(
         rows = [row for row in rows if _match_condition(row, cond, table, schema)]
 
     group = spec.get("group") or []
-    if isinstance(group, (str, dict)):
+    if isinstance(group, str):
         group = [group]
     if len(group) > 2:
         raise QueryError("Gruppera på högst två kolumner")
-    groupers = _groupers(group, rows, table, schema)
-    names = [grouper["name"] for grouper in groupers]
+    for name in group:
+        if name not in _columns(table, schema):
+            raise QueryError(
+                f"Kolumnen {name!r} finns inte i {table}. "
+                f"Användbara: {', '.join(_columns(table, schema))}"
+            )
 
     metrics = spec.get("metrics") or [{"fn": "count"}]
     if isinstance(metrics, dict):
         metrics = [metrics]
 
     grouped: dict[tuple, list[dict[str, Any]]] = {}
-    sort_keys: dict[tuple, tuple] = {}
-    if groupers:
+    if group:
         for row in rows:
-            key = tuple(grouper["value"](row) for grouper in groupers)
-            grouped.setdefault(key, []).append(row)
-            sort_keys.setdefault(
-                key, tuple(grouper["key"](row) for grouper in groupers)
-            )
+            grouped.setdefault(tuple(row.get(name) for name in group), []).append(row)
     else:
         grouped[()] = rows
 
     named: list[tuple[str, Any]] = []
     out_rows = []
     for key, bucket in grouped.items():
-        row = {name: value for name, value in zip(names, key)}
+        values: list[Any] = list(key)
+        row = {name: value for name, value in zip(group, key)}
         for metric_spec in metrics:
             name, value = _metric(bucket, metric_spec, table, schema)
             named.append((name, value))
@@ -387,7 +264,7 @@ def run(
             metric_names.append(name)
 
     order = spec.get("order") or {}
-    by = _order_key(order, metrics, metric_names, names) if isinstance(order, dict) else None
+    by = _order_key(order, metrics, metric_names, group) if isinstance(order, dict) else None
     if by is not None:
         reverse = str(order.get("dir", "desc")).lower() != "asc"
         # Tomma värden ska ligga sist oavsett riktning, så de sorteras för sig.
@@ -398,12 +275,6 @@ def run(
         except TypeError:
             present.sort(key=lambda row: str(row.get(by)), reverse=reverse)
         out_rows = present + missing
-    elif any(grouper["bin"] for grouper in groupers):
-        # Intervallen sorteras på sin undre kant, inte på etiketten, så att
-        # svaret kommer i stigande ordning utan att frågan behöver säga det.
-        out_rows.sort(
-            key=lambda row: sort_keys.get(tuple(row.get(name) for name in names), ())
-        )
 
     limit = spec.get("limit", DEFAULT_LIMIT)
     if not isinstance(limit, int) or limit <= 0:
@@ -414,8 +285,8 @@ def run(
 
     return {
         "table": table,
-        "columns": names + metric_names,
-        "rows": [[row.get(name) for name in names + metric_names] for row in out_rows],
+        "columns": list(group) + metric_names,
+        "rows": [[row.get(name) for name in list(group) + metric_names] for row in out_rows],
         "matched_rows": len(rows),
         "group_count": len(grouped),
         "truncated": truncated,
@@ -423,9 +294,7 @@ def run(
     }
 
 
-def _order_key(
-    order: dict, metrics: list, metric_names: list[str], group_names: list[str]
-) -> str | None:
+def _order_key(order: dict, metrics: list, metric_names: list[str], group: list[str]) -> str | None:
     """Vilken kolumn sorteringen gäller.
 
     Modellen skriver ofta kolumnnamnet (``predictability_error``) i stället för
@@ -437,7 +306,7 @@ def _order_key(
     wanted = order.get("by")
     if not wanted:
         return None
-    sortable = metric_names + list(group_names)
+    sortable = metric_names + list(group)
     if wanted in sortable:
         return wanted
     hits = [
