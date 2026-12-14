@@ -440,7 +440,9 @@ Fliken Matchanalys låter dig borra vidare i insamlat matchmaterial. Under
 Välj datakällor markerar du de matchloggar som redan checkats in i
 loggrepet. En markerad logg läses in direkt, och avmarkerar du den tas den ur
 analysen igen. Listan har den nyaste serien överst, och varje rad visar datum
-och tid samt antal matcher. Knappen
+och tid, antal matcher och filens storlek. Storleken avgör om loggen kan checkas
+in (gränsen är 90 MB) och hur tung den är att läsa in. Samma sak gäller listan i
+Simuleringsanalys. Knappen
 Uppdatera listan hämtar nya loggar från fjärren. Flera loggar sammanställs
 tillsammans, så att du kan bygga en stor datamängd över tid, från flera
 körningar.

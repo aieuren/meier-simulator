@@ -320,6 +320,10 @@ def test_analysis_lists_logs_from_repo(monkeypatch, tmp_path):
     assert data["logs"][0]["started_at"] == 1767268800.0
     assert data["logs"][0]["label"] == "1 januari 2026, 12:00:00 (UTC)"
     assert data["logs"][0]["loaded"] is False
+    # Storleken ska följa med, så att fliken kan visa den i listan utan att
+    # först öppna filen. En logg över 90 MB checkas inte in, och det syns bara
+    # på storleken.
+    assert data["logs"][0]["size"] > 0
 
 
 def test_analysis_select_loads_and_unloads(monkeypatch, tmp_path):
