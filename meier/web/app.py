@@ -44,11 +44,6 @@ app = FastAPI(title="Meier-agenten", version="2.0.0")
 #: från slump. Taket finns för att en felskrivning inte ska fylla disken.
 MAX_MATCHES = 2000
 
-#: Checka in varje match, men pusha bara var N:te. Annars blir en serie på 1000
-#: matcher 1000 anrop mot GitHub. Commits ligger kvar lokalt och följer med
-#: nästa push; sista matchen pushar alltid.
-PUSH_EVERY = 25
-
 # En agent per roll, skapade på begäran så att LLM-klienten återanvänds.
 _agents: dict[str, object] = {}
 
@@ -668,7 +663,7 @@ class MatchRequest(BaseModel):
     check_in: bool = Field(
         True,
         description=(
-            "Checka in loggfilen till loggrepet på GitHub efter varje match. "
+            "Checka in loggfilen till loggrepet på GitHub när serien är klar. "
             "Alltid på: serier ska hamna i git, inte bara på disk. Fältet finns "
             "kvar för äldre klienter men styr inget — servern checkar alltid in."
         ),
@@ -699,6 +694,8 @@ class _MatchJob:
         self.failures: list[dict] = []
         self.error: str | None = None
         self.push_status: str | None = None
+        #: Redan sagts att loggen är för stor att checka in. En varning räcker.
+        self.size_warned = False
         #: När serien startade och när sista matchen var klar (epoch-sekunder).
         self.started_at = time.time()
         self.finished_at: float | None = None
@@ -781,8 +778,7 @@ class _MatchJob:
                         self.done += 1
                     fh.write(json.dumps(data, ensure_ascii=False) + "\n")
                     fh.flush()
-                    if repo is not None and not data.get("failed"):
-                        self._check_in(repo, rec)
+                    self._note_size()
         except Exception as exc:  # pragma: no cover - skyddsnät
             self.error = f"Oväntat fel: {exc}"
         finally:
@@ -802,33 +798,37 @@ class _MatchJob:
     def _on_match_done(self, game: int) -> None:
         """Matchen är slut och ska bort ur live-listan direkt.
 
-        Anropas från tråden som spelade matchen. Skrivloopen nedan kan ligga
-        efter — den checkar in varje match i loggrepet — och fick tidigare
-        färdiga matcher att stå kvar som pågående.
+        Anropas från tråden som spelade matchen, innan skrivloopen hunnit
+        skriva raden till fil.
         """
         with self.lock:
             self.live.pop(game, None)
 
-    def _check_in(self, repo: logrepo.LogRepo, rec: GameRecord) -> None:
-        """Commit efter en färdig match, och push var PUSH_EVERY:te. Får aldrig
-        fälla körningen."""
-        winner = rec.winner_role or rec.winner
-        msg = f"Meier: match {self.done}/{self.count} klar (vinnare {winner})"
-        push = self.done % PUSH_EVERY == 0 or self.done >= self.count
-        status = repo.commit_and_push(self.file, msg, push=push)
-        if not status.startswith(("Incheckat", "Inga ändringar")):
-            # Datan ligger kvar i den lokala klonen. Säg det, så att ett
-            # misslyckat push inte ser ut som en förlorad serie.
-            status = f"{status} Serien finns kvar lokalt: {self.file}"
+    def _note_size(self) -> None:
+        """Säg till i statusraden när loggen blivit för stor att checka in.
+
+        Filen skrivs klart ändå; det är bara incheckningen som hoppas över.
+        Beskedet ska komma medan serien spelas, inte först när den är slut.
+        """
+        if self.size_warned or self.file is None:
+            return
+        try:
+            size = self.file.stat().st_size
+        except OSError:
+            return
+        if size <= logrepo.MAX_COMMIT_BYTES:
+            return
+        self.size_warned = True
         with self.lock:
-            self.push_status = status
+            self.push_status = logrepo.oversized_message(self.file, size)
 
     def _finish_check_in(self, repo: logrepo.LogRepo) -> None:
         """Se till att hela serien ligger på fjärren när den är klar.
 
-        Pusharna går var PUSH_EVERY:te match, så de sista matcherna kan ligga
-        kvar som lokala commits. Committa det som återstår och pusha en sista
-        gång, även om serien avbröts i förtid.
+        Loggen checkas in här och inte efter varje match: en serie på 1000
+        matcher blev 1000 commits med nästan samma fil i varje, och repot växte
+        till flera gigabyte. Avbröts serien i förtid checkas det som skrivits in
+        ändå.
         """
         if self.file is None:
             return

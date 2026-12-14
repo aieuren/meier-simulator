@@ -77,6 +77,21 @@ def push_enabled() -> bool:
 #: att gränsen slår till innan GitHub hinner avvisa pushen.
 MAX_PUSH_BYTES = 95 * 1024 * 1024
 
+#: Över den här storleken checkas en logg inte in alls. Gränsen ligger under
+#: MAX_PUSH_BYTES med marginal, så att inget hamnar i historiken som ändå inte
+#: går att pusha. En serie på 333 matcher blir omkring 115 MB.
+MAX_COMMIT_BYTES = 90 * 1024 * 1024
+
+
+def oversized_message(path: Path, size: int) -> str:
+    """Statusraden när en logg är för stor att checka in."""
+    return (
+        f"Loggen {path.name} är {size / (1024 * 1024):.0f} MB, över gränsen för "
+        f"incheckning ({MAX_COMMIT_BYTES / (1024 * 1024):.0f} MB). "
+        f"Den ligger kvar på disk."
+    )
+
+
 _SERIES_STAMP = "%Y-%m-%d-%H%M%S"
 _SERIES_STAMP_LEGACY = "%Y-%m-%d-%H%M"
 #: Prefix som äldre seriefiler har. Nya filer är bara en tidsstämpel.
@@ -314,9 +329,20 @@ class LogRepo:
     def commit_and_push(self, path: Path, message: str, push: bool = True) -> str:
         """Checka in ``path`` och pusha. Returnerar en statusrad (fel kastas ej).
 
-        ``push=False`` checkar bara in lokalt. Långa serier använder det för att
-        inte göra ett GitHub-anrop per match; commits följer med nästa push.
+        ``push=False`` checkar bara in lokalt. Seriekörningen använder det inte
+        längre — loggen checkas in en gång, när serien är klar — men flaggan
+        finns kvar för anrop som vill samla flera commits före nästa push.
+
+        En fil över :data:`MAX_COMMIT_BYTES` checkas inte in alls. Den skulle
+        ändå inte gå att pusha, och en sådan fil i historiken blockerar varje
+        senare push.
         """
+        try:
+            size = path.stat().st_size
+        except OSError:
+            size = 0
+        if size > MAX_COMMIT_BYTES:
+            return oversized_message(path, size)
         try:
             self._git("add", "--", str(path))
             staged = self._git("diff", "--cached", "--quiet", check=False)

@@ -271,6 +271,26 @@ def test_a_file_over_the_github_limit_is_not_pushed(log_repo, monkeypatch):
     assert "serien klar" not in log
 
 
+def test_a_file_over_the_commit_limit_is_not_staged(log_repo, monkeypatch):
+    """En logg över gränsen ska inte ens checkas in.
+
+    GitHub avvisar filer över 100 MB. En sådan fil i historiken blockerar varje
+    senare push, även sedan serien är bortglömd, så den ska stanna på disk.
+    """
+    repo, remote, work = log_repo
+    monkeypatch.setattr(logrepo, "MAX_COMMIT_BYTES", 1024)
+    big = work / "2026-12-14-135543.jsonl"
+    big.write_text("x" * 4096, encoding="utf-8")
+
+    status = repo.commit_and_push(big, "Meier: serien klar")
+
+    assert "över gränsen för incheckning" in status
+    assert "2026-12-14-135543.jsonl" in status
+    assert big.stat().st_size == 4096, "filen ska ligga kvar på disk"
+    log = _git("log", "--oneline", "HEAD", cwd=work).stdout
+    assert "serien klar" not in log
+
+
 def test_a_small_file_is_pushed_as_usual(log_repo):
     repo, remote, work = log_repo
     small = work / "2026-12-10-220000.jsonl"

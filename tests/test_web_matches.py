@@ -15,7 +15,7 @@ from pathlib import Path
 
 from fastapi.testclient import TestClient
 
-from meier import match
+from meier import logrepo, match
 from meier.web import app as web_app
 from tests.test_match import make_agents
 
@@ -202,7 +202,9 @@ def test_check_in_writes_file_to_log_repo(monkeypatch, tmp_path):
     names = _git("--git-dir", str(remote), "ls-tree", "-r", "--name-only", "HEAD").stdout
     assert data["file"] in names
     log = _git("--git-dir", str(remote), "log", "--oneline", "HEAD").stdout
-    assert log.count("Meier: match") == 2
+    # En incheckning för hela serien, inte en per match.
+    assert log.count("Meier:") == 1
+    assert "serien klar (2/2)" in log
 
 
 def test_logrepo_endpoint_reports_ready(monkeypatch, tmp_path):
@@ -587,36 +589,34 @@ def _empty_record(game: int) -> match.GameRecord:
 def test_live_lists_only_matches_that_are_playing(monkeypatch, tmp_path):
     """En match som spelats klart ska lämna live-listan direkt.
 
-    Incheckningen av varje match i loggrepet tar tid, så en färdig match kan
-    ligga kvar i kön en stund. Låg rensningen där, stod färdiga matcher kvar
-    som pågående — det var så en serie på 100 matcher fyllde parentesen i
-    statusraden.
+    Live-listan fylldes tidigare på av skrivloopen, som checkade in varje match
+    i loggrepet. En färdig match kunde då stå kvar som pågående medan
+    incheckningen pågick. Nu rensas matchen när den är klar, och kravet står
+    kvar: bara matcher som spelas får synas.
     """
-    played: list[int] = []
-    lock = threading.Lock()
+    started = threading.Event()
+    release = threading.Event()
 
-    def instant(role_keys, *, game=1, lives=3, decide_with_llm=True, read_with_llm=True, on_progress=None, **kwargs):
+    def half_played(role_keys, *, game=1, lives=3, decide_with_llm=True, read_with_llm=True, on_progress=None, **kwargs):
         if on_progress is not None:
             on_progress(1, len(role_keys))
-        with lock:
-            played.append(game)
+        if game == 1:
+            started.set()
+            release.wait(timeout=5)
         return _empty_record(game)
 
-    class SlowRepo:
-        """Incheckningen tar tid, som ett git-anrop gör."""
-
+    class FakeRepo:
         def commit_and_push(self, path, msg, push=True):
-            time.sleep(0.15)
-            return "incheckad"
+            return "Incheckat och pushat."
 
         def push_pending(self):
-            return "incheckad"
+            return "Incheckat och pushat."
 
-    monkeypatch.setattr(match, "play_match", instant)
+    monkeypatch.setattr(match, "play_match", half_played)
     monkeypatch.setattr(
         web_app._MatchJob,
         "_open_log",
-        lambda self: (tmp_path / "serie.jsonl", SlowRepo()),
+        lambda self: (tmp_path / "serie.jsonl", FakeRepo()),
     )
 
     job = web_app._MatchJob(
@@ -625,20 +625,21 @@ def test_live_lists_only_matches_that_are_playing(monkeypatch, tmp_path):
     )
     job.thread.start()
     try:
-        deadline = time.time() + 5
-        while time.time() < deadline:
-            with lock:
-                if len(played) >= 1:
-                    break
-            time.sleep(0.01)
+        assert started.wait(timeout=5), "första matchen ska ha börjat"
+        assert [m["game"] for m in job.status()["live"]] == [1], "matchen spelas"
 
-        # Vänta tills incheckningen av första matchen har börjat, så att en
-        # färdig match verkligen ligger i kön.
-        time.sleep(0.03)
+        release.set()
+        deadline = time.time() + 5
         status = job.status()
-        assert status["done"] < 4, "serien ska fortfarande pågå"
+        while time.time() < deadline:
+            status = job.status()
+            if status["done"] >= 1:
+                break
+            time.sleep(0.01)
+        assert status["done"] >= 1, "första matchen ska vara klar"
         assert status["live"] == [], "ingen färdig match får stå som pågående"
     finally:
+        release.set()
         job.thread.join(timeout=10)
 
 
@@ -689,17 +690,23 @@ def test_series_accepts_a_thousand_matches(monkeypatch):
     assert web_app.MatchRequest(count=1000).count == 1000
 
 
-def test_long_series_pushes_only_every_nth_match(monkeypatch, tmp_path):
-    """En serie på 1000 matcher ska inte göra 1000 anrop mot GitHub."""
-    pushed: list[bool] = []
+def test_series_is_committed_once_when_it_is_done(monkeypatch, tmp_path):
+    """Loggen ska checkas in en gång, när serien är klar.
+
+    Tidigare checkades filen in efter varje match. En serie på 333 matcher blev
+    333 commits med nästan samma 115 MB-fil i varje, och loggrepet växte till
+    7,8 GB. Filen skrivs fortfarande radvis under serien — det är bara
+    incheckningen som väntar.
+    """
+    calls: list[tuple[str, bool]] = []
 
     class FakeRepo:
         def commit_and_push(self, path, msg, push=True):
-            pushed.append(push)
-            return "Incheckat och pushat." if push else "Incheckat lokalt."
+            calls.append((msg, push))
+            return "Incheckat och pushat."
 
         def push_pending(self):
-            pushed.append(True)
+            calls.append(("push_pending", True))
             return "Incheckat och pushat."
 
     def instant(role_keys, *, game=1, lives=3, decide_with_llm=True, read_with_llm=True, on_progress=None, **kwargs):
@@ -712,7 +719,7 @@ def test_long_series_pushes_only_every_nth_match(monkeypatch, tmp_path):
         lambda self: (tmp_path / "serie.jsonl", FakeRepo()),
     )
 
-    count = web_app.PUSH_EVERY + 2
+    count = 6
     job = web_app._MatchJob(["axel", "berit"], count, 3, decide_with_llm=False, read_with_llm=False)
     job.thread.start()
     deadline = time.time() + 10
@@ -720,10 +727,42 @@ def test_long_series_pushes_only_every_nth_match(monkeypatch, tmp_path):
         time.sleep(0.05)
     assert job.done == count
 
-    pushes = [i + 1 for i, push in enumerate(pushed) if push]
-    assert web_app.PUSH_EVERY in pushes
-    assert count in pushes
-    assert len(pushes) < count
+    assert len(calls) == 1, f"bara en incheckning, fick {calls}"
+    msg, push = calls[0]
+    assert f"{count}/{count}" in msg, "meddelandet ska säga att serien är klar"
+    assert push is True
+
+    rader = (tmp_path / "serie.jsonl").read_text(encoding="utf-8").splitlines()
+    assert len(rader) == count, "alla matcher ska stå i filen"
+
+
+def test_an_oversized_log_is_left_on_disk_and_said_so(monkeypatch, tmp_path):
+    """En logg över gränsen ska inte checkas in, och statusraden ska säga det.
+
+    Filen skrivs klart ändå. Beskedet ska komma medan serien spelas, inte först
+    när den är slut.
+    """
+    monkeypatch.setattr(logrepo, "MAX_COMMIT_BYTES", 64)
+    monkeypatch.setattr(
+        web_app._MatchJob,
+        "_open_log",
+        lambda self: (tmp_path / "serie.jsonl", None),
+    )
+
+    def instant(role_keys, *, game=1, lives=3, decide_with_llm=True, read_with_llm=True, on_progress=None, **kwargs):
+        return _empty_record(game)
+
+    monkeypatch.setattr(match, "play_match", instant)
+
+    job = web_app._MatchJob(["axel", "berit"], 3, 3, decide_with_llm=False, read_with_llm=False)
+    job.thread.start()
+    deadline = time.time() + 10
+    while job.running and time.time() < deadline:
+        time.sleep(0.02)
+
+    assert job.done == 3
+    assert "över gränsen för incheckning" in (job.push_status or "")
+    assert len((tmp_path / "serie.jsonl").read_text(encoding="utf-8").splitlines()) == 3
 
 
 def test_pictures_of_the_others_are_logged_and_shown_per_match(monkeypatch):
