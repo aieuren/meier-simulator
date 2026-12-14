@@ -1554,6 +1554,19 @@ function formatTime(ts) {
   });
 }
 
+// Filstorlek i klartext. En decimal under 10 MB, så att 3,4 MB syns som just
+// 3,4 och inte avrundas till 3.
+function formatSize(bytes) {
+  if (!bytes) return "0 kB";
+  const kb = bytes / 1024;
+  if (kb < 1024) return `${Math.max(1, Math.round(kb))} kB`;
+  const mb = kb / 1024;
+  if (mb < 1000) {
+    return `${mb < 10 ? mb.toFixed(1).replace(".", ",") : Math.round(mb)} MB`;
+  }
+  return `${(mb / 1024).toFixed(1).replace(".", ",")} GB`;
+}
+
 function formatDuration(secs) {
   const total = Math.max(0, Math.round(secs));
   const h = Math.floor(total / 3600);
@@ -1848,7 +1861,7 @@ async function setupLogRepo() {
     const data = await res.json();
     hint.hidden = false;
     if (data.ready && data.push_enabled) {
-      hint.textContent = `Serien checkas in i ${data.repo} efter varje match.`;
+      hint.textContent = `Serien checkas in i ${data.repo} när den är klar.`;
     } else {
       hint.className = "hint warn";
       hint.textContent = data.ready
@@ -2247,7 +2260,8 @@ function renderAnalysisLogs(data) {
     meta.className = "analysis-log-meta";
     // Lokala serier kan inte checkas in (trasig fjärr eller nödbroms). Märk
     // dem, så att det syns varför de inte finns på GitHub.
-    meta.textContent = `${log.games} matcher${log.local ? " · lokal" : ""}`;
+    meta.textContent =
+      `${log.games} matcher · ${formatSize(log.size)}` + (log.local ? " · lokal" : "");
     // Borttagningen är en egen liten knapp, så att ett klick för att läsa in
     // en logg aldrig kan råka radera den.
     const del = document.createElement("button");
@@ -2313,7 +2327,8 @@ function renderSimAnalysisLogs(data) {
     meta.className = "analysis-log-meta";
     const antal = log.simulations;
     meta.textContent =
-      `${antal} simulering${antal === 1 ? "" : "ar"}` + (log.local ? " · lokal" : "");
+      `${antal} simulering${antal === 1 ? "" : "ar"} · ${formatSize(log.size)}` +
+      (log.local ? " · lokal" : "");
     row.append(cb, name, meta);
     box.appendChild(row);
   });

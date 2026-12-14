@@ -103,6 +103,9 @@ def test_logs_lists_the_checked_in_runs(monkeypatch, tmp_path):
     # utan att öppna filen – och den tolkas som UTC.
     assert data["logs"][0]["label"] == "11 december 2026, 09:57:13 (UTC)"
     assert data["logs"][0]["started_at"] is not None
+    # Storleken visas i listan, så att en tung körning syns innan man läser in
+    # den.
+    assert data["logs"][0]["size"] > 0
 
 
 def test_select_loads_the_run_and_builds_the_tables(monkeypatch, tmp_path):
