@@ -2267,6 +2267,29 @@ trycker Kör frågan och får tabellen. Inga tokens, ingen väntetid.
 - En fråga som modellen körde i ett svar har knappen Öppna i frågeverktyget, så
   svaret går att gräva vidare i utan att skriva om frågan för hand.
 
+## Helge: profilen som kom ur en mätning (2026-11-26)
+
+Helge (`profiler/helge.yaml`, nyckel `helge`) är den enda profilen vars tal inte
+kommer ur en idé om spelet utan ur användarens simuleringsstudie: försiktighet
+0,35, statistiktilltro 0,40, oförutsägbarhet 0,10, motståndarprofilering 0,05,
+och Filips och Görels speltaktik `beräknande`. Talen är användarens; agenten
+har inte mätt fram eller justerat något.
+
+Tre saker hänger på honom:
+
+- Han står i `_ORDNING` i `meier/agents/roster.py` efter Görel, och i
+  `STANDARD_SPELARE` i `meier/web/app.py`. Det gör standardbordet **åtta**
+  spelare i stället för sju, alltså fler LLM-anrop per match. Vill man ha honom
+  bara när han klickas i, ta bort raden ur `STANDARD_SPELARE`; registret och
+  README påverkas inte.
+- `bordet()` i `meier/simulering.py` är oförändrat: simuleringar spelar Axel mot
+  slumpspelarna. Helge är alltså inte med i simuleringsmaterialet, och de gamla
+  simuleringsfilerna är fortfarande jämförbara.
+- `tests/test_taktiker.py` krävde tidigare att bara Filip och Görel delade en
+  taktik. Nu delar tre spelare `beräknande`, och testet säger det: `delare ==
+  ["filip", "görel", "helge"]`. Ändrar du taktiken för någon av dem ska testet
+  ändras medvetet, inte tyst.
+
 ## Miljön: containern startar om ibland
 
 `/tmp` töms, pip-paketen försvinner och webappen stannar. Repot och

@@ -57,14 +57,20 @@ def test_varje_profil_pekar_pa_en_taktik_som_finns():
 
 
 def test_axel_behaller_bastaktiken_och_de_andra_har_egna():
-    """Alla utom Axel har en egen taktik. Bara Filip och Görel delar en."""
+    """Alla utom Axel har en egen taktik. Filip, Görel och Helge delar en."""
     assert ROSTER["axel"].taktik.namn == "default"
     andras = [
         p.taktik.namn for k, p in ROSTER.items() if k != "axel" and not p.slump
     ]
     assert all(namn != "default" for namn in andras), andras
     delade = [namn for namn in set(andras) if andras.count(namn) > 1]
-    assert delade == ["beräknande"], f"fler spelare delar taktik än Filip och Görel: {delade}"
+    assert delade == ["beräknande"], (
+        f"fler spelare delar taktik än Filip, Görel och Helge: {delade}"
+    )
+    delare = sorted(
+        k for k, p in ROSTER.items() if not p.slump and p.taktik.namn == "beräknande"
+    )
+    assert delare == ["filip", "görel", "helge"]
 
 
 def test_en_llm_spelare_far_olika_text_for_olika_taktiker():
