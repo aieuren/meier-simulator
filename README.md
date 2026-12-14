@@ -394,15 +394,25 @@ in.
 
 ### Spara loggen automatiskt till GitHub
 
-En lång serie kan avbrytas om miljön startar om. Serien checkas därför in
-automatiskt till GitHub efter varje match. Protokollet skrivs i en separat klon
-av ett loggrepo och checkas in (commit + push) efter varje färdig match. Filen
-heter `ÅÅÅÅ-MM-DD-TTMMSS.jsonl`, så varje serie blir en egen fil med datum och
+En lång serie kan avbrytas om miljön startar om. Protokollet skrivs därför
+radvis till disk under serien, i en separat klon av ett loggrepo. Filen heter
+`ÅÅÅÅ-MM-DD-TTMMSS.jsonl`, så varje serie blir en egen fil med datum och
 klockslag. Även om servern dör mitt i serien finns de färdiga matcherna kvar på
-GitHub.
+disken.
+
+Incheckningen (commit + push) sker en gång, när serien är klar. Tidigare
+checkades filen in efter varje match, vilket gav en commit per match med nästan
+hela filen i varje — en serie på 333 matcher blev 115 MB fördelat på 333
+commits, och loggrepet växte till flera gigabyte. Checkas serien av i förtid
+checkas det som skrivits in ändå.
+
+En logg som passerar 90 MB checkas inte in alls. GitHub avvisar filer över
+100 MB, och en sådan fil i historiken blockerar varje senare push. Filen ligger
+kvar på disken och statusraden säger till.
 
 Ett push-fel stoppar aldrig körningen; felet rapporteras i statusfältet och
-nästa match försöker igen. Om ingen token finns sparas loggen lokalt i stället.
+loggen ligger kvar i den lokala klonen. Om ingen token finns sparas serien
+lokalt i stället.
 
 Ställ in servern med:
 
@@ -421,9 +431,8 @@ läcker via webbappen bara kan skriva loggar – aldrig kod.
 
 ### Få resultatet incheckat
 
-Filen skrivs radvis medan serien spelas. Kryssa i Checka in loggen till GitHub
-efter varje match innan du startar serien, så checkas loggen in i loggrepet
-efter varje färdig match. Se avsnittet om loggrepet ovan.
+Filen skrivs radvis medan serien spelas och checkas in i loggrepet när serien
+är klar. Se avsnittet om loggrepet ovan.
 
 ## Matchanalys
 

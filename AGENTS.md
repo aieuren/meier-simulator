@@ -947,8 +947,8 @@ own latency. Lower `MEIER_MAX_RPM` if other projects share the same key.
 
 `_MatchJob.live` fylls av `on_match_progress` och töms av `on_match_done`; båda
 anropas från tråden som spelar matchen (`run_matches` i `meier/match.py`).
-Rensningen får inte ligga i skrivloopen: den checkar in varje match i loggrepet
-och kan ligga dussintals matcher efter en snabb serie. När rensningen låg där
+Rensningen får inte ligga i skrivloopen: den kan ligga dussintals matcher efter
+en snabb serie. När rensningen låg där
 listade parentesen i "X av Y matcher klara" alla färdiga men ännu oskrivna
 matcher, så en serie på 100 matcher gav en mycket lång rad. Med rensningen i
 speltråden står bara de matcher som faktiskt spelar där.
@@ -998,9 +998,8 @@ Tre saker gör att en lång serie fungerar:
   var tredje sekund. Utan listan är svaret några kilobyte.
 * `GET /api/matches/list` ger en rad per match utan `events`. Händelserna hämtas
   per match när raden fälls upp (`/api/analysis/match`).
-* Incheckningen committar varje match men pushar bara var `PUSH_EVERY` (25):te
-  och en sista gång när serien är klar (`_finish_check_in`), annars blev det ett
-  GitHub-anrop per match.
+* Incheckningen sker en gång, när serien är klar (`_finish_check_in`), inte
+  efter varje match. Se avsnittet om loggstorleken.
 
 Läses serien tillbaka från fil efter en omstart cachas resultatet per
 (namn, mtime, storlek) i `_file_status_cache`, så pollningen inte läser om en
@@ -2289,6 +2288,28 @@ Tre saker hänger på honom:
   taktik. Nu delar tre spelare `beräknande`, och testet säger det: `delare ==
   ["filip", "görel", "helge"]`. Ändrar du taktiken för någon av dem ska testet
   ändras medvetet, inte tyst.
+
+## Loggens storlek: en incheckning, och en gräns vid 90 MB (2026-12-14)
+
+Loggrepet blev 7,8 GB. Orsaken var inte mängden matcher utan att seriekörningen
+checkade in hela loggfilen efter varje match: en serie på 333 matcher gav 333
+commits med nästan samma 115 MB-fil i varje. Två saker är ändrade:
+
+- `_finish_check_in` är nu enda incheckningen. `_check_in` (commit per match)
+  och `PUSH_EVERY` är borta. Filen skrivs fortfarande radvis under serien, så
+  en avbruten körning behåller det som skrivits.
+- `logrepo.commit_and_push` vägrar checka in en fil över `MAX_COMMIT_BYTES`
+  (90 MB). Gränsen ligger under `MAX_PUSH_BYTES` (95 MB) med flit: det som
+  hamnar i historiken ska gå att pusha. Statusraden säger till redan medan
+  serien spelas (`_MatchJob._note_size`), inte först när den är klar.
+
+`_oversized`/`_push_with_retry` finns kvar som skyddsnät för filer som redan
+ligger i historiken sedan tidigare. Den gränsen fångar bara pushen; en sådan
+fil blockerar varje senare push tills historiken skrivs om.
+
+En 333-matchersserie blir omkring 115 MB, alltså över båda gränserna. Ska långa
+serier in i loggrepet krävs att filen delas upp eller att loggen slutar skrivas
+in — det är inte gjort, och det ska beslutas av användaren.
 
 ## Miljön: containern startar om ibland
 
