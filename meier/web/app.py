@@ -65,6 +65,7 @@ STANDARD_SPELARE = (
     "elsa",
     "filip",
     "görel",
+    "helge",
 )
 
 

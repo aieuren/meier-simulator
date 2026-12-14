@@ -889,6 +889,7 @@ explicita parametrar, aldrig av namnet.
 | Elsa | `elsa` | 0,50 | 0,50 | 0,80 | 0,50 | ja | Oförutsägbar; varierar sitt spel |
 | Filip | `filip` | 0,502 | 0,479 | 0,318 | 0,42 | ja | Beräknande; egen taktik |
 | Görel | `görel` | 0,4964 | 0,4842 | 0,3942 | 0,4028 | ja | Beräknande; Filips speltaktik med egna tal |
+| Helge | `helge` | 0,35 | 0,40 | 0,10 | 0,05 | ja | Beräknande; talen är det uppmätta optimumet |
 
 Axel är basmodellen (BASE): utan motståndarbild och utan LLM. Han är referensen — de
 andra jämförs mot honom, och han får förlora ofta. Han är avsiktligt "good
@@ -952,7 +953,7 @@ av samma sak:
 | `misstänksam` | Cecilia | Utgår från att en höjning är en bluff och synar tidigt |
 | `oberäknelig` | David | Går inte att läsa: påstår ibland utan att titta och värderar ojämnt |
 | `kallhamrad` | Elsa | Räknar utan känslor; motståndarens liv väger som ett eget |
-| `beräknande` | Filip och Görel | Tålmodig som tålmodig, men motståndarens liv väger mer och svajet är litet: få syner, och de ska fällas på underlaget |
+| `beräknande` | Filip, Görel och Helge | Tålmodig som tålmodig, men motståndarens liv väger mer och svajet är litet: få syner, och de ska fällas på underlaget |
 
 Taktikerna är parade med spelarna i rollordning, inte efter parametrar. Skälet är
 mätningen: om varje taktik fick den spelare den passade bäst skulle taktik och

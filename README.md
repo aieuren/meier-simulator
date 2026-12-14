@@ -35,8 +35,8 @@ roller kan spela hela spel mot varandra.
     dem. Båda analysflikarna svarar med en LLM och kan rita diagram (stapel,
     linje eller tabell). De har också ett frågeverktyg där du kör frågan själv,
     utan modell.
-- Elva spelare – Axel, Berit, Cecilia, David, Elsa, Filip, Görel och Slumpen
-  1–4. Tio av dem är LLM-agenter som fattar sina egna beslut inom spelets regler. Axel är
+- Tolv spelare – Axel, Berit, Cecilia, David, Elsa, Filip, Görel, Helge och
+  Slumpen 1–4. Elva av dem är LLM-agenter som fattar sina egna beslut inom spelets regler. Axel är
   referensen utan LLM. Slumpspelarna drar om sin profil för varje match.
 - Interaktiv spelsession – spelarna möter varandra i ett fullt flöde
   fram till en syn. Slumpen avgör ordningen och vem som börjar. Varje steg
@@ -172,8 +172,10 @@ En spelare får aldrig veta en motståndares verkliga parametrar. Bedömaren
 
 `BASE` kallas grundtaktik: den kalla grundstrategin utan motståndarbild.
 
-Registret (`ROSTER`) sätter värdena. Det är två baslinjer, tre varianter, en
-sammansättning och fyra slumpspelare:
+Registret (`ROSTER`) sätter värdena. Det är två baslinjer (Axel, Berit), tre
+varianter som lyfter en dimension var (Cecilia, David, Elsa), två beräknande
+(Filip, Görel), en profil vid det uppmätta optimumet (Helge) och fyra
+slumpspelare:
 
 | Nyckel | Namn | Försiktighet | Statistiktilltro | Oförutsägbarhet | Motståndarprofilering | LLM | Profil |
 |---|---|---:|---:|---:|---:|---|---|
@@ -184,6 +186,7 @@ sammansättning och fyra slumpspelare:
 | `elsa` | Elsa | 0,50 | 0,50 | 0,80 | 0,50 | ja | Lyfter oförutsägbarheten |
 | `filip` | Filip | 0,502 | 0,479 | 0,318 | 0,42 | ja | Egen taktik (`beräknande`) |
 | `görel` | Görel | 0,4964 | 0,4842 | 0,3942 | 0,4028 | ja | Filips speltaktik (`beräknande`) |
+| `helge` | Helge | 0,35 | 0,40 | 0,10 | 0,05 | ja | Det uppmätta optimumet; `beräknande` |
 | `slump1` | Slumpen 1 | 0,50 | 0,50 | 0,50 | 0,50 | ja | Slumpspelare; drar om allt |
 | `slump2` | Slumpen 2 | 0,50 | 0,50 | 0,50 | 0,50 | ja | Slumpspelare; drar om allt |
 | `slump3` | Slumpen 3 | 0,50 | 0,50 | 0,50 | 0,50 | ja | Slumpspelare; drar om allt |
@@ -193,6 +196,12 @@ Axel och Berit har exakt samma parametrar. Skillnaden mellan dem är bara
 beslutsmotorn: regler mot LLM. Alla tre varianterna använder en motståndarbild,
 men David väger den tyngre (0,80 mot 0,50): profileringen biter bara genom
 statistiktilltron, så det är hos honom vikten syns i dragen.
+
+Helge är den enda profilen som inte är byggd ur en idé om spelet utan ur en
+mätning: simuleringsstudien pekade ut försiktighet kring 0,35,
+statistiktilltro kring 0,4, låg oförutsägbarhet och nästan ingen
+motståndarprofilering. Han spelar Filips och Görels speltaktik, så det som
+skiljer honom från dem är talen.
 
 Bilden byggs åt alla tio, även åt Axel och Berit. Vikten 0 betyder att bilden
 aldrig lämnas till spelaren — den finns i loggen och i analysen, men spelet är
@@ -228,6 +237,10 @@ Samma tabell i klartext, som webbappen visar den:
   bedömer motståndarna
   (försiktighet 50 %, statistiktilltro 48 %, oförutsägbarhet 39 %,
   motståndarprofilering 40 %).
+- Helge – Tar gärna chanser, lutar åt känslan och spelar förutsägbart; bedömer
+  motståndarna lite
+  (försiktighet 35 %, statistiktilltro 40 %, oförutsägbarhet 10 %,
+  motståndarprofilering 5 %).
 - Slumpen 1–4 – mallen säger Väger risk mot vinst, väger in sannolikheter och
   varierar sitt spel; bedömer motståndarna
   (försiktighet 50 %, statistiktilltro 50 %, oförutsägbarhet 50 %,

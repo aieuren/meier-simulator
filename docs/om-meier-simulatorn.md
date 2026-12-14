@@ -159,6 +159,7 @@ ett nödvändigt ont i spelet, inte en egenskap att skruva på.
 | **Elsa** | 0,50 | 0,50 | 0,80 | 0,50 | ja | Lyfter oförutsägbarheten. |
 | **Filip** | 0,502 | 0,479 | 0,318 | 0,42 | ja | Egen taktik, beräknande. |
 | **Görel** | 0,4964 | 0,4842 | 0,3942 | 0,4028 | ja | Filips speltaktik. |
+| **Helge** | 0,35 | 0,40 | 0,10 | 0,05 | ja | Beräknande. Talen kommer ur en simuleringsstudie. |
 | **Slumpen 1** | 0,50 | 0,50 | 0,50 | 0,50 | ja | Slumpspelare. Allt dras om vid spel. |
 | **Slumpen 2** | 0,50 | 0,50 | 0,50 | 0,50 | ja | Slumpspelare. Allt dras om vid spel. |
 | **Slumpen 3** | 0,50 | 0,50 | 0,50 | 0,50 | ja | Slumpspelare. Allt dras om vid spel. |
@@ -312,7 +313,7 @@ Tvånget att höja gäller alla lika. Bluffen är därför ingen ratt man skruva
 
 Här går spelarna isär. **Axel**, den fasta räkneregeln, bluffar aldrig
 frivilligt: han säger vad tärningarna visar och bluffar bara när regeln tvingar
-honom. **Berit, Cecilia, David, Elsa, Filip och Görel**, som kan styras av en LLM, får välja själva
+honom. **Berit, Cecilia, David, Elsa, Filip, Görel och Helge**, som kan styras av en LLM, får välja själva
 och kan lägga sig var de vill i ordningen: under tärningarna, på dem eller över
 dem. Med LLM:en av spelar de efter samma regel som Axel, med sina egna profiler.
 Räkneregeln lägger sig aldrig under tärningarna. Den säger det tärningarna visar
@@ -678,7 +679,7 @@ du titta på två frågor:
 
 - Vilken spelstil som vinner oftast. Här finns bara ett mått: den som står kvar
   sist har vunnit, för den som mist tre liv är ute. Det finns ingen poängliga.
-- Om motståndarprofileringen lönar sig. Cecilia, David, Elsa, Filip och Görel bedömer
+- Om motståndarprofileringen lönar sig. Cecilia, David, Elsa, Filip, Görel och Helge bedömer
   motståndarna, Axel och Berit inte alls. Varje variant lyfter också en egen
   dimension, så skillnaden mot Berit är inte ren bedömning. Syns
   motståndarprofileringen ändå, eller väger tur och bordets övriga spelare
