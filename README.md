@@ -14,6 +14,10 @@ roller kan spela hela spel mot varandra.
 > som är nyfiken men inte ska bygga vidare. Den här filen är för dig som ska
 > köra och ändra i koden.
 >
+> Vill du veta hur man spelar bra? Läs
+> [Så spelar du Meier bra](docs/spela-meier.md) – det bästa upplägget vi hittat
+> hittills, med vad mätningarna stödjer och var de inte räcker.
+>
 > Vill du veta vilka reglerna är? Läs
 > [reglerna](docs/regler/meier-regler.md). [Granskningen](docs/regler/granskning.md)
 > visar punkt för punkt att maskinen följer dem.
