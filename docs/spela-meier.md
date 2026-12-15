@@ -1,13 +1,11 @@
 # Så spelar du Meier bra
 
-Råd till den som ska spela mot människor, inte mot simulatorn. Det är
-sammanfattningen av det bästa upplägget vi hittat hittills: omkring 5 000
-matcher i matchserier och 107 000 i simuleringar, körda mellan 12 november och
-14 december 2026.
+Råd till den som ska spela Meier. Det är
+sammanfattningen av det bästa upplägget vi hittat hittills, efter ett par hundratusen simulerade matcher körda november och
+december 2026.
 
-Råden står först, som de skrevs av någon som fick materialet utan att veta
-vilken spelare det kom ifrån. Efter dem står varifrån de kommer, och vad
-mätningarna faktiskt stödjer. Råden går att läsa och använda utan det.
+Råden står först, efter dem står varifrån de kommer och vad
+mätningarna faktiskt stödjer.
 
 ## Råden
 
@@ -43,12 +41,9 @@ oförutsägbarhet 0,10, motståndarprofilering 0,05, taktik beräknande. Den het
 Helge i simulatorn och är den enda spelaren som ligger under 0,5 på både
 försiktighet och statistiktilltro.
 
-I en serie på 1 000 matcher med åtta spelare vann den 22,8 % av matcherna. Väntat
+I en serie på 1 000 matcher med åtta spelare, alla med lite olika profil och med varierande speltekniker, vann den 22,8 % av matcherna. Väntat
 om alla var lika: 12,5 %. Den synade 9,9 % av de gånger den måste svara, och
 28 % av dess påståenden var osanna.
-
-Att det är just den här punkten i parameterrummet som gäller är inte samma sak
-som att upplägget är bäst i allmänhet. Se förbehållen sist.
 
 ## Vad mätningarna stödjer
 
@@ -65,9 +60,9 @@ som att upplägget är bäst i allmänhet. Se förbehållen sist.
 
 ## Förbehåll
 
-- **En punkt i parameterrummet.** 1 000 matcher med fasta profiler säger att den
-  här vektorn slår de sju andra vid det bordet, inte att strategin är bäst i
-  allmänhet. Att skilja de två kräver ombytta säten eller en parameter i taget.
+- **En möjlig vinnarstil.** 1 000 matcher med fasta profiler säger att den
+  här profilen och speltaktiken slår de sju andra vid det bordet, inte att strategin är bäst i
+  allmänhet. Att skilja de två kräver ombytta roller eller en parameter i taget.
 - **Förutsägbarhet mot människor.** Råd 8 kommer från ett bord där nästan ingen
   modellerade någon annan. Människor som minns hur du spelade förra veckan
   straffar förutsägbarhet på ett sätt simulatorn aldrig gjorde. Det är det
