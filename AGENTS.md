@@ -708,6 +708,23 @@ code, so the user could read and approve it before implementation. Its first
 paragraph says so. Delete that paragraph when the changes are built, and keep the
 chapter otherwise as it stands.
 
+## Resultatet hittills är `docs/spela-meier.md` (2026-12-14)
+
+Filen är råden till en människa som ska spela vid ett bord: åtta punkter, skrivna
+av en läsare som fick materialet utan att veta vilken spelare det kom ifrån. De
+står ordagrant; `test_spela_meier_keeps_the_eight_points` kräver nummer 1–8.
+
+Efter råden står varifrån de kommer (profilen Helge, 22,8 % vinster på 1 000
+matcher) och en tabell över vad siffrorna stödjer. Tabellen är poängen: punkt 2,
+"ta minsta steget", går inte att belägga. Vinnaren tog minsta möjliga steg i bara
+25 % av sina påståenden, lägst av alla, medan de som gjorde det i 58 % av fallen
+vann 7 och 16 %. Skriv inte om punkt 2 till en sanning utan en mätning som bär
+den. Punkt 4 är inte prövad alls.
+
+Två saker att hålla i minnet när texten används. Råd 8 om att spela likadant
+gäller ett bord där nästan ingen modellerade någon annan; människor gör det. Och
+hela underlaget är en punkt i parameterrummet, inte ett optimum.
+
 ## The `line` is built locally, never written by the model
 
 The model only produces the move (`claim`, `action`, `unseen`). The spoken `line`

@@ -99,6 +99,41 @@ def test_readme_links_to_the_full_model():
     assert "docs/agent-model.md" in _text()
 
 
+# -- docs/spela-meier.md: råden till den som spelar själv --------------------
+
+SPELA = README.parent / "docs" / "spela-meier.md"
+
+
+def _spela() -> str:
+    return SPELA.read_text(encoding="utf-8")
+
+
+def test_spela_meier_exists_and_is_linked_from_readme():
+    assert SPELA.is_file(), "docs/spela-meier.md saknas"
+    assert "docs/spela-meier.md" in _text(), "README länkar inte till Så spelar du Meier bra"
+
+
+def test_spela_meier_keeps_the_eight_points():
+    """Råden ska stå kvar som de skrevs, numrerade ett till åtta.
+
+    De kom från någon som fick materialet utan att veta vilken spelare det kom
+    ifrån, och de är det som ska gå att använda vid ett bord.
+    """
+    text = _spela()
+    for nr in range(1, 9):
+        assert f"**{nr}." in text, f"punkt {nr} saknas"
+
+
+def test_spela_meier_says_what_the_measurements_support():
+    """Dokumentet ska skilja på råden och vad siffrorna stödjer.
+
+    Ett råd som inte går att belägga ska stå som obelagt, inte som mätt.
+    """
+    text = _flat(_spela())
+    assert "Vad mätningarna stödjer" in text
+    assert "Går inte att bekräfta" in text, "punkt 2 stöds inte av mätningarna"
+
+
 # -- docs/om-meier-simulatorn.md: kompisversionen ---------------------------
 
 OM_MEIER = README.parent / "docs" / "om-meier-simulatorn.md"
