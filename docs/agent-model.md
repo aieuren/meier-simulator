@@ -331,14 +331,45 @@ Mätt som största skillnaden mellan de två fördelningarna, vid påståendet 6
 
 | oförutsägbarhet | 0 | 0,25 | 0,5 | 1 |
 |---|---:|---:|---:|---:|
-| största skillnad | 0,83 | 0,63 | 0,43 | 0,04 |
+| största skillnad | 0,83 | 0,63 | 0,43 | 0,00 |
 
-Resten vid 1 är Meier-undantaget: den som har Meier säger Meier. Att ge bort ett
-visst kast är inget sätt att dölja handen, och kastet kommer en gång av 36.
+Meier är inget undantag. Den som har Meier döljer det som alla andra: vid full
+oförutsägbarhet sägs Meier hälften så ofta som kastet kommer, och resten av
+gångerna tar spelaren minsta klivet. Det är sant och kostar därför inget liv.
+Priset är den vinst hen hade gjort om påståendet blivit synat, och den som inte
+vill betala den väljer en lägre oförutsägbarhet. Ett undantag för Meier vore en
+tröskel som parametern inte kan uttrycka, och dessutom gjorde det just Meier till
+ett tecken — det kast som är mest värt att dölja.
 
 Öppningen härmar inte. Den har inget kliv att härma, och den som öppnar kan
 alltid säga sanningen, så där finns ingen tvingad bluff. Öppningens
 bluffrekvens styrs av `bluff_oppning`.
+
+### Klivet når den som svarar
+
+Härmningen vore verkningslös om ingen kunde läsa klivet. Klivet är offentligt:
+bordet ser både påståendet och vad som stod innan. Motorn räknar därför ut
+`kliv = rank(förra) - rank(claim)` och skickar det till den som ska svara, vid
+sidan av påståendet, livläget och vem som bär påståendet. Vid en öppning är
+klivet `None`, för där finns inget att läsa.
+
+Spelaren väger klivet enligt fyra tal i taktiken:
+
+```
+q = statistik * motståndarbild + (1 - statistik) * tärningarna
+q = klivvikt * klivkurva(kliv) + (1 - klivvikt) * q
+```
+
+`klivkurva` har tre klasser: ett kliv, två till tre, och fyra eller fler.
+`klivvikt` 0 betyder att klivet inte används, och det är standardvärdet: tills
+talen sätts spelar bordet som förut. Kurvan är samma linjära blandning som
+`statistics_trust` redan gör mellan tärningar och bedömning, och av samma skäl:
+den går att räkna på för hand och den kan inte ge ett värde utanför 0–1.
+
+Ett kliv säger något om hur påståendet restes, inte om hur starkt det är. Därför
+ska `klivvikt` vara klart under 1. Vid 1 lyssnar spelaren bara på klivet och
+glömmer tärningarna, och då synar hen ett kliv på 31 lika gärna som ett kliv på
+66.
 
 ### Beslut 3 — Syna eller skicka (ser dem inte)
 

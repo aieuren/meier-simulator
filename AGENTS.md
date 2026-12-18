@@ -597,7 +597,14 @@ steps 4 %. After, on 40 matches: one step 75 %, two steps 19 %. The table is
 still readable because the profiles' unpredictability is low (0.1–0.8); at 1 the
 two distributions are identical by construction.
 
-Guarded by `tests/test_harmning.py` and
+The step is public, and since 2026-11-26 the engine passes it to whoever has to
+answer: `Session.kliv_of` computes `rank(previous_claim) - rank(claim)` and
+`decide(..., kliv=...)` carries it to `policy.belief`, which blends it in through
+`Tal.klivvikt` and the three-class curve `kliv_ett/kliv_mellan/kliv_stort`. All
+four default to 0, so the behaviour is unchanged until a tactic sets them. Meier
+is not an exception to the härmning.
+
+Guarded by `tests/test_harmning.py`, `tests/test_klivbedomning.py` and
 `tests/test_docs.py::test_om_meier_does_not_claim_raises_are_always_one_step`.
 
 ## Forced raise (full lap) = a fresh shake too (gotcha)

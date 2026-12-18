@@ -67,12 +67,30 @@ def test_paståendet_är_alltid_lagligt():
                     )
 
 
-def test_den_som_har_meier_säger_meier():
-    """Att ge bort ett visst kast är inget sätt att dölja handen."""
-    for u in (0.0, 0.5, 1.0):
-        policy = _policy(u, frö=3)
-        for förra in (None, 62, 65):
-            assert policy.decide_claim(rules.MEIER, previous_claim=förra).claim == rules.MEIER
+def test_meier_är_inget_undantag():
+    """Den som har Meier döljer det som alla andra, och betalar själv för det.
+
+    Vid 0 sägs Meier alltid. Vid 1 sägs det hälften så ofta: resten av gångerna
+    tar spelaren minsta klivet, vilket är sant och därför inte kostar ett liv.
+    Priset är den vinst hen hade gjort om påståendet blivit synat.
+    """
+    förra = 62
+    minsta = rules.higher_options(förra)[-1]
+
+    förutsägbar = _policy(0.0, frö=3)
+    assert förutsägbar.decide_claim(rules.MEIER, previous_claim=förra).claim == rules.MEIER
+
+    oförutsägbar = _policy(1.0, frö=3)
+    n = 2000
+    meier = sum(
+        oförutsägbar.decide_claim(rules.MEIER, previous_claim=förra).claim == rules.MEIER
+        for _ in range(n)
+    )
+    assert 0.4 < meier / n < 0.6, f"{meier / n:.2f} av gångerna"
+    assert oförutsägbar.decide_claim(rules.MEIER, previous_claim=förra).claim in {
+        rules.MEIER,
+        minsta,
+    }
 
 
 def test_den_ärliga_säger_ibland_mindre_än_hen_har():
@@ -102,9 +120,9 @@ def test_den_som_bluffar_härmar_den_ärliga():
 def test_vid_full_oforutsagbarhet_avslöjar_inte_storleken_handen():
     """Vid 1 ska en bluff och en ärlig höjning ge samma fördelning av påståenden.
 
-    Undantaget är Meier: den som har Meier säger Meier, för att ge bort ett visst
-    kast är inget sätt att dölja handen. Det syns som en skillnad på exakt halva
-    Meiers andel, och den står i ``docs/agent-model.md``.
+    Meier ingår som alla andra kast: den som har Meier döljer det hälften av
+    gångerna. Annars vore just Meier ett tecken, och bordet kunde läsa handen på
+    det kast som är mest värt att dölja.
     """
     policy = _policy(1.0, frö=11)
     lagliga = rules.higher_options(FÖRRA)
@@ -114,20 +132,11 @@ def test_vid_full_oforutsagbarhet_avslöjar_inte_storleken_handen():
     a = _fördela(policy, ärliga, 6000)
     b = _fördela(policy, bluffar, 6000)
     for claim in lagliga:
-        if claim == rules.MEIER:
-            continue
         skillnad = abs(a.get(claim, 0.0) - b.get(claim, 0.0))
         assert skillnad < 0.03, (
             f"{rules.name(claim)}: ärlig {a.get(claim, 0.0):.3f}, "
             f"bluff {b.get(claim, 0.0):.3f}"
         )
-
-    meier_andel = OUTCOME_P[rules.MEIER] / sum(OUTCOME_P[v] for v in lagliga)
-    skillnad = a.get(rules.MEIER, 0.0) - b.get(rules.MEIER, 0.0)
-    assert abs(skillnad - 0.5 * meier_andel) < 0.03, (
-        f"Meier: ärlig {a.get(rules.MEIER, 0.0):.3f}, "
-        f"bluff {b.get(rules.MEIER, 0.0):.3f}, väntad skillnad {0.5 * meier_andel:.3f}"
-    )
 
 
 def test_lackan_minskar_med_oforutsagbarheten():
@@ -145,4 +154,4 @@ def test_lackan_minskar_med_oforutsagbarheten():
     öppen, halv, stängd = läcka(0.0), läcka(0.5), läcka(1.0)
     assert öppen > halv > stängd, f"{öppen:.2f} > {halv:.2f} > {stängd:.2f}"
     assert öppen > 0.6, "vid 0 ska handen synas tydligt"
-    assert stängd < 0.05, "vid 1 ska handen inte synas alls"
+    assert stängd < 0.02, "vid 1 ska handen inte synas alls"

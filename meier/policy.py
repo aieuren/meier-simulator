@@ -236,6 +236,7 @@ class BasePolicy:
         claim: int,
         opponent_q: float | None = None,
         situation: str | None = None,
+        kliv: int | None = None,
     ) -> float:
         """Tron på att en syn vinner: hur ofta påståendet är falskt.
 
@@ -253,14 +254,25 @@ class BasePolicy:
         väljer den. Bilden är då talet ``bluff_oppning`` — hur ofta en öppning
         är en bluff — och ingen nivåstatistik flyttar den, för statistiken gäller
         nivåer och inte öppningar.
+
+        ``kliv`` är hur många steg över det förra påståendet det står, alltså
+        höjningens storlek. Den som måste bluffa tar minsta klivet, så ett litet
+        kliv talar för bluff och ett stort för sanning. Kurvan ``klivkurva``
+        säger hur mycket, och ``klivvikt`` hur tungt den väger mot resten.
+        Vikten 0 betyder att klivet inte används.
         """
         if situation == OPENING:
             return self.tal.bluff_oppning
         tärningar = CALL_ODDS[claim].p_win
         if opponent_q is None:
-            return tärningar
-        weight = self.params.statistics_trust
-        return weight * opponent_q + (1.0 - weight) * tärningar
+            q = tärningar
+        else:
+            weight = self.params.statistics_trust
+            q = weight * opponent_q + (1.0 - weight) * tärningar
+        vikt = self.tal.klivvikt
+        if kliv is None or vikt <= 0.0:
+            return q
+        return vikt * self.tal.klivkurva(kliv) + (1.0 - vikt) * q
 
     def _situation(self, claim: int, lives: int, q: float) -> dict[str, float]:
         """Namnen som ett undantag får läsa. Tärningarna finns med flit inte med."""
@@ -301,13 +313,19 @@ class BasePolicy:
 
     # -- Beslut 3: syna eller skicka ------------------------------------
     def decide_call(
-        self, claim: int, *, lives: int = 3, opponent_q: float | None = None
+        self,
+        claim: int,
+        *,
+        lives: int = 3,
+        opponent_q: float | None = None,
+        kliv: int | None = None,
     ) -> Decision:
         """Ska agenten syna påståendet ``claim``? Agenten ser inte sina tärningar här.
 
         ``opponent_q`` är en motståndarspecifik bluffskattning (för läsande
         agenter). Utan den används bordets inlärda nivå, blandad med
-        utgångsvärdet enligt ``statistics_trust``.
+        utgångsvärdet enligt ``statistics_trust``. ``kliv`` är höjningens storlek,
+        och flyttar tron enligt :meth:`belief`.
 
         Synen avgörs av det förväntade livsöverskottet, med en liten
         tröghetströskel: att skicka vidare ger noll chans att vinna omgången, så
@@ -317,7 +335,7 @@ class BasePolicy:
         :meth:`decide_response`, som även väger in att slå.
         """
         odds = CALL_ODDS[claim]
-        q = self.belief(claim, opponent_q)
+        q = self.belief(claim, opponent_q, kliv=kliv)
         ev = odds.ev_call(q, self.tal.annans_liv_vikt)
         # En syn är bara värd att ta om livsöverskottet är klart positivt. En syn
         # som ligger nära break-even är ett lotteri om livet, och i Meier är det
@@ -342,6 +360,7 @@ class BasePolicy:
         lives: int = 3,
         opponent_q: float | None = None,
         situation: str | None = None,
+        kliv: int | None = None,
     ) -> Decision:
         """Välj mellan att syna, skicka vidare och slå.
 
@@ -365,7 +384,7 @@ class BasePolicy:
         ett litet inslag av slump i värdena, så nästan lika bra drag ibland byts ut.
         """
         odds = CALL_ODDS[claim]
-        q = self.belief(claim, opponent_q, situation)
+        q = self.belief(claim, opponent_q, situation, kliv=kliv)
 
         for regel in self.undantag:
             if regel.stämmer(self._situation(claim, lives, q)):
@@ -484,6 +503,10 @@ class BasePolicy:
         oförutsägbarhet 0 gäller det gamla: sanningen, eller minsta klivet när
         regeln tvingar fram en osanning.
 
+        Meier är inget undantag. Den som har Meier och vill dölja handen säger
+        ibland mindre, som alla andra, och betalar då med den vinst hen hade gjort
+        om påståendet blivit synat. Se ``docs/agent-model.md``.
+
         ``previous_claim`` är påståendet som ligger när spelaren måste höja. Utan det
         valde agenten påståenden som om bordet var tomt, och motorn fick sedan tyst
         skriva om påståendet till minsta lagliga höjning. Här väljer agenten i stället
@@ -492,9 +515,6 @@ class BasePolicy:
         legal = legality.legal_claims(shown=shown, previous_claim=previous_claim)
         if not legal:
             raise ValueError(f"Inget lagligt påstående över {rules.name(previous_claim)}")
-
-        if rules.is_meier(shown):
-            return Decision("påstå", claim=shown, reason="Meier — högsta möjliga, påstår det.")
 
         # ``shown`` när det är lagligt, annars minsta lagliga höjning (``legal[-1]``
         # är svagast, alltså den minsta höjningen över ``previous_claim``).

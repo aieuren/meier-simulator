@@ -28,7 +28,12 @@ vad som beslutades, inte som arbete som återstår.
   oförutsägbarheten, så att en bluff och en ärlig höjning inte går att skilja på
   klivet. Bluffaren lägger sig ibland där en ärlig höjning skulle ha legat, och
   den ärliga säger ibland mindre än hen har. Vid oförutsägbarhet 0 gäller det
-  gamla beteendet exakt. Se `docs/agent-model.md`, avsnittet om härmning.
+  gamla beteendet exakt. Meier är inget undantag. Se `docs/agent-model.md`,
+  avsnittet om härmning.
+- **Klivet når den som svarar.** Motorn skickar höjningens storlek till den som
+  ska svara, tillsammans med påståendet och livläget. Fyra tal i taktiken styr
+  hur tungt klivet väger, och alla står på noll, så beteendet är oförändrat tills
+  de sätts.
 - **Minne per serie.** Motståndarbilden hör till bordet och följer med mellan
   matcherna när serien körs med minne. Jämförelser ska göras mellan serier,
   inte mellan enskilda matcher.

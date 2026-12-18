@@ -448,20 +448,21 @@ class MeierPlayerAgent(Agent):
         lives: int = 3,
         opponent: str | None = None,
         situation: str | None = None,
+        kliv: int | None = None,
     ) -> ActionDecision:
         """Välj handling när en annan spelare har sagt ``claim``.
 
         Spelaren kan **Syna**, **Slå** (höja) eller **Skicka vidare**.
-        ``opponent`` är namnet på den som håller påståendet, och ``situation`` hur
-        påståendet restes. Den här LLM-agenten använder dem inte, men tar emot dem
-        så att motorn kan behandla alla agenttyper lika (den strategiska agenten
-        använder båda).
+        ``opponent`` är namnet på den som håller påståendet, ``situation`` hur
+        påståendet restes, och ``kliv`` hur många steg över det förra påståendet
+        det ligger. Alla påståenden är offentliga, så klivet får spelaren veta;
+        den här agenten skickar det vidare till modellen.
         """
         if not rules.is_valid_value(claim):
             raise ValueError(f"{claim} är inte ett giltigt påstående")
 
         higher = rules.higher_options(claim)
-        context = self._decide_context(claim, higher, lives)
+        context = self._decide_context(claim, higher, lives, kliv)
         data = self.respond(context)
 
         action = self._coerce_action(data.get("action"))
@@ -484,12 +485,19 @@ class MeierPlayerAgent(Agent):
             role=self.role.key,
         )
 
-    def _decide_context(self, claim: int, higher: list[int], lives: int) -> str:
+    def _decide_context(
+        self, claim: int, higher: list[int], lives: int, kliv: int | None = None
+    ) -> str:
+        delar = [
+            "SITUATIONEN",
+            f"En annan spelare har sagt {rules.name(claim)}.",
+            f"Du har {lives} liv kvar.",
+        ]
+        if kliv is not None:
+            delar.append(f"Påståendet ligger {kliv} kliv över det som stod innan.")
         return "\n".join(
-            [
-                "SITUATIONEN",
-                f"En annan spelare har sagt {rules.name(claim)}.",
-                f"Du har {lives} liv kvar.",
+            delar
+            + [
                 "",
                 "DITT VAL",
                 "- Syna: lyft locket. Visar tärningarna lägre än påståendet förlorar den förra spelaren ett liv. "

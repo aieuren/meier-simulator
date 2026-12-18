@@ -263,6 +263,12 @@ Att säga mindre än man har är inte gratis. Ett lägre påstående pressar min
 nästa spelare behöver bara gå ett steg över, och omgången varar längre. Den som
 döljer sin hand betalar med att inte driva bordet.
 
+Klivet syns, och det är hela poängen: bordet ser både påståendet och vad som
+stod innan. En förutsägbar spelare bjuder därför in de andra att genomskåda
+handen på klivet, medan en oförutsägbar gör det svårare. Om spelarna får använda
+det de ser styrs det av fyra tal i taktiken. Står de på noll spelar bordet som
+förut.
+
 ### Vad ett påstående kostar
 
 Varje beslut är en avvägning mellan två saker: chansen att slippa bli synad och

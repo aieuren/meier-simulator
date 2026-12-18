@@ -253,7 +253,7 @@ def test_decide_signature_cannot_take_dice():
     params = set(inspect.signature(MeierPlayerAgent.decide).parameters)
     # ``situation`` är hur påståendet restes, alltså något bordet ser. Tärningarna
     # får aldrig dit: då skulle den som svarar kunna läsa av sin egen bägare.
-    assert params == {"self", "claim", "lives", "opponent", "situation"}, (
+    assert params == {"self", "claim", "lives", "opponent", "situation", "kliv"}, (
         f"decide har fått nya parametrar: {params}. Om tärningarna läggs till "
         "bryts regeln att skicka vidare sker utan att syna."
     )
