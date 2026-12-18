@@ -42,7 +42,7 @@ här står bara termen och en rad om vad den är.
 | Gissning (`guessed`) | Bedömarens tro om en av motståndarens fyra egenskaper, en i taget. |
 | Grundtaktik (`BasePolicy`) | Den fasta räkneregeln som spelar när LLM:en är av. |
 | Höja | Att säga ett strikt högre påstående än det som står. |
-| Kliv | Hur många steg över det som stod ett påstående ligger. Synligt för alla. |
+| Kliv | Höjningens storlek: hur många steg över påståendet. Synligt för alla. |
 | Konfiguration | Ett byte av parametrar eller speltaktik för en spelare; sker mellan serier. |
 | Kvot (`MEIER_MAX_RPM`) | Taket för hur många anrop per minut som får göras. |
 | Liv (`lives`) | Spelaren har tre; en fälld syn kostar ett. |
