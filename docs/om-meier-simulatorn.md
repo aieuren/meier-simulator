@@ -250,6 +250,19 @@ Det är därför bluffen finns. Sedan kan man välja hur man bluffar: var man l�
 sig, hur ofta man tar chansen och vad man försöker få motståndaren att tro. Det
 kommer ovanpå grunden.
 
+Storleken på höjningen är ett sådant val, och det är lätt att välja fel. Den som
+måste bluffa tar helst minsta klivet, för det kostar minst. Den som säger
+sanningen hoppar till sina tärningar, för det är sant. Då blir storleken själv
+ett tecken: ett kliv betyder bluff, ett stort hopp betyder sanning. Simulatorns
+spelare döljer det i takt med sin oförutsägbarhet. Bluffaren lägger sig ibland
+där en ärlig höjning skulle ha legat, och den ärliga säger ibland mindre än hen
+har. Vid full oförutsägbarhet går de två inte att skilja på storleken. Vid noll
+avslöjar storleken handen.
+
+Att säga mindre än man har är inte gratis. Ett lägre påstående pressar mindre:
+nästa spelare behöver bara gå ett steg över, och omgången varar längre. Den som
+döljer sin hand betalar med att inte driva bordet.
+
 ### Vad ett påstående kostar
 
 Varje beslut är en avvägning mellan två saker: chansen att slippa bli synad och

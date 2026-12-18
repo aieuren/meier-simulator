@@ -24,6 +24,11 @@ till förmån för profil.
 Punkterna som stod här är införda. De står kvar som en kort minneslista över
 vad som beslutades, inte som arbete som återstår.
 
+- **Härmning.** Höjningens storlek dras mot mitten i takt med
+  oförutsägbarheten, så att en bluff och en ärlig höjning inte går att skilja på
+  klivet. Bluffaren lägger sig ibland där en ärlig höjning skulle ha legat, och
+  den ärliga säger ibland mindre än hen har. Vid oförutsägbarhet 0 gäller det
+  gamla beteendet exakt. Se `docs/agent-model.md`, avsnittet om härmning.
 - **Minne per serie.** Motståndarbilden hör till bordet och följer med mellan
   matcherna när serien körs med minne. Jämförelser ska göras mellan serier,
   inte mellan enskilda matcher.

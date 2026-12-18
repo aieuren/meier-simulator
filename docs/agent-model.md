@@ -306,6 +306,40 @@ Skilj detta från `decide_claim`, där spelaren *har* sett tärningarna. Där s�
 spelaren vad tärningarna visar. Är det inte lagligt, för att ett högre påstående
 redan ligger, säger den minsta lagliga höjningen: `legal[-1]`.
 
+### Härmning — storleken ska inte avslöja handen
+
+Utan härmning är storleken på höjningen ett öppet brev. Den som måste bluffa tar
+minsta klivet, för det är billigast. Den som säger sanningen hoppar till sina
+tärningar, för det är sant. Mätt i en serie på 200 matcher är ett kliv 89 % bluff
+och två kliv 4 %, så bordet kan läsa handen på storleken.
+
+`_hide_raise` drar båda fallen mot samma mitt, med sannolikheten
+`unpredictability / 2`:
+
+- **Bluffaren** tar ett tärningslikt tal i stället för minsta klivet. Talet dras
+  ur `OUTCOME_P`, villkorad på de lagliga påståendena — alltså precis den
+  fördelning en ärlig höjning har. Meier är med bland de möjliga.
+- **Den ärliga** tar minsta klivet i stället för sina tärningar, alltså säger
+  mindre än hen har.
+
+Hälften är den enda andel som gör de två lika vid 1. Då ger den ärliga
+`0,5 · minsta + 0,5 · tärningarna` och bluffaren `0,5 · minsta + 0,5 ·
+tärningslikt`, och tärningarna *är* det tärningslika. Vid 0 är skillnaden som
+störst, alltså beteendet före härmningen.
+
+Mätt som största skillnaden mellan de två fördelningarna, vid påståendet 62:
+
+| oförutsägbarhet | 0 | 0,25 | 0,5 | 1 |
+|---|---:|---:|---:|---:|
+| största skillnad | 0,83 | 0,63 | 0,43 | 0,04 |
+
+Resten vid 1 är Meier-undantaget: den som har Meier säger Meier. Att ge bort ett
+visst kast är inget sätt att dölja handen, och kastet kommer en gång av 36.
+
+Öppningen härmar inte. Den har inget kliv att härma, och den som öppnar kan
+alltid säga sanningen, så där finns ingen tvingad bluff. Öppningens
+bluffrekvens styrs av `bluff_oppning`.
+
 ### Beslut 3 — Syna eller skicka (ser dem inte)
 
 Här vet agenten inte vad tärningarna visar. Den kan bara använda:

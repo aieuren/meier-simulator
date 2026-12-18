@@ -40,9 +40,9 @@ taktik: default
 regler: meier-2026-12
 beskrivning: >
   Väger de tre svaren mot varandra och tar det som ger mest i förväntade liv.
-  På sin egen tur säger den vad tärningarna visar så länge det är lagligt, och
-  bluffar bara när reglerna tvingar fram en höjning. Den är bastaktiken som nya
-  taktiker jämförs mot.
+  På sin egen tur säger den vad tärningarna visar så länge det är lagligt, eller
+  mindre när oförutsägbarheten ska dölja handen, och bluffar bara när reglerna
+  tvingar fram en höjning. Den är bastaktiken som nya taktiker jämförs mot.
 
 tal:
   # Andelar, 0–1.
@@ -135,6 +135,7 @@ Tre saker som är lätta att få fel, och som därför står uttryckligen:
    värderas slå mot minsta lagliga höjning, en gång av fem mot en slumpvis högre.
    Det påverkar bara *värdet* av att slå, aldrig påståendet: efter ett slag tittar
    spelaren alltid, och säger då det tärningarna visar, annars minsta höjning.
+   Härmningen kan sedan flytta båda fallen mot mitten, se `agent-model.md`.
 3. **Fullt varv utan titt säger minsta höjning fyra gånger av fem** och en
    slumpvis högre en gång av fem. Sannolikheten att avstå titten är
    `avstå_titt_andel * oförutsägbarhet`, alltså 0,1 i dag.

@@ -579,20 +579,25 @@ använde. Den skickade ingen situation och drev isär från `Session`. Den är b
 The docs used to claim "the raise is always one step, never more". That is true
 of exactly one of the two decisions. Keep them apart:
 
-- `decide_claim(shown)` — claimer *has* seen the dice. A bluff over `shown` is
-  always exactly one step above it (`min(higher_options(shown))`), at every
-  `unpredictability`. Higher claims get called more often, so a longer jump is
-  pure downside.
+- `decide_claim(shown)` — claimer *has* seen the dice. The plain rule is: claim
+  `shown` if legal, otherwise the smallest legal raise. Since the härmning
+  decision (2026-11-26) `unpredictability` moves both cases toward the middle,
+  with probability `unpredictability / 2` each: a bluffer claims a dice-like
+  value (drawn from `OUTCOME_P` over the legal claims) instead of the smallest
+  raise, and an honest player takes the smallest raise instead of `shown`. At 0
+  the plain rule holds exactly. Half is the only share that makes the two
+  distributions identical at 1; see `docs/agent-model.md`.
 - `decide_raise(claim)` — shake without a look, dice unseen. The minimum legal raise is
   safest. With probability `unpredictability` the agent instead picks a random
   higher option (up to Meier), so it cannot be read as "always the minimum".
   There is no "true level" to sit just above when the dice are unknown.
 
-Measured on 80 no-LLM matches: 63.3 % of raises were one step, 36.7 % were
-more, up to 18. So "always one step" was wrong for the table as played.
+Measured before the härmning, on 200 no-LLM matches: one step 89 % bluff, two
+steps 4 %. After, on 40 matches: one step 75 %, two steps 19 %. The table is
+still readable because the profiles' unpredictability is low (0.1–0.8); at 1 the
+two distributions are identical by construction.
 
-Guarded by `tests/test_policy.py::test_unpredictability_makes_unseen_raises_vary` and
-`::test_seen_claim_bluff_is_always_exactly_one_step`, plus
+Guarded by `tests/test_harmning.py` and
 `tests/test_docs.py::test_om_meier_does_not_claim_raises_are_always_one_step`.
 
 ## Forced raise (full lap) = a fresh shake too (gotcha)
