@@ -147,7 +147,7 @@ Namnen på parametrarna är korta; här är vad de står för:
 |---|---|---|
 | `caution` | Försiktighet | Hur gärna spelaren undviker risk. Hög försiktighet ger färre synar |
 | `statistics_trust` | Statistiktilltro | Hur mycket spelaren styr sina beslut av sannolikheter |
-| `unpredictability` | Oförutsägbarhet | Hur mycket spelaren varierar sitt spel för att vara svår att genomskåda |
+| `unpredictability` | Oförutsägbarhet | Hur mycket spelaren varierar sitt spel för att vara svår att genomskåda, bland annat hur väl höjningens storlek döljs |
 | `opponent_profiling` | Motståndarprofilering | Hur mycket spelaren använder information om andras tidigare spel |
 
 Spelarna själva står i `profiler/<nyckel>.yaml`: namn, beskrivning, de fyra

@@ -41,6 +41,7 @@ här står bara termen och en rad om vad den är.
 | Genomskåda | Att kunna förutse en spelares drag ur mönstret. |
 | Gissning (`guessed`) | Bedömarens tro om en av motståndarens fyra egenskaper, en i taget. |
 | Grundtaktik (`BasePolicy`) | Den fasta räkneregeln som spelar när LLM:en är av. |
+| Härmning | Att en bluff läggs där en ärlig höjning skulle ligga, så att klivet inte avslöjar handen. |
 | Höja | Att säga ett strikt högre påstående än det som står. |
 | Kliv | Höjningens storlek: hur många steg över påståendet. Synligt för alla. |
 | Konfiguration | Ett byte av parametrar eller speltaktik för en spelare; sker mellan serier. |

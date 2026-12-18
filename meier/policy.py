@@ -149,6 +149,8 @@ class AgentParams:
     Bluffandet är **inte** en parameter. I Meier måste man höja över det som
     står, och då blir en del påståenden bluffar vad man än vill. Bluffen är ett
     nödvändigt ont i spelet, inte en egenskap hos profilen att skruva på.
+    Storleken på höjningen är däremot ett val, och ``unpredictability`` styr hur
+    väl den döljs: se :meth:`BasePolicy._hide_raise`.
     """
 
     caution: float = 0.5
@@ -475,11 +477,12 @@ class BasePolicy:
         Spelaren säger vad tärningarna visar. Är det inte lagligt, för att ett
         högre påstående redan ligger, säger den minsta lagliga höjningen.
 
-        Det finns ingen frivillig bluff i bastaktiken. Reglerna tillåter en — den
-        som öppnar får påstå det sanna, ett högre eller ett lägre värde — men
-        taktiken väljer sanningen och bluffar bara när regeln tvingar den: den som
-        slår måste höja, och har tärningarna inte täckt höjningen blir påståendet
-        osant. Det är regelns verkning, inte ett val.
+        Undantaget är oförutsägbarheten. Utan den avslöjar storleken på höjningen
+        handen: den som måste bluffa tar alltid minsta klivet, och den som säger
+        sanningen hoppar till sina tärningar. :meth:`_hide_raise` drar båda fallen
+        mot mitten, så att en bluff och en ärlig höjning ser likadana ut. Vid
+        oförutsägbarhet 0 gäller det gamla: sanningen, eller minsta klivet när
+        regeln tvingar fram en osanning.
 
         ``previous_claim`` är påståendet som ligger när spelaren måste höja. Utan det
         valde agenten påståenden som om bordet var tomt, och motorn fick sedan tyst
@@ -496,11 +499,54 @@ class BasePolicy:
         # ``shown`` när det är lagligt, annars minsta lagliga höjning (``legal[-1]``
         # är svagast, alltså den minsta höjningen över ``previous_claim``).
         safe = shown if shown in legal else legal[-1]
-        return Decision(
-            "påstå",
-            claim=safe,
-            reason=f"Visar {rules.name(shown)}; påstår {rules.name(safe)}.",
-        )
+        # Härmningen hör till höjningen. Öppningen har inget kliv att härma, och
+        # där finns ingen tvingad bluff: den som öppnar kan alltid säga sanningen.
+        if previous_claim is None:
+            claim = safe
+        else:
+            claim = self._hide_raise(shown=shown, legal=legal, safe=safe)
+        if claim == safe:
+            reason = f"Visar {rules.name(shown)}; påstår {rules.name(safe)}."
+        elif claim == legal[-1]:
+            reason = (
+                f"Visar {rules.name(shown)}; säger {rules.name(claim)} "
+                "för att inte gå att genomskåda."
+            )
+        else:
+            reason = (
+                f"Visar {rules.name(shown)}; säger {rules.name(claim)} "
+                "som en ärlig höjning skulle kunna göra."
+            )
+        return Decision("påstå", claim=claim, reason=reason)
+
+    def _hide_raise(self, *, shown: int, legal: list[int], safe: int) -> int:
+        """Gör höjningens storlek svårare att genomskåda, i takt med oförutsägbarheten.
+
+        Två ytterlägen. Den som måste bluffa säger minsta klivet, för det är
+        billigast. Den som säger sanningen hoppar till sina tärningar, för det är
+        sant. Skillnaden mellan lägena är hela läckan: ett kliv blir ett tecken på
+        bluff och ett stort hopp ett tecken på sanning.
+
+        Båda dras därför mot samma mitt, med sannolikheten ``unpredictability / 2``:
+        bluffaren tar ett tärningslikt tal i stället för minsta klivet, och den
+        ärliga tar minsta klivet i stället för sina tärningar. Ett tärningslikt tal
+        dras ur utfalls-fördelningen, villkorad på de lagliga påståendena — alltså
+        precis den fördelning en ärlig höjning har, Meier inräknad.
+
+        Hälften är den enda andel som gör de två lika vid 1. Då ger den ärliga
+        ``0,5 · minsta + 0,5 · tärningarna`` och bluffaren ``0,5 · minsta + 0,5 ·
+        tärningslikt``, och tärningarna *är* det tärningslika. Vid 0 är skillnaden
+        som störst, alltså dagens beteende.
+        """
+        u = self.params.unpredictability
+        if u <= 0.0:
+            return safe
+        if self.rng.random() >= u / 2.0:
+            return safe
+        if shown in legal:
+            return legal[-1]
+        vikter = [OUTCOME_P[v] for v in legal]
+        return self.rng.choices(legal, weights=vikter, k=1)[0]
 
     def _p_called(self, claim: int) -> float:
         """Uppskattad sannolikhet att ett påstående blir synat.

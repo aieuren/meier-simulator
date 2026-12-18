@@ -384,29 +384,48 @@ def test_agents_md_examples_use_real_roles():
             assert word in ROSTER, f"AGENTS.md spelar med okänd roll: {word}"
 
 
-def test_om_meier_bluffs_are_always_the_smallest_raise():
-    """Dokumentet säger att en bluff läggs på minsta möjliga höjning.
+def test_om_meier_a_bluff_can_land_where_an_honest_raise_would():
+    """Dokumentet säger att bluffaren ibland lägger sig där en ärlig höjning skulle ligga.
 
-    Stämmer det inte längre är resonemanget i "Spelaren väger risk mot vinst"
-    fel, inte bara siffran.
+    Utan det avslöjar storleken handen: minsta klivet blir ett tecken på bluff.
+    Testet kräver att en oförutsägbar regelspelare faktiskt lägger en bluff högre
+    än minsta höjningen ibland, att en helt förutsägbar aldrig gör det, och att
+    påståendet alltid är lagligt.
     """
     from meier import rules
     from meier.agents.roster import make_rule_player
+    from meier.policy import AgentParams, BasePolicy
 
-    # Påståendet gäller regelspelaren. En LLM-spelare väljer fritt bland de
-    # lagliga påståendena och är inte bunden till minsta höjning.
-    for key in ROSTER:
-        agent = make_rule_player(key)
-        for value in rules.RANKING:
-            hi, lo = divmod(value, 10)
-            claim = agent.announce((hi, lo)).claim
-            if claim == value:
-                continue
-            smallest = rules.higher_options(value)[-1]
-            assert claim == smallest, (
-                f"{agent.name} bjöd {rules.name(claim)} på {rules.name(value)}, "
-                f"men minsta höjning är {rules.name(smallest)}"
-            )
+    def bluffs(claim_över, varv: int = 300) -> tuple[int, int]:
+        """(antal minsta kliv, antal högre) när spelaren måste höja över egna tärningar."""
+        minsta_kliv = annat = 0
+        for _ in range(varv):
+            for value in rules.RANKING:
+                lagliga = rules.higher_options(value)
+                if not lagliga:
+                    continue
+                claim = claim_över(value)
+                assert claim in lagliga, (
+                    f"bjöd {rules.name(claim)} över {rules.name(value)}"
+                )
+                if claim == lagliga[-1]:
+                    minsta_kliv += 1
+                else:
+                    annat += 1
+        return minsta_kliv, annat
+
+    elsa = make_rule_player("elsa")  # oförutsägbarhet 0,80
+    _, annat_elsa = bluffs(
+        lambda v: elsa.announce(divmod(v, 10), previous_claim=v).claim
+    )
+    assert annat_elsa > 0, "en oförutsägbar spelare ska lägga en bluff högre ibland"
+
+    # Ingen profil har oförutsägbarhet 0, så den byggs direkt.
+    förutsägbar = BasePolicy(params=AgentParams(unpredictability=0.0))
+    _, annat_noll = bluffs(
+        lambda v: förutsägbar.decide_claim(v, previous_claim=v).claim, varv=3
+    )
+    assert annat_noll == 0, "en helt förutsägbar spelare ska alltid ta minsta klivet"
 
 
 def test_om_meier_round_terminology_matches_the_engine():
