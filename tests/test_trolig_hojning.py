@@ -2,11 +2,15 @@
 
 Regeln: den som måste bluffa säger annars alltid minsta klivet, och den som
 säger sanningen hoppar till sina tärningar. Skillnaden är hela läckan.
-Oförutsägbarheten drar båda mot samma mitt, och vid 1 går de två
-fördelningarna inte att skilja.
 
-Testerna låser tre saker: att 0 ger det gamla beteendet exakt, att påståendet
-alltid är lagligt, och att läckan faktiskt minskar när oförutsägbarheten stiger.
+Taktikfilen väljer väg med ``bluffkliv``. ``minsta`` tar den billigaste lögnen,
+``tärning`` drar ur tärningarnas egen fördelning — alltså samma fördelning som
+en ärlig höjning har — och då går de två inte att skilja på storleken, vid
+vilken oförutsägbarhet som helst. Profilen styr inte detta.
+
+Testerna låser fyra saker: att ``minsta`` ger den billigaste lögnen exakt, att
+påståendet alltid är lagligt, att ``tärning`` gör bluff och ärlig höjning
+identiska, och att slaget utan titt följer samma flagga.
 """
 
 import random
@@ -18,8 +22,12 @@ from meier.policy import OUTCOME_P, AgentParams, BasePolicy
 FÖRRA = 62
 
 
-def _policy(u: float, frö: int = 0) -> BasePolicy:
-    return BasePolicy(params=AgentParams(unpredictability=u), rng=random.Random(frö))
+def _policy(u: float = 0.0, frö: int = 0, bluffkliv: str = "minsta") -> BasePolicy:
+    return BasePolicy(
+        params=AgentParams(unpredictability=u),
+        rng=random.Random(frö),
+        bluffkliv=bluffkliv,
+    )
 
 
 def _lagliga(förra: int | None) -> list[int]:
@@ -37,9 +45,9 @@ def _fördela(policy: BasePolicy, händer: list[int], n: int, frö: int = 99) ->
     return {v: korg[v] / n for v in korg}
 
 
-def test_utan_oforutsagbarhet_ar_höjningen_som_den_var():
-    """Vid 0 gäller det gamla: sanningen, eller minsta klivet när regeln tvingar."""
-    policy = _policy(0.0)
+def test_utan_flagga_ar_höjningen_som_den_var():
+    """``minsta`` är standard: sanningen, eller minsta klivet när regeln tvingar."""
+    policy = _policy()
     for förra in (None, *rules.RANKING):
         lagliga = _lagliga(förra)
         if not lagliga:
@@ -52,8 +60,8 @@ def test_utan_oforutsagbarhet_ar_höjningen_som_den_var():
 
 
 def test_paståendet_är_alltid_lagligt():
-    for u in (0.0, 0.3, 1.0):
-        policy = _policy(u, frö=7)
+    for bluffkliv in ("minsta", "tärning"):
+        policy = _policy(u=1.0, frö=7, bluffkliv=bluffkliv)
         for förra in (None, *rules.RANKING):
             lagliga = _lagliga(förra)
             if not lagliga:
@@ -62,69 +70,33 @@ def test_paståendet_är_alltid_lagligt():
                 for _ in range(20):
                     claim = policy.decide_claim(shown, previous_claim=förra).claim
                     assert claim in lagliga, (
-                        f"u={u}: {rules.name(claim)} är inte lagligt över "
+                        f"{bluffkliv}: {rules.name(claim)} är inte lagligt över "
                         f"{rules.name(förra) if förra else 'öppningen'}"
                     )
 
 
-def test_meier_är_inget_undantag():
-    """Den som har Meier döljer det som alla andra, och betalar själv för det.
+def test_oforutsagbarheten_rör_inte_paståendet():
+    """Flaggan, inte profilen, avgör hur bluffen läggs.
 
-    Vid 0 sägs Meier alltid. Vid 1 sägs det hälften så ofta: resten av gångerna
-    tar spelaren minsta klivet, vilket är sant och därför inte kostar ett liv.
-    Priset är den vinst hen hade gjort om påståendet blivit synat.
+    Vid full oförutsägbarhet ska ``minsta`` fortfarande ge exakt den billigaste
+    lögnen. Tidigare drog oförutsägbarheten hälften av bluffarna till ett
+    tärningslikt tal, oavsett om någon kunde bedöma klivet.
     """
-    förra = 62
-    minsta = rules.higher_options(förra)[-1]
-
-    förutsägbar = _policy(0.0, frö=3)
-    assert förutsägbar.decide_claim(rules.MEIER, previous_claim=förra).claim == rules.MEIER
-
-    oförutsägbar = _policy(1.0, frö=3)
-    n = 2000
-    meier = sum(
-        oförutsägbar.decide_claim(rules.MEIER, previous_claim=förra).claim == rules.MEIER
-        for _ in range(n)
-    )
-    assert 0.4 < meier / n < 0.6, f"{meier / n:.2f} av gångerna"
-    assert oförutsägbar.decide_claim(rules.MEIER, previous_claim=förra).claim in {
-        rules.MEIER,
-        minsta,
-    }
-
-
-def test_den_ärliga_säger_ibland_mindre_än_hen_har():
-    """Med 65 över 62 säger en fullt oförutsägbar spelare 63 ungefär varannan gång."""
-    policy = _policy(1.0, frö=5)
+    policy = _policy(u=1.0, frö=3, bluffkliv="minsta")
     minsta = rules.higher_options(FÖRRA)[-1]
-    n = 2000
-    små = sum(
-        policy.decide_claim(65, previous_claim=FÖRRA).claim == minsta for _ in range(n)
-    )
-    assert 0.4 < små / n < 0.6, f"{små / n:.2f} av gångerna"
+    for _ in range(200):
+        assert policy.decide_claim(41, previous_claim=FÖRRA).claim == minsta
+    assert policy.decide_claim(rules.MEIER, previous_claim=FÖRRA).claim == rules.MEIER
 
 
-def test_den_som_bluffar_säger_en_trolig_höjning():
-    """En bluff ska kunna ligga högre än minsta klivet, som en ärlig höjning."""
-    policy = _policy(1.0, frö=5)
-    lagliga = rules.higher_options(FÖRRA)
-    minsta = lagliga[-1]
-    n = 2000
-    # 41 är under 62, alltså måste spelaren bluffa.
-    troliga = sum(
-        policy.decide_claim(41, previous_claim=FÖRRA).claim != minsta for _ in range(n)
-    )
-    assert 0.4 < troliga / n < 0.6, f"{troliga / n:.2f} av gångerna"
+def test_tärningslikt_kliv_går_inte_att_skilja_från_sanningen():
+    """Med ``tärning`` ska en bluff och en ärlig höjning ge samma fördelning.
 
-
-def test_vid_full_oforutsagbarhet_avslöjar_inte_storleken_handen():
-    """Vid 1 ska en bluff och en ärlig höjning ge samma fördelning av påståenden.
-
-    Meier ingår som alla andra kast: den som har Meier döljer det hälften av
-    gångerna. Annars vore just Meier ett tecken, och bordet kunde läsa handen på
-    det kast som är mest värt att dölja.
+    Ingen andel, ingen oförutsägbarhet: fördelningen är tärningarnas egen, och
+    därför identisk med den en ärlig höjning har. Meier ingår som alla andra
+    kast, så just Meier är inget tecken heller.
     """
-    policy = _policy(1.0, frö=11)
+    policy = _policy(u=0.0, frö=11, bluffkliv="tärning")
     lagliga = rules.higher_options(FÖRRA)
     ärliga = [v for v in rules.RANKING if v in lagliga]
     bluffar = [v for v in rules.RANKING if v not in lagliga]
@@ -139,19 +111,38 @@ def test_vid_full_oforutsagbarhet_avslöjar_inte_storleken_handen():
         )
 
 
-def test_lackan_minskar_med_oforutsagbarheten():
-    """Skillnaden mellan de två fördelningarna ska falla mot noll."""
+def test_den_som_bluffar_kan_säga_högre_än_minsta_klivet():
+    """En bluff ska kunna ligga högre än minsta klivet, som en ärlig höjning."""
+    policy = _policy(frö=5, bluffkliv="tärning")
+    minsta = rules.higher_options(FÖRRA)[-1]
+    n = 2000
+    # 41 är under 62, alltså måste spelaren bluffa.
+    troliga = sum(
+        policy.decide_claim(41, previous_claim=FÖRRA).claim != minsta for _ in range(n)
+    )
+    assert troliga / n > 0.8, f"{troliga / n:.2f} av gångerna"
+
+
+def test_slaget_utan_titt_följer_samma_flagga():
+    """Slaget utan titt ska lägga påståendet på samma sätt som en bluff.
+
+    Spelaren har inte tittat, så påståendet är en gissning. Med ``tärning`` ska
+    den gissningen se ut som en ärlig höjning, alltså som om hen hade tittat.
+    """
+    minsta = rules.higher_options(FÖRRA)[-1]
+
+    försiktig = _policy(frö=5)
+    for _ in range(50):
+        assert försiktig.decide_raise(FÖRRA).claim == minsta
+
+    gissande = _policy(frö=5, bluffkliv="tärning")
+    slag = Counter(gissande.decide_raise(FÖRRA).claim for _ in range(6000))
     lagliga = rules.higher_options(FÖRRA)
-    ärliga = [v for v in rules.RANKING if v in lagliga]
-    bluffar = [v for v in rules.RANKING if v not in lagliga]
-
-    def läcka(u: float) -> float:
-        policy = _policy(u, frö=int(u * 100))
-        a = _fördela(policy, ärliga, 4000)
-        b = _fördela(policy, bluffar, 4000)
-        return max(abs(a.get(c, 0.0) - b.get(c, 0.0)) for c in lagliga)
-
-    öppen, halv, stängd = läcka(0.0), läcka(0.5), läcka(1.0)
-    assert öppen > halv > stängd, f"{öppen:.2f} > {halv:.2f} > {stängd:.2f}"
-    assert öppen > 0.6, "vid 0 ska handen synas tydligt"
-    assert stängd < 0.02, "vid 1 ska handen inte synas alls"
+    rng = random.Random(7)
+    vikter = [OUTCOME_P[v] for v in lagliga]
+    ärlig: Counter[int] = Counter()
+    for _ in range(6000):
+        ärlig[rng.choices(lagliga, weights=vikter, k=1)[0]] += 1
+    for claim in lagliga:
+        skillnad = abs(slag[claim] / 6000 - ärlig[claim] / 6000)
+        assert skillnad < 0.03, f"{rules.name(claim)}: slag {slag[claim]}, ärlig {ärlig[claim]}"

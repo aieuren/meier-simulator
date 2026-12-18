@@ -79,7 +79,7 @@ här står bara termen och en rad om vad den är.
 | Tal (`tal`) | Talen i taktikfilen som styr formeln och bedömningen av klivet. |
 | Titta | Att lyfta på locket och se sina egna tärningar. |
 | Tolka | Att LLM:en gör en bild av sammanställningen. |
-| Trolig höjning | En höjning som statistiken säger är trolig, så att klivet inte avslöjar handen. |
+| Trolig höjning (`bluffkliv`) | En höjning som statistiken säger är trolig, så att klivet inte avslöjar handen. |
 | Tärningarna visar (`shown`) | Utfallet spelaren ser när den tittat. |
 | Undantag (`undantag`) | Regel i taktikfilen som prövas före formeln; första träffen gäller. |
 | Underspel | Ett påstående under spelarens egna tärningar: sant, men svagare än handen. |

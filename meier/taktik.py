@@ -31,6 +31,20 @@ REGLER = "meier-2026-12"
 #: Handlingarna ett undantag får välja mellan när spelaren svarar på ett påstående.
 HANDLINGAR = ("syna", "skicka", "slå")
 
+#: Hur en tvingad bluffhöjning läggs, alltså när tärningarna inte räcker till.
+#: ``minsta`` tar den minsta lagliga höjningen, den billigaste lögnen.
+#: ``tärning`` drar ur tärningarnas egen fördelning över de lagliga påståendena,
+#: alltså samma fördelning som en ärlig höjning har.
+BLUFFKLIV = ("minsta", "tärning")
+
+#: Vad flaggan betyder, som en mening till gränssnittet.
+BLUFFKLIV_MENINGAR = {
+    "minsta": "En tvingad bluffhöjning är den minsta lagliga höjningen, alltså "
+    "den billigaste lögnen. Klivet avslöjar den.",
+    "tärning": "En tvingad bluffhöjning dras ur tärningarnas egen fördelning, "
+    "alltså samma fördelning som en ärlig höjning har. Klivet avslöjar den inte.",
+}
+
 #: Namnen som finns i omfånget när spelaren svarar på ett påstående. Tärningarna
 #: finns med flit inte här: den som svarar har inte tittat.
 OMFÅNG = (
@@ -82,9 +96,10 @@ class Tal:
     def klivkurva(self, kliv: int) -> float:
         """Tron att påståendet är falskt, givet hur stort klivet var.
 
-        Tre klasser: ett kliv, två till tre, och fyra eller fler. Den som måste
-        bluffa tar minsta klivet, så ett kliv talar för bluff och ett stort hopp
-        för sanning. Värdena är andelar, inte liv.
+        Tre klasser: ett kliv, två till tre, och fyra eller fler. En bluff som tar
+        minsta klivet syns på storleken; en som dras ur tärningarnas fördelning gör
+        det inte. Kurvan är spelarens tro om hur mycket klivet betyder. Värdena är
+        andelar, inte liv.
         """
         if kliv <= 1:
             return self.kliv_ett
@@ -176,6 +191,8 @@ class Taktik:
     beskrivning: str = ""
     tal: Tal = field(default_factory=Tal)
     undantag: tuple[Undantag, ...] = ()
+    #: Hur en tvingad bluffhöjning läggs, en av :data:`BLUFFKLIV`.
+    bluffkliv: str = "minsta"
     regler: str = REGLER
     path: Path | None = None
 
@@ -320,12 +337,26 @@ def _ladda_undantag(data: Any, path: Path) -> list[Undantag]:
     return ut
 
 
+def _ladda_bluffkliv(data: Any, path: Path) -> str:
+    if data is None:
+        return "minsta"
+    namn = str(data).strip().lower()
+    if namn not in BLUFFKLIV:
+        raise TaktikFel(
+            f"{path}: bluffkliv {data!r} är okänt. Kända är: {', '.join(BLUFFKLIV)}"
+        )
+    return namn
+
+
 def ladda_taktik(path: str | Path) -> Taktik:
     """Läs en taktikfil och pröva den mot formatet."""
     path = Path(path)
     data = _läs_yaml(path)
     _kräv_kända(
-        data, {"taktik", "regler", "beskrivning", "tal", "undantag"}, path, "taktiken"
+        data,
+        {"taktik", "regler", "beskrivning", "tal", "undantag", "bluffkliv"},
+        path,
+        "taktiken",
     )
     version = str(data.get("regler") or REGLER)
     if version != REGLER:
@@ -338,6 +369,7 @@ def ladda_taktik(path: str | Path) -> Taktik:
         beskrivning=str(data.get("beskrivning") or "").strip(),
         tal=_ladda_tal(data.get("tal"), path),
         undantag=tuple(_ladda_undantag(data.get("undantag"), path)),
+        bluffkliv=_ladda_bluffkliv(data.get("bluffkliv"), path),
         regler=version,
         path=path,
     )

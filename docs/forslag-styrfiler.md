@@ -40,9 +40,11 @@ taktik: default
 regler: meier-2026-12
 beskrivning: >
   Väger de tre svaren mot varandra och tar det som ger mest i förväntade liv.
-  På sin egen tur säger den vad tärningarna visar så länge det är lagligt, eller
-  mindre när oförutsägbarheten ska dölja handen, och bluffar bara när reglerna
-  tvingar fram en höjning. Den är bastaktiken som nya taktiker jämförs mot.
+  På sin egen tur säger den vad tärningarna visar så länge det är lagligt, och
+  bluffar bara när reglerna tvingar fram en höjning: då tar den minsta klivet, den
+  billigaste lögnen. Den är bastaktiken som nya taktiker jämförs mot.
+
+bluffkliv: minsta
 
 tal:
   # Andelar, 0–1.
@@ -58,8 +60,9 @@ tal:
 undantag: []
 ```
 
-Alla åtta talen har dagens värden som standard, så en fil som utelämnar ett tal
-spelar som i dag.
+Alla talen har dagens värden som standard, så en fil som utelämnar ett tal
+spelar som i dag. Flaggan `bluffkliv` har också ett standardvärde, och det är
+`minsta`.
 
 ## 4. Talen
 
@@ -143,14 +146,32 @@ Tre saker som är lätta att få fel, och som därför står uttryckligen:
 1. **Svajet är en enda dragning per beslut.** Samma tal läggs på `syna` och
    `slå` och dras av från `skicka`. Drar man tre olika blir spelaren mer
    slumpmässig än i dag.
-2. **Höjningen som `slå` värderas mot är oftast den minsta.** Fyra gånger av fem
-   värderas slå mot minsta lagliga höjning, en gång av fem mot en slumpvis högre.
-   Det påverkar bara *värdet* av att slå, aldrig påståendet: efter ett slag tittar
-   spelaren alltid, och säger då det tärningarna visar, annars minsta höjning.
-   En trolig höjning kan sedan flytta båda fallen mot mitten, se `agent-model.md`.
-3. **Fullt varv utan titt säger minsta höjning fyra gånger av fem** och en
-   slumpvis högre en gång av fem. Sannolikheten att avstå titten är
-   `avstå_titt_andel * oförutsägbarhet`, alltså 0,1 i dag.
+2. **Höjningen som `slå` värderas mot följer `bluffkliv`.** Med `minsta` värderas
+   slå alltid mot den minsta lagliga höjningen, med `tärning` mot ett tärningslikt
+   påstående. Det påverkar både värdet av att slå och påståendet spelaren sedan
+   säger, för det är samma väg som :meth:`decide_raise` tar.
+3. **Fullt varv utan titt följer samma flagga.** Sannolikheten att avstå titten
+   är `avstå_titt_andel * oförutsägbarhet`, alltså 0,1 i dag, och påståendet
+   läggs sedan som `bluffkliv` säger.
+
+### Flaggan `bluffkliv`
+
+En tvingad bluffhöjning måste läggas någonstans. Flaggan väljer väg, och den är
+inte ett tal: den säger *vilken* fördelning påståendet dras ur, inte hur mycket.
+
+| Värde | Vad en tvingad bluff blir | Priset |
+|---|---|---|
+| `minsta` | Den minsta lagliga höjningen, alltså den billigaste lögnen | Klivet avslöjar bluffen |
+| `tärning` | Ett påstående ur tärningarnas egen fördelning över de lagliga påståendena, alltså samma fördelning som en ärlig höjning har | Ett högre falskt påstående synas oftare, så bluffen kostar fler liv |
+
+Flaggan styr också slaget utan titt: den som skakar och inte tittar lägger sitt
+påstående på samma sätt, så att ett slag utan titt inte går att skilja från ett
+med. Oförutsägbarheten rör den inte alls — den styr svajet i värderingarna och
+chansen att avstå titten.
+
+De fyra `kliv`-talen är den svarandes tro, inte höjarens regel. En spelare som vet
+att motståndaren använder `tärning` har inget kliv att bedöma och ska sätta
+`klivvikt` lågt; annars mäter spelaren en skillnad som flaggan har tagit bort.
 
 Talens namn är tagna ur synarens perspektiv: `l_win` är vad synaren vinner och
 `l_lose` vad synaren förlorar. I `skicka` bär spelaren själv påståendet, och

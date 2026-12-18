@@ -80,7 +80,9 @@ class StrategicAgent(Agent):
         #: Taktiken som underlag. Modellen får läsa den, men aldrig överta den.
         self.taktik = taktik
         self.tracker = tracker
-        self.policy = policy or BasePolicy(params)
+        self.policy = policy or BasePolicy(
+            params, bluffkliv=taktik.bluffkliv if taktik else "minsta"
+        )
         self.reader = reader or make_reader(
             weight=params.opponent_profiling, llm=llm, owner=role.name
         )

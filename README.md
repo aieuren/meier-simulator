@@ -147,15 +147,16 @@ Namnen på parametrarna är korta; här är vad de står för:
 |---|---|---|
 | `caution` | Försiktighet | Hur gärna spelaren undviker risk. Hög försiktighet ger färre synar |
 | `statistics_trust` | Statistiktilltro | Hur mycket spelaren styr sina beslut av sannolikheter |
-| `unpredictability` | Oförutsägbarhet | Hur mycket spelaren varierar sitt spel för att vara svår att genomskåda, bland annat hur väl höjningens storlek döljs |
+| `unpredictability` | Oförutsägbarhet | Hur mycket spelaren varierar sitt spel för att vara svår att genomskåda: svaj i värderingarna och chansen att avstå titten |
 | `opponent_profiling` | Motståndarprofilering | Hur mycket spelaren använder information om andras tidigare spel |
 
 Spelarna själva står i `profiler/<nyckel>.yaml`: namn, beskrivning, de fyra
 parametrarna och vilken speltaktik de följer. Speltaktiken står i
 `taktiker/<namn>.yaml`, bastaktiken i `taktiker/default.yaml`, och där ligger
-också de åtta tal som styr uträkningen. Ändrar du ett tal där ändras spelet vid
-nästa serie, utan kodändring; räkneregeln själv bor i `meier/policy.py`. Ett test kräver att filen och koden ger samma beslut, så
-att de inte kan glida isär.
+också de tal som styr uträkningen och flaggan `bluffkliv`. Ändrar du ett tal
+där ändras spelet vid nästa serie, utan kodändring; räkneregeln själv bor i
+`meier/policy.py`. Ett test kräver att filen och koden ger samma beslut, så att
+de inte kan glida isär.
 
 Bluffandet är **inte** en parameter, och grundtaktiken bluffar inte alls. Den
 säger vad tärningarna visar. Bluffar förekommer bara när regeln tvingar fram dem:

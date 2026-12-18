@@ -304,36 +304,39 @@ new_bid = higher[−(steps + 1)]            # 0 steg = minsta höjningen
 
 Skilj detta från `decide_claim`, där spelaren *har* sett tärningarna. Där säger
 spelaren vad tärningarna visar. Är det inte lagligt, för att ett högre påstående
-redan ligger, säger den minsta lagliga höjningen: `legal[-1]`.
+redan ligger, måste den höja ändå: det är en tvingad bluff, och hur den läggs
+står i avsnittet nedan.
 
 ### Trolig höjning — storleken ska inte avslöja handen
 
-Utan den troliga höjningen är storleken på höjningen ett öppet brev. Den som måste bluffa tar
-minsta klivet, för det är billigast. Den som säger sanningen hoppar till sina
-tärningar, för det är sant. Ett kliv blir därför ett tecken på bluff och ett
-stort hopp ett tecken på sanning, och bordet kan bedöma handen på storleken.
+Utan den troliga höjningen är storleken på höjningen ett öppet brev. Den som
+måste bluffa tar minsta klivet, för det är billigast. Den som säger sanningen
+hoppar till sina tärningar, för det är sant. Ett kliv blir därför ett tecken på
+bluff och ett stort hopp ett tecken på sanning, och bordet kan bedöma handen på
+storleken.
 
-`_hide_raise` drar båda fallen mot samma mitt, med sannolikheten
-`unpredictability / 2`:
+En bluff är tvingad: den som inte kan säga sanningen måste ändå höja. Hur den
+läggs är ett val, och valet står i taktikfilen som `bluffkliv`:
 
-- **Bluffaren** tar ett tärningslikt tal i stället för minsta klivet. Talet dras
-  ur `OUTCOME_P`, villkorad på de lagliga påståendena — alltså precis den
-  fördelning en ärlig höjning har. Meier är med bland de möjliga.
-- **Den ärliga** tar minsta klivet i stället för sina tärningar, alltså säger
-  mindre än hen har.
+- **`minsta`** — bluffen är den minsta lagliga höjningen. Den billigaste lögnen,
+  för ett lägre falskt påstående synas mer sällan. Priset är att klivet avslöjar
+  den.
+- **`tärning`** — bluffen dras ur `OUTCOME_P`, villkorad på de lagliga
+  påståendena. Det är precis den fördelning en ärlig höjning har, så de två går
+  inte att skilja på storleken, vid vilken oförutsägbarhet som helst. Priset är
+  att ett högre falskt påstående synas oftare, så bluffen kostar fler liv.
 
-Hälften är den enda andel som gör de två lika vid 1. Då ger den ärliga
-`0,5 · minsta + 0,5 · tärningarna` och bluffaren `0,5 · minsta + 0,5 ·
-tärningslikt`, och tärningarna *är* det tärningslika. Vid 0 är skillnaden som
-störst, alltså beteendet före den troliga höjningen.
+Den ärliga säger alltid vad tärningarna visar. Den behöver inte dölja något, för
+det är bluffen som ska se ut som den.
 
-Meier är inget undantag. Den som har Meier döljer det som alla andra: vid full
-oförutsägbarhet sägs Meier hälften så ofta som kastet kommer, och resten av
-gångerna tar spelaren minsta klivet. Det är sant och kostar därför inget liv.
-Priset är den vinst hen hade gjort om påståendet blivit synat, och den som inte
-vill betala den väljer en lägre oförutsägbarhet. Ett undantag för Meier vore en
-tröskel som parametern inte kan uttrycka, och dessutom gjorde det just Meier till
-ett tecken — det kast som är mest värt att dölja.
+Samma flagga styr slaget utan titt. Den som skakar och inte tittar lägger sitt
+påstående på samma sätt, så att ett slag utan titt inte går att skilja från ett
+med. Tidigare drog den vägen likformigt över alla steg medan den sedda bluffen
+drog ur tärningarnas fördelning, alltså två olika svansar för samma spelare.
+
+Meier är inget undantag. Med `tärning` kan en bluff landa på Meier lika väl som
+på något annat tärningslikt påstående, och den som har Meier säger det. Ett
+undantag för Meier vore en tröskel som flaggan inte kan uttrycka.
 
 Öppningen ligger utanför regeln. Den har inget kliv att utgå från, och den som
 öppnar kan alltid säga sanningen, så där finns ingen tvingad bluff. Öppningens

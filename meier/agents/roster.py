@@ -78,7 +78,12 @@ class Profile:
 
     def policy(self) -> BasePolicy:
         """Policyn med taktikens tal och undantag. Räkneregeln bor i koden."""
-        return BasePolicy(self.params, tal=self.taktik.tal, undantag=self.taktik.undantag)
+        return BasePolicy(
+            self.params,
+            tal=self.taktik.tal,
+            undantag=self.taktik.undantag,
+            bluffkliv=self.taktik.bluffkliv,
+        )
 
 
 #: Presentationordningen. Filerna läses i den här ordningen, inte i

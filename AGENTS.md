@@ -579,22 +579,23 @@ använde. Den skickade ingen situation och drev isär från `Session`. Den är b
 The docs used to claim "the raise is always one step, never more". That is true
 of exactly one of the two decisions. Keep them apart:
 
-- `decide_claim(shown)` — claimer *has* seen the dice. The plain rule is: claim
-  `shown` if legal, otherwise the smallest legal raise. Since the "trolig
-  höjning" rule (2026-11-26) `unpredictability` moves both cases toward the middle,
-  with probability `unpredictability / 2` each: a bluffer claims a dice-like
-  value (drawn from `OUTCOME_P` over the legal claims) instead of the smallest
-  raise, and an honest player takes the smallest raise instead of `shown`. At 0
-  the plain rule holds exactly. Half is the only share that makes the two
-  distributions identical at 1; see `docs/agent-model.md`.
-- `decide_raise(claim)` — shake without a look, dice unseen. The minimum legal raise is
-  safest. With probability `unpredictability` the agent instead picks a random
-  higher option (up to Meier), so it cannot be read as "always the minimum".
-  There is no "true level" to sit just above when the dice are unknown.
+- `decide_claim(shown)` — claimer *has* seen the dice. Claim `shown` if legal
+  (an opening always is). Otherwise the raise is forced, and the tactic's
+  `bluffkliv` flag picks the path: `minsta` takes the smallest legal raise (the
+  cheapest lie, readable on the step), `tärning` draws from `OUTCOME_P` over the
+  legal claims — the same distribution an honest raise has, so the step carries
+  no information. No share, no `unpredictability`: the flag is the whole choice.
+  See `docs/agent-model.md`.
+- `decide_raise(claim)` — shake without a look, dice unseen. Follows the *same*
+  flag, so a blind raise looks like a looked-at one. It used to draw uniformly
+  over the steps, driven by `unpredictability`; that was the asymmetry, and it is
+  gone. There is no "true level" to sit just above when the dice are unknown.
 
-At 1 the two distributions are identical by construction. At the profiles'
-actual unpredictability (0.1–0.8) the step is still partly readable, so the
-dials in `Tal` have something to do.
+`unpredictability` now only drives `jitter()` (the noise on the three values) and
+`decide_full_lap()` (`avstå_titt_andel`). It does not touch the claim, and it
+should not: a raise size is a tactic, not a personality. Do not reintroduce a
+share that mixes the two paths — a mixture is what made half the bluffs sit on
+one step regardless of whether anyone could read them.
 
 The step is public, and since 2026-11-26 the engine passes it to whoever has to
 answer: `Session.kliv_of` computes `rank(previous_claim) - rank(claim)` and

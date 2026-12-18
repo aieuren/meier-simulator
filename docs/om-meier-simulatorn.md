@@ -253,15 +253,18 @@ kommer ovanpå grunden.
 Storleken på höjningen är ett sådant val, och det är lätt att välja fel. Den som
 måste bluffa tar helst minsta klivet, för det kostar minst. Den som säger
 sanningen hoppar till sina tärningar, för det är sant. Då blir storleken själv
-ett tecken: ett kliv betyder bluff, ett stort hopp betyder sanning. Simulatorns
-spelare döljer det i takt med sin oförutsägbarhet. Bluffaren lägger sig ibland
-där en ärlig höjning skulle ha legat, och den ärliga säger ibland mindre än hen
-har. Vid full oförutsägbarhet går de två inte att skilja på storleken. Vid noll
-avslöjar storleken handen.
+ett tecken: ett kliv betyder bluff, ett stort hopp betyder sanning.
 
-Att säga mindre än man har är inte gratis. Ett lägre påstående pressar mindre:
-nästa spelare behöver bara gå ett steg över, och omgången varar längre. Den som
-döljer sin hand betalar med att inte driva bordet.
+Simulatorn låter taktiken välja väg, och valet står i taktikfilen som
+`bluffkliv`. En taktik kan säga att en tvingad bluff läggs som minsta klivet,
+alltså den billigaste lögnen, och då avslöjar storleken handen. En annan kan
+säga att bluffen dras ur tärningarnas egen fördelning, alltså samma fördelning
+som en ärlig höjning har, och då går de två inte att skilja på storleken. Den
+ärliga säger alltid vad tärningarna visar: det är bluffen som ska se ut som den.
+
+Att dölja klivet är inte gratis. Ett högre falskt påstående synas oftare, så
+den som drar ur tärningarnas fördelning betalar med fler liv när bluffen går
+hem. Den som tar minsta klivet betalar i stället med att bli genomskådad.
 
 Klivet syns, och det är hela poängen: bordet ser både påståendet och vad som
 stod innan. En förutsägbar spelare bjuder därför in de andra att genomskåda

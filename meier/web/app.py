@@ -31,7 +31,7 @@ from ..match import (
 )
 from ..opponents import OpponentTracker, describe_params
 from ..session import Session
-from ..taktik import tal_rader
+from ..taktik import BLUFFKLIV_MENINGAR, tal_rader
 from .. import analysis, logrepo, query, quota, simanalys, simulering, tables
 
 STATIC_DIR = Path(__file__).parent / "static"
@@ -371,6 +371,8 @@ def list_taktik(roll: str | None = None) -> dict:
         "regler": taktik.regler,
         "beskrivning": taktik.beskrivning,
         "fil": f"taktiker/{taktik.namn}.yaml",
+        "bluffkliv": taktik.bluffkliv,
+        "bluffkliv_text": BLUFFKLIV_MENINGAR[taktik.bluffkliv],
         "tal": tal_rader(taktik.tal),
         "undantag": [
             {"när": u.text, "gör": u.gör} for u in taktik.undantag

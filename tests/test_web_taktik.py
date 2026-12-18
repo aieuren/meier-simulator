@@ -48,6 +48,13 @@ def test_filips_taktik_gar_att_se():
     assert any(u["gör"] == "skicka" for u in data["undantag"])
 
 
+def test_flaggan_visas_med_sin_mening():
+    """Flikens tabell visar talen; flaggan visas med en mening ur taktiken."""
+    data = _client().get("/api/taktik", params={"roll": "axel"}).json()
+    assert data["bluffkliv"] == "minsta"
+    assert "minsta lagliga höjningen" in data["bluffkliv_text"]
+
+
 def test_talen_kommer_fran_den_valda_taktiken():
     axel = _client().get("/api/taktik", params={"roll": "axel"}).json()
     cecilia = _client().get("/api/taktik", params={"roll": "cecilia"}).json()
