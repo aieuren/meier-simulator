@@ -567,6 +567,7 @@ def taktik_text(taktik: "Taktik") -> str:
     beskrivning = " ".join(taktik.beskrivning.split())
     if beskrivning:
         delar.append(beskrivning)
+    delar.append(BLUFFKLIV_MENINGAR[taktik.bluffkliv])
     for rad in tal_rader(taktik.tal):
         if rad["nyckel"] in TILL_PROMPTEN:
             delar.append(rad["mening"])

@@ -46,14 +46,14 @@ enstegskliv betyder svaga tärningar — precis som en regel som alltid höjer t
 ibland ganska mycket, så länge påståendet inte blir så högt att det börjar löna
 sig att syna.
 
-Följden är obekväm men viktig: **klivets storlek går inte att läsa**, för den är
-vald för att inte gå att läsa.
+Följden är obekväm men viktig: **klivets storlek går inte att läsa** när spelaren
+har valt att dölja den. Taktiken `bluffkliv: tärning` gör precis det, och
+`minsta` gör motsatsen och är läsbar.
 
 Bastaktikens egen regel är läsbar på ett annat sätt: efter en titt säger den
 alltid vad tärningarna visar när det är lagligt, och minsta möjliga höjning när
 det inte är det. Det är en egenskap hos regeln, inte ett antagande om bordet.
-Slår den utan att titta kan oförutsägbarheten få den att hoppa högre, så
-"alltid" gäller bara den som tittat.
+Samma flagga styr slaget utan titt, så "alltid" gäller båda fallen.
 
 Ett påstående som bara gått vidare, utan att någon höjt, är fortfarande samma
 påstående. Ansvaret flyttas, inte påståendet.

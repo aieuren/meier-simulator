@@ -49,7 +49,7 @@ _agents: dict[str, object] = {}
 
 
 #: Spelarna som är med när appen startar. Slumpspelarna är **inte** med: de drar
-#: om sin profil för varje match, och ett bord på nio spelare som standard skulle
+#: om sin profil för varje match, och ett bord på tretton spelare som standard skulle
 #: göra varje serie dyrare och långsammare utan att någon bett om det. De klickas
 #: i i fliken Spelarna när de ska vara med.
 STANDARD_SPELARE = (
@@ -61,6 +61,7 @@ STANDARD_SPELARE = (
     "filip",
     "görel",
     "helge",
+    "inga",
 )
 
 

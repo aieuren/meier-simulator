@@ -951,6 +951,7 @@ explicita parametrar, aldrig av namnet.
 | Filip | `filip` | 0,502 | 0,479 | 0,318 | 0,42 | ja | Beräknande; egen taktik |
 | Görel | `görel` | 0,4964 | 0,4842 | 0,3942 | 0,4028 | ja | Beräknande; Filips speltaktik med egna tal |
 | Helge | `helge` | 0,35 | 0,40 | 0,10 | 0,05 | ja | Beräknande; talen är det uppmätta optimumet |
+| Inga | `inga` | 0,35 | 0,40 | 0,10 | 0,05 | ja | Helges tal; taktiken `listig` döljer klivet |
 
 Axel är basmodellen (BASE): utan motståndarbild och utan LLM. Han är referensen — de
 andra jämförs mot honom, och han får förlora ofta. Han är avsiktligt "good
@@ -964,6 +965,12 @@ alltså värdet av LLM:en och inget annat.
 Cecilia, David och Elsa är samma kärna med **en** dimension lyft var, och samma
 motståndarprofilering. Deras inbördes jämförelse handlar därför bara om den
 dimension de lyfter: försiktighet, statistik eller oförutsägbarhet.
+
+Inga har Helges tal och skiljer sig i en enda sak: taktiken `listig` lägger en
+tvingad bluff där en ärlig höjning skulle ligga, i stället för på minsta klivet.
+Paret Helge/Inga mäter därför vad det är värt att dölja klivet, med allt annat
+lika. Det är samma grepp som Axel/Berit och Cecilia/David/Elsa, men för flaggan
+i stället för för motorn eller en dimension.
 
 Värdena är startpunkter. De kalibreras när vi utvärderar tillsammans.
 
@@ -994,14 +1001,17 @@ Speltaktiken är tre saker:
 
 - **Formeln** — hur draget räknas fram. Den bor i koden. Dagens `BasePolicy` är
   bastaktiken `default`: den väger syna, skicka och slå mot varandra.
-- **Talen** — åtta tal som styr formeln, i `taktiker/<namn>.yaml`. Fem är
+- **Talen** — tolv tal som styr formeln, i `taktiker/<namn>.yaml`. Nio är
   andelar, tre är liv. Ändra ett tal och
   spelet ändras, utan kodändring. Ett uttrycksspråk i filen sköts upp: det finns
   bara en formel, och en parser för en formel kostar mer än den ger.
+- **Flaggan** — `bluffkliv` väljer hur en tvingad bluffhöjning läggs, som
+  minsta klivet eller dragen ur tärningarnas egen fördelning. Den är inte ett
+  tal, för den väljer väg och mängden följer av valet.
 - **Undantagen** — en platt lista i samma fil, för det formeln inte kan uttrycka
   ("ett liv kvar mot 11: syna"). Den första regeln som stämmer gäller.
 
-Sex taktiker finns. De fem utöver bastaktiken är fem skolor, inte fem grader
+Sju taktiker finns. De sex utöver bastaktiken är sex skolor, inte sex grader
 av samma sak:
 
 | Taktik | Spelare | Skolan |
@@ -1009,9 +1019,10 @@ av samma sak:
 | `default` | Axel | Väger syna, skicka och slå jämnt mot varandra |
 | `tålmodig` | Berit | Bär hellre påståendet än betalar för att bli av med det, och synar aldrig Meier |
 | `misstänksam` | Cecilia | Utgår från att en höjning är en bluff och synar tidigt |
-| `oberäknelig` | David | Går inte att läsa: påstår ibland utan att titta och värderar ojämnt |
+| `oberäknelig` | David | Svår att läsa: påstår ibland utan att titta och värderar ojämnt |
 | `kallhamrad` | Elsa | Räknar utan känslor; motståndarens liv väger som ett eget |
 | `beräknande` | Filip, Görel och Helge | Tålmodig som tålmodig, men motståndarens liv väger mer och svajet är litet: få syner, och de ska fällas på underlaget |
+| `listig` | Inga | Beräknande som `beräknande`, men en tvingad bluff läggs där en ärlig höjning skulle ligga: klivet avslöjar inte handen |
 
 Taktikerna är parade med spelarna i rollordning, inte efter parametrar. Skälet är
 mätningen: om varje taktik fick den spelare den passade bäst skulle taktik och

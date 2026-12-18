@@ -1263,11 +1263,11 @@ hela simulatorn och ligger i processminnet:
   medan skärmen visade slumpspelare — kvittot avslöjade det, inte gränssnittet.
 - Fliken Enskild spelare visar bara de aktiva spelarna.
 - `app._active` (`ActivePlayers`) nollställs vid omstart, så
-  `STANDARD_SPELARE` (axel, berit, cecilia, david, elsa) är med igen efter en
-  container-vila. Det är avsiktligt: ett gammalt urval som plötsligt styr en
+  `STANDARD_SPELARE` (axel, berit, cecilia, david, elsa, filip, görel, helge,
+  inga) är med igen efter en container-vila. Det är avsiktligt: ett gammalt urval som plötsligt styr en
   serie är svårare att förstå än att välja om.
 - Slumpspelarna (`slump1`–`slump4`) står i registret men är **inte** i
-  standardurvalet. Ett bord på nio spelare som default hade gjort varje serie
+  standardurvalet. Ett bord på tretton spelare som default hade gjort varje serie
   dyrare och långsammare utan att någon bett om det.
 - Simulatorn är fortfarande byggd för spelarna i registret. Att skala upp till
   godtyckligt antal profiler är ett eget steg, inte gjort här.
