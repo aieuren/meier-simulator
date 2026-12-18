@@ -1,4 +1,4 @@
-"""Härmningen: höjningens storlek ska inte avslöja handen.
+"""Trolig höjning: höjningens storlek ska inte avslöja handen.
 
 Regeln: den som måste bluffa säger annars alltid minsta klivet, och den som
 säger sanningen hoppar till sina tärningar. Skillnaden är hela läckan.
@@ -104,17 +104,17 @@ def test_den_ärliga_säger_ibland_mindre_än_hen_har():
     assert 0.4 < små / n < 0.6, f"{små / n:.2f} av gångerna"
 
 
-def test_den_som_bluffar_härmar_den_ärliga():
+def test_den_som_bluffar_säger_en_trolig_höjning():
     """En bluff ska kunna ligga högre än minsta klivet, som en ärlig höjning."""
     policy = _policy(1.0, frö=5)
     lagliga = rules.higher_options(FÖRRA)
     minsta = lagliga[-1]
     n = 2000
     # 41 är under 62, alltså måste spelaren bluffa.
-    härmningar = sum(
+    troliga = sum(
         policy.decide_claim(41, previous_claim=FÖRRA).claim != minsta for _ in range(n)
     )
-    assert 0.4 < härmningar / n < 0.6, f"{härmningar / n:.2f} av gångerna"
+    assert 0.4 < troliga / n < 0.6, f"{troliga / n:.2f} av gångerna"
 
 
 def test_vid_full_oforutsagbarhet_avslöjar_inte_storleken_handen():

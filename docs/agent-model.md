@@ -306,12 +306,12 @@ Skilj detta från `decide_claim`, där spelaren *har* sett tärningarna. Där s�
 spelaren vad tärningarna visar. Är det inte lagligt, för att ett högre påstående
 redan ligger, säger den minsta lagliga höjningen: `legal[-1]`.
 
-### Härmning — storleken ska inte avslöja handen
+### Trolig höjning — storleken ska inte avslöja handen
 
-Utan härmning är storleken på höjningen ett öppet brev. Den som måste bluffa tar
+Utan den troliga höjningen är storleken på höjningen ett öppet brev. Den som måste bluffa tar
 minsta klivet, för det är billigast. Den som säger sanningen hoppar till sina
-tärningar, för det är sant. Mätt i en serie på 200 matcher är ett kliv 89 % bluff
-och två kliv 4 %, så bordet kan läsa handen på storleken.
+tärningar, för det är sant. Ett kliv blir därför ett tecken på bluff och ett
+stort hopp ett tecken på sanning, och bordet kan bedöma handen på storleken.
 
 `_hide_raise` drar båda fallen mot samma mitt, med sannolikheten
 `unpredictability / 2`:
@@ -325,13 +325,7 @@ och två kliv 4 %, så bordet kan läsa handen på storleken.
 Hälften är den enda andel som gör de två lika vid 1. Då ger den ärliga
 `0,5 · minsta + 0,5 · tärningarna` och bluffaren `0,5 · minsta + 0,5 ·
 tärningslikt`, och tärningarna *är* det tärningslika. Vid 0 är skillnaden som
-störst, alltså beteendet före härmningen.
-
-Mätt som största skillnaden mellan de två fördelningarna, vid påståendet 62:
-
-| oförutsägbarhet | 0 | 0,25 | 0,5 | 1 |
-|---|---:|---:|---:|---:|
-| största skillnad | 0,83 | 0,63 | 0,43 | 0,00 |
+störst, alltså beteendet före den troliga höjningen.
 
 Meier är inget undantag. Den som har Meier döljer det som alla andra: vid full
 oförutsägbarhet sägs Meier hälften så ofta som kastet kommer, och resten av
@@ -341,17 +335,17 @@ vill betala den väljer en lägre oförutsägbarhet. Ett undantag för Meier vor
 tröskel som parametern inte kan uttrycka, och dessutom gjorde det just Meier till
 ett tecken — det kast som är mest värt att dölja.
 
-Öppningen härmar inte. Den har inget kliv att härma, och den som öppnar kan
-alltid säga sanningen, så där finns ingen tvingad bluff. Öppningens
+Öppningen ligger utanför regeln. Den har inget kliv att utgå från, och den som
+öppnar kan alltid säga sanningen, så där finns ingen tvingad bluff. Öppningens
 bluffrekvens styrs av `bluff_oppning`.
 
 ### Klivet når den som svarar
 
-Härmningen vore verkningslös om ingen kunde läsa klivet. Klivet är offentligt:
+Att dölja klivet vore verkningslöst om ingen kunde bedöma det. Klivet är offentligt:
 bordet ser både påståendet och vad som stod innan. Motorn räknar därför ut
 `kliv = rank(förra) - rank(claim)` och skickar det till den som ska svara, vid
 sidan av påståendet, livläget och vem som bär påståendet. Vid en öppning är
-klivet `None`, för där finns inget att läsa.
+klivet `None`, för där finns inget att bedöma.
 
 Spelaren väger klivet enligt fyra tal i taktiken:
 
@@ -515,8 +509,8 @@ värderingen styra. Samma sak gäller de andra två svaren.
 Terminering. Utan tvångsregel måste termineringen vila på något annat.
 Den gör det: påståendet är monotont stigande inom en omgång, och varje höjning närmar
 sig Meier. När Meier väl står på bordet är en syn så pass mycket bättre än att
-lägga sig att den blir vald. Uppmätt över 200 matcher (1 855 livsförluster)
-kom alla livsförluster ur en syn — ingen omgång tog slut på annat sätt. Motorn har
+lägga sig att den blir vald. I spelade serier har alla livsförluster kommit ur
+en syn — ingen omgång har tagit slut på annat sätt. Motorn har
 dessutom ett skyddsnät som tvingar fram en syn om en omgång drar ut på tiden.
 
 ### 5.3 En ärlig konsekvens av designen
@@ -879,9 +873,8 @@ BASE:s *sannolikhetsmodell* härleds analytiskt ur `FACE_WEIGHTS` (avsnitt 3) �
    har vi hittat ett fel i härledningen — vilket är precis vad en kontrollgrupp
    ska avslöja.
 
-Varför färsk data och inte de gamla loggarna: de 18 befintliga matcherna
-spelades av LLM-spelare, som bluffar mer (Meier 0,44–0,53) än de strategiska
-agenterna. Kalibrerar man BASE mot dem blir den för synbenägen mot
+Varför färsk data och inte de gamla loggarna: de spelades av LLM-spelare, som
+bluffar mer än de strategiska agenterna. Kalibrerar man BASE mot dem blir den för synbenägen mot
 strategiska motståndare och vinner sämre. Detta upptäcktes under fas 1 och är ett
 konkret exempel på varför frysning + färsk kalibrering är ett krav.
 
@@ -905,8 +898,8 @@ konkret exempel på varför frysning + färsk kalibrering är ett krav.
 
 ### 8.1 Fall: livelock när ingen synade
 
-Symptom: matcher med flera agenter tog aldrig slut (9 999 passningar, 1 478
-omgångar) och avbröts först av en hård gräns. Orsak: med `q` strax under
+Symptom: matcher med flera agenter tog aldrig slut och avbröts först av en hård
+gräns. Orsak: med `q` strax under
 syn-tröskeln synade ingen agent. påståendet nådde Meier, gick ett varv, och
 den som påstår slog om och började en ny omgång — utan att någon förlorade liv.
 
@@ -969,10 +962,7 @@ Cecilia, David och Elsa är samma kärna med **en** dimension lyft var, och samm
 motståndarprofilering. Deras inbördes jämförelse handlar därför bara om den
 dimension de lyfter: försiktighet, statistik eller oförutsägbarhet.
 
-Värdena är startpunkter. De kalibreras när vi utvärderar tillsammans. En
-självspelning utan LLM (400 matcher, fem spelare, baslinje 20 %) gav:
-Axel 31 %, Berit 28 %, Cecilia 22 %, David 19 %. Siffrorna gäller de fem
-nuvarande profilerna, med Axel och Berit på samma parametrar.
+Värdena är startpunkter. De kalibreras när vi utvärderar tillsammans.
 
 ### 9.1 Profil och speltaktik
 

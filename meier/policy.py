@@ -519,8 +519,9 @@ class BasePolicy:
         # ``shown`` när det är lagligt, annars minsta lagliga höjning (``legal[-1]``
         # är svagast, alltså den minsta höjningen över ``previous_claim``).
         safe = shown if shown in legal else legal[-1]
-        # Härmningen hör till höjningen. Öppningen har inget kliv att härma, och
-        # där finns ingen tvingad bluff: den som öppnar kan alltid säga sanningen.
+        # Trolig höjning gäller bara höjningen. Öppningen har inget kliv att utgå
+        # från, och där finns ingen tvingad bluff: den som öppnar kan alltid säga
+        # sanningen.
         if previous_claim is None:
             claim = safe
         else:

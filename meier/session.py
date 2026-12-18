@@ -663,7 +663,7 @@ class Session:
     def kliv_of(self, claim: int) -> int | None:
         """Hur många steg över det förra påståendet ``claim`` ligger.
 
-        ``None`` vid en öppning: där finns inget kliv att läsa.
+        ``None`` vid en öppning: där finns inget kliv att bedöma.
         """
         if self.previous_claim is None:
             return None

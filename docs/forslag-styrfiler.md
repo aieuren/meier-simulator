@@ -87,9 +87,8 @@ Ett värde i liv är ett förväntat livsöverskott: hur många liv draget i gen
 ger jämfört med ett annat drag. Bara skillnaden mellan två drag betyder något;
 nollpunkten är godtycklig. `synförsprång = 0,13` betyder alltså inte "13 % chans"
 utan att synen får drygt en åttondels liv i försprång: den väljs även när den ser
-så mycket sämre ut än att skicka vidare. Mätt på påstående 55 flyttar
-`synförsprång` syn-tröskeln från 0,39 (0,00) till 0,20 (0,22): högre värde, fler
-synar.
+så mycket sämre ut än att skicka vidare. Högre värde ger fler synar, och vid
+noll är synen bara värd att ta när den går klart plus.
 
 ### Rimliga värden
 
@@ -106,7 +105,7 @@ skruva, och varför. Kolumnen **koden** är den spärr som finns i dag; kolumnen
 | `bluff_oppning` | 0–1 | 0–0,5 | Ersätter tärningarna som tro på en öppning. 0,5 betyder att varannan öppning antas vara bluff, vilket redan är en stark misstanke; 1,0 betyder att spelaren synar varje öppning utan att tveka. |
 | `klivvikt` | 0–1 | 0–0,5 | Hur tungt klivet väger mot tärningarna och motståndarbilden. Vid 1 lyssnar spelaren bara på klivet och ignorerar tärningarna, vilket är fel: ett kliv säger något om hur påståendet restes, inte om hur starkt det är. Över 0,5 blir klivet viktigare än allt annat spelaren vet. |
 | `kliv_ett` | 0–1 | 0,5–0,95 | Tron att ett kliv är en bluff. Ett kliv är det billigaste sättet att bluffa, så talet ligger högt. Vid 0,5 synar spelaren ett kliv utan att tveka; vid 0,95 tror spelaren nästan säkert på bluff. |
-| `kliv_mellan` | 0–1 | 0–0,3 | Två eller tre kliv. Mellanläget: en bluff kan hamna här när bluffaren härmar, så talet ligger nära bordets vanliga bluffnivå. |
+| `kliv_mellan` | 0–1 | 0–0,3 | Två eller tre kliv. Mellanläget: en bluff kan hamna här när bluffaren säger en trolig höjning, så talet ligger nära bordets vanliga bluffnivå. |
 | `kliv_stort` | 0–1 | 0–0,2 | Fyra kliv eller mer. Ett stort hopp är dyrt att bluffa och vanligt när handen är stark, så talet ligger lågt. |
 | `synförsprång` | minst 0 | 0–2 | Läggs till synens värde. De värden som jämförs är förväntade livsöverskott på sin höjd ett par liv, så ett försprång över omkring 2 liv vinner varje jämförelse och talet slutar styra något. |
 | `synförsprång_per_försiktighet` | minst 0 | 0–4 | Multipliceras med `(0,5 - försiktighet)`, som aldrig är större än 0,5. Taket blir därför dubbelt mot `synförsprång`. |
@@ -148,7 +147,7 @@ Tre saker som är lätta att få fel, och som därför står uttryckligen:
    värderas slå mot minsta lagliga höjning, en gång av fem mot en slumpvis högre.
    Det påverkar bara *värdet* av att slå, aldrig påståendet: efter ett slag tittar
    spelaren alltid, och säger då det tärningarna visar, annars minsta höjning.
-   Härmningen kan sedan flytta båda fallen mot mitten, se `agent-model.md`.
+   En trolig höjning kan sedan flytta båda fallen mot mitten, se `agent-model.md`.
 3. **Fullt varv utan titt säger minsta höjning fyra gånger av fem** och en
    slumpvis högre en gång av fem. Sannolikheten att avstå titten är
    `avstå_titt_andel * oförutsägbarhet`, alltså 0,1 i dag.

@@ -41,7 +41,6 @@ här står bara termen och en rad om vad den är.
 | Genomskåda | Att kunna förutse en spelares drag ur mönstret. |
 | Gissning (`guessed`) | Bedömarens tro om en av motståndarens fyra egenskaper, en i taget. |
 | Grundtaktik (`BasePolicy`) | Den fasta räkneregeln som spelar när LLM:en är av. |
-| Härmning | Att en bluff läggs där en ärlig höjning skulle ligga, så att klivet inte avslöjar handen. |
 | Höja | Att säga ett strikt högre påstående än det som står. |
 | Kliv | Höjningens storlek: hur många steg över påståendet. Synligt för alla. |
 | Konfiguration | Ett byte av parametrar eller speltaktik för en spelare; sker mellan serier. |
@@ -77,9 +76,10 @@ här står bara termen och en rad om vad den är.
 | Svar (`response`) | Det spelaren svarar på ett påstående med: syna, skicka vidare eller slå. |
 | Syna (`decide_call`) | Att ifrågasätta påståendet; den som har fel tappar liv. |
 | Synförsprång (`synförsprång`) | Försprånget en syn får i livsvärde innan den jämförs med de andra svaren. |
-| Tal (`tal`) | De åtta talen i taktikfilen som styr formeln. |
+| Tal (`tal`) | Talen i taktikfilen som styr formeln och bedömningen av klivet. |
 | Titta | Att lyfta på locket och se sina egna tärningar. |
 | Tolka | Att LLM:en gör en bild av sammanställningen. |
+| Trolig höjning | En höjning som statistiken säger är trolig, så att klivet inte avslöjar handen. |
 | Tärningarna visar (`shown`) | Utfallet spelaren ser när den tittat. |
 | Undantag (`undantag`) | Regel i taktikfilen som prövas före formeln; första träffen gäller. |
 | Underspel | Ett påstående under spelarens egna tärningar: sant, men svagare än handen. |
