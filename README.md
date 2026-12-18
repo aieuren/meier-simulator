@@ -39,9 +39,10 @@ roller kan spela hela spel mot varandra.
     dem. Båda analysflikarna svarar med en LLM och kan rita diagram (stapel,
     linje eller tabell). De har också ett frågeverktyg där du kör frågan själv,
     utan modell.
-- Tolv spelare – Axel, Berit, Cecilia, David, Elsa, Filip, Görel, Helge och
-  Slumpen 1–4. Elva av dem är LLM-agenter som fattar sina egna beslut inom spelets regler. Axel är
-  referensen utan LLM. Slumpspelarna drar om sin profil för varje match.
+- Tretton spelare – Axel, Berit, Cecilia, David, Elsa, Filip, Görel, Helge, Inga
+  och Slumpen 1–4. Tolv av dem är LLM-agenter som fattar sina egna beslut inom
+  spelets regler. Axel är referensen utan LLM. Slumpspelarna drar om sin profil
+  för varje match.
 - Interaktiv spelsession – spelarna möter varandra i ett fullt flöde
   fram till en syn. Slumpen avgör ordningen och vem som börjar. Varje steg
   bekräftas med Ett drag, eller så körs flödet vidare med Till syn
@@ -147,15 +148,16 @@ Namnen på parametrarna är korta; här är vad de står för:
 |---|---|---|
 | `caution` | Försiktighet | Hur gärna spelaren undviker risk. Hög försiktighet ger färre synar |
 | `statistics_trust` | Statistiktilltro | Hur mycket spelaren styr sina beslut av sannolikheter |
-| `unpredictability` | Oförutsägbarhet | Hur mycket spelaren varierar sitt spel för att vara svår att genomskåda, bland annat hur väl höjningens storlek döljs |
+| `unpredictability` | Oförutsägbarhet | Hur mycket spelaren varierar sitt spel för att vara svår att genomskåda: svaj i värderingarna och chansen att avstå titten |
 | `opponent_profiling` | Motståndarprofilering | Hur mycket spelaren använder information om andras tidigare spel |
 
 Spelarna själva står i `profiler/<nyckel>.yaml`: namn, beskrivning, de fyra
 parametrarna och vilken speltaktik de följer. Speltaktiken står i
 `taktiker/<namn>.yaml`, bastaktiken i `taktiker/default.yaml`, och där ligger
-också de åtta tal som styr uträkningen. Ändrar du ett tal där ändras spelet vid
-nästa serie, utan kodändring; räkneregeln själv bor i `meier/policy.py`. Ett test kräver att filen och koden ger samma beslut, så
-att de inte kan glida isär.
+också de tal som styr uträkningen och flaggan `bluffkliv`. Ändrar du ett tal
+där ändras spelet vid nästa serie, utan kodändring; räkneregeln själv bor i
+`meier/policy.py`. Ett test kräver att filen och koden ger samma beslut, så att
+de inte kan glida isär.
 
 Bluffandet är **inte** en parameter, och grundtaktiken bluffar inte alls. Den
 säger vad tärningarna visar. Bluffar förekommer bara när regeln tvingar fram dem:
@@ -178,8 +180,8 @@ En spelare får aldrig veta en motståndares verkliga parametrar. Bedömaren
 
 Registret (`ROSTER`) sätter värdena. Det är två baslinjer (Axel, Berit), tre
 varianter som lyfter en dimension var (Cecilia, David, Elsa), två beräknande
-(Filip, Görel), en profil vid det uppmätta optimumet (Helge) och fyra
-slumpspelare:
+(Filip, Görel), en profil vid det uppmätta optimumet (Helge), en som skiljer sig
+från den i en enda sak (Inga) och fyra slumpspelare:
 
 | Nyckel | Namn | Försiktighet | Statistiktilltro | Oförutsägbarhet | Motståndarprofilering | LLM | Profil |
 |---|---|---:|---:|---:|---:|---|---|
@@ -191,6 +193,7 @@ slumpspelare:
 | `filip` | Filip | 0,502 | 0,479 | 0,318 | 0,42 | ja | Egen taktik (`beräknande`) |
 | `görel` | Görel | 0,4964 | 0,4842 | 0,3942 | 0,4028 | ja | Filips speltaktik (`beräknande`) |
 | `helge` | Helge | 0,35 | 0,40 | 0,10 | 0,05 | ja | Det uppmätta optimumet; `beräknande` |
+| `inga` | Inga | 0,35 | 0,40 | 0,10 | 0,05 | ja | Helges tal; `listig` lägger bluffen där en ärlig höjning skulle ligga |
 | `slump1` | Slumpen 1 | 0,50 | 0,50 | 0,50 | 0,50 | ja | Slumpspelare; drar om allt |
 | `slump2` | Slumpen 2 | 0,50 | 0,50 | 0,50 | 0,50 | ja | Slumpspelare; drar om allt |
 | `slump3` | Slumpen 3 | 0,50 | 0,50 | 0,50 | 0,50 | ja | Slumpspelare; drar om allt |
@@ -207,7 +210,7 @@ statistiktilltro kring 0,4, låg oförutsägbarhet och nästan ingen
 motståndarprofilering. Han spelar Filips och Görels speltaktik, så det som
 skiljer honom från dem är talen.
 
-Bilden byggs åt alla tio, även åt Axel och Berit. Vikten 0 betyder att bilden
+Bilden byggs åt alla elva, även åt Axel och Berit. Vikten 0 betyder att bilden
 aldrig lämnas till spelaren — den finns i loggen och i analysen, men spelet är
 oförändrat.
 
@@ -243,6 +246,10 @@ Samma tabell i klartext, som webbappen visar den:
   motståndarprofilering 40 %).
 - Helge – Tar gärna chanser, lutar åt känslan och spelar förutsägbart; bedömer
   motståndarna lite
+  (försiktighet 35 %, statistiktilltro 40 %, oförutsägbarhet 10 %,
+  motståndarprofilering 5 %).
+- Inga – Beräknande som Helge, men lägger bluffen där en ärlig höjning skulle
+  ligga; bedömer motståndarna lite
   (försiktighet 35 %, statistiktilltro 40 %, oförutsägbarhet 10 %,
   motståndarprofilering 5 %).
 - Slumpen 1–4 – mallen säger Väger risk mot vinst, väger in sannolikheter och
@@ -283,7 +290,7 @@ drogs (`slump`). Kvittot — fliken En match och fliken Matchserie — skriver u
 samma sak som ren text, att kopiera och spara.
 
 Slumpspelarna är inte med när appen startar. De klickas i i fliken Spelarna,
-så att en serie inte blir ett bord på tio spelare utan att någon bett om det.
+så att en serie inte blir ett bord på tretton spelare utan att någon bett om det.
 
 Axel har ingen LLM med flit — han är referensen som de andra mäts mot. Hans
 taktik innehåller ingen LLM. Däremot behöver hans enskilda drag inte

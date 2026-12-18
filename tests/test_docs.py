@@ -385,15 +385,14 @@ def test_agents_md_examples_use_real_roles():
 
 
 def test_om_meier_a_bluff_can_land_where_an_honest_raise_would():
-    """Dokumentet säger att bluffaren ibland lägger sig där en ärlig höjning skulle ligga.
+    """Dokumentet säger att en bluff kan läggas där en ärlig höjning skulle ligga.
 
     Utan det avslöjar storleken handen: minsta klivet blir ett tecken på bluff.
-    Testet kräver att en oförutsägbar regelspelare faktiskt lägger en bluff högre
-    än minsta höjningen ibland, att en helt förutsägbar aldrig gör det, och att
-    påståendet alltid är lagligt.
+    Testet kräver att taktiken ``tärning`` faktiskt lägger en bluff högre än
+    minsta höjningen ibland, att ``minsta`` aldrig gör det, och att påståendet
+    alltid är lagligt.
     """
     from meier import rules
-    from meier.agents.roster import make_rule_player
     from meier.policy import AgentParams, BasePolicy
 
     def bluffs(claim_över, varv: int = 300) -> tuple[int, int]:
@@ -414,18 +413,17 @@ def test_om_meier_a_bluff_can_land_where_an_honest_raise_would():
                     annat += 1
         return minsta_kliv, annat
 
-    elsa = make_rule_player("elsa")  # oförutsägbarhet 0,80
-    _, annat_elsa = bluffs(
-        lambda v: elsa.announce(divmod(v, 10), previous_claim=v).claim
+    gissande = BasePolicy(params=AgentParams(), bluffkliv="tärning")
+    _, annat_tärning = bluffs(
+        lambda v: gissande.decide_claim(v, previous_claim=v).claim
     )
-    assert annat_elsa > 0, "en oförutsägbar spelare ska lägga en bluff högre ibland"
+    assert annat_tärning > 0, "en bluff ska kunna ligga högre än minsta klivet"
 
-    # Ingen profil har oförutsägbarhet 0, så den byggs direkt.
-    förutsägbar = BasePolicy(params=AgentParams(unpredictability=0.0))
-    _, annat_noll = bluffs(
-        lambda v: förutsägbar.decide_claim(v, previous_claim=v).claim, varv=3
+    försiktig = BasePolicy(params=AgentParams(), bluffkliv="minsta")
+    _, annat_minsta = bluffs(
+        lambda v: försiktig.decide_claim(v, previous_claim=v).claim, varv=3
     )
-    assert annat_noll == 0, "en helt förutsägbar spelare ska alltid ta minsta klivet"
+    assert annat_minsta == 0, "utan flaggan ska bluffen alltid ta minsta klivet"
 
 
 def test_om_meier_round_terminology_matches_the_engine():

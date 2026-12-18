@@ -24,11 +24,16 @@ till förmån för profil.
 Punkterna som stod här är införda. De står kvar som en kort minneslista över
 vad som beslutades, inte som arbete som återstår.
 
-- **Härmning.** Höjningens storlek dras mot mitten i takt med
-  oförutsägbarheten, så att en bluff och en ärlig höjning inte går att skilja på
-  klivet. Bluffaren lägger sig ibland där en ärlig höjning skulle ha legat, och
-  den ärliga säger ibland mindre än hen har. Vid oförutsägbarhet 0 gäller det
-  gamla beteendet exakt. Se `docs/agent-model.md`, avsnittet om härmning.
+- **Trolig höjning.** En tvingad bluff läggs som taktiken säger: som minsta
+  klivet, den billigaste lögnen, eller dragen ur tärningarnas egen fördelning, så
+  att den inte går att skilja från en ärlig höjning på klivet. Valet är flaggan
+  `bluffkliv` i taktikfilen, inte ett tal i profilen. Samma flagga styr slaget
+  utan titt. Meier är inget undantag. Se `docs/agent-model.md`, avsnittet om
+  trolig höjning.
+- **Klivet når den som svarar.** Motorn skickar höjningens storlek till den som
+  ska svara, tillsammans med påståendet och livläget. Fyra tal i taktiken styr
+  hur tungt klivet väger, och alla står på noll, så beteendet är oförändrat tills
+  de sätts.
 - **Minne per serie.** Motståndarbilden hör till bordet och följer med mellan
   matcherna när serien körs med minne. Jämförelser ska göras mellan serier,
   inte mellan enskilda matcher.

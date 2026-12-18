@@ -355,23 +355,23 @@ def test_axel_reads_no_opponent():
 
 # -- Höjningens längd: två olika beslut, två olika regler ------------------
 
-def test_unseen_raise_is_minimum_without_unpredictability():
-    """Utan oförutsägbarhet är slaget utan att titta alltid minsta lagliga höjning.
+def test_unseen_raise_is_minimum_without_the_flag():
+    """Utan flaggan är slaget utan att titta alltid minsta lagliga höjning.
 
     Spelaren ser inte tärningarna, så det minsta steget är det säkraste. Det är
-    bara ``unpredictability`` som får agenten att hoppa högre.
+    taktikens ``bluffkliv`` som lägger påståendet någon annanstans.
     """
     opts = rules.higher_options(31)
-    p = BasePolicy(AgentParams(unpredictability=0.0))
+    p = BasePolicy(AgentParams(unpredictability=1.0))
     assert p.decide_raise(31).claim == opts[-1]
 
 
-def test_unpredictability_makes_unseen_raises_vary():
-    """En oförutsägbar agent ska inte alltid välja samma höjning."""
+def test_tärningslikt_slag_varierar_och_är_alltid_lagligt():
+    """Med ``tärning`` dras slagets påstående ur tärningarnas fördelning."""
     opts = rules.higher_options(31)
     claims = set()
     for _ in range(40):
-        p = BasePolicy(AgentParams(unpredictability=0.8))
+        p = BasePolicy(AgentParams(), bluffkliv="tärning")
         claims.add(p.decide_raise(31).claim)
     assert len(claims) > 1, "höjningen ska variera mellan anrop"
     assert claims <= set(opts), "alla höjningar ska vara lagliga"

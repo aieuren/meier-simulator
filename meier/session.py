@@ -506,6 +506,10 @@ class Session:
     #: öppningen ändrar bilden i bastaktiken (se ``policy.OPENING``); de övriga
     #: sparas för bedömningen.
     claim_situation: str = ""
+    #: Påståendet som det stående påståendet höjdes över, alltså klivet bakåt.
+    #: ``None`` vid en öppning. Alla påståenden är offentliga, så den som svarar
+    #: får veta klivet (se ``policy.BasePolicy.belief``).
+    previous_claim: int | None = None
     #: Valfri motståndarmodell. Motorn matar den med varje händelse i takt med
     #: att den blir offentlig, så en läsande agent bara ser det en riktig spelare
     #: skulle se. ``None`` = ingen spårning.
@@ -573,6 +577,7 @@ class Session:
         self.claimer = starter
         self.holder = starter
         self.pending_claim = None
+        self.previous_claim = None
         self.passed = []
         self._log_roll(
             player=self.players[starter].name,
@@ -655,6 +660,15 @@ class Session:
                 self.name_of(bearer_idx), was_bluff=was_bluff, kind=kind, claim=claim
             )
 
+    def kliv_of(self, claim: int) -> int | None:
+        """Hur många steg över det förra påståendet ``claim`` ligger.
+
+        ``None`` vid en öppning: där finns inget kliv att bedöma.
+        """
+        if self.previous_claim is None:
+            return None
+        return rules.rank(self.previous_claim) - rules.rank(claim)
+
     def _ask_decide(self, player, claim: int):
         """Fråga spelaren om ett påstående och skicka med vem som håller det.
 
@@ -666,6 +680,7 @@ class Session:
             lives=self.lives[self.actor],
             opponent=self.name_of(self.holder),
             situation=self.claim_situation,
+            kliv=self.kliv_of(claim),
         )
 
     # -- Vad bordet ser ----------------------------------------------------
@@ -933,6 +948,7 @@ class Session:
             player, dice, ann, action="påstå", previous_claim=None, unseen=False, actor_idx=self.actor
         )
         self.pending_claim = ann.claim
+        self.previous_claim = None
         self.claimer = self.actor
         self.holder = self.actor
         self.last_announcer = self.actor
@@ -984,6 +1000,7 @@ class Session:
             )
             self.pending_dice = dice
             self.pending_claim = ann.claim
+            self.previous_claim = claim
             self.claimer = self.actor
             self.holder = self.actor
             self.last_announcer = self.actor
@@ -1061,6 +1078,7 @@ class Session:
         )
         self.pending_dice = dice
         self.pending_claim = ann.claim
+        self.previous_claim = claim
         self.holder = self.claimer
         self.last_announcer = self.claimer
         self.claim_kind = "full_lap"

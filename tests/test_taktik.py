@@ -130,6 +130,37 @@ def test_dubblettnyckel_faller(tmp_path):
         _taktik(tmp_path, text)
 
 
+def test_bluffkliv_lases_ur_filen(tmp_path):
+    """Flaggan väljer väg för en tvingad bluff, och standarden är minsta klivet."""
+    assert _taktik(tmp_path, "taktik: default\n").bluffkliv == "minsta"
+    text = "taktik: default\nbluffkliv: tärning\n"
+    assert _taktik(tmp_path, text).bluffkliv == "tärning"
+
+
+def test_okant_bluffkliv_faller(tmp_path):
+    text = "taktik: default\nbluffkliv: slump\n"
+    with pytest.raises(TaktikFel, match="bluffkliv"):
+        _taktik(tmp_path, text)
+
+
+def test_flaggan_ger_samma_spel_som_talet_gav(tmp_path):
+    """En fil med flaggan ger exakt de beslut koden ger med samma flagga."""
+    taktik = _taktik(tmp_path, "taktik: default\nbluffkliv: tärning\n")
+    ur_filen = policy.BasePolicy(
+        AXELS_PARAMS, tal=taktik.tal, bluffkliv=taktik.bluffkliv, rng=random.Random(4)
+    )
+    direkt = policy.BasePolicy(
+        AXELS_PARAMS, tal=taktik.tal, bluffkliv="tärning", rng=random.Random(4)
+    )
+    for previous in (None, *rules.RANKING):
+        for shown in rules.RANKING:
+            if previous is not None and not rules.higher_options(previous):
+                continue
+            a = ur_filen.decide_claim(shown, previous_claim=previous)
+            b = direkt.decide_claim(shown, previous_claim=previous)
+            assert (a.action, a.claim) == (b.action, b.claim)
+
+
 def test_fel_regelversion_faller(tmp_path):
     text = "taktik: default\nregler: meier-1999-01\n"
     with pytest.raises(TaktikFel, match="meier-1999-01"):

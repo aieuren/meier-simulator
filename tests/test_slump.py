@@ -28,8 +28,8 @@ def test_de_fyra_slumpspelarna_finns_och_ar_markerade():
         assert profil.slump is True
         assert profil.name == f"Slumpen {i}"
         assert profil.role.slump is True
-    # De fem vanliga spelarna är inte slumpspelare.
-    for nyckel in ("axel", "berit", "cecilia", "david", "elsa"):
+    # De vanliga spelarna är inte slumpspelare.
+    for nyckel in ("axel", "berit", "cecilia", "david", "elsa", "helge", "inga"):
         assert ROSTER[nyckel].slump is False
 
 
@@ -39,6 +39,7 @@ def test_dragningen_ger_tal_i_spannet_och_en_av_taktikerna():
         "beräknande",
         "default",
         "kallhamrad",
+        "listig",
         "misstänksam",
         "oberäknelig",
         "tålmodig",

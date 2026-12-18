@@ -160,7 +160,7 @@ def test_decide_cannot_raise_over_meier():
     assert decision.claim is None
 
 
-def test_roster_has_the_eight_players_and_the_four_slump_players():
+def test_roster_has_the_nine_players_and_the_four_slump_players():
     assert set(ROSTER) == {
         "axel",
         "berit",
@@ -170,6 +170,7 @@ def test_roster_has_the_eight_players_and_the_four_slump_players():
         "filip",
         "görel",
         "helge",
+        "inga",
         "slump1",
         "slump2",
         "slump3",
@@ -253,7 +254,7 @@ def test_decide_signature_cannot_take_dice():
     params = set(inspect.signature(MeierPlayerAgent.decide).parameters)
     # ``situation`` är hur påståendet restes, alltså något bordet ser. Tärningarna
     # får aldrig dit: då skulle den som svarar kunna läsa av sin egen bägare.
-    assert params == {"self", "claim", "lives", "opponent", "situation"}, (
+    assert params == {"self", "claim", "lives", "opponent", "situation", "kliv"}, (
         f"decide har fått nya parametrar: {params}. Om tärningarna läggs till "
         "bryts regeln att skicka vidare sker utan att syna."
     )

@@ -60,6 +60,7 @@ def test_the_ordinary_players_are_active_by_default():
         "filip",
         "görel",
         "helge",
+        "inga",
     ]
     assert data["all"] == role_keys()
     assert "slump1" in data["all"] and "slump1" not in data["active"]
@@ -87,6 +88,7 @@ def test_roles_endpoint_marks_active_players():
         "filip": False,
         "görel": False,
         "helge": False,
+        "inga": False,
         "slump1": False,
         "slump2": False,
         "slump3": False,

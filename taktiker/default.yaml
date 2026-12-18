@@ -5,9 +5,9 @@ taktik: default
 regler: meier-2026-12
 beskrivning: >
   Väger de tre svaren mot varandra och tar det som ger mest i förväntade liv. På
-  sin egen tur säger spelaren vad tärningarna visar så länge det är lagligt, eller
-  mindre när oförutsägbarheten ska dölja handen, och bluffar bara när reglerna
-  tvingar fram en höjning. Bastaktiken ligger först: nya taktiker jämförs mot den.
+  sin egen tur säger spelaren vad tärningarna visar så länge det är lagligt, och
+  bluffar bara när reglerna tvingar fram en höjning: då tar den minsta klivet, den
+  billigaste lögnen. Bastaktiken ligger först: nya taktiker jämförs mot den.
 
 tal:
   # Andelar, 0–1.

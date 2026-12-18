@@ -1,4 +1,4 @@
-"""De fem speltaktikerna: att de går att läsa och att de skiljer sig.
+"""De sju speltaktikerna: att de går att läsa och att de skiljer sig.
 
 Proven mäter inte spel. De ser till att en fil är läsbar, att två taktiker inte
 är samma taktik i förklädnad, och att en LLM-spelare får olika text beroende på
@@ -43,9 +43,15 @@ def test_de_fyra_nya_skiljer_sig_fran_bastaktiken():
 
 
 def test_ingen_taktik_ar_en_kopia_av_en_annan():
+    """Två taktiker är samma taktik bara om både talen och flaggan är lika.
+
+    ``listig`` har ``beräknande``s tal med flit: den skiljer sig i flaggan, och
+    det är hela poängen med paret Helge/Inga.
+    """
     sedda: dict[tuple, str] = {}
     for path in FILER:
-        nyckel = tuple(sorted(_tal(ladda_taktik(path)).items()))
+        taktik = ladda_taktik(path)
+        nyckel = (tuple(sorted(_tal(taktik).items())), taktik.bluffkliv)
         assert nyckel not in sedda, f"{path.stem} är samma taktik som {sedda[nyckel]}"
         sedda[nyckel] = path.stem
 
@@ -71,6 +77,21 @@ def test_axel_behaller_bastaktiken_och_de_andra_har_egna():
         k for k, p in ROSTER.items() if not p.slump and p.taktik.namn == "beräknande"
     )
     assert delare == ["filip", "görel", "helge"]
+
+
+def test_inga_ar_helge_med_en_enda_skillnad():
+    """Paret Helge/Inga mäter flaggan och inget annat.
+
+    Samma fyra tal, samma undantag, samma tal i taktiken. Det enda som skiljer är
+    ``bluffkliv``, så en serie med båda svarar på vad det är värt att dölja klivet.
+    """
+    helge, inga = ROSTER["helge"], ROSTER["inga"]
+    assert helge.params == inga.params
+    assert helge.taktik.namn != inga.taktik.namn
+    assert _tal(helge.taktik) == _tal(inga.taktik)
+    assert helge.taktik.undantag == inga.taktik.undantag
+    assert helge.taktik.bluffkliv == "minsta"
+    assert inga.taktik.bluffkliv == "tärning"
 
 
 def test_en_llm_spelare_far_olika_text_for_olika_taktiker():

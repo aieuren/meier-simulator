@@ -1,12 +1,12 @@
-# Den oberäknelige: går inte att läsa, och det är poängen.
+# Den oberäknelige: svår att läsa, och det är poängen.
 # Räkneregeln bor i meier/policy.py; den här filen äger talen.
 # Vad talen betyder och rimliga intervall: docs/forslag-styrfiler.md avsnitt 4.
 
 taktik: oberäknelig
 regler: meier-2026-12
 beskrivning: >
-  Går inte att läsa. Påstår ibland utan att titta och värderar medvetet 
-  ojämnt, så att två nästan lika bra drag byts ut mot varandra. Ingen kan 
+  Svår att läsa. Påstår ibland utan att titta och värderar medvetet ojämnt, så
+  att två nästan lika bra drag byts ut mot varandra. Motståndaren har svårt att
   räkna ut vad spelaren gör härnäst, och det är poängen.
 
 tal:

@@ -80,7 +80,9 @@ class StrategicAgent(Agent):
         #: Taktiken som underlag. Modellen får läsa den, men aldrig överta den.
         self.taktik = taktik
         self.tracker = tracker
-        self.policy = policy or BasePolicy(params)
+        self.policy = policy or BasePolicy(
+            params, bluffkliv=taktik.bluffkliv if taktik else "minsta"
+        )
         self.reader = reader or make_reader(
             weight=params.opponent_profiling, llm=llm, owner=role.name
         )
@@ -651,22 +653,26 @@ class StrategicAgent(Agent):
         lives: int = 3,
         opponent: str | None = None,
         situation: str | None = None,
+        kliv: int | None = None,
     ) -> ActionDecision:
         """Svara på ett påstående. Spelaren ser inte sina egna tärningar här.
 
         ``situation`` säger hur påståendet restes, och vid öppningen ändrar det
-        bilden: se :meth:`meier.policy.BasePolicy.belief`.
+        bilden: se :meth:`meier.policy.BasePolicy.belief`. ``kliv`` är hur många
+        steg över det förra påståendet det ligger. Alla påståenden är offentliga,
+        så spelaren får veta det.
         """
         if not rules.is_valid_value(claim):
             raise ValueError(f"{claim} är inte ett giltigt påstående")
         choices = legality.response_actions(claim=claim)
-        context = self._response_context(claim, lives, choices, opponent, situation)
+        context = self._response_context(claim, lives, choices, opponent, situation, kliv)
         if self.llm is None:
             decision = self.policy.decide_response(
                 claim,
                 lives=lives,
                 opponent_q=self._opponent_prior(claim, opponent),
                 situation=situation,
+                kliv=kliv,
             )
             action, reason = decision.action, decision.reason
             options = list(decision.options)
@@ -729,6 +735,7 @@ class StrategicAgent(Agent):
         choices: list[str],
         opponent: str | None,
         situation: str | None = None,
+        kliv: int | None = None,
     ) -> str:
         delar = [
             "SITUATIONEN",
@@ -736,6 +743,8 @@ class StrategicAgent(Agent):
             f"Du har {lives} liv kvar.",
             self._opponent_note(opponent),
         ]
+        if kliv is not None:
+            delar.append(f"Påståendet ligger {kliv} kliv över det som stod innan.")
         hur = self._situation_note(opponent, situation)
         if hur:
             delar.append(hur)

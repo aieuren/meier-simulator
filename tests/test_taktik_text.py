@@ -25,6 +25,15 @@ def _default() -> Taktik:
     return get_profile("berit").taktik
 
 
+def _mening(nyckel: str, tal: Tal) -> str:
+    """Meningen med talet ifyllt, oavsett om den räknar i andel eller i liv."""
+    mall = MENINGAR[nyckel][2]
+    varde = getattr(tal, nyckel)
+    if "{p}" in mall:
+        return mall.format(p=round(varde * 100))
+    return mall.format(v=f"{varde:.2f}".replace(".", ","))
+
+
 def test_varje_tal_ar_antingen_med_i_prompten_eller_utelamnat_med_skal():
     # Ett nytt tal i Tal får inte kunna smyga in i prompten, eller ut ur den.
     alla = {f.name for f in fields(Tal)}
@@ -38,20 +47,13 @@ def test_prompten_sager_samma_sak_som_taktikfliken():
     # Samma meningar, alltså kan gränssnittet och prompten inte glida isär.
     text = taktik_text(_default())
     for nyckel in TILL_PROMPTEN:
-        mening = MENINGAR[nyckel][2]
-        varde = getattr(_default().tal, nyckel)
-        if "{p}" in mening:
-            assert mening.format(p=round(varde * 100)) in text
-        else:
-            assert mening.format(v=f"{varde:.2f}".replace(".", ",")) in text
+        assert _mening(nyckel, _default().tal) in text
 
 
 def test_trosklarna_ar_inte_med():
     text = taktik_text(_default())
     for nyckel in BARA_MEKANIK:
-        mening = MENINGAR[nyckel][2]
-        varde = getattr(_default().tal, nyckel)
-        assert mening.format(v=f"{varde:.2f}".replace(".", ",")) not in text
+        assert _mening(nyckel, _default().tal) not in text
 
 
 def test_beskrivningen_ar_med_ordagrant():

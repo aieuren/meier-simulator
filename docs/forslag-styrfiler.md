@@ -40,9 +40,11 @@ taktik: default
 regler: meier-2026-12
 beskrivning: >
   Väger de tre svaren mot varandra och tar det som ger mest i förväntade liv.
-  På sin egen tur säger den vad tärningarna visar så länge det är lagligt, eller
-  mindre när oförutsägbarheten ska dölja handen, och bluffar bara när reglerna
-  tvingar fram en höjning. Den är bastaktiken som nya taktiker jämförs mot.
+  På sin egen tur säger den vad tärningarna visar så länge det är lagligt, och
+  bluffar bara när reglerna tvingar fram en höjning: då tar den minsta klivet, den
+  billigaste lögnen. Den är bastaktiken som nya taktiker jämförs mot.
+
+bluffkliv: minsta
 
 tal:
   # Andelar, 0–1.
@@ -58,8 +60,9 @@ tal:
 undantag: []
 ```
 
-Alla åtta talen har dagens värden som standard, så en fil som utelämnar ett tal
-spelar som i dag.
+Alla talen har dagens värden som standard, så en fil som utelämnar ett tal
+spelar som i dag. Flaggan `bluffkliv` har också ett standardvärde, och det är
+`minsta`.
 
 ## 4. Talen
 
@@ -70,17 +73,25 @@ spelar som i dag.
 | `avstå_titt_andel` | andel | 0,5 | Hur stor del av oförutsägbarheten som styr chansen att avstå titten |
 | `annans_liv_vikt` | andel | 0,5 | Ett liv som en motståndare förlorar räknas som denna andel av ett eget |
 | `bluff_oppning` | andel | 0,0 | Så ofta spelaren räknar med att en öppning är en bluff |
+| `klivvikt` | andel | 0,0 | Hur tungt klivet väger i tron på att påståendet är falskt. 0 = klivet används inte |
+| `kliv_ett` | andel | 0,0 | Så ofta ett kliv över det förra påståendet är en bluff |
+| `kliv_mellan` | andel | 0,0 | Samma sak för två eller tre kliv |
+| `kliv_stort` | andel | 0,0 | Samma sak för fyra kliv eller mer |
 | `synförsprång` | liv | 0,13 | Försprånget en syn får: så mycket sämre än alternativen den får se ut och ändå väljas. Högre värde ger fler synar |
 | `synförsprång_per_försiktighet` | liv | 0,10 | Hur mycket försprånget minskar per steg i försiktighet över 0,5, och ökar under. Högre värde gör en försiktig spelare mer återhållsam |
 | `svaj_i_liv` | liv | 0,15 | Så mycket får värderingarna svaja vid full oförutsägbarhet |
+
+`kliv_ett`, `kliv_mellan` och `kliv_stort` är en kurva över höjningens storlek:
+den som svarar får veta hur många steg över det förra påståendet det står, och
+kurvan säger hur mycket det talar för bluff. De fyra klivtalen hör ihop. Är
+`klivvikt` noll används ingen av dem, och då spelar kurvan ingen roll.
 
 Ett värde i liv är ett förväntat livsöverskott: hur många liv draget i genomsnitt
 ger jämfört med ett annat drag. Bara skillnaden mellan två drag betyder något;
 nollpunkten är godtycklig. `synförsprång = 0,13` betyder alltså inte "13 % chans"
 utan att synen får drygt en åttondels liv i försprång: den väljs även när den ser
-så mycket sämre ut än att skicka vidare. Mätt på påstående 55 flyttar
-`synförsprång` syn-tröskeln från 0,39 (0,00) till 0,20 (0,22): högre värde, fler
-synar.
+så mycket sämre ut än att skicka vidare. Högre värde ger fler synar, och vid
+noll är synen bara värd att ta när den går klart plus.
 
 ### Rimliga värden
 
@@ -95,6 +106,10 @@ skruva, och varför. Kolumnen **koden** är den spärr som finns i dag; kolumnen
 | `avstå_titt_andel` | 0–1 | 0–1 | Chansen att avstå titten är talet gånger oförutsägbarheten. Hela spannet är meningsfullt: 1,0 ger avstå varje gång, men bara för en spelare med full oförutsägbarhet. |
 | `annans_liv_vikt` | större än 0 och högst 1 | 0,2–1,0 | Vikten på den sida av kalkylen där motståndaren förlorar ett liv. Under 0,2 blir motståndarens liv nästan värdelöst och spelaren synar nästan aldrig; 1,0 är spelets egen syn, där bådas liv väger lika. |
 | `bluff_oppning` | 0–1 | 0–0,5 | Ersätter tärningarna som tro på en öppning. 0,5 betyder att varannan öppning antas vara bluff, vilket redan är en stark misstanke; 1,0 betyder att spelaren synar varje öppning utan att tveka. |
+| `klivvikt` | 0–1 | 0–0,5 | Hur tungt klivet väger mot tärningarna och motståndarbilden. Vid 1 lyssnar spelaren bara på klivet och ignorerar tärningarna, vilket är fel: ett kliv säger något om hur påståendet restes, inte om hur starkt det är. Över 0,5 blir klivet viktigare än allt annat spelaren vet. |
+| `kliv_ett` | 0–1 | 0,5–0,95 | Tron att ett kliv är en bluff. Ett kliv är det billigaste sättet att bluffa, så talet ligger högt. Vid 0,5 synar spelaren ett kliv utan att tveka; vid 0,95 tror spelaren nästan säkert på bluff. |
+| `kliv_mellan` | 0–1 | 0–0,3 | Två eller tre kliv. Mellanläget: en bluff kan hamna här när bluffaren säger en trolig höjning, så talet ligger nära bordets vanliga bluffnivå. |
+| `kliv_stort` | 0–1 | 0–0,2 | Fyra kliv eller mer. Ett stort hopp är dyrt att bluffa och vanligt när handen är stark, så talet ligger lågt. |
 | `synförsprång` | minst 0 | 0–2 | Läggs till synens värde. De värden som jämförs är förväntade livsöverskott på sin höjd ett par liv, så ett försprång över omkring 2 liv vinner varje jämförelse och talet slutar styra något. |
 | `synförsprång_per_försiktighet` | minst 0 | 0–4 | Multipliceras med `(0,5 - försiktighet)`, som aldrig är större än 0,5. Taket blir därför dubbelt mot `synförsprång`. |
 | `svaj_i_liv` | minst 0 | 0–1 | Svajet ska kunna bryta en jämn värdering, inte ersätta den. Är det större än skillnaderna det ska bryta, alltså ett par liv, blir draget slumpmässigt i stället för värderat. |
@@ -131,14 +146,32 @@ Tre saker som är lätta att få fel, och som därför står uttryckligen:
 1. **Svajet är en enda dragning per beslut.** Samma tal läggs på `syna` och
    `slå` och dras av från `skicka`. Drar man tre olika blir spelaren mer
    slumpmässig än i dag.
-2. **Höjningen som `slå` värderas mot är oftast den minsta.** Fyra gånger av fem
-   värderas slå mot minsta lagliga höjning, en gång av fem mot en slumpvis högre.
-   Det påverkar bara *värdet* av att slå, aldrig påståendet: efter ett slag tittar
-   spelaren alltid, och säger då det tärningarna visar, annars minsta höjning.
-   Härmningen kan sedan flytta båda fallen mot mitten, se `agent-model.md`.
-3. **Fullt varv utan titt säger minsta höjning fyra gånger av fem** och en
-   slumpvis högre en gång av fem. Sannolikheten att avstå titten är
-   `avstå_titt_andel * oförutsägbarhet`, alltså 0,1 i dag.
+2. **Höjningen som `slå` värderas mot följer `bluffkliv`.** Med `minsta` värderas
+   slå alltid mot den minsta lagliga höjningen, med `tärning` mot ett tärningslikt
+   påstående. Det påverkar både värdet av att slå och påståendet spelaren sedan
+   säger, för det är samma väg som :meth:`decide_raise` tar.
+3. **Fullt varv utan titt följer samma flagga.** Sannolikheten att avstå titten
+   är `avstå_titt_andel * oförutsägbarhet`, alltså 0,1 i dag, och påståendet
+   läggs sedan som `bluffkliv` säger.
+
+### Flaggan `bluffkliv`
+
+En tvingad bluffhöjning måste läggas någonstans. Flaggan väljer väg, och den är
+inte ett tal: den säger *vilken* fördelning påståendet dras ur, inte hur mycket.
+
+| Värde | Vad en tvingad bluff blir | Priset |
+|---|---|---|
+| `minsta` | Den minsta lagliga höjningen, alltså den billigaste lögnen | Klivet avslöjar bluffen |
+| `tärning` | Ett påstående ur tärningarnas egen fördelning över de lagliga påståendena, alltså samma fördelning som en ärlig höjning har | Ett högre falskt påstående synas oftare, så bluffen kostar fler liv |
+
+Flaggan styr också slaget utan titt: den som skakar och inte tittar lägger sitt
+påstående på samma sätt, så att ett slag utan titt inte går att skilja från ett
+med. Oförutsägbarheten rör den inte alls — den styr svajet i värderingarna och
+chansen att avstå titten.
+
+De fyra `kliv`-talen är den svarandes tro, inte höjarens regel. En spelare som vet
+att motståndaren använder `tärning` har inget kliv att bedöma och ska sätta
+`klivvikt` lågt; annars mäter spelaren en skillnad som flaggan har tagit bort.
 
 Talens namn är tagna ur synarens perspektiv: `l_win` är vad synaren vinner och
 `l_lose` vad synaren förlorar. I `skicka` bär spelaren själv påståendet, och

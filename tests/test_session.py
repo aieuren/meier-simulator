@@ -877,13 +877,16 @@ def test_pass_is_unseen_the_dice_never_reach_the_chooser():
 
     assert len(seen_calls) > 100, "för få beslut för att testet ska betyda något"
     for call in seen_calls:
-        # ``situation`` är hur påståendet restes, alltså något bordet ser.
-        assert set(call) == {"claim", "lives", "opponent", "situation"}, (
+        # ``situation`` är hur påståendet restes och ``kliv`` hur stort det var:
+        # båda är något bordet ser. Tärningarna är det inte.
+        assert set(call) == {"claim", "lives", "opponent", "situation", "kliv"}, (
             f"beslutsmottagaren fick mer än bordet ser: {sorted(call)}. "
             "Tärningarna får aldrig nå den som väljer handling – att titta är att syna."
         )
         assert isinstance(call["claim"], int)
         assert rules.is_valid_value(call["claim"])
+        if call["kliv"] is not None:
+            assert call["kliv"] >= 1, "ett kliv är en höjning, alltså minst ett steg"
 
 
 def test_pass_moves_call_responsibility_to_the_passer():

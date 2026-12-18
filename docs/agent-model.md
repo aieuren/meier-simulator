@@ -304,41 +304,69 @@ new_bid = higher[−(steps + 1)]            # 0 steg = minsta höjningen
 
 Skilj detta från `decide_claim`, där spelaren *har* sett tärningarna. Där säger
 spelaren vad tärningarna visar. Är det inte lagligt, för att ett högre påstående
-redan ligger, säger den minsta lagliga höjningen: `legal[-1]`.
+redan ligger, måste den höja ändå: det är en tvingad bluff, och hur den läggs
+står i avsnittet nedan.
 
-### Härmning — storleken ska inte avslöja handen
+### Trolig höjning — storleken ska inte avslöja handen
 
-Utan härmning är storleken på höjningen ett öppet brev. Den som måste bluffa tar
-minsta klivet, för det är billigast. Den som säger sanningen hoppar till sina
-tärningar, för det är sant. Mätt i en serie på 200 matcher är ett kliv 89 % bluff
-och två kliv 4 %, så bordet kan läsa handen på storleken.
+Utan den troliga höjningen är storleken på höjningen ett öppet brev. Den som
+måste bluffa tar minsta klivet, för det är billigast. Den som säger sanningen
+hoppar till sina tärningar, för det är sant. Ett kliv blir därför ett tecken på
+bluff och ett stort hopp ett tecken på sanning, och bordet kan bedöma handen på
+storleken.
 
-`_hide_raise` drar båda fallen mot samma mitt, med sannolikheten
-`unpredictability / 2`:
+En bluff är tvingad: den som inte kan säga sanningen måste ändå höja. Hur den
+läggs är ett val, och valet står i taktikfilen som `bluffkliv`:
 
-- **Bluffaren** tar ett tärningslikt tal i stället för minsta klivet. Talet dras
-  ur `OUTCOME_P`, villkorad på de lagliga påståendena — alltså precis den
-  fördelning en ärlig höjning har. Meier är med bland de möjliga.
-- **Den ärliga** tar minsta klivet i stället för sina tärningar, alltså säger
-  mindre än hen har.
+- **`minsta`** — bluffen är den minsta lagliga höjningen. Den billigaste lögnen,
+  för ett lägre falskt påstående synas mer sällan. Priset är att klivet avslöjar
+  den.
+- **`tärning`** — bluffen dras ur `OUTCOME_P`, villkorad på de lagliga
+  påståendena. Det är precis den fördelning en ärlig höjning har, så de två går
+  inte att skilja på storleken, vid vilken oförutsägbarhet som helst. Priset är
+  att ett högre falskt påstående synas oftare, så bluffen kostar fler liv.
 
-Hälften är den enda andel som gör de två lika vid 1. Då ger den ärliga
-`0,5 · minsta + 0,5 · tärningarna` och bluffaren `0,5 · minsta + 0,5 ·
-tärningslikt`, och tärningarna *är* det tärningslika. Vid 0 är skillnaden som
-störst, alltså beteendet före härmningen.
+Den ärliga säger alltid vad tärningarna visar. Den behöver inte dölja något, för
+det är bluffen som ska se ut som den.
 
-Mätt som största skillnaden mellan de två fördelningarna, vid påståendet 62:
+Samma flagga styr slaget utan titt. Den som skakar och inte tittar lägger sitt
+påstående på samma sätt, så att ett slag utan titt inte går att skilja från ett
+med. Tidigare drog den vägen likformigt över alla steg medan den sedda bluffen
+drog ur tärningarnas fördelning, alltså två olika svansar för samma spelare.
 
-| oförutsägbarhet | 0 | 0,25 | 0,5 | 1 |
-|---|---:|---:|---:|---:|
-| största skillnad | 0,83 | 0,63 | 0,43 | 0,04 |
+Meier är inget undantag. Med `tärning` kan en bluff landa på Meier lika väl som
+på något annat tärningslikt påstående, och den som har Meier säger det. Ett
+undantag för Meier vore en tröskel som flaggan inte kan uttrycka.
 
-Resten vid 1 är Meier-undantaget: den som har Meier säger Meier. Att ge bort ett
-visst kast är inget sätt att dölja handen, och kastet kommer en gång av 36.
-
-Öppningen härmar inte. Den har inget kliv att härma, och den som öppnar kan
-alltid säga sanningen, så där finns ingen tvingad bluff. Öppningens
+Öppningen ligger utanför regeln. Den har inget kliv att utgå från, och den som
+öppnar kan alltid säga sanningen, så där finns ingen tvingad bluff. Öppningens
 bluffrekvens styrs av `bluff_oppning`.
+
+### Klivet når den som svarar
+
+Att dölja klivet vore verkningslöst om ingen kunde bedöma det. Klivet är offentligt:
+bordet ser både påståendet och vad som stod innan. Motorn räknar därför ut
+`kliv = rank(förra) - rank(claim)` och skickar det till den som ska svara, vid
+sidan av påståendet, livläget och vem som bär påståendet. Vid en öppning är
+klivet `None`, för där finns inget att bedöma.
+
+Spelaren väger klivet enligt fyra tal i taktiken:
+
+```
+q = statistik * motståndarbild + (1 - statistik) * tärningarna
+q = klivvikt * klivkurva(kliv) + (1 - klivvikt) * q
+```
+
+`klivkurva` har tre klasser: ett kliv, två till tre, och fyra eller fler.
+`klivvikt` 0 betyder att klivet inte används, och det är standardvärdet: tills
+talen sätts spelar bordet som förut. Kurvan är samma linjära blandning som
+`statistics_trust` redan gör mellan tärningar och bedömning, och av samma skäl:
+den går att räkna på för hand och den kan inte ge ett värde utanför 0–1.
+
+Ett kliv säger något om hur påståendet restes, inte om hur starkt det är. Därför
+ska `klivvikt` vara klart under 1. Vid 1 lyssnar spelaren bara på klivet och
+glömmer tärningarna, och då synar hen ett kliv på 31 lika gärna som ett kliv på
+66.
 
 ### Beslut 3 — Syna eller skicka (ser dem inte)
 
@@ -484,8 +512,8 @@ värderingen styra. Samma sak gäller de andra två svaren.
 Terminering. Utan tvångsregel måste termineringen vila på något annat.
 Den gör det: påståendet är monotont stigande inom en omgång, och varje höjning närmar
 sig Meier. När Meier väl står på bordet är en syn så pass mycket bättre än att
-lägga sig att den blir vald. Uppmätt över 200 matcher (1 855 livsförluster)
-kom alla livsförluster ur en syn — ingen omgång tog slut på annat sätt. Motorn har
+lägga sig att den blir vald. I spelade serier har alla livsförluster kommit ur
+en syn — ingen omgång har tagit slut på annat sätt. Motorn har
 dessutom ett skyddsnät som tvingar fram en syn om en omgång drar ut på tiden.
 
 ### 5.3 En ärlig konsekvens av designen
@@ -848,9 +876,8 @@ BASE:s *sannolikhetsmodell* härleds analytiskt ur `FACE_WEIGHTS` (avsnitt 3) �
    har vi hittat ett fel i härledningen — vilket är precis vad en kontrollgrupp
    ska avslöja.
 
-Varför färsk data och inte de gamla loggarna: de 18 befintliga matcherna
-spelades av LLM-spelare, som bluffar mer (Meier 0,44–0,53) än de strategiska
-agenterna. Kalibrerar man BASE mot dem blir den för synbenägen mot
+Varför färsk data och inte de gamla loggarna: de spelades av LLM-spelare, som
+bluffar mer än de strategiska agenterna. Kalibrerar man BASE mot dem blir den för synbenägen mot
 strategiska motståndare och vinner sämre. Detta upptäcktes under fas 1 och är ett
 konkret exempel på varför frysning + färsk kalibrering är ett krav.
 
@@ -874,8 +901,8 @@ konkret exempel på varför frysning + färsk kalibrering är ett krav.
 
 ### 8.1 Fall: livelock när ingen synade
 
-Symptom: matcher med flera agenter tog aldrig slut (9 999 passningar, 1 478
-omgångar) och avbröts först av en hård gräns. Orsak: med `q` strax under
+Symptom: matcher med flera agenter tog aldrig slut och avbröts först av en hård
+gräns. Orsak: med `q` strax under
 syn-tröskeln synade ingen agent. påståendet nådde Meier, gick ett varv, och
 den som påstår slog om och började en ny omgång — utan att någon förlorade liv.
 
@@ -924,6 +951,7 @@ explicita parametrar, aldrig av namnet.
 | Filip | `filip` | 0,502 | 0,479 | 0,318 | 0,42 | ja | Beräknande; egen taktik |
 | Görel | `görel` | 0,4964 | 0,4842 | 0,3942 | 0,4028 | ja | Beräknande; Filips speltaktik med egna tal |
 | Helge | `helge` | 0,35 | 0,40 | 0,10 | 0,05 | ja | Beräknande; talen är det uppmätta optimumet |
+| Inga | `inga` | 0,35 | 0,40 | 0,10 | 0,05 | ja | Helges tal; taktiken `listig` döljer klivet |
 
 Axel är basmodellen (BASE): utan motståndarbild och utan LLM. Han är referensen — de
 andra jämförs mot honom, och han får förlora ofta. Han är avsiktligt "good
@@ -938,10 +966,13 @@ Cecilia, David och Elsa är samma kärna med **en** dimension lyft var, och samm
 motståndarprofilering. Deras inbördes jämförelse handlar därför bara om den
 dimension de lyfter: försiktighet, statistik eller oförutsägbarhet.
 
-Värdena är startpunkter. De kalibreras när vi utvärderar tillsammans. En
-självspelning utan LLM (400 matcher, fem spelare, baslinje 20 %) gav:
-Axel 31 %, Berit 28 %, Cecilia 22 %, David 19 %. Siffrorna gäller de fem
-nuvarande profilerna, med Axel och Berit på samma parametrar.
+Inga har Helges tal och skiljer sig i en enda sak: taktiken `listig` lägger en
+tvingad bluff där en ärlig höjning skulle ligga, i stället för på minsta klivet.
+Paret Helge/Inga mäter därför vad det är värt att dölja klivet, med allt annat
+lika. Det är samma grepp som Axel/Berit och Cecilia/David/Elsa, men för flaggan
+i stället för för motorn eller en dimension.
+
+Värdena är startpunkter. De kalibreras när vi utvärderar tillsammans.
 
 ### 9.1 Profil och speltaktik
 
@@ -970,14 +1001,17 @@ Speltaktiken är tre saker:
 
 - **Formeln** — hur draget räknas fram. Den bor i koden. Dagens `BasePolicy` är
   bastaktiken `default`: den väger syna, skicka och slå mot varandra.
-- **Talen** — åtta tal som styr formeln, i `taktiker/<namn>.yaml`. Fem är
+- **Talen** — tolv tal som styr formeln, i `taktiker/<namn>.yaml`. Nio är
   andelar, tre är liv. Ändra ett tal och
   spelet ändras, utan kodändring. Ett uttrycksspråk i filen sköts upp: det finns
   bara en formel, och en parser för en formel kostar mer än den ger.
+- **Flaggan** — `bluffkliv` väljer hur en tvingad bluffhöjning läggs, som
+  minsta klivet eller dragen ur tärningarnas egen fördelning. Den är inte ett
+  tal, för den väljer väg och mängden följer av valet.
 - **Undantagen** — en platt lista i samma fil, för det formeln inte kan uttrycka
   ("ett liv kvar mot 11: syna"). Den första regeln som stämmer gäller.
 
-Sex taktiker finns. De fem utöver bastaktiken är fem skolor, inte fem grader
+Sju taktiker finns. De sex utöver bastaktiken är sex skolor, inte sex grader
 av samma sak:
 
 | Taktik | Spelare | Skolan |
@@ -985,9 +1019,10 @@ av samma sak:
 | `default` | Axel | Väger syna, skicka och slå jämnt mot varandra |
 | `tålmodig` | Berit | Bär hellre påståendet än betalar för att bli av med det, och synar aldrig Meier |
 | `misstänksam` | Cecilia | Utgår från att en höjning är en bluff och synar tidigt |
-| `oberäknelig` | David | Går inte att läsa: påstår ibland utan att titta och värderar ojämnt |
+| `oberäknelig` | David | Svår att läsa: påstår ibland utan att titta och värderar ojämnt |
 | `kallhamrad` | Elsa | Räknar utan känslor; motståndarens liv väger som ett eget |
 | `beräknande` | Filip, Görel och Helge | Tålmodig som tålmodig, men motståndarens liv väger mer och svajet är litet: få syner, och de ska fällas på underlaget |
+| `listig` | Inga | Beräknande som `beräknande`, men en tvingad bluff läggs där en ärlig höjning skulle ligga: klivet avslöjar inte handen |
 
 Taktikerna är parade med spelarna i rollordning, inte efter parametrar. Skälet är
 mätningen: om varje taktik fick den spelare den passade bäst skulle taktik och

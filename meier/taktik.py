@@ -31,6 +31,20 @@ REGLER = "meier-2026-12"
 #: Handlingarna ett undantag får välja mellan när spelaren svarar på ett påstående.
 HANDLINGAR = ("syna", "skicka", "slå")
 
+#: Hur en tvingad bluffhöjning läggs, alltså när tärningarna inte räcker till.
+#: ``minsta`` tar den minsta lagliga höjningen, den billigaste lögnen.
+#: ``tärning`` drar ur tärningarnas egen fördelning över de lagliga påståendena,
+#: alltså samma fördelning som en ärlig höjning har.
+BLUFFKLIV = ("minsta", "tärning")
+
+#: Vad flaggan betyder, som en mening till gränssnittet.
+BLUFFKLIV_MENINGAR = {
+    "minsta": "En tvingad bluffhöjning är den minsta lagliga höjningen, alltså "
+    "den billigaste lögnen. Klivet avslöjar den.",
+    "tärning": "En tvingad bluffhöjning dras ur tärningarnas egen fördelning, "
+    "alltså samma fördelning som en ärlig höjning har. Klivet avslöjar den inte.",
+}
+
 #: Namnen som finns i omfånget när spelaren svarar på ett påstående. Tärningarna
 #: finns med flit inte här: den som svarar har inte tittat.
 OMFÅNG = (
@@ -55,12 +69,15 @@ class TaktikFel(ValueError):
 
 @dataclass(frozen=True)
 class Tal:
-    """De åtta tal som styr :class:`~meier.policy.BasePolicy`.
+    """De tolv tal som styr :class:`~meier.policy.BasePolicy`.
 
-    Fem är andelar mellan 0 och 1. Tre är liv: ett förväntat livsöverskott, där
+    Nio är andelar mellan 0 och 1. Tre är liv: ett förväntat livsöverskott, där
     bara skillnaden mellan två drag betyder något — nollpunkten är godtycklig.
     Standardvärdet är dagens spel, så en fil som utelämnar ett tal beter sig som
     förut.
+
+    De fyra sista styr bedömningen av klivet. ``klivvikt`` 0 betyder att klivet
+    inte används, och då spelar kurvan ingen roll.
     """
 
     synförsprång: float = 0.13
@@ -71,6 +88,24 @@ class Tal:
     avstå_titt_andel: float = 0.5
     annans_liv_vikt: float = 0.5
     bluff_oppning: float = 0.0
+    klivvikt: float = 0.0
+    kliv_ett: float = 0.0
+    kliv_mellan: float = 0.0
+    kliv_stort: float = 0.0
+
+    def klivkurva(self, kliv: int) -> float:
+        """Tron att påståendet är falskt, givet hur stort klivet var.
+
+        Tre klasser: ett kliv, två till tre, och fyra eller fler. En bluff som tar
+        minsta klivet syns på storleken; en som dras ur tärningarnas fördelning gör
+        det inte. Kurvan är spelarens tro om hur mycket klivet betyder. Värdena är
+        andelar, inte liv.
+        """
+        if kliv <= 1:
+            return self.kliv_ett
+        if kliv <= 3:
+            return self.kliv_mellan
+        return self.kliv_stort
 
     def __post_init__(self) -> None:
         for fält in fields(self):
@@ -84,6 +119,10 @@ class Tal:
             "synchans_lägst",
             "synchans_högst",
             "bluff_oppning",
+            "klivvikt",
+            "kliv_ett",
+            "kliv_mellan",
+            "kliv_stort",
         ):
             if getattr(self, namn) > 1.0:
                 raise TaktikFel(f"talet {namn!r} ska ligga mellan 0 och 1")
@@ -91,6 +130,13 @@ class Tal:
             raise TaktikFel(
                 "talet 'annans_liv_vikt' ska vara större än 0 och högst 1: "
                 "en motståndares liv får väga mindre än ett eget, men inte noll"
+            )
+        if self.klivvikt > 0.0 and not (
+            self.kliv_ett or self.kliv_mellan or self.kliv_stort
+        ):
+            raise TaktikFel(
+                "klivvikt kräver en kurva: sätt kliv_ett, kliv_mellan och "
+                "kliv_stort, annars blir varje påstående säkert sant"
             )
         if self.synchans_lägst > self.synchans_högst:
             raise TaktikFel(
@@ -145,6 +191,8 @@ class Taktik:
     beskrivning: str = ""
     tal: Tal = field(default_factory=Tal)
     undantag: tuple[Undantag, ...] = ()
+    #: Hur en tvingad bluffhöjning läggs, en av :data:`BLUFFKLIV`.
+    bluffkliv: str = "minsta"
     regler: str = REGLER
     path: Path | None = None
 
@@ -289,12 +337,26 @@ def _ladda_undantag(data: Any, path: Path) -> list[Undantag]:
     return ut
 
 
+def _ladda_bluffkliv(data: Any, path: Path) -> str:
+    if data is None:
+        return "minsta"
+    namn = str(data).strip().lower()
+    if namn not in BLUFFKLIV:
+        raise TaktikFel(
+            f"{path}: bluffkliv {data!r} är okänt. Kända är: {', '.join(BLUFFKLIV)}"
+        )
+    return namn
+
+
 def ladda_taktik(path: str | Path) -> Taktik:
     """Läs en taktikfil och pröva den mot formatet."""
     path = Path(path)
     data = _läs_yaml(path)
     _kräv_kända(
-        data, {"taktik", "regler", "beskrivning", "tal", "undantag"}, path, "taktiken"
+        data,
+        {"taktik", "regler", "beskrivning", "tal", "undantag", "bluffkliv"},
+        path,
+        "taktiken",
     )
     version = str(data.get("regler") or REGLER)
     if version != REGLER:
@@ -307,6 +369,7 @@ def ladda_taktik(path: str | Path) -> Taktik:
         beskrivning=str(data.get("beskrivning") or "").strip(),
         tal=_ladda_tal(data.get("tal"), path),
         undantag=tuple(_ladda_undantag(data.get("undantag"), path)),
+        bluffkliv=_ladda_bluffkliv(data.get("bluffkliv"), path),
         regler=version,
         path=path,
     )
@@ -384,6 +447,27 @@ MENINGAR: dict[str, tuple[str, str, str]] = {
         "andel",
         "Spelaren räknar med att en öppning är en bluff i {p} % av fallen.",
     ),
+    "klivvikt": (
+        "Klivvikt",
+        "andel",
+        "Klivet flyttar tron på att påståendet är falskt med {p} % vikt. "
+        "Noll betyder att klivet inte används.",
+    ),
+    "kliv_ett": (
+        "Ett kliv",
+        "andel",
+        "Ett kliv över det förra påståendet är en bluff i {p} % av fallen.",
+    ),
+    "kliv_mellan": (
+        "Två till tre kliv",
+        "andel",
+        "Två eller tre kliv över det förra påståendet är en bluff i {p} % av fallen.",
+    ),
+    "kliv_stort": (
+        "Fyra kliv eller mer",
+        "andel",
+        "Fyra kliv eller mer över det förra påståendet är en bluff i {p} % av fallen.",
+    ),
     "synförsprång": (
         "Synförsprång",
         "liv",
@@ -418,6 +502,10 @@ ORDNING = (
     "avstå_titt_andel",
     "annans_liv_vikt",
     "bluff_oppning",
+    "klivvikt",
+    "kliv_ett",
+    "kliv_mellan",
+    "kliv_stort",
     "synförsprång",
     "synförsprång_per_försiktighet",
     "svaj_i_liv",
@@ -457,6 +545,10 @@ TILL_PROMPTEN = (
 #: Talen som stannar i mekaniken, med skälet. De är trösklar och amplituder i
 #: formeln; som text blir de regler modellen följer i stället för att spela.
 BARA_MEKANIK = {
+    "klivvikt": "hur tungt klivet väger i tron, inte en egenskap modellen resonerar om",
+    "kliv_ett": "en andel i tron, inte en regel modellen följer",
+    "kliv_mellan": "en andel i tron, inte en regel modellen följer",
+    "kliv_stort": "en andel i tron, inte en regel modellen följer",
     "synförsprång": "försprång i formeln, inte en egenskap modellen kan resonera om",
     "synförsprång_per_försiktighet": "samma försprång skalat med försiktigheten",
     "svaj_i_liv": "slumpens storlek i liv; modellen värderar inte i liv",
@@ -475,6 +567,7 @@ def taktik_text(taktik: "Taktik") -> str:
     beskrivning = " ".join(taktik.beskrivning.split())
     if beskrivning:
         delar.append(beskrivning)
+    delar.append(BLUFFKLIV_MENINGAR[taktik.bluffkliv])
     for rad in tal_rader(taktik.tal):
         if rad["nyckel"] in TILL_PROMPTEN:
             delar.append(rad["mening"])

@@ -579,25 +579,32 @@ använde. Den skickade ingen situation och drev isär från `Session`. Den är b
 The docs used to claim "the raise is always one step, never more". That is true
 of exactly one of the two decisions. Keep them apart:
 
-- `decide_claim(shown)` — claimer *has* seen the dice. The plain rule is: claim
-  `shown` if legal, otherwise the smallest legal raise. Since the härmning
-  decision (2026-11-26) `unpredictability` moves both cases toward the middle,
-  with probability `unpredictability / 2` each: a bluffer claims a dice-like
-  value (drawn from `OUTCOME_P` over the legal claims) instead of the smallest
-  raise, and an honest player takes the smallest raise instead of `shown`. At 0
-  the plain rule holds exactly. Half is the only share that makes the two
-  distributions identical at 1; see `docs/agent-model.md`.
-- `decide_raise(claim)` — shake without a look, dice unseen. The minimum legal raise is
-  safest. With probability `unpredictability` the agent instead picks a random
-  higher option (up to Meier), so it cannot be read as "always the minimum".
-  There is no "true level" to sit just above when the dice are unknown.
+- `decide_claim(shown)` — claimer *has* seen the dice. Claim `shown` if legal
+  (an opening always is). Otherwise the raise is forced, and the tactic's
+  `bluffkliv` flag picks the path: `minsta` takes the smallest legal raise (the
+  cheapest lie, readable on the step), `tärning` draws from `OUTCOME_P` over the
+  legal claims — the same distribution an honest raise has, so the step carries
+  no information. No share, no `unpredictability`: the flag is the whole choice.
+  See `docs/agent-model.md`.
+- `decide_raise(claim)` — shake without a look, dice unseen. Follows the *same*
+  flag, so a blind raise looks like a looked-at one. It used to draw uniformly
+  over the steps, driven by `unpredictability`; that was the asymmetry, and it is
+  gone. There is no "true level" to sit just above when the dice are unknown.
 
-Measured before the härmning, on 200 no-LLM matches: one step 89 % bluff, two
-steps 4 %. After, on 40 matches: one step 75 %, two steps 19 %. The table is
-still readable because the profiles' unpredictability is low (0.1–0.8); at 1 the
-two distributions are identical by construction.
+`unpredictability` now only drives `jitter()` (the noise on the three values) and
+`decide_full_lap()` (`avstå_titt_andel`). It does not touch the claim, and it
+should not: a raise size is a tactic, not a personality. Do not reintroduce a
+share that mixes the two paths — a mixture is what made half the bluffs sit on
+one step regardless of whether anyone could read them.
 
-Guarded by `tests/test_harmning.py` and
+The step is public, and since 2026-11-26 the engine passes it to whoever has to
+answer: `Session.kliv_of` computes `rank(previous_claim) - rank(claim)` and
+`decide(..., kliv=...)` carries it to `policy.belief`, which blends it in through
+`Tal.klivvikt` and the three-class curve `kliv_ett/kliv_mellan/kliv_stort`. All
+four default to 0, so the behaviour is unchanged until a tactic sets them. Meier
+is not exempt from the troliga höjningen.
+
+Guarded by `tests/test_trolig_hojning.py`, `tests/test_klivbedomning.py` and
 `tests/test_docs.py::test_om_meier_does_not_claim_raises_are_always_one_step`.
 
 ## Forced raise (full lap) = a fresh shake too (gotcha)
@@ -719,12 +726,11 @@ Filen är råden till en människa som ska spela vid ett bord: åtta punkter, sk
 av en läsare som fick materialet utan att veta vilken spelare det kom ifrån. De
 står ordagrant; `test_spela_meier_keeps_the_eight_points` kräver nummer 1–8.
 
-Efter råden står varifrån de kommer (profilen Helge, 22,8 % vinster på 1 000
-matcher) och en tabell över vad siffrorna stödjer. Tabellen är poängen: punkt 2,
-"ta minsta steget", går inte att belägga. Vinnaren tog minsta möjliga steg i bara
-25 % av sina påståenden, lägst av alla, medan de som gjorde det i 58 % av fallen
-vann 7 och 16 %. Skriv inte om punkt 2 till en sanning utan en mätning som bär
-den. Punkt 4 är inte prövad alls.
+Efter råden står varifrån de kommer (profilen Helge) och en tabell över vad
+siffrorna stödjer. Tabellen är poängen: punkt 2, "ta minsta steget", går inte att
+belägga — vinnaren tog minsta möjliga steg mer sällan än de som förlorade. Skriv
+inte om punkt 2 till en sanning utan en mätning som bär den. Punkt 4 är inte
+prövad alls.
 
 Två saker att hålla i minnet när texten används. Råd 8 om att spela likadant
 gäller ett bord där nästan ingen modellerade någon annan; människor gör det. Och
@@ -1257,11 +1263,11 @@ hela simulatorn och ligger i processminnet:
   medan skärmen visade slumpspelare — kvittot avslöjade det, inte gränssnittet.
 - Fliken Enskild spelare visar bara de aktiva spelarna.
 - `app._active` (`ActivePlayers`) nollställs vid omstart, så
-  `STANDARD_SPELARE` (axel, berit, cecilia, david, elsa) är med igen efter en
-  container-vila. Det är avsiktligt: ett gammalt urval som plötsligt styr en
+  `STANDARD_SPELARE` (axel, berit, cecilia, david, elsa, filip, görel, helge,
+  inga) är med igen efter en container-vila. Det är avsiktligt: ett gammalt urval som plötsligt styr en
   serie är svårare att förstå än att välja om.
 - Slumpspelarna (`slump1`–`slump4`) står i registret men är **inte** i
-  standardurvalet. Ett bord på nio spelare som default hade gjort varje serie
+  standardurvalet. Ett bord på tretton spelare som default hade gjort varje serie
   dyrare och långsammare utan att någon bett om det.
 - Simulatorn är fortfarande byggd för spelarna i registret. Att skala upp till
   godtyckligt antal profiler är ett eget steg, inte gjort här.
@@ -1320,8 +1326,14 @@ contain win rates, bluff frequencies, match lengths or any other result of a
 simulation run – those belong in a report, and they age. It may describe
 construction: dice weights, reading caps, roster parameters. `tests/test_docs.py`
 enforces the boundary (`test_om_meier_describes_the_machine_not_its_results`).
-`docs/agent-model.md` is the place for measurements, because its reader tunes
-the model and needs them.
+`docs/agent-model.md` explains the model. It must not quote rates from an
+earlier run — how often a raise was a bluff, how often a player won, what a
+threshold measured, how many life losses a series produced. Those numbers go
+stale the moment a rule or a tactic changes, and a reader cannot tell an old
+figure from a current one. What stays is what comes from the game itself: dice
+weights, exact probabilities, parameter values, and statements of the form "this
+is what the code does". When a number is needed, measure it in the app and say
+which game it measured. The same rule applies to `README.md` and to this file.
 
 `docs/regler/granskning.md` records the rule audit: 19 checks, each measured
 in running code. It documents one known deviation – the engine accepts a
@@ -1998,9 +2010,10 @@ python3 -m meier.cli match axel berit cecilia david --count 200 \
     --no-llm --out /tmp/meier_eval.jsonl
 ```
 
-Baseline (400 matches, four players, chance 25 %): Axel 31 %, Berit 28 %,
-Cecilia 22 %, David 19 %. David is weakest despite (or because of) the highest
-`statistics_trust`; the flat-prior baseline reads the claim level less.
+David is the weakest of the four despite (or because of) the highest
+`statistics_trust`; the flat-prior baseline reads the claim level less. Measure
+the standing with the command above instead of quoting a table here: the numbers
+go stale as soon as a tactic or a rule changes.
 
 ## Två analysflikar: Matchanalys och Simuleringsanalys (2026-11-26)
 
