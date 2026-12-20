@@ -1985,6 +1985,16 @@ gone — replaced by four neutral-named players in `meier/agents/roster.py`:
 - The opponent model is now wired into the engine. `Session.tracker` feeds
   the shared `OpponentTracker` as events become public; `make_players()` gives
   every reading player the same tracker (one shared view of the table).
+- The tactic's `minne` sets how far back the picture reads: an integer is the
+  number of recent reveals per opponent, an omitted key means the whole series
+  (today's behaviour). The reader does not shorten the table — it reads through
+  `OpponentTracker.windowed(minne)`, a view whose `stats` hold only the last
+  reveals, and always writes the assessment on the real tracker. `windowed(None)`
+  returns the tracker itself, so the default path costs nothing. The window
+  covers *reveals* only: claims, answers and call outcomes stay cumulative,
+  because they are the table's public count, not a reading of honesty. Do not
+  turn this into a "recency" weight — a window is not an ordering, and ordering
+  is still under *Inte nu* in `docs/att-gora.md`.
 - Monkeypatch seam: `play_match` builds agents through `match._new_agents` (any
   switch on) or `match._new_agents_no_llm` (both off). Tests patch `_new_agents`
   and `_new_agents_no_llm`. `tests/test_analysis.py` patches `_new_agents` in an
