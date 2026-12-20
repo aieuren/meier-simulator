@@ -1,11 +1,13 @@
-# Helges tal och Helges taktik, med ett enda tillägg: minnet. Bilden av
+# Davids tal och Davids taktik, med ett enda tillägg: minnet. Bilden av
 # motståndarna byggs bara på de senaste avslöjandena, i stället för hela serien.
-# Johan finns för att jämföra just det mot Helge, med allt annat lika.
+# Johan finns för att jämföra just det mot David, med allt annat lika. David är
+# den spelare där bilden väger tyngst (profilering 0,8), så paret mäter minnet
+# där det faktiskt styr dragen.
 profil: johan
 namn: Johan
-beskrivning: Beräknande som Helge, men minns bara de senaste avslöjandena om varandra.
-försiktighet: 0.35
-statistiktilltro: 0.4
-oförutsägbarhet: 0.1
-motståndarprofilering: 0.05
+beskrivning: Statistisk som David, men minns bara de senaste avslöjandena om varandra.
+försiktighet: 0.5
+statistiktilltro: 0.8
+oförutsägbarhet: 0.2
+motståndarprofilering: 0.8
 speltaktik: färskt

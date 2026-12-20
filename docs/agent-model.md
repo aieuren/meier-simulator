@@ -957,7 +957,7 @@ explicita parametrar, aldrig av namnet.
 | Görel | `görel` | 0,4964 | 0,4842 | 0,3942 | 0,4028 | ja | Beräknande; Filips speltaktik med egna tal |
 | Helge | `helge` | 0,35 | 0,40 | 0,10 | 0,05 | ja | Beräknande; talen är det uppmätta optimumet |
 | Inga | `inga` | 0,35 | 0,40 | 0,10 | 0,05 | ja | Helges tal; taktiken `listig` döljer klivet |
-| Johan | `johan` | 0,35 | 0,40 | 0,10 | 0,05 | ja | Helges tal; taktiken `färskt` minns bara de senaste avslöjandena |
+| Johan | `johan` | 0,50 | 0,80 | 0,20 | 0,80 | ja | Davids tal; taktiken `färskt` minns bara de senaste avslöjandena |
 
 Axel är basmodellen (BASE): utan motståndarbild och utan LLM. Han är referensen — de
 andra jämförs mot honom, och han får förlora ofta. Han är avsiktligt "good
@@ -978,13 +978,12 @@ Paret Helge/Inga mäter därför vad det är värt att dölja klivet, med allt a
 lika. Det är samma grepp som Axel/Berit och Cecilia/David/Elsa, men för flaggan
 i stället för för motorn eller en dimension.
 
-Johan har samma tal och samma taktik som Helge, med ett enda tillägg: `minne: 20`.
-Bilden av motståndarna byggs då på de senaste avslöjandena i stället för hela
-serien. Paret Helge/Johan mäter vad det är värt att glömma, med allt annat lika.
-Läs paret med ett förbehåll: Helges profilering är 0,05, alltså nästan ingen
-motståndarbild, så skillnaden mellan dem blir liten av konstruktion. Vill man
-mäta minnets värde där bilden faktiskt styr ska paret i stället byggas på en
-spelare med hög profilering.
+Johan har samma tal och samma taktik som David, med ett enda tillägg:
+`minne: 20`. Bilden av motståndarna byggs då på de senaste avslöjandena i
+stället för hela serien. Paret David/Johan mäter vad det är värt att glömma, med
+allt annat lika. Paret ligger hos David med flit: hans profilering är 0,8, den
+högsta i registret, så bilden får styra dragen och minnet har något att göra.
+Samma par på Helge (profilering 0,05) skulle mäta nästan ingenting.
 
 Värdena är startpunkter. De kalibreras när vi utvärderar tillsammans.
 
@@ -1037,7 +1036,7 @@ av samma sak:
 | `kallhamrad` | Elsa | Räknar utan känslor; motståndarens liv väger som ett eget |
 | `beräknande` | Filip, Görel och Helge | Tålmodig som tålmodig, men motståndarens liv väger mer och svajet är litet: få syner, och de ska fällas på underlaget |
 | `listig` | Inga | Beräknande som `beräknande`, men en tvingad bluff läggs där en ärlig höjning skulle ligga: klivet avslöjar inte handen |
-| `färskt` | Johan | Beräknande som `beräknande`, men bilden av motståndarna byggs bara på de senaste avslöjandena (`minne: 20`) |
+| `färskt` | Johan | Oberäknelig som `oberäknelig`, men bilden av motståndarna byggs bara på de senaste avslöjandena (`minne: 20`) |
 
 Taktikerna är parade med spelarna i rollordning, inte efter parametrar. Skälet är
 mätningen: om varje taktik fick den spelare den passade bäst skulle taktik och
