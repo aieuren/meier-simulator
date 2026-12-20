@@ -101,6 +101,7 @@ _ORDNING = (
     "görel",
     "helge",
     "inga",
+    "johan",
     "slump1",
     "slump2",
     "slump3",

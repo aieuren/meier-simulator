@@ -62,6 +62,7 @@ STANDARD_SPELARE = (
     "görel",
     "helge",
     "inga",
+    "johan",
 )
 
 

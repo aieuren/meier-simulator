@@ -1,0 +1,30 @@
+# Den färska: beräknande som förut, men bilden av motståndarna byggs bara på
+# de senaste avslöjandena. Minnet är det enda som skiljer från `beräknande`.
+# Räkneregeln bor i meier/policy.py; den här filen äger talen och minnet.
+# Vad talen betyder och rimliga intervall: docs/forslag-styrfiler.md avsnitt 4.
+
+taktik: färskt
+regler: meier-2026-12
+beskrivning: >
+  Räknar som beräknande och bär påståendet likadant, men minns bara de senaste
+  avslöjandena om varje motståndare. En spelare som bluffade i början av kvällen
+  får alltså en ny chans, och en som skärpte sig syns som skärpt.
+
+minne: 20
+
+tal:
+  # Andelar, 0–1.
+  synchans_lägst:                0.05    # så ofta synas ett lågt påstående
+  synchans_högst:                0.30    # så ofta synas Meier
+  avstå_titt_andel:              0.25    # andel av oförutsägbarheten som styr chansen att avstå titten
+  annans_liv_vikt:               0.40    # en motståndares liv väger mindre än ett eget
+  bluff_oppning:                 0.02    # så ofta en öppning är en bluff
+
+  # Liv. Ett värde är ett förväntat livsöverskott; bara skillnader betyder något.
+  synförsprång:                  0.05    # försprånget en syn får; mellan föräldrarnas
+  synförsprång_per_försiktighet: 0.20    # ...och försprånget minskar när försiktigheten stiger över 0,5
+  svaj_i_liv:                    0.055   # så mycket får värderingarna svaja vid full oförutsägbarhet
+
+undantag:
+  - när: "påståendet är 21"
+    gör: skicka

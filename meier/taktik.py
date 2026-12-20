@@ -42,6 +42,13 @@ BLUFFKLIV = ("minsta", "tärning")
 #: som finns sparat.
 MINNE_TAK = 400
 
+#: Vad minnet betyder, som en mening till gränssnittet och prompten. ``{n}``
+#: blir antalet avslöjade påståenden.
+MINNE_MENING = (
+    "Du minns de senaste {n} avslöjade påståendena om varje motståndare, "
+    "inte hela kvällen."
+)
+
 #: Vad flaggan betyder, som en mening till gränssnittet.
 BLUFFKLIV_MENINGAR = {
     "minsta": "En tvingad bluffhöjning är den minsta lagliga höjningen, alltså "
@@ -601,6 +608,8 @@ def taktik_text(taktik: "Taktik") -> str:
     if beskrivning:
         delar.append(beskrivning)
     delar.append(BLUFFKLIV_MENINGAR[taktik.bluffkliv])
+    if taktik.minne is not None:
+        delar.append(MINNE_MENING.format(n=taktik.minne))
     for rad in tal_rader(taktik.tal):
         if rad["nyckel"] in TILL_PROMPTEN:
             delar.append(rad["mening"])
