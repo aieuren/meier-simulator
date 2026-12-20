@@ -161,7 +161,7 @@ ett nödvändigt ont i spelet, inte en egenskap att skruva på.
 | **Görel** | 0,4964 | 0,4842 | 0,3942 | 0,4028 | ja | Filips speltaktik. |
 | **Helge** | 0,35 | 0,40 | 0,10 | 0,05 | ja | Beräknande. Talen kommer ur en simuleringsstudie. |
 | **Inga** | 0,35 | 0,40 | 0,10 | 0,05 | ja | Helges tal, men taktiken lägger bluffen där en ärlig höjning skulle ligga. |
-| **Johan** | 0,35 | 0,40 | 0,10 | 0,05 | ja | Helges tal och taktik, men minnet sträcker sig bara över de senaste avslöjandena. |
+| **Johan** | 0,50 | 0,80 | 0,20 | 0,80 | ja | Davids tal och taktik, men minnet sträcker sig bara över de senaste avslöjandena. |
 | **Slumpen 1** | 0,50 | 0,50 | 0,50 | 0,50 | ja | Slumpspelare. Allt dras om vid spel. |
 | **Slumpen 2** | 0,50 | 0,50 | 0,50 | 0,50 | ja | Slumpspelare. Allt dras om vid spel. |
 | **Slumpen 3** | 0,50 | 0,50 | 0,50 | 0,50 | ja | Slumpspelare. Allt dras om vid spel. |

@@ -180,9 +180,9 @@ En spelare får aldrig veta en motståndares verkliga parametrar. Bedömaren
 
 Registret (`ROSTER`) sätter värdena. Det är två baslinjer (Axel, Berit), tre
 varianter som lyfter en dimension var (Cecilia, David, Elsa), två beräknande
-(Filip, Görel), en profil vid det uppmätta optimumet (Helge), två som skiljer sig
-från den i en enda sak (Inga i bluffens väg, Johan i minnets längd) och fyra
-slumpspelare:
+(Filip, Görel), en profil vid det uppmätta optimumet (Helge), två par som skiljer
+sig i en enda sak (Inga från Helge i bluffens väg, Johan från David i minnets
+längd) och fyra slumpspelare:
 
 | Nyckel | Namn | Försiktighet | Statistiktilltro | Oförutsägbarhet | Motståndarprofilering | LLM | Profil |
 |---|---|---:|---:|---:|---:|---|---|
@@ -195,7 +195,7 @@ slumpspelare:
 | `görel` | Görel | 0,4964 | 0,4842 | 0,3942 | 0,4028 | ja | Filips speltaktik (`beräknande`) |
 | `helge` | Helge | 0,35 | 0,40 | 0,10 | 0,05 | ja | Det uppmätta optimumet; `beräknande` |
 | `inga` | Inga | 0,35 | 0,40 | 0,10 | 0,05 | ja | Helges tal; `listig` lägger bluffen där en ärlig höjning skulle ligga |
-| `johan` | Johan | 0,35 | 0,40 | 0,10 | 0,05 | ja | Helges tal; `färskt` minns bara de senaste avslöjandena |
+| `johan` | Johan | 0,50 | 0,80 | 0,20 | 0,80 | ja | Davids tal; `färskt` minns bara de senaste avslöjandena |
 | `slump1` | Slumpen 1 | 0,50 | 0,50 | 0,50 | 0,50 | ja | Slumpspelare; drar om allt |
 | `slump2` | Slumpen 2 | 0,50 | 0,50 | 0,50 | 0,50 | ja | Slumpspelare; drar om allt |
 | `slump3` | Slumpen 3 | 0,50 | 0,50 | 0,50 | 0,50 | ja | Slumpspelare; drar om allt |
@@ -254,10 +254,10 @@ Samma tabell i klartext, som webbappen visar den:
   ligga; bedömer motståndarna lite
   (försiktighet 35 %, statistiktilltro 40 %, oförutsägbarhet 10 %,
   motståndarprofilering 5 %).
-- Johan – Beräknande som Helge, men minns bara de senaste avslöjandena om
-  varandra; bedömer motståndarna lite
-  (försiktighet 35 %, statistiktilltro 40 %, oförutsägbarhet 10 %,
-  motståndarprofilering 5 %).
+- Johan – Statistisk som David, men minns bara de senaste avslöjandena om
+  varandra; bedömer motståndarna noga
+  (försiktighet 50 %, statistiktilltro 80 %, oförutsägbarhet 20 %,
+  motståndarprofilering 80 %).
 - Slumpen 1–4 – mallen säger Väger risk mot vinst, väger in sannolikheter och
   varierar sitt spel; bedömer motståndarna
   (försiktighet 50 %, statistiktilltro 50 %, oförutsägbarhet 50 %,
