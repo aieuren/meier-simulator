@@ -38,6 +38,7 @@ def test_dragningen_ger_tal_i_spannet_och_en_av_taktikerna():
     assert namnen == {
         "beräknande",
         "default",
+        "färskt",
         "kallhamrad",
         "listig",
         "misstänksam",

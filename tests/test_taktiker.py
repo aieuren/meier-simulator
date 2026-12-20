@@ -43,15 +43,20 @@ def test_de_fyra_nya_skiljer_sig_fran_bastaktiken():
 
 
 def test_ingen_taktik_ar_en_kopia_av_en_annan():
-    """Två taktiker är samma taktik bara om både talen och flaggan är lika.
+    """Två taktiker är samma taktik bara om talen, flaggan och minnet är lika.
 
     ``listig`` har ``beräknande``s tal med flit: den skiljer sig i flaggan, och
-    det är hela poängen med paret Helge/Inga.
+    det är hela poängen med paret Helge/Inga. ``färskt`` skiljer sig i minnet,
+    och det är hela poängen med paret Helge/Johan.
     """
     sedda: dict[tuple, str] = {}
     for path in FILER:
         taktik = ladda_taktik(path)
-        nyckel = (tuple(sorted(_tal(taktik).items())), taktik.bluffkliv)
+        nyckel = (
+            tuple(sorted(_tal(taktik).items())),
+            taktik.bluffkliv,
+            taktik.minne,
+        )
         assert nyckel not in sedda, f"{path.stem} är samma taktik som {sedda[nyckel]}"
         sedda[nyckel] = path.stem
 
@@ -97,3 +102,19 @@ def test_inga_ar_helge_med_en_enda_skillnad():
 def test_en_llm_spelare_far_olika_text_for_olika_taktiker():
     texter = {p.taktik.namn: taktik_text(p.taktik) for p in ROSTER.values()}
     assert len(set(texter.values())) == len(texter), "två taktiker ger samma prompttext"
+
+
+def test_johan_ar_helge_med_ett_minne():
+    """Paret Helge/Johan mäter minnet och inget annat.
+
+    Samma fyra tal, samma undantag, samma tal i taktiken. Det enda som skiljer är
+    ``minne``, så en serie med båda svarar på vad det är värt att glömma.
+    """
+    helge, johan = ROSTER["helge"], ROSTER["johan"]
+    assert helge.params == johan.params
+    assert helge.taktik.namn != johan.taktik.namn
+    assert _tal(helge.taktik) == _tal(johan.taktik)
+    assert helge.taktik.undantag == johan.taktik.undantag
+    assert helge.taktik.bluffkliv == johan.taktik.bluffkliv
+    assert helge.taktik.minne is None
+    assert johan.taktik.minne == 20

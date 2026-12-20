@@ -1,0 +1,11 @@
+# Helges tal och Helges taktik, med ett enda tillägg: minnet. Bilden av
+# motståndarna byggs bara på de senaste avslöjandena, i stället för hela serien.
+# Johan finns för att jämföra just det mot Helge, med allt annat lika.
+profil: johan
+namn: Johan
+beskrivning: Beräknande som Helge, men minns bara de senaste avslöjandena om varandra.
+försiktighet: 0.35
+statistiktilltro: 0.4
+oförutsägbarhet: 0.1
+motståndarprofilering: 0.05
+speltaktik: färskt
