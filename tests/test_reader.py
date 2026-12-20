@@ -752,3 +752,52 @@ def test_describe_params_reads_as_a_character():
     assert "80 %" in cautious and "10 %" in bold
     # Vikten 0 ska sägas i ord, inte som "0 %".
     assert "bedömer men använder det inte" in describe_params(0.5, 0.5, 0.2, 0.0)
+
+
+def test_bedomaren_laser_bara_sitt_eget_minne():
+    """Två bedömare med olika minne dömer samma historik olika.
+
+    Spelaren var ärlig tre gånger och bluffade två. Utan minne väger allt lika;
+    med minne 2 ser bedömaren bara bluffarna, och då är bilden en annan.
+    """
+    tracker = OpponentTracker()
+    for _ in range(3):
+        tracker.reveal("spelare", was_bluff=False, kind="looked", claim=41)
+    for _ in range(2):
+        tracker.reveal("spelare", was_bluff=True, kind="looked", claim=41)
+
+    allt = _assess(OpponentReader(owner="allt"), tracker, "spelare")
+    farskt = _assess(OpponentReader(owner="farskt", minne=2), tracker, "spelare")
+
+    assert allt.bluff_rate == pytest.approx(2 / 5)
+    assert farskt.bluff_rate == pytest.approx(1.0)
+
+
+def test_minnet_ror_inte_bordets_rakning():
+    """Vyn är till för bedömaren. Bordet minns allt, även efter en kort minne."""
+    tracker = OpponentTracker()
+    for _ in range(3):
+        tracker.reveal("spelare", was_bluff=False, kind="looked", claim=41)
+    for _ in range(2):
+        tracker.reveal("spelare", was_bluff=True, kind="looked", claim=41)
+
+    vy = tracker.windowed(2)
+    assert vy.stats["spelare"].revealed_total == 2
+    assert tracker.stats["spelare"].revealed_total == 5
+    assert tracker.windowed(None) is tracker
+
+
+def test_minnet_foljer_med_fran_taktiken_till_bedomaren():
+    """Taktikens ``minne`` ska nå bedömaren, inte stanna i filen."""
+    from dataclasses import replace
+
+    from meier.agents.roster import ROSTER, make_rule_player
+
+    david = ROSTER["david"]
+    profil = replace(david, taktik=replace(david.taktik, minne=7))
+
+    ensam = make_rule_player("david", profile=profil)
+    assert ensam.reader.minne == 7
+
+    spelare, _ = make_players(["david"], profiles={"david": profil})
+    assert spelare[0].reader.minne == 7

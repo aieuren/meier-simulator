@@ -619,6 +619,11 @@ Följderna:
 - Har underlaget inte ändrats sedan förra bedömningen står bilden kvar, utan
   ett nytt modellanrop: en motståndare som slogs ut tidigt får ingen ny bild
   bara för att matchen spelades vidare.
+- Taktikens `minne` avgör hur långt bakåt bilden läses: ett tal ger de senaste
+  avslöjandena, utelämnad nyckel ger hela serien. Bedömaren läser då genom en vy
+  av bordet (`OpponentTracker.windowed`) som bara bär de senaste facit; bordets
+  egen räkning rörs inte, och bilden skrivs alltid på det riktiga bordet. Se
+  `docs/forslag-styrfiler.md`, avsnittet om minnet.
 
 Det gör också att en match kostar som mest ett bedömningsanrop per motståndare, i
 stället för ett per nytt bevis. Rutan "Motståndarbilder" i webbappen visar

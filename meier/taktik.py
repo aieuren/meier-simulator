@@ -37,6 +37,11 @@ HANDLINGAR = ("syna", "skicka", "slå")
 #: alltså samma fördelning som en ärlig höjning har.
 BLUFFKLIV = ("minsta", "tärning")
 
+#: Hur många avslöjade påståenden bakåt motståndarbilden minns som mest.
+#: Bara ett tak för minnet i minnet: frågar en taktik efter fler får den allt
+#: som finns sparat.
+MINNE_TAK = 400
+
 #: Vad flaggan betyder, som en mening till gränssnittet.
 BLUFFKLIV_MENINGAR = {
     "minsta": "En tvingad bluffhöjning är den minsta lagliga höjningen, alltså "
@@ -193,6 +198,9 @@ class Taktik:
     undantag: tuple[Undantag, ...] = ()
     #: Hur en tvingad bluffhöjning läggs, en av :data:`BLUFFKLIV`.
     bluffkliv: str = "minsta"
+    #: Hur många avslöjade påståenden bakåt motståndarbilden minns. ``None``
+    #: betyder hela serien.
+    minne: int | None = None
     regler: str = REGLER
     path: Path | None = None
 
@@ -348,13 +356,37 @@ def _ladda_bluffkliv(data: Any, path: Path) -> str:
     return namn
 
 
+def _ladda_minne(data: Any, path: Path) -> int | None:
+    """Hur långt bakåt bilden minns, räknat i avslöjade påståenden.
+
+    ``None`` betyder hela serien, alltså dagens beteende. Noll och negativa tal
+    avvisas: en bild utan minne är inte samma sak som ingen bild, och den som
+    vill ha en färsk bild sätter ett litet tal.
+    """
+    if data is None:
+        return None
+    if isinstance(data, bool) or not isinstance(data, int):
+        raise TaktikFel(f"{path}: minne måste vara ett heltal, fick {data!r}")
+    if data <= 0:
+        raise TaktikFel(f"{path}: minne måste vara större än 0, fick {data!r}")
+    return data
+
+
 def ladda_taktik(path: str | Path) -> Taktik:
     """Läs en taktikfil och pröva den mot formatet."""
     path = Path(path)
     data = _läs_yaml(path)
     _kräv_kända(
         data,
-        {"taktik", "regler", "beskrivning", "tal", "undantag", "bluffkliv"},
+        {
+            "taktik",
+            "regler",
+            "beskrivning",
+            "tal",
+            "undantag",
+            "bluffkliv",
+            "minne",
+        },
         path,
         "taktiken",
     )
@@ -370,6 +402,7 @@ def ladda_taktik(path: str | Path) -> Taktik:
         tal=_ladda_tal(data.get("tal"), path),
         undantag=tuple(_ladda_undantag(data.get("undantag"), path)),
         bluffkliv=_ladda_bluffkliv(data.get("bluffkliv"), path),
+        minne=_ladda_minne(data.get("minne"), path),
         regler=version,
         path=path,
     )

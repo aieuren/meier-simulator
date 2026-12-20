@@ -62,7 +62,7 @@ undantag: []
 
 Alla talen har dagens värden som standard, så en fil som utelämnar ett tal
 spelar som i dag. Flaggan `bluffkliv` har också ett standardvärde, och det är
-`minsta`.
+`minsta`. `minne` minns hela serien om den utelämnas.
 
 ## 4. Talen
 
@@ -177,6 +177,30 @@ Talens namn är tagna ur synarens perspektiv: `l_win` är vad synaren vinner och
 `l_lose` vad synaren förlorar. I `skicka` bär spelaren själv påståendet, och
 formeln vänder tecknet — därför är det viktigt att namnen säger vems liv det
 gäller.
+
+### Minnet
+
+`minne` säger hur många avslöjade påståenden bakåt motståndarbilden läses. Det är
+ett antal, inte en andel, och det hör till taktiken: två spelare kan minnas olika
+länge.
+
+```yaml
+minne: 20
+```
+
+| Värde | Vad bilden bygger på |
+|---|---|
+| utelämnat | Allt som avslöjats i serien, alltså dagens beteende |
+| ett tal | De senaste så många avslöjandena per motståndare |
+
+Fönstret gäller bara **facit**, alltså de påståenden som avslöjats genom en syn.
+Påståenden, svar och synutfall räknas fortfarande över hela serien: det är bordets
+offentliga räkning, inte en tolkning av hur ärlig spelaren är. Ett påtvingat fullt
+varv väger noll i båda fallen, se `REVEAL_WEIGHTS` i `meier/reading.py`.
+
+Bordet håller som mest `MINNE_TAK` avslöjanden per spelare. Frågar en taktik efter
+fler får den allt som finns sparat. Noll och negativa tal avvisas: en bild utan
+minne är inte samma sak som ingen bild.
 
 ## 6. Undantag
 

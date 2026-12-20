@@ -17,7 +17,7 @@ En bluff kan alltså bara räknas **efter** att omgången avslöjats genom en sy
 from __future__ import annotations
 
 import math
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 from . import reading, rules
 from .policy import CALL_ODDS, START_BLUFF_LEVEL
@@ -29,6 +29,15 @@ PRIOR_STRENGTH = 4.0
 #: Sätten ett påstående kan komma till. Sekreteraren räknar dem var för sig och
 #: lägger ingen vikt vid dem; hur tungt ett slag väger är bedömarens sak.
 CLAIM_KINDS = ("looked", "unlooked", "sent_on", "full_lap")
+
+#: Hur många avslöjade påståenden per spelare bordet håller i minnet. Bara en
+#: gräns för minnesbruket; en taktik som frågar efter fler får allt som finns.
+MAX_RECENT_REVEALS = 400
+
+
+def _bump_level(table: dict[int, dict[str, int]], level: int, kind: str) -> None:
+    row = table.setdefault(level, {})
+    row[kind] = row.get(kind, 0) + 1
 
 #: Minsta antal svar innan :meth:`OpponentTracker.decision_variety` säger något.
 #: Med färre blir entropin ren slump och skulle se ut som en bedömning.
@@ -476,12 +485,40 @@ class OpponentStats:
     calls_by_band: dict[int, int] = field(default_factory=dict)
     decisions_by_holder: dict[str, int] = field(default_factory=dict)
     calls_by_holder: dict[str, int] = field(default_factory=dict)
+    #: Facit i ordning: ``(påstående, sort, var bluff)``. Bara de senaste
+    #: ``MAX_RECENT_REVEALS`` sparas, och bara för att kunna korta minnet.
+    recent: list[tuple[int, str, bool]] = field(default_factory=list)
 
     def revealed_by_kind(self) -> dict[str, int]:
         return {kind: getattr(self, f"revealed_{kind}") for kind in CLAIM_KINDS}
 
     def bluffs_by_kind(self) -> dict[str, int]:
         return {kind: getattr(self, f"bluffs_{kind}") for kind in CLAIM_KINDS}
+
+    def windowed(self, minne: int) -> "OpponentStats":
+        """Samma spelare, men bara de senaste ``minne`` avslöjandena i facit.
+
+        Påståenden, svar och synutfall räknas fortfarande över hela serien: de är
+        bordets offentliga räkning, inte en tolkning av hur ärlig spelaren är.
+        Fönstret gäller facit, alltså det bilden av spelarens bluffbenägenhet
+        byggs ur.
+        """
+        if len(self.recent) <= minne:
+            return self
+        ut = replace(self, recent=list(self.recent[-minne:]))
+        for kind in CLAIM_KINDS:
+            setattr(ut, f"revealed_{kind}", 0)
+            setattr(ut, f"bluffs_{kind}", 0)
+        ut.revealed_by_level = {}
+        ut.bluffs_by_level = {}
+        for claim, kind, was_bluff in ut.recent:
+            setattr(ut, f"revealed_{kind}", getattr(ut, f"revealed_{kind}") + 1)
+            if was_bluff:
+                setattr(ut, f"bluffs_{kind}", getattr(ut, f"bluffs_{kind}") + 1)
+            _bump_level(ut.revealed_by_level, claim, kind)
+            if was_bluff:
+                _bump_level(ut.bluffs_by_level, claim, kind)
+        return ut
 
     @property
     def revealed_total(self) -> int:
@@ -545,6 +582,18 @@ class OpponentTracker:
 
     def _bucket(self, player: str) -> OpponentStats:
         return self.stats.setdefault(player, OpponentStats())
+
+    def windowed(self, minne: int | None) -> "OpponentTracker":
+        """En vy av bordet som bara minns de senaste ``minne`` avslöjandena.
+
+        ``None`` ger bordet självt, alltså hela serien. Vyn används bara för att
+        hämta underlag; nya bilder skrivs på det riktiga bordet, inte på vyn.
+        """
+        if minne is None:
+            return self
+        return replace(
+            self, stats={n: b.windowed(minne) for n, b in self.stats.items()}
+        )
 
     # -- Bilderna, en per bedömare och matchslut ---------------------------
     def assessed(self, reader: str) -> dict[str, OpponentProfile]:
@@ -619,8 +668,7 @@ class OpponentTracker:
 
     @staticmethod
     def _bump_level(table: dict[int, dict[str, int]], level: int, kind: str) -> None:
-        row = table.setdefault(level, {})
-        row[kind] = row.get(kind, 0) + 1
+        _bump_level(table, level, kind)
 
     def reveal(self, player: str, *, was_bluff: bool, kind: str, claim: int) -> None:
         """Facit efter en syn: var spelarens påstående en bluff?
@@ -645,6 +693,9 @@ class OpponentTracker:
         self._bump_level(bucket.revealed_by_level, claim, kind)
         if was_bluff:
             self._bump_level(bucket.bluffs_by_level, claim, kind)
+        bucket.recent.append((claim, kind, was_bluff))
+        if len(bucket.recent) > MAX_RECENT_REVEALS:
+            del bucket.recent[0]
 
     def record_call_outcome(self, caller: str, *, won: bool) -> None:
         """Facit för en syn: vann den som synade? Attribueras till synaren."""
