@@ -84,7 +84,10 @@ class StrategicAgent(Agent):
             params, bluffkliv=taktik.bluffkliv if taktik else "minsta"
         )
         self.reader = reader or make_reader(
-            weight=params.opponent_profiling, llm=llm, owner=role.name
+            weight=params.opponent_profiling,
+            llm=llm,
+            owner=role.name,
+            minne=taktik.minne if taktik else None,
         )
         #: Senaste profilen per motståndare, för insyn i loggen.
         self.profiles: dict[str, OpponentProfile] = {}

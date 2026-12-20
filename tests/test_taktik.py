@@ -319,3 +319,18 @@ def test_varje_tal_har_en_mening():
     assert "0,13 liv" in rad["synförsprång"]["mening"]
     assert rad["synchans_lägst"]["visas"] == "10 %"
     assert rad["annans_liv_vikt"]["visas"] == "50 %"
+
+
+def test_minne_lases_ur_filen(tmp_path):
+    """``minne`` är ett antal avslöjade påståenden, inte en andel."""
+    assert _taktik(tmp_path, "taktik: prov\nminne: 12\n").minne == 12
+
+
+def test_utan_minne_minns_hela_serien(tmp_path):
+    assert _taktik(tmp_path, "taktik: prov\n").minne is None
+
+
+@pytest.mark.parametrize("varde", ["0", "-3", "2.5", "tolv", "true"])
+def test_minne_maste_vara_ett_heltal_over_noll(tmp_path, varde):
+    with pytest.raises(TaktikFel):
+        _taktik(tmp_path, f"taktik: prov\nminne: {varde}\n")

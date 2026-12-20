@@ -76,5 +76,10 @@ Punkter som vi medvetet skjuter upp.
 
 Ordningen i historiken. Bedömaren ser summor, inte i vilken ordning sakerna
 hände, så en motståndare som bluffade tidigt och skärpte sig sent ser likadan ut
-som en som gjorde tvärtom. Att väga in ändrat beteende över tid är för svårt
-just nu.
+som en som gjorde tvärtom.
+
+Sedan `minne` finns går det att korta minnet — bilden kan byggas på de senaste
+avslöjandena i stället för hela serien — men det är ett **fönster**, inte en
+ordning: inom fönstret väger allt fortfarande lika. Att väga in *ändrat* beteende,
+alltså att en spelare skärpte sig efter att ha blivit tagen, kräver att sakerna
+vägs efter när de hände. Det är fortfarande för svårt.

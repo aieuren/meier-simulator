@@ -182,6 +182,7 @@ def make_reader(
     llm: LLMClient | None = None,
     factory: Callable[[], LLMClient] | None = None,
     owner: str = "",
+    minne: int | None = None,
 ) -> "OpponentReader":
     """Bedömaren för en spelare som väger bilden ``weight``.
 
@@ -192,10 +193,10 @@ def make_reader(
     användas.
     """
     if weight <= 0.0:
-        return OpponentReader(llm=None, owner=owner)
+        return OpponentReader(llm=None, owner=owner, minne=minne)
     if factory is not None:
         llm = factory()
-    return OpponentReader(llm=llm, owner=owner)
+    return OpponentReader(llm=llm, owner=owner, minne=minne)
 
 
 @dataclass
@@ -217,6 +218,8 @@ class OpponentReader:
     owner: str = ""
     #: Anropen räknas, så en serie kan rapportera hur många profiler som byggdes.
     calls: int = field(default=0, init=False)
+    #: Hur många avslöjade påståenden bakåt bilden läses. ``None`` = hela serien.
+    minne: int | None = None
 
     @staticmethod
     def _signature(ev: dict) -> tuple:
@@ -253,16 +256,20 @@ class OpponentReader:
         som slogs ut tidigt får ingen ny bild bara för att matchen spelades
         vidare.
         """
+        # Bilden läses genom bedömarens minne: en taktik med ``minne`` ser bara de
+        # senaste avslöjandena. Nya bilder skrivs på det riktiga bordet, så att
+        # en kort minne inte kastar bort bordets räkning för de andra.
+        vy = tracker.windowed(self.minne)
         profiles: dict[str, OpponentProfile] = {}
         for name in players:
-            ev = tracker.evidence(name)
+            ev = vy.evidence(name)
             signature = self._signature(ev)
             if tracker.assessed_signature(self.owner, name) == signature:
                 profiles[name] = tracker.assessed(self.owner)[name]
                 continue
-            profile = self._ask_llm(name, ev, tracker) if self.llm is not None else None
+            profile = self._ask_llm(name, ev, vy) if self.llm is not None else None
             if profile is None:
-                profile = tracker.statistical_profile(name)
+                profile = vy.statistical_profile(name)
             tracker.record_assessment(
                 self.owner, name, signature=signature, profile=profile
             )
