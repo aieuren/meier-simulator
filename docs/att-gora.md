@@ -6,6 +6,8 @@ Vad som återstår att göra, och vad som redan beslutats. Inget under "Inte nu"
 Bakåtkompatibilitet behövs inte. Loggarna kan slängas och matcherna köras om, så
 ett ändrat loggformat är fritt fram.
 
+Förslag som inte är beslutade står i [forslag-att-bygga.md](forslag-att-bygga.md).
+
 Ordlistan är satt: skickat vidare och fullt varv, omgång betyder spel fram till
 en syn eller ett Meier-varv, bluff i stället för lögn, och bordet i stället för
 population eller global. Utgångsvärdet är det valda talet, bordets nivå är vad
