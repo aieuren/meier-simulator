@@ -62,13 +62,22 @@ punkt 9 kräver en kanal som simulatorn inte har.
 | 11 | **Den som bär påståendet vet om det är sant när bärningen kommer tillbaka.** Går ett påstående ett helt varv utan syn får den som sa det bärningen tillbaka. Den vet då om påståendet var sant, och det vet ingen annan. | Att kunskapen når beslutet | Inget. `announce_full_lap` ger bara valet att titta eller inte titta; formeln får inte veta om det stående påståendet var sant. Se avsnittet nedan. |
 | 12 | **Bordets passivitet lärs inte in.** Att ett påstående gick ett helt varv utan syn är den starkaste signalen om hur passivt bordet är, och den når aldrig `_p_called`, som är en fast kurva. | Att sammanställningen räknar hur ofta bordet avstår | Inget. Hör till sammanställningen, inte till taktiken. |
 | 13 | **Underspel.** Ett påstående under spelarens egna tärningar, sant men svagare än handen. | Samma som punkt 6 | Ordet finns i begreppslistan, men ingen taktik kan välja det. |
+| 14 | **"Skicka vidare" är en insats, och ringens längd avgör vad den är värd.** Den som skickar vidare tar över ansvaret, och nästa spelare kan syna och få *den* att betala. Ju fler som sitter efter mig, desto större är risken att någon av dem synar. Sitter jag sist före den som satte påståendet är det nästan gratis, för då måste den höja och ta tillbaka ansvaret. | Att formeln vet hur många som sitter efter | Inget. `_hold_value` prisar "skicka vidare" med `_p_called`, som bara beror på påståendet och inte på hur många som kan syna efter mig. |
 
-## Punkt 11, och varför den inte är en syn
+## Punkt 11, och varför det inte blir en syn
 
 Det ligger nära att tro att den som får bärningen tillbaka ska **syna** ett
-påstående den vet är falskt. Så fungerar det inte, och det är ingen lucka: den som
-bär påståendet är den som betalar om det fälls. Att syna sitt eget påstående vore
-att betala ett liv för sin egen bluff.
+påstående den vet är falskt, och mekaniken bjuder in till det. Ansvaret flyttar
+nämligen med varje "skicka vidare": `holder` i `meier/session.py` sätts till den
+som skickar vidare, och `_resolve_call` låter `holder` betala. Efter ett helt varv
+är det alltså **den som skickade vidare sist** som förlorar livet, inte den som
+satte påståendet. En syn från den som satte påståendet hade kostat någon annan.
+
+Men reglerna säger att den som får bägaren tillbaka **måste höja**
+([meier-regler.md](regler/meier-regler.md), "Helt varv tillbaka"), och det måste
+stå så. Fick den som bluffat syna efter ett helt varv skulle bluffen bli gratis:
+ljug, låt varvet gå, syna, och ta ett liv av den som skickade vidare sist. Det är
+den påtvingade höjningen som gör bluffen farlig.
 
 Det som däremot är sant, och som ingenting i koden gör:
 
