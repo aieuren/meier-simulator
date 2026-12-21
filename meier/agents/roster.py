@@ -116,11 +116,6 @@ def _bygg_roster() -> dict[str, Profile]:
     ut: dict[str, Profile] = {}
     for nyckel in _ORDNING:
         data = ladda_profilfil(PROFILER / f"{nyckel}.yaml")
-        if data["nyckel"] != nyckel:
-            raise ValueError(
-                f"{nyckel}.yaml säger profil {data['nyckel']!r}; filnamnet och "
-                "profilnamnet måste stämma"
-            )
         ut[nyckel] = Profile(
             key=nyckel,
             name=data["namn"],
@@ -129,6 +124,15 @@ def _bygg_roster() -> dict[str, Profile]:
             taktik=ladda_taktik(TAKTIKER / f"{data['taktik']}.yaml"),
             uses_llm=_USES_LLM.get(nyckel, True),
             slump=data["slump"],
+        )
+    # Filnamnet är profilens identitet, så en fil som kopierats till fel namn
+    # fälls inte längre av en jämförelse mot filen själv. Två spelare med samma
+    # namn är det som avslöjar en sådan kopia.
+    namn = [profil.name for profil in ut.values()]
+    dubbletter = sorted({n for n in namn if namn.count(n) > 1})
+    if dubbletter:
+        raise ValueError(
+            "spelarnamnen måste vara unika; dubblett: " + ", ".join(dubbletter)
         )
     return ut
 

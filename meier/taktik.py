@@ -442,32 +442,44 @@ PROFIL_NYCKLAR = {
 
 
 def ladda_profilfil(path: str | Path) -> dict:
-    """Läs en profilfil. Parameternamnen översätts till kodens engelska."""
+    """Läs en profilfil. Parameternamnen översätts till kodens engelska.
+
+    Filnamnet är profilens identitet; registret bygger sökvägen ur nyckeln.
+    ``profil:`` är de fyra talen, och alla fyra måste finnas: ett block som
+    finns ska vara komplett.
+    """
     path = Path(path)
     data = _läs_yaml(path)
     _kräv_kända(
         data,
-        {"profil", "namn", "beskrivning", "speltaktik", "slump"}
-        | set(PROFIL_NYCKLAR),
+        {"spelarnamn", "beskrivning", "profil", "speltaktik", "slump"},
         path,
         "profilen",
     )
-    saknade = {"profil", "namn"} - set(data)
+    saknade = {"spelarnamn", "profil"} - set(data)
     if saknade:
         raise TaktikFel(f"{path}: profilen saknar {', '.join(sorted(saknade))}")
+    namn = data["spelarnamn"]
+    if not isinstance(namn, str) or not namn.strip():
+        raise TaktikFel(f"{path}: spelarnamn ska vara ett namn, inte {namn!r}")
+    block = data["profil"]
+    if not isinstance(block, dict):
+        raise TaktikFel(
+            f"{path}: profil ska vara ett block med de fyra talen under sig"
+        )
+    _kräv_kända(block, set(PROFIL_NYCKLAR), path, "profilen")
     params: dict[str, float] = {}
     for svensk, engelsk in PROFIL_NYCKLAR.items():
-        if svensk not in data:
-            continue
-        värde = data[svensk]
+        if svensk not in block:
+            raise TaktikFel(f"{path}: profil saknar {svensk}")
+        värde = block[svensk]
         if isinstance(värde, bool) or not isinstance(värde, (int, float)):
             raise TaktikFel(f"{path}: {svensk} ska vara ett tal, inte {värde!r}")
         if not 0.0 <= float(värde) <= 1.0:
             raise TaktikFel(f"{path}: {svensk} ska ligga mellan 0 och 1")
         params[engelsk] = float(värde)
     return {
-        "nyckel": str(data["profil"]),
-        "namn": str(data["namn"]),
+        "namn": namn.strip(),
         "beskrivning": str(data.get("beskrivning") or "").strip(),
         "params": params,
         "taktik": str(data.get("speltaktik") or "default"),

@@ -1,9 +1,12 @@
 # Den beräknande: tålmodig synstrategi med kallhamrad livsvärdering.
-profil: filip
-namn: Filip
-beskrivning: Beräknande. Väntar ut påståenden och synar bara när räkningen håller.
-försiktighet: 0.502
-statistiktilltro: 0.479
-oförutsägbarhet: 0.318
-motståndarprofilering: 0.420
+spelarnamn: Filip
+beskrivning: >
+  Beräknande. Väntar ut påståenden och synar bara när räkningen håller.
+
+profil:
+  försiktighet:          0.502  # hur dyrt det känns att förlora ett liv
+  statistiktilltro:      0.479  # hur mycket jag litar på tärningarna framför bordet
+  oförutsägbarhet:       0.318  # hur ofta jag gör något annat än det bästa draget
+  motståndarprofilering: 0.420  # hur mycket jag väger in vad jag lärt mig om de andra
+
 speltaktik: beräknande

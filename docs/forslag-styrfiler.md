@@ -244,13 +244,16 @@ alltid lagligt, även över Meier.
 ## 7. Profilfilen
 
 ```yaml
-profil: axel
-namn: Axel
-beskrivning: Grundtaktiken. Regelstyrd utan LLM, bedömer men använder inte bilden.
-försiktighet: 0.5
-statistiktilltro: 0.5
-oförutsägbarhet: 0.2
-motståndarprofilering: 0.0
+spelarnamn: Axel
+beskrivning: >
+  Grundtaktiken. Regelstyrd utan LLM, bedömer men använder inte bilden.
+
+profil:
+  försiktighet:          0.5   # hur dyrt det känns att förlora ett liv
+  statistiktilltro:      0.5   # hur mycket jag litar på tärningarna framför bordet
+  oförutsägbarhet:       0.2   # hur ofta jag gör något annat än det bästa draget
+  motståndarprofilering: 0.0   # hur mycket jag väger in vad jag lärt mig om de andra
+
 speltaktik: default
 ```
 
@@ -259,6 +262,22 @@ De fem profilerna i dag: Axel och Berit `(0,5, 0,5, 0,2, 0)`, Cecilia
 
 Filen äger namn, beskrivning, parametrar och taktikval. **Valet av LLM hör inte
 hit** — det görs per serie, som `decide_with_llm` i `docs/att-gora.md`.
+
+Reglerna för filen:
+
+- **Filnamnet är identiteten.** `profiler/axel.yaml` är spelaren `axel`;
+  registret bygger sökvägen ur nyckeln och filen behöver ingen egen nyckel.
+- `spelarnamn` krävs, och namnen måste vara unika i registret. Det är det som
+  avslöjar en fil som kopierats till fel namn.
+- `profil:` är ett block med de fyra talen, och alla fyra måste finnas. Ett
+  block som finns ska vara komplett; det finns ingen ärvd standard.
+- Namnen inuti blocket är en sluten mängd, talen ligger mellan 0 och 1, och
+  `true` avvisas som tal.
+- `speltaktik` står utanför blocket, för det är ett val och inte ett tal.
+  Utelämnas det blir det `default`.
+
+Filen bytte form 2026-12-21. Dessförinnan stod `profil: axel` och `namn: Axel`
+som nycklar på toppnivå, och de fyra talen låg bredvid dem utan block.
 
 `statistiktilltro` gör ingenting när `motståndarprofilering` är 0: då finns
 ingen `nivå` att blanda in, och `q` är tärningarna. Det gäller Axel och Berit,
@@ -377,6 +396,9 @@ eftersom `ingen` är standard.
 8. Avvikelsen mäts i värde, inte i utfall.
 9. Bägaren tillbaka är ett eget delsteg med två val, syna eller höja, och
    `min_bluff` och `min_sanning` i omfånget (regel 2026-12-21).
+10. Profilfilen har `spelarnamn` i stället för `namn`, de fyra talen i ett
+    `profil:`-block, och ingen egen nyckel: filnamnet är identiteten
+    (2026-12-21).
 
 ## 16. Öppna frågor
 

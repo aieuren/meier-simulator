@@ -1,11 +1,14 @@
 # Det uppmätta optimumet ur simuleringsstudien: försiktigheten ett snäpp under
 # baslinjen, statistiktilltron strax under mitten, och nästan ingen
 # motståndarbild. Speltaktiken är Filips och Görels.
-profil: helge
-namn: Helge
-beskrivning: Beräknande. Tar gärna chanser och spelar förutsägbart, med nästan ingen motståndarbild.
-försiktighet: 0.35
-statistiktilltro: 0.4
-oförutsägbarhet: 0.1
-motståndarprofilering: 0.05
+spelarnamn: Helge
+beskrivning: >
+  Beräknande. Tar gärna chanser och spelar förutsägbart, med nästan ingen motståndarbild.
+
+profil:
+  försiktighet:          0.35   # hur dyrt det känns att förlora ett liv
+  statistiktilltro:      0.4    # hur mycket jag litar på tärningarna framför bordet
+  oförutsägbarhet:       0.1    # hur ofta jag gör något annat än det bästa draget
+  motståndarprofilering: 0.05   # hur mycket jag väger in vad jag lärt mig om de andra
+
 speltaktik: beräknande

@@ -1,11 +1,14 @@
 # Helges tal, med en taktik som döljer klivet: en tvingad bluff dras ur
 # tärningarnas egen fördelning i stället för att alltid ta minsta klivet.
 # Inga finns för att jämföra just det valet mot Helge, med allt annat lika.
-profil: inga
-namn: Inga
-beskrivning: Beräknande som Helge, men lägger bluffen där en ärlig höjning skulle ligga.
-försiktighet: 0.35
-statistiktilltro: 0.4
-oförutsägbarhet: 0.1
-motståndarprofilering: 0.05
+spelarnamn: Inga
+beskrivning: >
+  Beräknande som Helge, men lägger bluffen där en ärlig höjning skulle ligga.
+
+profil:
+  försiktighet:          0.35   # hur dyrt det känns att förlora ett liv
+  statistiktilltro:      0.4    # hur mycket jag litar på tärningarna framför bordet
+  oförutsägbarhet:       0.1    # hur ofta jag gör något annat än det bästa draget
+  motståndarprofilering: 0.05   # hur mycket jag väger in vad jag lärt mig om de andra
+
 speltaktik: listig

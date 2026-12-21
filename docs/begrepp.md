@@ -71,6 +71,7 @@ här står bara termen och en rad om vad den är.
 | Skicka vidare | Att ta över påståendet utan att höja. |
 | Slump (`jitter`) | Oförutsägbarheten som kan flytta en värdering; loggen säger att slumpen avgjorde. |
 | Slå | Att skaka en ny bägare. |
+| Spelarnamn (`spelarnamn`) | Spelarens namn i profilfilen. Filnamnet är nyckeln, namnet är det som syns. |
 | Speltaktik (`tactic`) | Hur spelaren väljer drag: formeln bor i koden, talen och undantagen i taktikfilen. |
 | Statistiktilltro (`statistics_trust`) | Parametern som styr hur mycket sannolikheter får väga. |
 | Svar (`response`) | Det spelaren svarar på ett påstående med: syna, skicka vidare eller slå. |

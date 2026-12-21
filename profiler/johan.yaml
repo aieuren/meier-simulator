@@ -3,11 +3,14 @@
 # Johan finns för att jämföra just det mot David, med allt annat lika. David är
 # den spelare där bilden väger tyngst (profilering 0,8), så paret mäter minnet
 # där det faktiskt styr dragen.
-profil: johan
-namn: Johan
-beskrivning: Statistisk som David, men minns bara de senaste avslöjandena om varandra.
-försiktighet: 0.5
-statistiktilltro: 0.8
-oförutsägbarhet: 0.2
-motståndarprofilering: 0.8
+spelarnamn: Johan
+beskrivning: >
+  Statistisk som David, men minns bara de senaste avslöjandena om varandra.
+
+profil:
+  försiktighet:          0.5    # hur dyrt det känns att förlora ett liv
+  statistiktilltro:      0.8    # hur mycket jag litar på tärningarna framför bordet
+  oförutsägbarhet:       0.2    # hur ofta jag gör något annat än det bästa draget
+  motståndarprofilering: 0.8    # hur mycket jag väger in vad jag lärt mig om de andra
+
 speltaktik: färskt

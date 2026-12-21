@@ -49,6 +49,7 @@ def test_profilerna_kommer_ur_filerna():
     """Registret ska läsa samma tal som filerna, och LLM-valet ur koden."""
     for nyckel, profil in ROSTER.items():
         data = ladda_profilfil(PROFILER / f"{nyckel}.yaml")
+        assert profil.key == nyckel
         assert profil.name == data["namn"]
         assert profil.description == data["beskrivning"]
         assert profil.params.caution == data["params"]["caution"]
@@ -263,25 +264,98 @@ def test_undantag_som_slar_ar_lagligt(tmp_path):
     assert pol.decide_response(31).action == "slå"
 
 
+FYRA = (
+    "  försiktighet: 0.5\n"
+    "  statistiktilltro: 0.5\n"
+    "  oförutsägbarhet: 0.2\n"
+    "  motståndarprofilering: 0.0\n"
+)
+
+
+def _profil(tmp_path, text: str):
+    path = tmp_path / "profil.yaml"
+    path.write_text(text, encoding="utf-8")
+    return ladda_profilfil(path)
+
+
+def test_profilfilen_lases_som_spelarnamn_och_fyra_tal(tmp_path):
+    data = _profil(tmp_path, f"spelarnamn: X\nprofil:\n{FYRA}")
+    assert data["namn"] == "X"
+    assert data["params"] == {
+        "caution": 0.5,
+        "statistics_trust": 0.5,
+        "unpredictability": 0.2,
+        "opponent_profiling": 0.0,
+    }
+    # Taktiken är ett eget val utanför profilblocket, och standard är default.
+    assert data["taktik"] == "default"
+
+
 def test_profil_med_okand_parameter_faller(tmp_path):
-    path = tmp_path / "profil.yaml"
-    path.write_text("profil: x\nnamn: X\nmodighet: 0.5\n", encoding="utf-8")
+    text = f"spelarnamn: X\nprofil:\n{FYRA}  modighet: 0.5\n"
     with pytest.raises(TaktikFel, match="okända nycklar"):
-        ladda_profilfil(path)
+        _profil(tmp_path, text)
 
 
-def test_profil_utan_namn_faller(tmp_path):
-    path = tmp_path / "profil.yaml"
-    path.write_text("profil: x\nförsiktighet: 0.5\n", encoding="utf-8")
-    with pytest.raises(TaktikFel, match="saknar"):
-        ladda_profilfil(path)
+def test_profil_utan_spelarnamn_faller(tmp_path):
+    with pytest.raises(TaktikFel, match="spelarnamn"):
+        _profil(tmp_path, f"profil:\n{FYRA}")
+
+
+def test_profil_utan_block_faller(tmp_path):
+    """De fyra talen ska ligga under profil:, inte bredvid."""
+    text = "spelarnamn: X\nförsiktighet: 0.5\n"
+    with pytest.raises(TaktikFel, match="profil"):
+        _profil(tmp_path, text)
+
+
+def test_profil_som_saknar_ett_tal_faller(tmp_path):
+    text = (
+        "spelarnamn: X\nprofil:\n"
+        "  försiktighet: 0.5\n"
+        "  statistiktilltro: 0.5\n"
+        "  oförutsägbarhet: 0.2\n"
+    )
+    with pytest.raises(TaktikFel, match="motståndarprofilering"):
+        _profil(tmp_path, text)
 
 
 def test_profil_med_parameter_utanfor_skalan_faller(tmp_path):
-    path = tmp_path / "profil.yaml"
-    path.write_text("profil: x\nnamn: X\nförsiktighet: 1.5\n", encoding="utf-8")
+    text = (
+        "spelarnamn: X\nprofil:\n"
+        "  försiktighet: 1.5\n"
+        "  statistiktilltro: 0.5\n"
+        "  oförutsägbarhet: 0.2\n"
+        "  motståndarprofilering: 0.0\n"
+    )
     with pytest.raises(TaktikFel, match="mellan 0 och 1"):
-        ladda_profilfil(path)
+        _profil(tmp_path, text)
+
+
+def test_profil_med_sant_som_tal_faller(tmp_path):
+    text = (
+        "spelarnamn: X\nprofil:\n"
+        "  försiktighet: true\n"
+        "  statistiktilltro: 0.5\n"
+        "  oförutsägbarhet: 0.2\n"
+        "  motståndarprofilering: 0.0\n"
+    )
+    with pytest.raises(TaktikFel, match="ska vara ett tal"):
+        _profil(tmp_path, text)
+
+
+def test_tva_profiler_med_samma_spelarnamn_faller(tmp_path, monkeypatch):
+    """Filnamnet är identiteten, så en kopia av en fil avslöjas av namnet."""
+    from meier.agents import roster
+
+    for nyckel in ("axel", "berit"):
+        (tmp_path / f"{nyckel}.yaml").write_text(
+            f"spelarnamn: Axel\nprofil:\n{FYRA}", encoding="utf-8"
+        )
+    monkeypatch.setattr(roster, "PROFILER", tmp_path)
+    monkeypatch.setattr(roster, "_ORDNING", ("axel", "berit"))
+    with pytest.raises(ValueError, match="unika"):
+        roster._bygg_roster()
 
 
 def test_synchansen_ar_samma_som_golv_och_lutning_gav():
