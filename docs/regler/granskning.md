@@ -6,10 +6,14 @@ källfilerna.
 
 ## Källan
 
-PDF:en (en sida, 190 559 byte) lästes in och jämfördes med koden:
+PDF:en (en sida, 191 340 byte, hämtad 2026-12-21) lästes in och jämfördes med
+koden:
 
-- Brödtexten är ordagrant samma regler som projektet redan utgick från.
-  Inga skillnader i sak.
+- Brödtexten är ordagrant samma regler som projektet utgick från, med **ett**
+  undantag: regeln om ett helt varv. Den gamla lydelsen lät den som satte
+  påståendet bara höja. Den nya säger att spelaren inte får skicka vidare utan
+  måste syna eller höja, och att Meier ger valet att syna eller slå om.
+  Koden följer den nya lydelsen sedan 2026-12-21.
 - Poängtabellen ligger som bild. Den lästes av och jämfördes rad för rad
   mot `rules.RANKING`: alla 21 rader stämmer, inklusive att 21 är Meier och
   att 31 är sämst.
@@ -41,8 +45,8 @@ tillåter det, och LLM-agenten kan göra det.
 | 12 | Skicka vidare behåller påstående och tärningar | ✅ | 3448 skicka-händelser, tärningarna oförändrade |
 | 13 | Påståendet stiger strikt inom omgången | ✅ | 0 brott på 60 matcher |
 | 14 | Bägaren till föregående aktiva spelare | ✅ | 1727/1727 kontroller (100 %) |
-| 15 | Helt varv → måste höja | ✅ | 743 höjningar efter fullt varv på 40 matcher |
-| 16 | Meier-varv → slå om, ingen livsförlust | ✅ | `higher_options(21) == []`, mätt 0 av 1158 omgångar |
+| 15 | Helt varv → syna eller höja, aldrig skicka vidare | ✅ | `lap_end_choices(claim=52) == ["syna", "slå"]`; `_resolve_lap_end` erbjuder båda |
+| 16 | Meier-varv → syna eller slå om | ✅ | `lap_end_choices(claim=21) == ["syna", "slå"]`, och slår spelaren om kostar det inga liv |
 | 17 | En omgång slutar vid syn | ✅ | 0 omgångar utan syn på 1158 |
 | 18 | **Första påståendet får vara lägre än tärningarna** | ⚠️ | Motorn: ja. Policyn: nej. Se nedan. |
 | 19 | **Skicka vidare sker utan att syna – tärningarna läcker inte** | ✅ | `decide()` tar `bid` och `lives`, aldrig tärningsvärdet. 4 anropsställen, 0 läckor. |

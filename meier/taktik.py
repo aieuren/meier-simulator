@@ -58,7 +58,9 @@ BLUFFKLIV_MENINGAR = {
 }
 
 #: Namnen som finns i omfånget när spelaren svarar på ett påstående. Tärningarna
-#: finns med flit inte här: den som svarar har inte tittat.
+#: finns med flit inte här: den som svarar har inte tittat. ``min_bluff`` och
+#: ``min_sanning`` gäller bara när bägaren gått ett helt varv tillbaka till den
+#: som satte påståendet, för det är enda gången spelaren vet något om det.
 OMFÅNG = (
     "påståendet",
     "liv",
@@ -67,6 +69,8 @@ OMFÅNG = (
     "vinstchans",
     "styrka",
     "nivå",
+    "min_bluff",
+    "min_sanning",
 )
 
 _OPERATORER = ("är inte", "är", "<=", ">=", "<", ">")
@@ -312,7 +316,20 @@ def _tolka_villkor(text: str, path: Path, nummer: int) -> tuple[Villkor, ...]:
 def _kräv_att_slag_är_möjligt(
     villkor: tuple[Villkor, ...], path: Path, nummer: int
 ) -> None:
-    """Ett undantag som slår måste binda påståendet till något som går att höja över."""
+    """Ett undantag som slår måste binda påståendet till något som går att höja över.
+
+    Undantag som kräver ``min_bluff är 1`` eller ``min_sanning är 1`` är fria
+    från kravet. De kan bara träffa när bägaren gått ett helt varv tillbaka, och
+    där är slaget alltid lagligt: över Meier är det ett omslag som börjar en ny
+    omgång.
+    """
+    if any(
+        del_.namn in ("min_bluff", "min_sanning")
+        and del_.operator == "är"
+        and del_.värde == 1.0
+        for del_ in villkor
+    ):
+        return
     for del_ in villkor:
         if del_.namn == "påståendet" and del_.operator == "är":
             if not rules.higher_options(int(del_.värde)):

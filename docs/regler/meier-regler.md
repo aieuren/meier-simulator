@@ -3,7 +3,7 @@
 Detta är regeltexten för Meier.
 
 Originalet är [`meier-regler.pdf`](meier-regler.pdf) (en sida, hämtad
-2026-12-03, med ordet omgång). Vid tvekan gäller PDF:en.
+2026-12-21, med ordet omgång). Vid tvekan gäller PDF:en.
 
 ## Om ordet "påstående"
 
@@ -102,14 +102,19 @@ sittordningen.
 
 ## Helt varv tillbaka
 
-Kommer bägaren ett helt varv tillbaka till den som satte påståendet, måste den
-spelaren höja.
+Kommer bägaren ett helt varv tillbaka till den som satte påståendet, får den
+spelaren inte skicka vidare. Den måste **syna eller höja**.
 
-- Är påståendet inte Meier: tärningarna slås om, och spelaren väljer att titta på
-  dem eller påstå utan att titta.
-- Är påståendet Meier: det går inte att höja. Spelaren slår i stället om och
-  börjar en ny omgång. Ingen förlorar liv. Där tar omgången slut, och det är
-  det enda slutet som inte kostar liv.
+- Är påståendet inte Meier: spelaren väljer att syna, eller att höja. Höjer
+  spelaren slås tärningarna om, och spelaren väljer att titta på dem eller påstå
+  utan att titta.
+- Är påståendet Meier: det går inte att höja. Spelaren väljer att syna, eller att
+  slå om och därmed börja en ny omgång. Slår spelaren om förlorar ingen liv, och
+  där tar omgången slut. Det är det enda slutet som inte kostar liv.
+
+Synar spelaren sitt eget påstående fälls det som vilken syn som helst. Efter ett
+helt varv är det den som skickade vidare sist som bär påståendet, alltså den som
+betalar om påståendet är falskt.
 
 ## Utan att titta
 
@@ -122,7 +127,7 @@ Varför det kan vara värt något: en syn går hem även när tärningarna visar
 52, 53, 54 och så vidare uppåt. Risken är alltså mindre än den ser ut.
 
 Samma val finns när bägaren gått ett helt varv tillbaka och den som bär
-påståendet måste höja.
+påståendet väljer att höja.
 
 ## Ett förtydligande som PDF:en bara antyder
 

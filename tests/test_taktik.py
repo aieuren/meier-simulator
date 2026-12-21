@@ -334,3 +334,39 @@ def test_utan_minne_minns_hela_serien(tmp_path):
 def test_minne_maste_vara_ett_heltal_over_noll(tmp_path, varde):
     with pytest.raises(TaktikFel):
         _taktik(tmp_path, f"taktik: prov\nminne: {varde}\n")
+
+
+def test_undantaget_kan_lasa_om_paståendet_var_spelarens_eget(tmp_path):
+    """``min_bluff`` och ``min_sanning`` finns bara när bägaren kommit tillbaka.
+
+    Den som vet att den bluffade får syna, och en taktik kan säga att den ska
+    göra det även när formeln skulle låta bli. Det är en karaktär, inte ett tal.
+    """
+    text = (
+        "taktik: default\n"
+        "undantag:\n"
+        "  - när: min_bluff är 1\n"
+        "    gör: syna\n"
+    )
+    taktik = _taktik(tmp_path, text)
+    pol = policy.BasePolicy(AXELS_PARAMS, tal=taktik.tal, undantag=taktik.undantag)
+
+    # Utan kunskap (None) gäller formeln, och då synar han inte ett lågt påstående.
+    assert pol.decide_lap_end(31, lives=3, knows_false=None).action == "slå"
+    # Med kunskapen slår undantaget igenom.
+    beslut = pol.decide_lap_end(31, lives=3, knows_false=True)
+    assert beslut.action == "syna"
+    assert "min_bluff" in beslut.reason
+
+
+def test_en_stolt_spelare_kan_lata_bli_att_syna_sin_egen_logn(tmp_path):
+    """Undantaget får gå andra vägen också: höja fast synen är gratis."""
+    text = (
+        "taktik: default\n"
+        "undantag:\n"
+        "  - när: min_bluff är 1\n"
+        "    gör: slå\n"
+    )
+    taktik = _taktik(tmp_path, text)
+    pol = policy.BasePolicy(AXELS_PARAMS, tal=taktik.tal, undantag=taktik.undantag)
+    assert pol.decide_lap_end(52, lives=3, knows_false=True).action == "slå"

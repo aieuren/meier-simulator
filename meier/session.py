@@ -502,6 +502,11 @@ class Session:
     #: Meier-omgångar i rad utan att något liv förlorats. Nollställs vid varje
     #: livsförlust, och avbryter matchen vid ``MAX_MEIER_LAPS_IN_A_ROW``.
     meier_laps_in_a_row: int = 0
+
+    #: Visste den som satte det stående påståendet vad tärningarna visade? Sant
+    #: när spelaren tittade, falskt när påståendet lades utan att titta. Bara den
+    #: som satte påståendet får veta det, och bara vid ett helt varv.
+    claimer_knows: bool = True
     #: Hur påståendet som väntar på svar restes, så som bordet ser det. Bara
     #: öppningen ändrar bilden i bastaktiken (se ``policy.OPENING``); de övriga
     #: sparas för bedömningen.
@@ -516,7 +521,7 @@ class Session:
     tracker: OpponentTracker | None = None
 
     # -- Steg som väntar på bekräftelse ------------------------------------
-    step_kind: str = ""  # "roll", "action" eller "raise"
+    step_kind: str = ""  # "roll", "action" eller "lap_end"
     pending_dice: tuple[int, int] | None = None  # det hemliga slaget (tärningar)
     pending_claim: int | None = None  # aktuellt påstående
     claimer: int = 0  # spelarindex för den som satte påståendet
@@ -609,10 +614,10 @@ class Session:
         self.actor = actor
         self.step_kind = "action"
 
-    def _prepare_raise(self) -> None:
-        """Den som bär påståendet måste höja efter ett helt varv."""
+    def _prepare_lap_end(self) -> None:
+        """Bägaren är tillbaka hos den som satte påståendet: syna eller höja."""
         self.actor = self.claimer
-        self.step_kind = "raise"
+        self.step_kind = "lap_end"
 
     def _next_actor(self, idx: int) -> int:
         """Nästa spelare i sittordning som fortfarande är med."""
@@ -854,8 +859,8 @@ class Session:
 
         if self.step_kind == "roll":
             return self._resolve_roll()
-        if self.step_kind == "raise":
-            return self._resolve_raise()
+        if self.step_kind == "lap_end":
+            return self._resolve_lap_end()
         return self._resolve_action()
 
     def run_to_call(self, *, max_steps: int = 200) -> list[LogEntry]:
@@ -953,6 +958,7 @@ class Session:
         self.holder = self.actor
         self.last_announcer = self.actor
         self.claim_kind = "looked"
+        self.claimer_knows = True
         self.passed = []
         self._prepare_action(actor=self._next_actor(self.actor))
         return entry
@@ -1005,6 +1011,7 @@ class Session:
             self.holder = self.actor
             self.last_announcer = self.actor
             self.claim_kind = "unlooked" if ann.unseen else "looked"
+            self.claimer_knows = not ann.unseen
             self.passed = []
             self._after_claim(actor=self.actor)
             return entry
@@ -1082,6 +1089,7 @@ class Session:
         self.holder = self.claimer
         self.last_announcer = self.claimer
         self.claim_kind = "full_lap"
+        self.claimer_knows = not ann.unseen
         self.passed = []
         self._after_claim(actor=self.claimer)
         return entry
@@ -1106,19 +1114,10 @@ class Session:
         """Efter ett påstående: gå vidare till nästa spelare – eller hela varvet runt."""
         nxt = self._next_actor(actor)
         if nxt == self.claimer:
-            if rules.is_meier(self.pending_claim):
-                # Påståendet är Meier – den som påstod slår om och börjar en ny omgång.
-                self._log_lap()
-                self.meier_laps_in_a_row += 1
-                if self.meier_laps_in_a_row >= MAX_MEIER_LAPS_IN_A_ROW:
-                    self._log_abort()
-                    self._finish()
-                    return
-                starter = self.claimer
-                self.round += 1
-                self._prepare_round(starter=starter)
-            else:
-                self._prepare_raise()
+            # Bägaren är tillbaka hos den som satte påståendet. Den får inte skicka
+            # vidare, så den väljer mellan att syna och att höja. Vid Meier finns
+            # inget högre, och då är höjningen ett omslag som börjar en ny omgång.
+            self._prepare_lap_end()
         else:
             self._prepare_action(actor=nxt)
 
@@ -1147,6 +1146,54 @@ class Session:
             active_players=len(self._active_indices()),
         )
         return self._append(entry)
+
+    # -- Steg 3b: bägaren tillbaka efter ett helt varv (syna eller höja) -------
+    def _resolve_lap_end(self) -> LogEntry | None:
+        """Bägaren har gått ett helt varv tillbaka: syna eller höja?
+
+        Den som satte påståendet vet själv om det var sant, utom när det lades
+        utan att titta. Kunskapen är privat: ingen annan får veta vad bägaren
+        visade förrän någon synar. Motorn skickar den därför bara till den som
+        satte påståendet, aldrig till bordet.
+
+        Synar spelaren fälls påståendet som vilken syn som helst, och det är den
+        som skickade vidare sist som betalar. Höjer spelaren går flödet vidare som
+        förut; vid Meier är höjningen ett omslag som börjar en ny omgång.
+        """
+        claim = self.pending_claim
+        assert claim is not None
+        player = self.players[self.claimer]
+        dice = self.pending_dice or (1, 1)
+        shown = rules.read_dice(*dice)
+        knows_false = (
+            None if not self.claimer_knows else rules.compare(claim, shown) > 0
+        )
+        decision = player.choose_at_lap_end(
+            claim,
+            lives=self.lives[self.claimer],
+            knows_false=knows_false,
+            opponent=self.name_of(self._next_actor(self.claimer)),
+        )
+
+        if decision.action == "syna":
+            self.actor = self.claimer
+            self._notify_decision(
+                player.name, "syna", claim=claim, holder=self.name_of(self.holder)
+            )
+            return self._resolve_call(player, decision)
+
+        if not rules.is_meier(claim):
+            return self._resolve_raise()
+
+        lap = self._log_lap()
+        self.meier_laps_in_a_row += 1
+        if self.meier_laps_in_a_row >= MAX_MEIER_LAPS_IN_A_ROW:
+            self._log_abort()
+            self._finish()
+            return lap
+        self.round += 1
+        self._prepare_round(starter=self.claimer)
+        return lap
 
     # -- Steg 4: synen -----------------------------------------------------
     def _resolve_call(self, caller_agent: MeierPlayerAgent, decision=None) -> LogEntry:

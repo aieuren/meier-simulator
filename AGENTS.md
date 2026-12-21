@@ -111,8 +111,10 @@ bytt ut ska inte tillbaka, och nya ord ska in i listan.
   hållare, blint, brytare, lättläst, runda, persona/personlighet) i dokument,
   kod, gränssnitt och tester.
 - Omgång är enheten. Ett varv är bara att bägaren går laget runt med samma
-  påstående, och ett helt varv med Meier är ett Meier-varv — det avslutar
-  omgången utan att kosta liv.
+  påstående. Kommer bägaren ett helt varv tillbaka får den som satte påståendet
+  inte skicka vidare: den måste syna eller höja (regel 2026-12-21). Ett Meier-varv
+  är när den spelaren väljer att slå om i stället — det avslutar omgången utan att
+  kosta liv.
 - En **profil** är parametrarna (`caution`, `statistics_trust`, `unpredictability`,
   `opponent_profiling`) plus en **speltaktik**: en mall och dess tal. "Persona" och
   "personlighet" är bortlagda ord (2026-12-03), och `personality.py` heter nu
@@ -629,6 +631,9 @@ Användaren bad om en gräns för maskinbordet: tre Meier-omgångar i rad, utan 
 något liv förlorats, avbryter matchen. Vid ett riktigt bord tar tålamodet slut
 och någon synar till sist; två mekaniska taktiker kan i stället låta bägaren gå
 varv efter varv utan att något står på spel.
+
+Ett Meier-varv uppstår bara när den som satte Meier-påståendet väljer att slå om
+i stället för att syna (`_resolve_lap_end`).
 
 `Session.meier_laps_in_a_row` räknar varven och nollställs vid varje livsförlust
 (i `_resolve_call`). När räknaren når `MAX_MEIER_LAPS_IN_A_ROW` (3) loggas en

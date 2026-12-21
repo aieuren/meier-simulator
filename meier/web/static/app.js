@@ -707,8 +707,8 @@ function placeControls(data, pending) {
   ctl.hidden = false;
   if (data.step_kind === "roll") {
     what.textContent = `${textOr((data.current || {}).name, "?")} ska säga sitt påstående`;
-  } else if (data.step_kind === "raise") {
-    what.textContent = `${textOr((data.current || {}).name, "?")} slår om och måste höja`;
+  } else if (data.step_kind === "lap_end") {
+    what.textContent = `${textOr((data.current || {}).name, "?")} får bägaren tillbaka och väljer: syna eller höja`;
   } else {
     what.textContent = `${textOr((data.current || {}).name, "?")} ska svara på påståendet`;
   }

@@ -276,7 +276,15 @@ class BasePolicy:
             return q
         return vikt * self.tal.klivkurva(kliv) + (1.0 - vikt) * q
 
-    def _situation(self, claim: int, lives: int, q: float) -> dict[str, float]:
+    def _situation(
+        self,
+        claim: int,
+        lives: int,
+        q: float,
+        *,
+        min_bluff: bool = False,
+        min_sanning: bool = False,
+    ) -> dict[str, float]:
         """Namnen som ett undantag får läsa. Tärningarna finns med flit inte med."""
         odds = CALL_ODDS[claim]
         return {
@@ -287,6 +295,8 @@ class BasePolicy:
             "vinstchans": odds.p_win,
             "styrka": _strength(claim),
             "nivå": q,
+            "min_bluff": 1.0 if min_bluff else 0.0,
+            "min_sanning": 1.0 if min_sanning else 0.0,
         }
 
     def inertia(self) -> float:
@@ -584,3 +594,61 @@ class BasePolicy:
             if self.rng.random() < andel:
                 return Decision("unseen", reason="Oförutsägbar profil: påstår utan att titta.")
         return Decision("titta", reason="Försiktig profil: tittar på tärningarna.")
+
+    # -- Beslut 4b: bägaren tillbaka efter ett helt varv (syna eller höja) -------
+    def decide_lap_end(
+        self,
+        claim: int,
+        *,
+        lives: int = 3,
+        knows_false: bool | None = None,
+    ) -> Decision:
+        """Bägaren har gått ett helt varv tillbaka: ska den som satte påståendet syna?
+
+        Den som satte påståendet vet om det var sant, utom när det lades utan att
+        titta. ``knows_false`` är ``True`` när spelaren vet att påståendet är
+        falskt, ``False`` när den vet att det är sant, och ``None`` när den inte
+        vet. Bilden ``q`` är då ett tal, inte en gissning: 1, 0, eller
+        tärningarnas egen sannolikhet.
+
+        Att syna kostar ingenting när påståendet är falskt. Efter ett helt varv är
+        det den som skickade vidare sist som bär påståendet, så vinsten är någon
+        annans liv, viktat med ``annans_liv_vikt``. Samma tröskel som i
+        :meth:`decide_call` gäller: en syn som nästan går jämnt upp är värd att ta,
+        för att höja är att fortsätta bära en lögn.
+        """
+        odds = CALL_ODDS[claim]
+        if knows_false is True:
+            q = 1.0
+        elif knows_false is False:
+            q = 0.0
+        else:
+            q = odds.p_win
+
+        situation = self._situation(
+            claim,
+            lives,
+            q,
+            min_bluff=knows_false is True,
+            min_sanning=knows_false is False,
+        )
+        for regel in self.undantag:
+            if regel.gör in legality.lap_end_choices(claim=claim) and regel.stämmer(situation):
+                return Decision(regel.gör, reason=f"Undantag: {regel.text}", belief=q)
+
+        if knows_false is True:
+            kunskap = "Jag vet att påståendet är falskt"
+        elif knows_false is False:
+            kunskap = "Jag vet att påståendet är sant"
+        else:
+            kunskap = f"Jag lade påståendet utan att titta; P(falskt)={q:.2f}"
+
+        ev = odds.ev_call(q, self.tal.annans_liv_vikt)
+        inertia = self.inertia()
+        if ev > -inertia:
+            return Decision(
+                "syna", reason=f"{kunskap}; synen ger EV={ev:+.3f} liv > −{inertia:.3f}", belief=q
+            )
+        return Decision(
+            "slå", reason=f"{kunskap}; synen ger EV={ev:+.3f} liv < −{inertia:.3f}", belief=q
+        )

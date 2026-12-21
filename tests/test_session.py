@@ -6,7 +6,7 @@ import pytest
 
 from meier import match, rules
 from meier.agents.base import Role
-from meier.agents.player import MeierPlayerAgent
+from meier.agents.player import ActionDecision, MeierPlayerAgent
 from meier.session import LogEntry, Session, describe_entry
 
 
@@ -225,7 +225,7 @@ def test_syna_keeps_the_callers_reasoning():
     assert session.to_dict()["result"]["reasoning"] == "test"
 
 
-def test_skicka_passes_claim_and_forces_raise_with_two_players():
+def test_skicka_passes_claim_and_gives_the_claimer_the_choice():
     players = [
         make_player(k, ScriptedLLM(claims=[44], actions=["skicka"])) for k in ("a", "b")
     ]
@@ -236,13 +236,13 @@ def test_skicka_passes_claim_and_forces_raise_with_two_players():
 
     assert entry.action == "skicka"
     assert entry.claim == 44
-    # Nästa aktör är den som bär påståendet (bara två spelare) -> fullt varv
-    # utan syn.
-    assert session.to_dict()["step_kind"] == "raise"
+    # Nästa aktör är den som satte påståendet (bara två spelare), och den får
+    # inte skicka vidare: den ska välja mellan att syna och att höja.
+    assert session.to_dict()["step_kind"] == "lap_end"
     assert session.current_player.name == players[order[0]].name
 
 
-def test_full_loop_forces_claimer_to_raise():
+def test_full_loop_lets_the_claimer_raise():
     # 33 är högre än 44 i Meier-ordningen, så den som bär påståendet kan höja
     # till 33.
     players = [
@@ -252,9 +252,11 @@ def test_full_loop_forces_claimer_to_raise():
     session = Session.new(players)
     session.advance()  # påstående 44
     session.advance()  # skicka -> fullt varv utan syn
-    assert session.to_dict()["step_kind"] == "raise"
+    assert session.to_dict()["step_kind"] == "lap_end"
 
-    entry = session.advance()  # den som bär påståendet höjer
+    # Den enkla agenten väljer alltid att höja. Då slås tärningarna om och
+    # påståendet läggs i samma steg.
+    entry = session.advance()
     assert entry.action == "höja"
     assert entry.claim == 33
     assert entry.previous_claim == 44
@@ -713,7 +715,7 @@ def test_action_step_pending_has_claim_claimer_and_dice():
     assert pending["shown_name"]
 
 
-def test_raise_step_pending_has_claim_and_dice():
+def test_lap_end_step_pending_has_claim_and_dice():
     players = [
         make_player(k, ScriptedLLM(claims=[44, 33], actions=["skicka"]))
         for k in ("a", "b")
@@ -722,7 +724,7 @@ def test_raise_step_pending_has_claim_and_dice():
     session.advance()  # påstående 44
     session.advance()  # skicka -> fullt varv utan syn
     state = session.to_dict()
-    assert state["step_kind"] == "raise"
+    assert state["step_kind"] == "lap_end"
     pending = state["pending"]
     assert pending["claim"] == 44
     assert pending["claim_name"]
@@ -862,6 +864,9 @@ def test_pass_is_unseen_the_dice_never_reach_the_chooser():
 
         def announce_shake(self, dice, **kw):
             return self._inner.announce_shake(dice, **kw)
+
+        def choose_at_lap_end(self, claim, **kw):
+            return self._inner.choose_at_lap_end(claim, **kw)
 
         def decide(self, claim, **kw):
             seen_calls.append({"claim": claim, **kw})
@@ -1524,3 +1529,75 @@ def test_no_log_line_uses_the_old_word():
         )[1]
     gammalt = "bru" + "s"  # ordet är förbjudet i källkoden, se docs/begrepp.md
     assert not any(gammalt in rad.lower() for rad in rader)
+
+
+# -- Bägaren tillbaka: den som satte påståendet får syna --------------------
+class _LapEndCaller(MeierPlayerAgent):
+    """Spelare som alltid synar när bägaren kommer tillbaka till den.
+
+    Reglerna ger den som satte påståendet två val, syna eller höja. Den här
+    spelaren tar alltid synen, så att testet kan visa vem som betalar.
+    """
+
+    def choose_at_lap_end(self, claim, **kw):
+        return ActionDecision(
+            action="syna",
+            claim=None,
+            line=f"Jag synar {rules.name(claim)}.",
+            reasoning="test",
+            role=self.role.key,
+        )
+
+
+def _fixed_session(players):
+    """Session med känd ordning och kända tärningar.
+
+    ``Session.new`` slumpar ordningen, men det här testet skriptar de två
+    spelarna olika och måste veta vem som öppnar. Därför byggs sessionen med
+    ordningen satt och tärningarna styrda till 31.
+    """
+    session = Session(
+        players=players,
+        order=list(range(len(players))),
+        lives=[3] * len(players),
+        lives_start=3,
+        rng=_FixedRoll((3, 1)),
+    )
+    for player in session.players:
+        player.table_source = session.table_view
+    session._prepare_round(starter=session.order[0])
+    return session
+
+
+def test_den_som_bluffat_synar_sitt_eget_pastående_och_den_som_skickade_betalar():
+    """Efter ett helt varv bär den som skickade vidare sist påståendet.
+
+    Första spelaren säger 31, som är sant. Den andra måste höja och säger 32,
+    som är falskt. Första spelaren skickar vidare och bär då påståendet. Den
+    andra får bägaren tillbaka, vet att påståendet var falskt, synar — och den
+    första förlorar livet.
+    """
+    role_a = Role(key="a", name="Spelare-a", description="test", style="spela")
+    role_b = Role(key="b", name="Spelare-b", description="test", style="spela")
+    a = _LapEndCaller(role=role_a, llm=ScriptedLLM(claims=[31], actions=["skicka"]))
+    b = _LapEndCaller(role=role_b, llm=ScriptedLLM(claims=[32, 32], actions=["slå"]))
+    session = _fixed_session([a, b])
+
+    session.advance()  # första påståendet: 31, sant
+    session.advance()  # andra spelaren slår och säger 32, falskt
+    session.advance()  # första spelaren skickar vidare
+    assert session.to_dict()["step_kind"] == "lap_end"
+    assert session.holder == 0
+
+    entry = session.advance()  # den som bluffat synar sitt eget påstående
+    assert entry.action == "syna"
+    assert entry.holder_name == a.name
+
+    result = session.result
+    assert result is not None
+    assert result.claim == 32
+    assert result.caller_loses is False
+    # Den som skickade vidare sist betalar, inte den som synade.
+    assert result.loser == a.name
+    assert session.lives[0] == 2
+    assert session.lives[1] == 3

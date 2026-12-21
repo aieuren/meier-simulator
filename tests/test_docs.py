@@ -430,11 +430,11 @@ def test_om_meier_round_terminology_matches_the_engine():
     """En omgång tar slut vid syn, inte vid matchslut.
 
     Dokumentet säger: "En omgång går från första påståendet till dess att någon
-    synar, eller till dess att ett Meier-påstående gått ett helt varv utan
-    syn." Testet spelar riktiga matcher och kontrollerar att varje omgång
-    slutar med en livsförlust (undantaget Meier-varvet, som startar en ny
-    omgång utan syn). Det fångar både feldelade omgångar och en text som lovar
-    fel slut på omgången.
+    synar, eller till dess att ett Meier-påstående gått ett helt varv och den
+    som satte det valt att slå om i stället för att syna." Testet spelar riktiga
+    matcher och kontrollerar att varje omgång slutar med en livsförlust
+    (undantaget Meier-varvet, som startar en ny omgång utan syn). Det fångar
+    både feldelade omgångar och en text som lovar fel slut på omgången.
     """
     from meier.agents.roster import make_players
     from meier.session import Session
@@ -443,7 +443,7 @@ def test_om_meier_round_terminology_matches_the_engine():
     assert "till dess att någon synar" in text, (
         "Om meier-simulatorn måste definiera att en omgång slutar vid syn"
     )
-    assert "Meier-påstående gått ett helt varv utan syn" in text, (
+    assert "Meier-påstående gått ett helt varv" in text, (
         "Om meier-simulatorn måste nämna Meier-varvet som det andra slutet"
     )
     assert "En match är många omgångar" in text, (
@@ -538,6 +538,10 @@ def test_regel_pdf_sager_samma_som_regeltexten():
         "går bägaren till föregående spelare",
         "Meier kostar dubbelt",
         "Kommer bägaren ett helt varv tillbaka",
+        # Regeln från 2026-12-21: den som satte påståendet får inte skicka
+        # vidare när bägaren kommit tillbaka, utan måste syna eller höja.
+        "får den spelaren inte skicka vidare utan måste syna eller höja",
+        "får spelaren istället syna eller slå om",
     ):
         assert regel in flat, f"PDF:en saknar regeln: {regel}"
 

@@ -23,6 +23,11 @@ RESPONSES: tuple[str, ...] = ("syna", "slå", "skicka")
 #: De två valen vid ett fullt varv (bägaren har gått ett helt varv).
 FORCED_CHOICES: tuple[str, ...] = ("titta", "unseen")
 
+#: De två valen när bägaren gått ett helt varv tillbaka till den som satte
+#: påståendet. Den får inte skicka vidare. ``slå`` täcker både att höja och,
+#: vid Meier, att slå om och börja en ny omgång.
+LAP_END_ACTIONS: tuple[str, ...] = ("syna", "slå")
+
 
 def response_actions(*, claim: int) -> list[str]:
     """Vilka svar som är lagliga på påståendet ``claim``.
@@ -70,18 +75,30 @@ def unseen_claims(*, previous_claim: int) -> list[int]:
 
 
 def full_lap_choices(*, previous_claim: int) -> list[str]:
-    """Vilka val som är lagliga vid ett fullt varv.
+    """Vilka val som är lagliga när den som satte påståendet ska höja.
 
-    Bägaren har gått ett helt varv tillbaka till den som påstod, som måste höja.
-    Finns ett högre påstående kan spelaren välja att titta på de nya tärningarna eller
-    att påstå utan att titta. Är påståendet redan Meier finns inget högre: då slår spelaren om
-    och börjar en ny omgång, och valet faller bort.
+    Bägaren har gått ett helt varv tillbaka till den som påstod. Väljer spelaren
+    att höja finns ett högre påstående att säga, och då väljer spelaren att titta
+    på de nya tärningarna eller att påstå utan att titta. Är påståendet redan
+    Meier finns inget högre: då är höjningen ett omslag som börjar en ny omgång,
+    och valet faller bort.
     """
     if not rules.is_valid_value(previous_claim):
         raise ValueError(f"{previous_claim} är inte ett giltigt påstående")
     if not rules.higher_options(previous_claim):
         return []
     return list(FORCED_CHOICES)
+
+
+def lap_end_choices(*, claim: int) -> list[str]:
+    """Vilka val som är lagliga när bägaren gått ett helt varv tillbaka.
+
+    Den som satte påståendet får inte skicka vidare. Den måste syna eller höja,
+    och vid Meier är höjningen ett omslag som börjar en ny omgång.
+    """
+    if not rules.is_valid_value(claim):
+        raise ValueError(f"{claim} är inte ett giltigt påstående")
+    return list(LAP_END_ACTIONS)
 
 
 def is_legal_claim(claim: int, *, previous_claim: int | None = None) -> bool:

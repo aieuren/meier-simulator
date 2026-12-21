@@ -614,6 +614,104 @@ class StrategicAgent(Agent):
             choice_reasoning=reason,
         )
 
+    def choose_at_lap_end(
+        self,
+        claim: int,
+        *,
+        lives: int = 3,
+        knows_false: bool | None = None,
+        opponent: str | None = None,
+    ) -> ActionDecision:
+        """Bägaren har gått ett helt varv tillbaka: syna eller höja?
+
+        ``knows_false`` är spelarens egen kunskap om sitt påstående, och den är
+        privat: den som satte påståendet vet om det var sant, utom när det lades
+        utan att titta. Vid Meier finns inget att höja, och då är ``slå`` ett
+        omslag som börjar en ny omgång.
+        """
+        if not rules.is_valid_value(claim):
+            raise ValueError(f"{claim} är inte ett giltigt påstående")
+        choices = legality.lap_end_choices(claim=claim)
+        if self.llm is None:
+            decision = self.policy.decide_lap_end(
+                claim, lives=lives, knows_false=knows_false
+            )
+            action, reason = decision.action, decision.reason
+            belief = decision.belief
+        else:
+            context = self._lap_end_context(claim, lives, choices, opponent, knows_false)
+            action, reason = self._ask(
+                context,
+                lambda d: self._parse_response(d, choices),
+                decision="syna eller höja vid ett helt varv",
+            )
+            belief = None
+        if action not in choices:
+            action = "slå"
+        return ActionDecision(
+            action=action,
+            claim=None,
+            line=self._lap_end_line(action, claim),
+            reasoning=reason,
+            role=self.role.key,
+            belief=belief,
+        )
+
+    @staticmethod
+    def _lap_end_line(action: str, claim: int) -> str:
+        if action == "syna":
+            return f"Jag synar {rules.name(claim)}."
+        if rules.is_meier(claim):
+            return "Jag slår om."
+        return f"Jag höjer över {rules.name(claim)}."
+
+    def _lap_end_context(
+        self,
+        claim: int,
+        lives: int,
+        choices: list[str],
+        opponent: str | None,
+        knows_false: bool | None,
+    ) -> str:
+        delar = [
+            "SYNA ELLER HÖJA",
+            f"Bägaren har gått ett helt varv och är tillbaka hos dig. Du satte "
+            f"påståendet {rules.name(claim)}, och du får inte skicka vidare.",
+            f"Du har {lives} liv kvar.",
+        ]
+        if knows_false is True:
+            delar.append(
+                "Du tittade när du satte påståendet, så du vet att det är falskt."
+            )
+        elif knows_false is False:
+            delar.append(
+                "Du tittade när du satte påståendet, så du vet att det är sant."
+            )
+        else:
+            delar.append(
+                "Du lade påståendet utan att titta, så du vet inte om det är sant."
+            )
+        if opponent:
+            delar.append(self._opponent_note(opponent))
+        höja = (
+            "tärningarna slås om och du börjar en ny omgång, utan livsförlust"
+            if rules.is_meier(claim)
+            else "tärningarna slås om och du måste säga ett högre påstående"
+        )
+        delar += [
+            "",
+            f"- Syna: lyft locket. Är påståendet falskt förlorar den som bär det "
+            f"livet, och efter ett helt varv är det den som skickade vidare sist. "
+            f"Är påståendet sant förlorar du livet. Meier kostar dubbelt.",
+            f"- Slå: {höja}.",
+            "",
+            f"LAGLIGA VAL: {', '.join(choices)}",
+            "",
+            "Svara med JSON:",
+            '{"action": "syna" | "slå", "reasoning": "<kort motivering>"}',
+        ]
+        return "\n".join(delar)
+
     @staticmethod
     def _parse_full_lap(data: dict) -> tuple[bool | None, str]:
         reason = str(data.get("reasoning") or "").strip()
