@@ -95,6 +95,16 @@ samma dag efter att agenten svarat på en fråga och sedan ändrat koden.
 Beröm är inte ett uppdrag, och en inbjudande fråga är fortfarande en fråga.
 Utförligare, med ett exempel: "Fällor vid frågor" längre ner.
 
+**Blandade meddelanden delas upp (2026-12-21).** "Ja tack" på ett förslag är ett
+uppdrag. Frågan som kommer i samma andetag är fortfarande en fråga. De två
+levereras olika: uppdraget som kod, frågan som text. Att svaret på frågan råkade
+vara lätt att bygga ändrar inte vilket slag det är. Frågan "hur skulle det kunna
+se ut?" besvaras med en skiss, och sedan väntar du på "gör det".
+
+Det var felet 2026-12-21: användaren sade ja till ett regelbyte och frågade
+samtidigt hur det skulle se ut i styrfilen. Regelbytet byggdes rätt, men frågan
+byggdes också, fast den bara skulle besvaras.
+
 ## Terminologi: `docs/begrepp.md` gäller innan du skriver
 
 Användaren bad om den här regeln uttryckligen (2026-11-26): orden vi en gång
