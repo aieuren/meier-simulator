@@ -223,6 +223,24 @@ Regler:
 Ett undantag som ger samma svar som formeln redan ger är onödigt och tas inte
 med som exempel.
 
+### Kunskapen om det egna påståendet
+
+När bägaren gått ett helt varv tillbaka vet spelaren själv om påståendet var
+sant. Det är de två namnen `min_bluff` och `min_sanning`, och de finns bara i den
+beslutspunkten. Vet spelaren inget är båda 0.
+
+```yaml
+undantag:
+  - när: min_bluff är 1 och liv >= 2
+    gör: syna
+```
+
+Formeln synar redan när spelaren vet att påståendet är falskt, så undantaget
+behövs bara för den som vill avvika. Ett undantag som säger `gör: slå` måste
+annars binda påståendet med `påståendet är ...`; kravet faller bort när villkoret
+kräver `min_bluff är 1` eller `min_sanning är 1`, för vid ett helt varv är slaget
+alltid lagligt, även över Meier.
+
 ## 7. Profilfilen
 
 ```yaml
@@ -273,6 +291,7 @@ får valet att titta inte se tärningarna, men påståendet efteråt får det.
 | Svara på påstående | `påståendet`, `vinst`, `förlust`, `vinstchans`, `styrka`, `nivå`, `liv` (`spelare_kvar` är inte inkopplat än) | `tärningarna` |
 | Slå: titta eller inte | `påståendet`, `lagliga` | `tärningarna` |
 | Slå: påståendet efteråt | `påståendet`, `lagliga`, `tärningarna` | — |
+| Bägaren tillbaka: syna eller höja | `påståendet`, `vinst`, `förlust`, `vinstchans`, `styrka`, `nivå`, `liv`, `min_bluff`, `min_sanning` | `tärningarna` |
 | Fullt varv: titta eller inte | `påståendet`, `lagliga` | `tärningarna` |
 | Fullt varv: påståendet efteråt | `påståendet`, `lagliga` | `tärningarna` |
 
@@ -356,6 +375,8 @@ eftersom `ingen` är standard.
    motståndarprofileringen är 0.
 7. Omfånget gäller per delsteg.
 8. Avvikelsen mäts i värde, inte i utfall.
+9. Bägaren tillbaka är ett eget delsteg med två val, syna eller höja, och
+   `min_bluff` och `min_sanning` i omfånget (regel 2026-12-21).
 
 ## 16. Öppna frågor
 
