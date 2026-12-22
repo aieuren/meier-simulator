@@ -94,9 +94,31 @@ def test_inga_ar_helge_med_en_enda_skillnad():
     assert helge.params == inga.params
     assert helge.taktik.namn != inga.taktik.namn
     assert _tal(helge.taktik) == _tal(inga.taktik)
-    assert helge.taktik.undantag == inga.taktik.undantag
+    assert helge.taktik.taktikregler == inga.taktik.taktikregler
     assert helge.taktik.bluffkliv == "minsta"
     assert inga.taktik.bluffkliv == "tärning"
+
+
+def test_ingen_taktik_synar_sitt_eget_sanna_pastående():
+    """Formeln vet inte om påståendet höll, så varje fil måste säga det själv.
+
+    Utan regeln räknar formeln med tärningarnas bild och synar gärna ett
+    påstående som spelaren vet är sant. Meier är nästan alltid sant och syns
+    oftare än det håller.
+    """
+    from meier import rules
+    from meier.policy import AgentParams, BasePolicy
+
+    for path in FILER:
+        taktik = ladda_taktik(path)
+        policy = BasePolicy(
+            AgentParams(), tal=taktik.tal, taktikregler=taktik.taktikregler
+        )
+        for claim in rules.RANKING:
+            beslut = policy.decide_lap_end(claim, lives=3, knows_false=False)
+            assert beslut.action != "syna", (
+                f"{path.stem}: synar {rules.name(claim)}, som den vet är sant"
+            )
 
 
 def test_en_llm_spelare_far_olika_text_for_olika_taktiker():
@@ -115,7 +137,7 @@ def test_johan_ar_david_med_ett_minne():
     assert david.params == johan.params
     assert david.taktik.namn != johan.taktik.namn
     assert _tal(david.taktik) == _tal(johan.taktik)
-    assert david.taktik.undantag == johan.taktik.undantag
+    assert david.taktik.taktikregler == johan.taktik.taktikregler
     assert david.taktik.bluffkliv == johan.taktik.bluffkliv
     assert david.taktik.minne is None
     assert johan.taktik.minne == 20

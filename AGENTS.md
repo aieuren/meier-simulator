@@ -705,8 +705,10 @@ link out for detail.
 
 ## The tactic files are the source for the numbers (gotcha)
 
-`taktiker/default.yaml` owns the seven numbers that steer `BasePolicy`, plus the
-`undantag` list. `profiler/<nyckel>.yaml` owns name, description, the four
+`taktiker/default.yaml` owns the numbers that steer `BasePolicy` — split into
+`antaganden` (beliefs about the table, measurable against the record) and
+`beteende` (the dials of the formula, a matter of taste) — plus the
+`taktikregler` list. `profiler/<nyckel>.yaml` owns name, description, the four
 parameters and the tactic choice. The formula stays in `meier/policy.py`, and
 that is deliberate: a parser for a single formula costs more than it gives.
 Do not move the formula into the file without a second formula to justify it.
@@ -715,7 +717,20 @@ Two things follow. Changing a number is a configuration change, not a code
 change, so the tests must not hardcode 0.13 anywhere — read it from `Tal`. And
 `tests/test_taktik.py` compares the file's numbers against the defaults and
 demands identical decisions for every claim; run it whenever you touch the
-formula, the numbers, or the exception list.
+formula, the numbers, or the rule list.
+
+The file's keys say what they are (2026-11-27): `namn`, `spelregler`,
+`beskrivning`, `antaganden`, `beteende`, `taktikregler`, `minne`. A rule is
+`om: <villkor>` and `gör: <drag>`, read top to bottom, first match wins. The
+`beteende` block is the only one that holds something besides numbers: the
+`bluffkliv` flag.
+
+The lap end is the case to remember. The formula does not know whether the
+player's own claim was true — that knowledge lives in the tactic file as three
+facts (`jag sade påståendet`, `påståendet är falskt`, `påståendet är sant`), and
+every tactic states both directions: call the false claim, shake on the true one.
+Drop the second rule and the formula calls a claim the player knows holds, which
+is a bug the tests will catch in `test_the_opening_claim_is_not_called`.
 
 ## The friend doc is `docs/om-meier-simulatorn.md`
 
@@ -825,7 +840,7 @@ går mellan tal om bordet och trösklar i formeln:
 - `BARA_MEKANIK` — `synförsprång`, `synförsprång_per_försiktighet`, `svaj_i_liv`.
   Som text blir de regler modellen följer i stället för att spela; läggskepnaden
   står redan i `DIN SPELSTIL` med ord.
-- `undantag` når aldrig prompten. De är färdiga beslut.
+- `taktikregler` når aldrig prompten. De är färdiga beslut.
 
 `tests/test_taktik_text.py` vaktar att varje fält i `Tal` är antingen renderat
 eller utelämnat med skäl, så ett nytt tal inte kan smyga in eller ut i tysthet.
@@ -2129,7 +2144,7 @@ kontrollerad variant. Dokumenten ska därför inte förklara honom som ett
 undantag; han står med som alla andra.
 
 Taktiken är tålmodigs tålamod (synchans 0,05/0,30, avstå titt 0,25, bluff vid
-öppning 0,02, Meier-undantaget) med kallhamrads låga svaj (0,055) och en
+öppning 0,02, Meier-regeln) med kallhamrads låga svaj (0,055) och en
 livsvikt mellan föräldrarnas (0,40). Talen sattes genom mätning, och det var fel
 enligt regeln högst upp i den här filen. De står kvar som de är tills användaren
 säger annat, och de ska inte försvaras med siffror.

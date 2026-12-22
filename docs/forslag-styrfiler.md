@@ -1,17 +1,17 @@
-# Styrfiler för Meier-simulatorn — förslag version 3
+# Styrfiler för Meier-simulatorn — förslag version 4
 
 **Status:** beslutad form. Byggs enligt avsnitt 14. Ersätter version 2.
 
 ## 1. Utgångspunkt
 
-Styrfilerna är källan för **tal, undantag och beskrivning**. Formeln bor kvar i
+Styrfilerna är källan för **tal, taktikregler och beskrivning**. Formeln bor kvar i
 koden. Att ändra ett tal i en fil ska ändra spelet, utan kodändring; att byta ut
 själva räkneregeln är en kodändring, och det är avsiktligt.
 
 | Filen äger | Koden äger |
 |---|---|
 | Talen som styr uträkningen | Hur talen kombineras (formeln) |
-| Undantagen från formeln | Spelfakta: `vinst`, `förlust`, `vinstchans`, `styrka`, `nivå` |
+| Taktikreglerna, som prövas före formeln | Spelfakta: `vinst`, `förlust`, `vinstchans`, `styrka`, `nivå` |
 | Beskrivningen, i ord | Ordningen mellan besluten |
 | Profilens parametrar och taktikval | Reglerna, legaliteten, slumpen |
 
@@ -25,7 +25,7 @@ dags att ta frågan igen.
 | Fil | Svarar på | Exempel |
 |---|---|---|
 | Profil | Vem spelaren är: namn, beskrivning, parametrar, taktik | `profiler/axel.yaml` |
-| Speltaktik | Vilka tal som styr, och undantagen | `taktiker/default.yaml` |
+| Speltaktik | Vilka tal som styr, och taktikreglerna | `taktiker/default.yaml` |
 | Prompt | Hur en LLM-spelare talar (bara LLM) | `prompts/profiler/cecilia.md` |
 
 Profil och speltaktik byts bara mellan serier, aldrig under en match eller en
@@ -36,54 +36,81 @@ den.
 ## 3. Taktikfilen
 
 ```yaml
-taktik: default
-regler: meier-2026-12
+namn: default
+spelregler: meier-2026-12
 beskrivning: >
   Väger de tre svaren mot varandra och tar det som ger mest i förväntade liv.
-  På sin egen tur säger den vad tärningarna visar så länge det är lagligt, och
-  bluffar bara när reglerna tvingar fram en höjning: då tar den minsta klivet, den
-  billigaste lögnen. Den är bastaktiken som nya taktiker jämförs mot.
+  På sin egen tur säger spelaren vad tärningarna visar så länge det är lagligt,
+  och bluffar bara när reglerna tvingar fram en höjning: då tar den minsta
+  klivet, den billigaste lögnen.
 
-bluffkliv: minsta
-
-tal:
-  # Andelar, 0–1.
+antaganden:
+  # Vad jag antar om bordet: hur ofta något händer där.
   synchans_lägst:                0.10
   synchans_högst:                0.50
-  avstå_titt_andel:              0.5
+  bluff_oppning:                 0.0
 
-  # Liv. Ett värde är ett förväntat livsöverskott; bara skillnader betyder något.
+beteende:
+  # Hur jag väger och hur mycket jag vinglar. Rattarna i formeln.
+  avstå_titt_andel:              0.5
+  annans_liv_vikt:               0.5
   synförsprång:                  0.13
   synförsprång_per_försiktighet: 0.10
   svaj_i_liv:                    0.15
+  bluffkliv:                     minsta
 
-undantag: []
+taktikregler:
+  # Bägaren tillbaka efter ett helt varv: jag vet om påståendet var sant.
+  - om: jag sade påståendet och påståendet är falskt
+    gör: syna
+  - om: jag sade påståendet och påståendet är sant
+    gör: slå
 ```
 
 Alla talen har dagens värden som standard, så en fil som utelämnar ett tal
 spelar som i dag. Flaggan `bluffkliv` har också ett standardvärde, och det är
 `minsta`. `minne` minns hela serien om den utelämnas.
 
+Talen och reglerna står i tre listor, och ordningen mellan dem säger vad de är:
+`antaganden:` är vad spelaren tror om bordet, `beteende:` är hur den väger,
+vinglar och lägger en tvingad bluff, och `taktikregler:` är de färdiga svar som
+går före formeln. `beteende:` är den enda listan som rymmer något annat än tal,
+och det är flaggan.
+
 ## 4. Talen
+
+Talen står i två block, efter vad de säger. **Antagandena** är spelarens tro om
+bordet: hur ofta något händer där. **Beteendet** är rattarna i formeln: hur
+spelaren väger och hur mycket den vinglar. Skillnaden är inte kosmetisk. Ett
+antagande kan bli sant eller falskt och går att mäta mot facit; ett beteende är
+en smak och går bara att jämföra mot andra smaker.
+
+### Antaganden
 
 | Tal | Enhet | I dag | Vad det betyder |
 |---|---|---|---|
 | `synchans_lägst` | andel | 0,10 | Så ofta blir det lägsta påståendet synat |
 | `synchans_högst` | andel | 0,50 | Så ofta blir Meier synat |
-| `avstå_titt_andel` | andel | 0,5 | Hur stor del av oförutsägbarheten som styr chansen att avstå titten |
-| `annans_liv_vikt` | andel | 0,5 | Ett liv som en motståndare förlorar räknas som denna andel av ett eget |
 | `bluff_oppning` | andel | 0,0 | Så ofta spelaren räknar med att en öppning är en bluff |
-| `klivvikt` | andel | 0,0 | Hur tungt klivet väger i tron på att påståendet är falskt. 0 = klivet används inte |
 | `kliv_ett` | andel | 0,0 | Så ofta ett kliv över det förra påståendet är en bluff |
 | `kliv_mellan` | andel | 0,0 | Samma sak för två eller tre kliv |
 | `kliv_stort` | andel | 0,0 | Samma sak för fyra kliv eller mer |
+
+### Beteende
+
+| Tal | Enhet | I dag | Vad det betyder |
+|---|---|---|---|
+| `avstå_titt_andel` | andel | 0,5 | Hur stor del av oförutsägbarheten som styr chansen att avstå titten |
+| `annans_liv_vikt` | andel | 0,5 | Ett liv som en motståndare förlorar räknas som denna andel av ett eget |
+| `klivvikt` | andel | 0,0 | Hur tungt klivet väger i tron på att påståendet är falskt. 0 = klivet används inte |
 | `synförsprång` | liv | 0,13 | Försprånget en syn får: så mycket sämre än alternativen den får se ut och ändå väljas. Högre värde ger fler synar |
 | `synförsprång_per_försiktighet` | liv | 0,10 | Hur mycket försprånget minskar per steg i försiktighet över 0,5, och ökar under. Högre värde gör en försiktig spelare mer återhållsam |
 | `svaj_i_liv` | liv | 0,15 | Så mycket får värderingarna svaja vid full oförutsägbarhet |
 
 `kliv_ett`, `kliv_mellan` och `kliv_stort` är en kurva över höjningens storlek:
 den som svarar får veta hur många steg över det förra påståendet det står, och
-kurvan säger hur mycket det talar för bluff. De fyra klivtalen hör ihop. Är
+kurvan säger hur mycket det talar för bluff. De fyra klivtalen hör ihop men
+ligger i olika block: kurvan är ett antagande om bordet, vikten ett beteende. Är
 `klivvikt` noll används ingen av dem, och då spelar kurvan ingen roll.
 
 Ett värde i liv är ett förväntat livsöverskott: hur många liv draget i genomsnitt
@@ -95,8 +122,8 @@ noll är synen bara värd att ta när den går klart plus.
 
 ### Rimliga värden
 
-Tabellen ovan säger vad talen betyder. Den här säger hur långt de är värda att
-skruva, och varför. Kolumnen **koden** är den spärr som finns i dag; kolumnen
+Tabellerna ovan säger vad talen betyder. Den här säger hur långt de är värda
+att skruva, och varför. Kolumnen **koden** är den spärr som finns i dag; kolumnen
 **rimligt** är en ledtråd för den som skriver en taktik, inte en spärr.
 
 | Tal | Koden | Rimligt | Hur det verkar |
@@ -158,6 +185,7 @@ Tre saker som är lätta att få fel, och som därför står uttryckligen:
 
 En tvingad bluffhöjning måste läggas någonstans. Flaggan väljer väg, och den är
 inte ett tal: den säger *vilken* fördelning påståendet dras ur, inte hur mycket.
+Den står därför i `beteende:` men har ingen rad i tabellerna.
 
 | Värde | Vad en tvingad bluff blir | Priset |
 |---|---|---|
@@ -202,44 +230,62 @@ Bordet håller som mest `MINNE_TAK` avslöjanden per spelare. Frågar en taktik 
 fler får den allt som finns sparat. Noll och negativa tal avvisas: en bild utan
 minne är inte samma sak som ingen bild.
 
-## 6. Undantag
+## 6. Taktikregler
 
 En platt lista ovanpå formeln, för det formeln inte kan uttrycka:
 
 ```yaml
-undantag:
-  - när: liv är 1 och påståendet är 11
+taktikregler:
+  - om: liv är 1 och påståendet är 11
     gör: syna
 ```
 
 Regler:
 
-- Villkoret är `namn operator tal`, sammanfogat med `och`. Operatorerna är
-  `är`, `är inte`, `<`, `>`, `<=`, `>=`.
+- `om:` är ett villkor av formen `namn operator tal`, sammanfogat med `och`.
+  Operatorerna är `är`, `är inte`, `<`, `>`, `<=`, `>=`.
+- `gör:` är draget som gäller när villkoret stämmer.
 - Ingen nästning, ingen `eller`, ingen slump, ingen hänvisning till tärningarna.
 - Listan läses uppifrån och ned, och **den första regeln som stämmer gäller**.
 - Namnen är desamma som i omfånget för den beslutspunkten.
-
-Ett undantag som ger samma svar som formeln redan ger är onödigt och tas inte
-med som exempel.
+- En regel som ger samma svar som formeln redan ger är onödig och tas inte med
+  som exempel.
 
 ### Kunskapen om det egna påståendet
 
 När bägaren gått ett helt varv tillbaka vet spelaren själv om påståendet var
-sant. Det är de två namnen `min_bluff` och `min_sanning`, och de finns bara i den
-beslutspunkten. Vet spelaren inget är båda 0.
+sant. Det är tre fakta, och de finns bara i den beslutspunkten:
+
+| Faktum | Sant när |
+|---|---|
+| `jag sade påståendet` | alltid, i den beslutspunkten |
+| `påståendet är falskt` | spelaren vet att det egna påståendet inte håller |
+| `påståendet är sant` | spelaren vet att det håller |
+
+Ett faktum skrivs som en mening, utan operator: `om: jag sade påståendet och
+påståendet är falskt`. Utanför varvslutet är alla tre 0, för det är enda gången
+spelaren vet något om sitt eget påstående.
+
+**Formeln vet inget om det egna påståendet.** Det är avsiktligt: att syna sitt
+eget falska påstående kostar inget, så det är en karaktär och inte en kalkyl. En
+taktik som vill göra det måste säga det, och då säger den lika gärna båda fallen:
 
 ```yaml
-undantag:
-  - när: min_bluff är 1 och liv >= 2
+taktikregler:
+  - om: jag sade påståendet och påståendet är falskt
     gör: syna
+  - om: jag sade påståendet och påståendet är sant
+    gör: slå
 ```
 
-Formeln synar redan när spelaren vet att påståendet är falskt, så undantaget
-behövs bara för den som vill avvika. Ett undantag som säger `gör: slå` måste
-annars binda påståendet med `påståendet är ...`; kravet faller bort när villkoret
-kräver `min_bluff är 1` eller `min_sanning är 1`, för vid ett helt varv är slaget
-alltid lagligt, även över Meier.
+Den andra raden ser onödig ut men är inte det. Utan den faller avgörandet
+tillbaka på formeln, som räknar med tärningarnas bild och därför gärna synar ett
+sant påstående — Meier är nästan alltid sant, men syns oftare än det håller.
+
+En regel som säger `gör: slå` måste annars binda påståendet med
+`påståendet är ...`, för slaget måste vara lagligt. Kravet faller bort när
+villkoret är ett faktum ur listan ovan, för vid ett helt varv är slaget alltid
+lagligt, även över Meier.
 
 ## 7. Profilfilen
 
@@ -310,12 +356,13 @@ får valet att titta inte se tärningarna, men påståendet efteråt får det.
 | Svara på påstående | `påståendet`, `vinst`, `förlust`, `vinstchans`, `styrka`, `nivå`, `liv` (`spelare_kvar` är inte inkopplat än) | `tärningarna` |
 | Slå: titta eller inte | `påståendet`, `lagliga` | `tärningarna` |
 | Slå: påståendet efteråt | `påståendet`, `lagliga`, `tärningarna` | — |
-| Bägaren tillbaka: syna eller höja | `påståendet`, `vinst`, `förlust`, `vinstchans`, `styrka`, `nivå`, `liv`, `min_bluff`, `min_sanning` | `tärningarna` |
+| Bägaren tillbaka: syna eller höja | `påståendet`, `vinst`, `förlust`, `vinstchans`, `styrka`, `nivå`, `liv`, `jag sade påståendet`, `påståendet är falskt`, `påståendet är sant` | `tärningarna` |
 | Fullt varv: titta eller inte | `påståendet`, `lagliga` | `tärningarna` |
 | Fullt varv: påståendet efteråt | `påståendet`, `lagliga` | `tärningarna` |
 
-Ett undantag som nämner ett namn utanför delstegets omfång gör att filen inte
-laddar.
+En taktikregel som nämner ett namn utanför delstegets omfång gör att filen inte
+laddar. De tre sista namnen i sista raden är fakta (avsnitt 6): de är 0 i alla
+andra delsteg.
 
 ## 10. Validering vid inläsning
 
@@ -324,11 +371,12 @@ Filen laddar inte om något är fel:
 - Giltig YAML, och alla nycklar kända (ett stavfel får inte bli en tyst
   standard).
 - Inga dubblettnycklar — PyYAML skriver annars tyst över den första.
-- `tal` bara med kända namn, och bara tal.
-- `undantag` med kända namn i delstegets omfång, kända operatorer, och ett drag
-  som är lagligt i den beslutspunkten (prövat mot `legality.py`).
+- `antaganden` och `beteende` bara med kända namn, och bara tal. Ett tal som
+  hör till fel block avvisas, så att filen inte kan ljuga om vad talet är.
+- `taktikregler` med kända namn i delstegets omfång, kända operatorer, och ett
+  drag som är lagligt i den beslutspunkten (prövat mot `legality.py`).
 - `speltaktik` i profilen pekar på en fil som finns.
-- `regler:` jämförs med simulatorns egen version. Ändras regeltexten tvingas
+- `spelregler:` jämförs med simulatorns egen version. Ändras regeltexten tvingas
   varje taktikfil granskas i stället för att tolkas tyst mot nya regler.
 
 ## 11. Spelrum: en serieinställning, inte en takegenskap
@@ -368,15 +416,15 @@ avgöra för ett enskilt drag, eftersom ingen vet vad som hade hänt annars.
 
 ## 14. Vad som byggs nu
 
-1. `meier/taktik.py`: `Tal`, `Taktik`, `Undantag` och inläsning med validering.
+1. `meier/taktik.py`: `Tal`, `Taktik`, `Taktikregel` och inläsning med validering.
 2. `taktiker/default.yaml` och `profiler/*.yaml` för spelarna, med dagens
    värden.
 3. `roster.py` läser profilerna ur filerna. `uses_llm` stannar i koden.
 4. `BasePolicy` tar emot talen i stället för att läsa modulkonstanter, och
-   prövar undantagen före formeln.
+   prövar taktikreglerna före formeln.
 5. Tester: filens tal ger beslut för beslut samma som dagens konstanter;
    valideringen fångar stavfel, dubblettnycklar, okända namn och olagliga drag;
-   ett undantag slår igenom där det ska och inte annars.
+   en taktikregel slår igenom där den ska och inte annars.
 
 Serieinställningen i avsnitt 11 byggs efteråt: den ändrar inget beteende i dag,
 eftersom `ingen` är standard.
@@ -400,8 +448,27 @@ eftersom `ingen` är standard.
     `profil:`-block, och ingen egen nyckel: filnamnet är identiteten
     (2026-12-21).
 
-## 16. Öppna frågor
+## 16. Ändringar sedan version 3
 
-1. Ska `undantag` få hänvisa till `spelare_kvar` redan nu, eller vänta tills
-   fler än fem spelare kan mötas?
-2. Ska `regler:` vara en daterad etikett eller en hash av regeltexten?
+1. Nycklarna heter vad de är. `taktik:` blir `namn:`, `regler:` blir
+   `spelregler:`, `undantag:` blir `taktikregler:` och `när:` blir `om:`. Ett
+   undantag är en regel som alla andra, och ordet `undantag` sade inget om vad
+   som hände när den slog till.
+2. `tal:` delas i `antaganden:` och `beteende:`. Antagandena går att mäta mot
+   facit; beteendet är en smak. Kurvan över klivet ligger i antagandena, vikten
+   som ger den tyngd i beteendet.
+3. Flaggan `bluffkliv` flyttar in i `beteende:`. Den hörde till talen hela tiden
+   och stod bredvid dem utan att vara ett.
+4. `min_bluff` och `min_sanning` blir tre fakta: `jag sade påståendet`,
+   `påståendet är falskt` och `påståendet är sant`. De skrivs som meningar, för
+   de är sanna eller falska och inte tal.
+5. Formeln vet inte längre om det egna påståendet är sant. Att syna sitt eget
+   falska påstående flyttar in i filen som en taktikregel, och varje taktik
+   behöver båda riktningarna: syna det falska, slå det sanna. Annars synar
+   formeln ett påstående som spelaren vet håller.
+
+## 17. Öppna frågor
+
+1. Ska `taktikregler` få hänvisa till `spelare_kvar` redan nu, eller vänta
+   tills fler än fem spelare kan mötas?
+2. Ska `spelregler:` vara en daterad etikett eller en hash av regeltexten?

@@ -44,7 +44,7 @@ punkt 9 kräver en kanal som simulatorn inte har.
 
 | # | Punkten | Kräver | Läge i dag |
 |---|---|---|---|
-| 1 | **Räknar med sina liv.** Man spelar annorlunda med ett liv kvar än med tre. | Att formeln ser `liv` | Halvt. `liv` finns i omfånget för undantag, men `decide_call` tar emot det och räknar inte med det. En taktik kan redan skriva ett undantag på liv. |
+| 1 | **Räknar med sina liv.** Man spelar annorlunda med ett liv kvar än med tre. | Att formeln ser `liv` | Halvt. `liv` finns i omfånget för taktikregler, men `decide_call` tar emot det och räknar inte med det. En taktik kan redan skriva en regel på liv. |
 | 2 | **Räknar med antalet spelare.** Två mot varandra är ett annat spel än fem runt bordet. | Bordets storlek i beslutet | Inget. `CALL_ODDS` beror bara på påståendet och `_p_called` är en fast kurva. Antalet syns i loggen men når aldrig formeln. |
 | 3 | **Tänker på vem som sitter efter.** Man ger gärna ett svårt påstående till den som leder eller bara har ett liv kvar. | Nästa spelare och dennes liv | Inget, utom vid fullt varv: där skickas nästa spelares namn med till agenten, men formeln läser det inte. |
 | 4 | **Bedömer klivet.** Den som måste slå 54 och säger 61 är misstänkt, medan 66 kan vara ärligt. | Tro som flyttas av klivet | Byggt men avstängt. `klivvikt` och de tre klivandelarna står på noll. Notera att det är trosidan, inte görsidan. |
@@ -63,7 +63,7 @@ punkt 9 kräver en kanal som simulatorn inte har.
 | 12 | **Bordets passivitet lärs inte in.** Att ett påstående gick ett helt varv utan syn är den starkaste signalen om hur passivt bordet är, och den når aldrig `_p_called`, som är en fast kurva. | Att sammanställningen räknar hur ofta bordet avstår | Inget. Hör till sammanställningen, inte till taktiken. |
 | 13 | **Underspel.** Ett påstående under spelarens egna tärningar, sant men svagare än handen. | Samma som punkt 6 | Ordet finns i begreppslistan, men ingen taktik kan välja det. |
 | 14 | **"Skicka vidare" är en insats, och ringens längd avgör vad den är värd.** Den som skickar vidare tar över ansvaret, och nästa spelare kan syna och få *den* att betala. Ju fler som sitter efter mig, desto större är risken att någon av dem synar. Sitter jag sist före den som satte påståendet är det **dyrast**, inte billigast: den som satte påståendet vet om det är sant och får syna (regel 2026-12-21), och då är det jag som betalar. | Att formeln vet hur många som sitter efter | Inget. `_hold_value` prisar "skicka vidare" med `_p_called`, som bara beror på påståendet och inte på hur många som kan syna efter mig. |
-| 15 | **Kunskapen når inte valet att titta eller inte titta.** Den som vet att den bluffade har skäl att titta på de nya tärningarna: den måste veta vad den kan säga härnäst. Den som vet att påståendet var sant har skäl att höja utan att titta. | Att `decide_full_lap` får samma kunskap som `decide_lap_end` | Inget. `min_bluff` och `min_sanning` finns i omfånget, men bara `decide_lap_end` läser dem. |
+| 15 | **Kunskapen når inte valet att titta eller inte titta.** Den som vet att den bluffade har skäl att titta på de nya tärningarna: den måste veta vad den kan säga härnäst. Den som vet att påståendet var sant har skäl att höja utan att titta. | Att `decide_full_lap` får samma kunskap som `decide_lap_end` | Inget. Fakta om det egna påståendet finns i omfånget, men bara `decide_lap_end` läser dem. |
 
 ## Punkt 11: byggd 2026-12-21, när regeln ändrades
 
@@ -83,13 +83,13 @@ Så här blev det:
   spelaren får veta om påståendet var sant, och bara vid ett helt varv.
 - `Session._resolve_lap_end` ger valet. Synar spelaren fälls påståendet som en
   vanlig syn, och `holder` — den som skickade vidare sist — betalar.
-- `BasePolicy.decide_lap_end` värderar valet med samma formel som `decide_call`.
-  Kunskapen gör `q` till ett tal i stället för en gissning: 1 när spelaren vet att
-  påståendet är falskt, 0 när den vet att det är sant, och `p_win` när den lade
-  påståendet utan att titta.
-- `min_bluff` och `min_sanning` finns i undantagens omfång, så en taktik kan säga
-  vad en spelare gör med kunskapen. Formeln synar redan när påståendet är falskt,
-  så undantaget behövs bara för den som vill låta bli.
+- `BasePolicy.decide_lap_end` värderar valet med samma formel som `decide_call`,
+  men formeln vet inte om det egna påståendet är sant: den räknar med tärningarnas
+  bild, som alla andra gånger.
+- Fakta om det egna påståendet finns i taktikreglernas omfång
+  (`jag sade påståendet`, `påståendet är falskt`, `påståendet är sant`), så
+  taktiken äger frågan. Varje taktik skriver båda riktningarna: syna det falska,
+  slå det sanna.
 
 Kvar som egen punkt: kunskapen når inte valet att titta eller inte titta
 (punkt 15).

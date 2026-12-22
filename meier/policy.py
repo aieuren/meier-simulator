@@ -33,7 +33,7 @@ from dataclasses import dataclass, field
 from itertools import product
 
 from . import legality, rules
-from .taktik import Tal, Undantag
+from .taktik import Tal, Taktikregel
 
 # -- Exakt sannolikhetsmodell ------------------------------------------------
 
@@ -228,7 +228,7 @@ class BasePolicy:
     #: Talen ur taktikfilen. Standardvärdet är dagens spel.
     tal: Tal = field(default_factory=Tal)
     #: Undantagen ur taktikfilen, prövade i ordning före formeln.
-    undantag: tuple[Undantag, ...] = ()
+    taktikregler: tuple[Taktikregel, ...] = ()
     #: Hur en tvingad bluffhöjning läggs: ``minsta`` eller ``tärning``.
     bluffkliv: str = "minsta"
 
@@ -282,10 +282,15 @@ class BasePolicy:
         lives: int,
         q: float,
         *,
-        min_bluff: bool = False,
-        min_sanning: bool = False,
+        jag_sade: bool = False,
+        vet_falskt: bool = False,
+        vet_sant: bool = False,
     ) -> dict[str, float]:
-        """Namnen som ett undantag får läsa. Tärningarna finns med flit inte med."""
+        """Namnen som en taktikregel får läsa. Tärningarna finns med flit inte med.
+
+        De tre sista är fakta om spelarens eget påstående och är 0 utanför
+        varvslutet, för det är enda gången spelaren vet något om det.
+        """
         odds = CALL_ODDS[claim]
         return {
             "påståendet": claim,
@@ -295,8 +300,9 @@ class BasePolicy:
             "vinstchans": odds.p_win,
             "styrka": _strength(claim),
             "nivå": q,
-            "min_bluff": 1.0 if min_bluff else 0.0,
-            "min_sanning": 1.0 if min_sanning else 0.0,
+            "jag sade påståendet": 1.0 if jag_sade else 0.0,
+            "påståendet är falskt": 1.0 if vet_falskt else 0.0,
+            "påståendet är sant": 1.0 if vet_sant else 0.0,
         }
 
     def inertia(self) -> float:
@@ -398,10 +404,10 @@ class BasePolicy:
         odds = CALL_ODDS[claim]
         q = self.belief(claim, opponent_q, situation, kliv=kliv)
 
-        for regel in self.undantag:
+        for regel in self.taktikregler:
             if regel.stämmer(self._situation(claim, lives, q)):
                 return Decision(
-                    regel.gör, reason=f"Undantag: {regel.text}", belief=q
+                    regel.gör, reason=f"Taktikregel: {regel.text}", belief=q
                 )
 
         call_ev = odds.ev_call(q, self.tal.annans_liv_vikt)
@@ -618,23 +624,21 @@ class BasePolicy:
         för att höja är att fortsätta bära en lögn.
         """
         odds = CALL_ODDS[claim]
-        if knows_false is True:
-            q = 1.0
-        elif knows_false is False:
-            q = 0.0
-        else:
-            q = odds.p_win
+        # Formeln vet inte vad spelaren vet. Den räknar med tärningarnas egen
+        # sannolikhet, och kunskapen bor i taktikreglerna, som prövas först.
+        q = odds.p_win
 
         situation = self._situation(
             claim,
             lives,
             q,
-            min_bluff=knows_false is True,
-            min_sanning=knows_false is False,
+            jag_sade=True,
+            vet_falskt=knows_false is True,
+            vet_sant=knows_false is False,
         )
-        for regel in self.undantag:
+        for regel in self.taktikregler:
             if regel.gör in legality.lap_end_choices(claim=claim) and regel.stämmer(situation):
-                return Decision(regel.gör, reason=f"Undantag: {regel.text}", belief=q)
+                return Decision(regel.gör, reason=f"Taktikregel: {regel.text}", belief=q)
 
         if knows_false is True:
             kunskap = "Jag vet att påståendet är falskt"

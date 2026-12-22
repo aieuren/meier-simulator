@@ -80,11 +80,11 @@ class Profile:
         )
 
     def policy(self) -> BasePolicy:
-        """Policyn med taktikens tal och undantag. Räkneregeln bor i koden."""
+        """Policyn med taktikens tal och regler. Räkneregeln bor i koden."""
         return BasePolicy(
             self.params,
             tal=self.taktik.tal,
-            undantag=self.taktik.undantag,
+            taktikregler=self.taktik.taktikregler,
             bluffkliv=self.taktik.bluffkliv,
         )
 

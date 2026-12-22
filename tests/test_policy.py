@@ -401,11 +401,27 @@ def test_forced_raise_is_the_minimal_legal_step():
 
 
 # -- Bägaren tillbaka efter ett helt varv (beslut 4b) -----------------------
-def test_vet_spelaren_att_paståendet_ar_falskt_synar_den(base):
-    """Att syna sitt eget falska påstående kostar ingenting: någon annan bär det."""
-    beslut = base.decide_lap_end(52, lives=3, knows_false=True)
+def test_formeln_vet_inte_vad_spelaren_vet(base):
+    """Kunskapen om det egna påståendet bor i taktikreglerna, inte i formeln.
+
+    Utan regler räknar formeln med tärningarnas bild, hur säker spelaren än är.
+    Att syna sitt eget falska påstående är alltså en karaktär, inte ett tal.
+    """
+    for kunskap in (True, False):
+        beslut = base.decide_lap_end(52, lives=3, knows_false=kunskap)
+        assert beslut.action == "slå", beslut
+
+
+def test_regeln_ger_synen_nar_spelaren_vet_att_paståendet_ar_falskt():
+    """Samma policy, men med taktikens regel: då synar den."""
+    from meier.agents.roster import ROSTER
+
+    policy = BasePolicy(
+        AgentParams(), taktikregler=ROSTER["axel"].taktik.taktikregler
+    )
+    beslut = policy.decide_lap_end(52, lives=3, knows_false=True)
     assert beslut.action == "syna", beslut
-    assert "falskt" in beslut.reason
+    assert "påståendet är falskt" in beslut.reason
 
 
 def test_vet_spelaren_att_paståendet_ar_sant_synar_den_inte(base):
@@ -427,7 +443,13 @@ def test_utan_kunskap_avgor_tarningarnas_bild(base):
     assert hög.action == "syna", hög
 
 
-def test_kunskapen_ar_vard_nagot_aven_for_den_som_nastan_inte_bryr_sig(base):
-    """Även en spelare som knappt räknar andras liv synar: det kostar den inget."""
-    policy = BasePolicy(AgentParams(), tal=replace(base.tal, annans_liv_vikt=0.01))
+def test_regeln_slar_aven_for_den_som_nastan_inte_bryr_sig(base):
+    """Regeln är en karaktär: den gäller även när kalkylen inte skulle bära den."""
+    from meier.agents.roster import ROSTER
+
+    policy = BasePolicy(
+        AgentParams(),
+        tal=replace(base.tal, annans_liv_vikt=0.01),
+        taktikregler=ROSTER["axel"].taktik.taktikregler,
+    )
     assert policy.decide_lap_end(52, lives=3, knows_false=True).action == "syna"

@@ -401,24 +401,26 @@ tärningarna om, och då väljer den att titta eller att påstå utan att titta.
 
 **Valet att syna.** Det som skiljer det här beslutet från alla andra är att
 agenten vet något om sitt eget påstående. Har den tittat vet den om det var sant;
-har den påstått utan att titta vet den inte. Bilden `q` är därför inget antagande
-utan ett av tre tal:
+har den påstått utan att titta vet den inte. Den kunskapen bor i taktikfilen och
+inte i formeln. Formeln räknar med tärningarnas bild som vanligt; reglerna prövas
+först:
 
-| agenten | `q` |
-|---|---:|
-| vet att påståendet är falskt | 1 |
-| vet att påståendet är sant | 0 |
-| lade påståendet utan att titta | `p_win(B)` ur tabellen |
-
-Samma formel som i beslut 3 gäller:
-
-```
-syna om   q · L_win(B) · w  >  (1 − q) · L_lose(B)
+```yaml
+taktikregler:
+  - om: jag sade påståendet och påståendet är falskt
+    gör: syna
+  - om: jag sade påståendet och påståendet är sant
+    gör: slå
 ```
 
-där `w` är `annans_liv_vikt`. Vid `q = 1` är vänsterledet positivt och högerledet
-noll, så synen är gratis: efter ett helt varv är det den som skickade vidare sist
-som betalar. Vid `q = 0` är synen en säker förlust, och agenten låter bli.
+Att syna sitt eget falska påstående kostar ingenting: efter ett helt varv är det
+den som skickade vidare sist som betalar. Det är därför en karaktär och inte en
+kalkyl, och en spelare som hellre bär sitt eget påstående skriver `gör: slå` på
+den falska raden. Den andra raden behövs för att formeln annars synar ett
+påstående som spelaren vet håller.
+
+Lade agenten påståendet utan att titta finns ingen kunskap, och då gäller formeln
+från beslut 3 med `q = p_win(B)` ur tabellen.
 
 Kunskapen är privat. Bara den som satte påståendet får den, och bara här. Ingen
 annan del av bordet får veta vad bägaren visade förrän någon synar.

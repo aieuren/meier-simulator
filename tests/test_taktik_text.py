@@ -15,7 +15,7 @@ from meier.taktik import (
     TILL_PROMPTEN,
     Taktik,
     Tal,
-    Undantag,
+    Taktikregel,
     Villkor,
     taktik_text,
 )
@@ -61,15 +61,15 @@ def test_beskrivningen_ar_med_ordagrant():
     assert " ".join(taktik.beskrivning.split()) in taktik_text(taktik)
 
 
-def test_undantag_lamnas_aldrig_till_modellen():
-    # Ett undantag är ett färdigt beslut. Det får inte bli en rad i prompten.
+def test_taktikregler_lamnas_aldrig_till_modellen():
+    # En taktikregel är ett färdigt beslut. Det får inte bli en rad i prompten.
     utan = Taktik(namn="prova", beskrivning="En taktik.", tal=Tal())
     med = Taktik(
         namn="prova",
         beskrivning="En taktik.",
         tal=Tal(),
-        undantag=(
-            Undantag(
+        taktikregler=(
+            Taktikregel(
                 villkor=(Villkor("motståndarens_liv", "<=", 1.0, "motståndaren har ett liv"),),
                 gör="syna",
                 text="Syna alltid när motståndaren har ett liv kvar.",
