@@ -1,25 +1,32 @@
 # Bastaktiken: väger syna, skicka och slå mot varandra i förväntade liv.
-# Räkneregeln bor i meier/policy.py; den här filen äger talen.
+# Räkneregeln bor i meier/policy.py; den här filen äger antagandena, beteendet och reglerna.
 # Vad talen betyder och rimliga intervall: docs/forslag-styrfiler.md avsnitt 4.
-taktik: default
-regler: meier-2026-12
+
+namn: default
+spelregler: meier-2026-12
 beskrivning: >
   Väger de tre svaren mot varandra och tar det som ger mest i förväntade liv. På
   sin egen tur säger spelaren vad tärningarna visar så länge det är lagligt, och
   bluffar bara när reglerna tvingar fram en höjning: då tar den minsta klivet, den
   billigaste lögnen. Bastaktiken ligger först: nya taktiker jämförs mot den.
 
-tal:
-  # Andelar, 0–1.
-  synchans_lägst:                0.10   # så ofta synas ett lågt påstående
-  synchans_högst:                0.50   # så ofta synas Meier
-  avstå_titt_andel:              0.5    # andel av oförutsägbarheten som styr chansen att avstå titten
-  annans_liv_vikt:               0.5    # en motståndares liv väger hälften av ett eget
-  bluff_oppning:                 0.0    # så ofta en öppning är en bluff
+antaganden:
+  # Vad jag antar om bordet: hur ofta något händer där.
+  synchans_lägst:                 0.10    # så ofta synas ett lågt påstående
+  synchans_högst:                 0.50    # så ofta synas Meier
+  bluff_oppning:                  0.0     # så ofta en öppning är en bluff
 
-  # Liv. Ett värde är ett förväntat livsöverskott; bara skillnader betyder något.
-  synförsprång:                  0.13   # försprånget en syn får; högre värde ger fler synar
-  synförsprång_per_försiktighet: 0.10   # ...och försprånget minskar när försiktigheten stiger över 0,5
-  svaj_i_liv:                    0.15   # så mycket får värderingarna svaja vid full oförutsägbarhet
+beteende:
+  # Hur jag väger och hur mycket jag vinglar. Rattarna i formeln.
+  avstå_titt_andel:               0.5     # andel av oförutsägbarheten som styr chansen att avstå titten
+  annans_liv_vikt:                0.5     # en motståndares liv väger hälften av ett eget
+  synförsprång:                   0.13    # försprånget en syn får; högre värde ger fler synar
+  synförsprång_per_försiktighet:  0.10    # ...och försprånget minskar när försiktigheten stiger över 0,5
+  svaj_i_liv:                     0.15    # så mycket får värderingarna svaja vid full oförutsägbarhet
 
-undantag: []
+taktikregler:
+  # Bägaren tillbaka efter ett helt varv: jag vet om påståendet var sant.
+  - om: jag sade påståendet och påståendet är falskt
+    gör: syna
+  - om: jag sade påståendet och påståendet är sant
+    gör: slå

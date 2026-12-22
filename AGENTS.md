@@ -95,6 +95,16 @@ samma dag efter att agenten svarat på en fråga och sedan ändrat koden.
 Beröm är inte ett uppdrag, och en inbjudande fråga är fortfarande en fråga.
 Utförligare, med ett exempel: "Fällor vid frågor" längre ner.
 
+**Blandade meddelanden delas upp (2026-12-21).** "Ja tack" på ett förslag är ett
+uppdrag. Frågan som kommer i samma andetag är fortfarande en fråga. De två
+levereras olika: uppdraget som kod, frågan som text. Att svaret på frågan råkade
+vara lätt att bygga ändrar inte vilket slag det är. Frågan "hur skulle det kunna
+se ut?" besvaras med en skiss, och sedan väntar du på "gör det".
+
+Det var felet 2026-12-21: användaren sade ja till ett regelbyte och frågade
+samtidigt hur det skulle se ut i styrfilen. Regelbytet byggdes rätt, men frågan
+byggdes också, fast den bara skulle besvaras.
+
 ## Terminologi: `docs/begrepp.md` gäller innan du skriver
 
 Användaren bad om den här regeln uttryckligen (2026-11-26): orden vi en gång
@@ -111,8 +121,10 @@ bytt ut ska inte tillbaka, och nya ord ska in i listan.
   hållare, blint, brytare, lättläst, runda, persona/personlighet) i dokument,
   kod, gränssnitt och tester.
 - Omgång är enheten. Ett varv är bara att bägaren går laget runt med samma
-  påstående, och ett helt varv med Meier är ett Meier-varv — det avslutar
-  omgången utan att kosta liv.
+  påstående. Kommer bägaren ett helt varv tillbaka får den som satte påståendet
+  inte skicka vidare: den måste syna eller höja (regel 2026-12-21). Ett Meier-varv
+  är när den spelaren väljer att slå om i stället — det avslutar omgången utan att
+  kosta liv.
 - En **profil** är parametrarna (`caution`, `statistics_trust`, `unpredictability`,
   `opponent_profiling`) plus en **speltaktik**: en mall och dess tal. "Persona" och
   "personlighet" är bortlagda ord (2026-12-03), och `personality.py` heter nu
@@ -630,6 +642,9 @@ något liv förlorats, avbryter matchen. Vid ett riktigt bord tar tålamodet slu
 och någon synar till sist; två mekaniska taktiker kan i stället låta bägaren gå
 varv efter varv utan att något står på spel.
 
+Ett Meier-varv uppstår bara när den som satte Meier-påståendet väljer att slå om
+i stället för att syna (`_resolve_lap_end`).
+
 `Session.meier_laps_in_a_row` räknar varven och nollställs vid varje livsförlust
 (i `_resolve_call`). När räknaren når `MAX_MEIER_LAPS_IN_A_ROW` (3) loggas en
 `kind="abort"`-rad i stället för att en ny omgång startar, och `_finish()`
@@ -690,8 +705,10 @@ link out for detail.
 
 ## The tactic files are the source for the numbers (gotcha)
 
-`taktiker/default.yaml` owns the seven numbers that steer `BasePolicy`, plus the
-`undantag` list. `profiler/<nyckel>.yaml` owns name, description, the four
+`taktiker/default.yaml` owns the numbers that steer `BasePolicy` — split into
+`antaganden` (beliefs about the table, measurable against the record) and
+`beteende` (the dials of the formula, a matter of taste) — plus the
+`taktikregler` list. `profiler/<nyckel>.yaml` owns name, description, the four
 parameters and the tactic choice. The formula stays in `meier/policy.py`, and
 that is deliberate: a parser for a single formula costs more than it gives.
 Do not move the formula into the file without a second formula to justify it.
@@ -700,7 +717,20 @@ Two things follow. Changing a number is a configuration change, not a code
 change, so the tests must not hardcode 0.13 anywhere — read it from `Tal`. And
 `tests/test_taktik.py` compares the file's numbers against the defaults and
 demands identical decisions for every claim; run it whenever you touch the
-formula, the numbers, or the exception list.
+formula, the numbers, or the rule list.
+
+The file's keys say what they are (2026-11-27): `namn`, `spelregler`,
+`beskrivning`, `antaganden`, `beteende`, `taktikregler`, `minne`. A rule is
+`om: <villkor>` and `gör: <drag>`, read top to bottom, first match wins. The
+`beteende` block is the only one that holds something besides numbers: the
+`bluffkliv` flag.
+
+The lap end is the case to remember. The formula does not know whether the
+player's own claim was true — that knowledge lives in the tactic file as three
+facts (`jag sade påståendet`, `påståendet är falskt`, `påståendet är sant`), and
+every tactic states both directions: call the false claim, shake on the true one.
+Drop the second rule and the formula calls a claim the player knows holds, which
+is a bug the tests will catch in `test_the_opening_claim_is_not_called`.
 
 ## The friend doc is `docs/om-meier-simulatorn.md`
 
@@ -810,7 +840,7 @@ går mellan tal om bordet och trösklar i formeln:
 - `BARA_MEKANIK` — `synförsprång`, `synförsprång_per_försiktighet`, `svaj_i_liv`.
   Som text blir de regler modellen följer i stället för att spela; läggskepnaden
   står redan i `DIN SPELSTIL` med ord.
-- `undantag` når aldrig prompten. De är färdiga beslut.
+- `taktikregler` når aldrig prompten. De är färdiga beslut.
 
 `tests/test_taktik_text.py` vaktar att varje fält i `Tal` är antingen renderat
 eller utelämnat med skäl, så ett nytt tal inte kan smyga in eller ut i tysthet.
@@ -2114,7 +2144,7 @@ kontrollerad variant. Dokumenten ska därför inte förklara honom som ett
 undantag; han står med som alla andra.
 
 Taktiken är tålmodigs tålamod (synchans 0,05/0,30, avstå titt 0,25, bluff vid
-öppning 0,02, Meier-undantaget) med kallhamrads låga svaj (0,055) och en
+öppning 0,02, Meier-regeln) med kallhamrads låga svaj (0,055) och en
 livsvikt mellan föräldrarnas (0,40). Talen sattes genom mätning, och det var fel
 enligt regeln högst upp i den här filen. De står kvar som de är tills användaren
 säger annat, och de ska inte försvaras med siffror.

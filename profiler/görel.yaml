@@ -1,9 +1,12 @@
 # Görel: Filips speltaktik, med egna tal.
-profil: görel
-namn: Görel
-beskrivning: Beräknande. Räknar hellre än chansar, med lite mer variation.
-försiktighet: 0.4964
-statistiktilltro: 0.4842
-oförutsägbarhet: 0.3942
-motståndarprofilering: 0.4028
+spelarnamn: Görel
+beskrivning: >
+  Beräknande. Räknar hellre än chansar, med lite mer variation.
+
+profil:
+  försiktighet:          0.4964 # hur dyrt det känns att förlora ett liv
+  statistiktilltro:      0.4842 # hur mycket jag litar på tärningarna framför bordet
+  oförutsägbarhet:       0.3942 # hur ofta jag gör något annat än det bästa draget
+  motståndarprofilering: 0.4028 # hur mycket jag väger in vad jag lärt mig om de andra
+
 speltaktik: beräknande

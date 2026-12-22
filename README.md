@@ -768,6 +768,6 @@ meier/
     app.py            FastAPI-app
     static/           Frontend (HTML/CSS/JS)
 profiler/             En fil per spelare: parametrar och taktikval
-taktiker/             Speltaktik: talen och undantagen
+taktiker/             Speltaktik: talen och taktikreglerna
 tests/                Enhetstester
 ```

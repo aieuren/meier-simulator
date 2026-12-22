@@ -1,9 +1,12 @@
 # Lyfter oförutsägbarheten. Motståndarprofileringen är 0,5, som hos alla varianter.
-profil: elsa
-namn: Elsa
-beskrivning: Oförutsägbar. Varierar sitt spel för att vara svår att läsa.
-försiktighet: 0.5
-statistiktilltro: 0.5
-oförutsägbarhet: 0.8
-motståndarprofilering: 0.5
+spelarnamn: Elsa
+beskrivning: >
+  Oförutsägbar. Varierar sitt spel för att vara svår att läsa.
+
+profil:
+  försiktighet:          0.5    # hur dyrt det känns att förlora ett liv
+  statistiktilltro:      0.5    # hur mycket jag litar på tärningarna framför bordet
+  oförutsägbarhet:       0.8    # hur ofta jag gör något annat än det bästa draget
+  motståndarprofilering: 0.5    # hur mycket jag väger in vad jag lärt mig om de andra
+
 speltaktik: kallhamrad

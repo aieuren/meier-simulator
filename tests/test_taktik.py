@@ -16,7 +16,7 @@ from meier import policy, rules
 from meier.agents.roster import ROSTER
 from meier.taktik import (
     PROFILER,
-    REGLER,
+    SPELREGLER,
     TAKTIKER,
     Tal,
     TaktikFel,
@@ -41,14 +41,19 @@ def test_den_medfoljande_taktiken_ger_dagens_tal():
     """default.yaml ska vara dagens spel, inte ett ungefär."""
     taktik = ladda_taktik(TAKTIKER / "default.yaml")
     assert taktik.tal == Tal()
-    assert taktik.undantag == ()
-    assert taktik.regler == REGLER
+    assert taktik.spelregler == SPELREGLER
+    # Bastaktiken äger varvslutet: syna sitt eget falska påstående, slå det sanna.
+    assert [(r.text, r.gör) for r in taktik.taktikregler] == [
+        ("jag sade påståendet och påståendet är falskt", "syna"),
+        ("jag sade påståendet och påståendet är sant", "slå"),
+    ]
 
 
 def test_profilerna_kommer_ur_filerna():
     """Registret ska läsa samma tal som filerna, och LLM-valet ur koden."""
     for nyckel, profil in ROSTER.items():
         data = ladda_profilfil(PROFILER / f"{nyckel}.yaml")
+        assert profil.key == nyckel
         assert profil.name == data["namn"]
         assert profil.description == data["beskrivning"]
         assert profil.params.caution == data["params"]["caution"]
@@ -106,46 +111,46 @@ def test_ett_annat_tal_ger_ett_annat_spel(tmp_path):
 
 
 def test_okand_nyckel_faller(tmp_path):
-    text = "taktik: default\ntall:\n  blufftro_utan_bedömning: 0.4\n"
+    text = "namn: default\ntall:\n  blufftro_utan_bedömning: 0.4\n"
     with pytest.raises(TaktikFel, match="okända nycklar"):
         _taktik(tmp_path, text)
 
 
 def test_okant_tal_faller(tmp_path):
-    text = "taktik: default\ntal:\n  blufftro_utan_bedömning: 0.4\n  piff: 1\n"
-    with pytest.raises(TaktikFel, match="okända nycklar i tal"):
+    text = "namn: default\nantaganden:\n  blufftro_utan_bedömning: 0.4\n  piff: 1\n"
+    with pytest.raises(TaktikFel, match="okända nycklar i antaganden"):
         _taktik(tmp_path, text)
 
 
 def test_talet_maste_vara_ett_tal(tmp_path):
-    text = "taktik: default\ntal:\n  blufftro_utan_bedömning: mycket\n"
-    with pytest.raises(TaktikFel):
+    text = "namn: default\nantaganden:\n  synchans_lägst: mycket\n"
+    with pytest.raises(TaktikFel, match="ska vara ett tal"):
         _taktik(tmp_path, text)
 
 
 def test_dubblettnyckel_faller(tmp_path):
     """PyYAML tar annars tyst den sista, och en rad försvinner."""
-    text = "taktik: default\ntal:\n  synförsprång: 0.13\n  synförsprång: 0.20\n"
+    text = "namn: default\nbeteende:\n  synförsprång: 0.13\n  synförsprång: 0.20\n"
     with pytest.raises(TaktikFel, match="dubblettnyckel"):
         _taktik(tmp_path, text)
 
 
 def test_bluffkliv_lases_ur_filen(tmp_path):
     """Flaggan väljer väg för en tvingad bluff, och standarden är minsta klivet."""
-    assert _taktik(tmp_path, "taktik: default\n").bluffkliv == "minsta"
-    text = "taktik: default\nbluffkliv: tärning\n"
+    assert _taktik(tmp_path, "namn: default\n").bluffkliv == "minsta"
+    text = "namn: default\nbeteende:\n  bluffkliv: tärning\n"
     assert _taktik(tmp_path, text).bluffkliv == "tärning"
 
 
 def test_okant_bluffkliv_faller(tmp_path):
-    text = "taktik: default\nbluffkliv: slump\n"
+    text = "namn: default\nbeteende:\n  bluffkliv: slump\n"
     with pytest.raises(TaktikFel, match="bluffkliv"):
         _taktik(tmp_path, text)
 
 
 def test_flaggan_ger_samma_spel_som_talet_gav(tmp_path):
     """En fil med flaggan ger exakt de beslut koden ger med samma flagga."""
-    taktik = _taktik(tmp_path, "taktik: default\nbluffkliv: tärning\n")
+    taktik = _taktik(tmp_path, "namn: default\nbeteende:\n  bluffkliv: tärning\n")
     ur_filen = policy.BasePolicy(
         AXELS_PARAMS, tal=taktik.tal, bluffkliv=taktik.bluffkliv, rng=random.Random(4)
     )
@@ -162,24 +167,24 @@ def test_flaggan_ger_samma_spel_som_talet_gav(tmp_path):
 
 
 def test_fel_regelversion_faller(tmp_path):
-    text = "taktik: default\nregler: meier-1999-01\n"
+    text = "namn: default\nspelregler: meier-1999-01\n"
     with pytest.raises(TaktikFel, match="meier-1999-01"):
         _taktik(tmp_path, text)
 
 
-def test_undantaget_slar_igenom(tmp_path):
+def test_taktikregelet_slar_igenom(tmp_path):
     text = (
-        "taktik: default\n"
-        "undantag:\n"
-        "  - när: liv är 1 och påståendet är 41\n"
+        "namn: default\n"
+        "taktikregler:\n"
+        "  - om: liv är 1 och påståendet är 41\n"
         "    gör: syna\n"
     )
     taktik = _taktik(tmp_path, text)
-    assert len(taktik.undantag) == 1
+    assert len(taktik.taktikregler) == 1
 
     for frö in range(30):
         modig = policy.BasePolicy(
-            AXELS_PARAMS, rng=random.Random(frö), tal=taktik.tal, undantag=taktik.undantag
+            AXELS_PARAMS, rng=random.Random(frö), tal=taktik.tal, taktikregler=taktik.taktikregler
         )
         beslut = modig.decide_response(41, lives=1)
         assert beslut.action == "syna"
@@ -188,100 +193,173 @@ def test_undantaget_slar_igenom(tmp_path):
     # Med tre liv kvar gäller formeln, och då synar han inte.
     for frö in range(30):
         vanlig = policy.BasePolicy(
-            AXELS_PARAMS, rng=random.Random(frö), tal=taktik.tal, undantag=taktik.undantag
+            AXELS_PARAMS, rng=random.Random(frö), tal=taktik.tal, taktikregler=taktik.taktikregler
         )
         assert vanlig.decide_response(41, lives=3).action != "syna"
 
 
-def test_undantag_ordningen_spelar_roll(tmp_path):
+def test_taktikregel_ordningen_spelar_roll(tmp_path):
     text = (
-        "taktik: default\n"
-        "undantag:\n"
-        "  - när: påståendet är 31\n"
+        "namn: default\n"
+        "taktikregler:\n"
+        "  - om: påståendet är 31\n"
         "    gör: syna\n"
-        "  - när: påståendet är 31\n"
+        "  - om: påståendet är 31\n"
         "    gör: skicka\n"
     )
     taktik = _taktik(tmp_path, text)
-    pol = policy.BasePolicy(AXELS_PARAMS, tal=taktik.tal, undantag=taktik.undantag)
+    pol = policy.BasePolicy(AXELS_PARAMS, tal=taktik.tal, taktikregler=taktik.taktikregler)
     assert pol.decide_response(31).action == "syna"
 
 
-def test_undantag_med_okant_namn_faller(tmp_path):
+def test_taktikregel_med_okant_namn_faller(tmp_path):
     text = (
-        "taktik: default\n"
-        "undantag:\n"
-        "  - när: tärningarna är 11\n"
+        "namn: default\n"
+        "taktikregler:\n"
+        "  - om: tärningarna är 11\n"
         "    gör: syna\n"
     )
     with pytest.raises(TaktikFel, match="omfånget"):
         _taktik(tmp_path, text)
 
 
-def test_undantag_med_okand_handling_faller(tmp_path):
+def test_taktikregel_med_okand_handling_faller(tmp_path):
     text = (
-        "taktik: default\n"
-        "undantag:\n"
-        "  - när: liv är 1\n"
+        "namn: default\n"
+        "taktikregler:\n"
+        "  - om: liv är 1\n"
         "    gör: satsa\n"
     )
     with pytest.raises(TaktikFel, match="handling"):
         _taktik(tmp_path, text)
 
 
-def test_undantag_som_slar_mot_meier_faller(tmp_path):
+def test_taktikregel_som_slar_mot_meier_faller(tmp_path):
     text = (
-        "taktik: default\n"
-        "undantag:\n"
-        "  - när: påståendet är Meier\n"
+        "namn: default\n"
+        "taktikregler:\n"
+        "  - om: påståendet är Meier\n"
         "    gör: slå\n"
     )
     with pytest.raises(TaktikFel, match="högst"):
         _taktik(tmp_path, text)
 
 
-def test_undantag_som_slar_utan_att_binda_pastaendet_faller(tmp_path):
+def test_taktikregel_som_slar_utan_att_binda_pastaendet_faller(tmp_path):
     text = (
-        "taktik: default\n"
-        "undantag:\n"
-        "  - när: liv är 1\n"
+        "namn: default\n"
+        "taktikregler:\n"
+        "  - om: liv är 1\n"
         "    gör: slå\n"
     )
     with pytest.raises(TaktikFel, match="binda påståendet"):
         _taktik(tmp_path, text)
 
 
-def test_undantag_som_slar_ar_lagligt(tmp_path):
+def test_taktikregel_som_slar_ar_lagligt(tmp_path):
     text = (
-        "taktik: default\n"
-        "undantag:\n"
-        "  - när: påståendet är 31\n"
+        "namn: default\n"
+        "taktikregler:\n"
+        "  - om: påståendet är 31\n"
         "    gör: slå\n"
     )
     taktik = _taktik(tmp_path, text)
-    pol = policy.BasePolicy(AXELS_PARAMS, tal=taktik.tal, undantag=taktik.undantag)
+    pol = policy.BasePolicy(AXELS_PARAMS, tal=taktik.tal, taktikregler=taktik.taktikregler)
     assert pol.decide_response(31).action == "slå"
 
 
+FYRA = (
+    "  försiktighet: 0.5\n"
+    "  statistiktilltro: 0.5\n"
+    "  oförutsägbarhet: 0.2\n"
+    "  motståndarprofilering: 0.0\n"
+)
+
+
+def _profil(tmp_path, text: str):
+    path = tmp_path / "profil.yaml"
+    path.write_text(text, encoding="utf-8")
+    return ladda_profilfil(path)
+
+
+def test_profilfilen_lases_som_spelarnamn_och_fyra_tal(tmp_path):
+    data = _profil(tmp_path, f"spelarnamn: X\nprofil:\n{FYRA}")
+    assert data["namn"] == "X"
+    assert data["params"] == {
+        "caution": 0.5,
+        "statistics_trust": 0.5,
+        "unpredictability": 0.2,
+        "opponent_profiling": 0.0,
+    }
+    # Taktiken är ett eget val utanför profilblocket, och standard är default.
+    assert data["taktik"] == "default"
+
+
 def test_profil_med_okand_parameter_faller(tmp_path):
-    path = tmp_path / "profil.yaml"
-    path.write_text("profil: x\nnamn: X\nmodighet: 0.5\n", encoding="utf-8")
+    text = f"spelarnamn: X\nprofil:\n{FYRA}  modighet: 0.5\n"
     with pytest.raises(TaktikFel, match="okända nycklar"):
-        ladda_profilfil(path)
+        _profil(tmp_path, text)
 
 
-def test_profil_utan_namn_faller(tmp_path):
-    path = tmp_path / "profil.yaml"
-    path.write_text("profil: x\nförsiktighet: 0.5\n", encoding="utf-8")
-    with pytest.raises(TaktikFel, match="saknar"):
-        ladda_profilfil(path)
+def test_profil_utan_spelarnamn_faller(tmp_path):
+    with pytest.raises(TaktikFel, match="spelarnamn"):
+        _profil(tmp_path, f"profil:\n{FYRA}")
+
+
+def test_profil_utan_block_faller(tmp_path):
+    """De fyra talen ska ligga under profil:, inte bredvid."""
+    text = "spelarnamn: X\nförsiktighet: 0.5\n"
+    with pytest.raises(TaktikFel, match="profil"):
+        _profil(tmp_path, text)
+
+
+def test_profil_som_saknar_ett_tal_faller(tmp_path):
+    text = (
+        "spelarnamn: X\nprofil:\n"
+        "  försiktighet: 0.5\n"
+        "  statistiktilltro: 0.5\n"
+        "  oförutsägbarhet: 0.2\n"
+    )
+    with pytest.raises(TaktikFel, match="motståndarprofilering"):
+        _profil(tmp_path, text)
 
 
 def test_profil_med_parameter_utanfor_skalan_faller(tmp_path):
-    path = tmp_path / "profil.yaml"
-    path.write_text("profil: x\nnamn: X\nförsiktighet: 1.5\n", encoding="utf-8")
+    text = (
+        "spelarnamn: X\nprofil:\n"
+        "  försiktighet: 1.5\n"
+        "  statistiktilltro: 0.5\n"
+        "  oförutsägbarhet: 0.2\n"
+        "  motståndarprofilering: 0.0\n"
+    )
     with pytest.raises(TaktikFel, match="mellan 0 och 1"):
-        ladda_profilfil(path)
+        _profil(tmp_path, text)
+
+
+def test_profil_med_sant_som_tal_faller(tmp_path):
+    text = (
+        "spelarnamn: X\nprofil:\n"
+        "  försiktighet: true\n"
+        "  statistiktilltro: 0.5\n"
+        "  oförutsägbarhet: 0.2\n"
+        "  motståndarprofilering: 0.0\n"
+    )
+    with pytest.raises(TaktikFel, match="ska vara ett tal"):
+        _profil(tmp_path, text)
+
+
+def test_tva_profiler_med_samma_spelarnamn_faller(tmp_path, monkeypatch):
+    """Filnamnet är identiteten, så en kopia av en fil avslöjas av namnet."""
+    from meier.agents import roster
+
+    for nyckel in ("axel", "berit"):
+        (tmp_path / f"{nyckel}.yaml").write_text(
+            f"spelarnamn: Axel\nprofil:\n{FYRA}", encoding="utf-8"
+        )
+    monkeypatch.setattr(roster, "PROFILER", tmp_path)
+    monkeypatch.setattr(roster, "_ORDNING", ("axel", "berit"))
+    with pytest.raises(ValueError, match="unika"):
+        roster._bygg_roster()
 
 
 def test_synchansen_ar_samma_som_golv_och_lutning_gav():
@@ -296,7 +374,7 @@ def test_synchansen_ar_samma_som_golv_och_lutning_gav():
 
 def test_synchanserna_far_inte_byta_plats(tmp_path):
     text = (
-        "taktik: default\ntal:\n"
+        "namn: default\nantaganden:\n"
         "  synchans_lägst: 0.6\n  synchans_högst: 0.3\n"
     )
     with pytest.raises(TaktikFel, match="högre påståenden synas oftare"):
@@ -323,14 +401,51 @@ def test_varje_tal_har_en_mening():
 
 def test_minne_lases_ur_filen(tmp_path):
     """``minne`` är ett antal avslöjade påståenden, inte en andel."""
-    assert _taktik(tmp_path, "taktik: prov\nminne: 12\n").minne == 12
+    assert _taktik(tmp_path, "namn: prov\nminne: 12\n").minne == 12
 
 
 def test_utan_minne_minns_hela_serien(tmp_path):
-    assert _taktik(tmp_path, "taktik: prov\n").minne is None
+    assert _taktik(tmp_path, "namn: prov\n").minne is None
 
 
 @pytest.mark.parametrize("varde", ["0", "-3", "2.5", "tolv", "true"])
 def test_minne_maste_vara_ett_heltal_over_noll(tmp_path, varde):
     with pytest.raises(TaktikFel):
-        _taktik(tmp_path, f"taktik: prov\nminne: {varde}\n")
+        _taktik(tmp_path, f"namn: prov\nminne: {varde}\n")
+
+
+def test_taktikregeln_kan_lasa_om_paståendet_var_spelarens_eget(tmp_path):
+    """Fakta om det egna påståendet finns bara när bägaren kommit tillbaka.
+
+    Den som vet att den bluffade får syna, och taktiken säger att den ska göra
+    det. Formeln räknar med tärningarna och skulle låta bli. Det är en karaktär,
+    inte ett tal.
+    """
+    text = (
+        "namn: default\n"
+        "taktikregler:\n"
+        "  - om: jag sade påståendet och påståendet är falskt\n"
+        "    gör: syna\n"
+    )
+    taktik = _taktik(tmp_path, text)
+    pol = policy.BasePolicy(AXELS_PARAMS, tal=taktik.tal, taktikregler=taktik.taktikregler)
+
+    # Utan kunskap (None) gäller formeln, och då synar han inte ett lågt påstående.
+    assert pol.decide_lap_end(31, lives=3, knows_false=None).action == "slå"
+    # Med kunskapen slår regeln igenom.
+    beslut = pol.decide_lap_end(31, lives=3, knows_false=True)
+    assert beslut.action == "syna"
+    assert "påståendet är falskt" in beslut.reason
+
+
+def test_en_stolt_spelare_kan_lata_bli_att_syna_sin_egen_logn(tmp_path):
+    """Regeln får gå andra vägen också: höja fast synen är gratis."""
+    text = (
+        "namn: default\n"
+        "taktikregler:\n"
+        "  - om: jag sade påståendet och påståendet är falskt\n"
+        "    gör: slå\n"
+    )
+    taktik = _taktik(tmp_path, text)
+    pol = policy.BasePolicy(AXELS_PARAMS, tal=taktik.tal, taktikregler=taktik.taktikregler)
+    assert pol.decide_lap_end(52, lives=3, knows_false=True).action == "slå"

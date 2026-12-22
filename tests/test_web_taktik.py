@@ -45,7 +45,7 @@ def test_filips_taktik_gar_att_se():
     assert data["taktik"] == "beräknande"
     assert data["fil"] == "taktiker/beräknande.yaml"
     assert "synförsprång" in _tal(data)
-    assert any(u["gör"] == "skicka" for u in data["undantag"])
+    assert any(u["gör"] == "skicka" for u in data["taktikregler"])
 
 
 def test_flaggan_visas_med_sin_mening():

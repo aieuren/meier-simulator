@@ -1,8 +1,8 @@
 """Speltaktik och profiler som filer.
 
 Talen i en taktikfil styr :class:`~meier.policy.BasePolicy`; räkneregeln bor i
-koden. Undantagen är en platt lista som prövas före formeln. Formatet beskrivs i
-``docs/forslag-styrfiler.md``.
+koden. Taktikreglerna är en platt lista som prövas före formeln. Formatet
+beskrivs i ``docs/forslag-styrfiler.md``.
 
 Bara den här modulen läser YAML. Allt som går fel blir en :class:`TaktikFel`
 med filnamn och, när det går, radnummer: filerna är källan, och då måste felen
@@ -24,9 +24,9 @@ ROT = Path(__file__).resolve().parent.parent
 PROFILER = ROT / "profiler"
 TAKTIKER = ROT / "taktiker"
 
-#: Regelversionen som taktikfilerna är skrivna mot. Ändras regeltexten ska
+#: Spelregelversionen som taktikfilerna är skrivna mot. Ändras regeltexten ska
 #: varje fil granskas i stället för att tolkas tyst mot nya regler.
-REGLER = "meier-2026-12"
+SPELREGLER = "meier-2026-12"
 
 #: Handlingarna ett undantag får välja mellan när spelaren svarar på ett påstående.
 HANDLINGAR = ("syna", "skicka", "slå")
@@ -57,8 +57,20 @@ BLUFFKLIV_MENINGAR = {
     "alltså samma fördelning som en ärlig höjning har. Klivet avslöjar den inte.",
 }
 
+#: Fakta som bara gäller när bägaren gått ett helt varv tillbaka till den som
+#: satte påståendet. De skrivs som en mening i filen och är 1 när de stämmer.
+#: ``jag sade påståendet`` står utan operator; de två andra skriver sanningen om
+#: påståendet som ett faktum i stället för som talet 1.
+FAKTA = (
+    "jag sade påståendet",
+    "påståendet är falskt",
+    "påståendet är sant",
+)
+
 #: Namnen som finns i omfånget när spelaren svarar på ett påstående. Tärningarna
-#: finns med flit inte här: den som svarar har inte tittat.
+#: finns med flit inte här: den som svarar har inte tittat. Fakta i :data:`FAKTA`
+#: är 0 utanför varvslutet, för det är enda gången spelaren vet något om sitt
+#: eget påstående.
 OMFÅNG = (
     "påståendet",
     "liv",
@@ -67,7 +79,7 @@ OMFÅNG = (
     "vinstchans",
     "styrka",
     "nivå",
-)
+) + FAKTA
 
 _OPERATORER = ("är inte", "är", "<=", ">=", "<", ">")
 _VILLKOR = re.compile(
@@ -77,6 +89,29 @@ _VILLKOR = re.compile(
 
 class TaktikFel(ValueError):
     """En taktik- eller profilfil som inte går att läsa."""
+
+
+#: Talen som säger vad spelaren antar om bordet, alltså hur ofta något händer
+#: där. De ligger under ``antaganden:`` i filen.
+ANTAGANDEN = (
+    "synchans_lägst",
+    "synchans_högst",
+    "bluff_oppning",
+    "kliv_ett",
+    "kliv_mellan",
+    "kliv_stort",
+)
+
+#: Talen som säger hur spelaren väger och vinglar, alltså rattarna i formeln.
+#: De ligger under ``beteende:`` i filen, tillsammans med flaggan ``bluffkliv``.
+BETEENDE = (
+    "avstå_titt_andel",
+    "annans_liv_vikt",
+    "synförsprång",
+    "synförsprång_per_försiktighet",
+    "svaj_i_liv",
+    "klivvikt",
+)
 
 
 @dataclass(frozen=True)
@@ -184,7 +219,7 @@ class Villkor:
 
 
 @dataclass(frozen=True)
-class Undantag:
+class Taktikregel:
     """En regel som prövas före formeln. Alla delvillkor måste stämma."""
 
     villkor: tuple[Villkor, ...]
@@ -202,13 +237,13 @@ class Taktik:
     namn: str
     beskrivning: str = ""
     tal: Tal = field(default_factory=Tal)
-    undantag: tuple[Undantag, ...] = ()
+    taktikregler: tuple[Taktikregel, ...] = ()
     #: Hur en tvingad bluffhöjning läggs, en av :data:`BLUFFKLIV`.
     bluffkliv: str = "minsta"
     #: Hur många avslöjade påståenden bakåt motståndarbilden minns. ``None``
     #: betyder hela serien.
     minne: int | None = None
-    regler: str = REGLER
+    spelregler: str = SPELREGLER
     path: Path | None = None
 
 
@@ -266,12 +301,17 @@ def _tal_ur_värde(text: str, path: Path) -> float:
         ) from None
 
 
-def _ladda_tal(data: Any, path: Path) -> Tal:
+def _ladda_block(namn: str, data: Any, kända: set[str], path: Path) -> dict:
+    """Ett av de två talblocken, med en sluten mängd nycklar."""
     if data is None:
-        return Tal()
+        return {}
     if not isinstance(data, dict):
-        raise TaktikFel(f"{path}: tal ska vara en mappning")
-    _kräv_kända(data, {fält.name for fält in fields(Tal)}, path, "tal")
+        raise TaktikFel(f"{path}: {namn} ska vara en mappning")
+    _kräv_kända(data, kända, path, namn)
+    return dict(data)
+
+
+def _ladda_tal(data: dict, path: Path) -> Tal:
     try:
         return Tal(**data)
     except TaktikFel as fel:
@@ -282,73 +322,101 @@ def _ladda_tal(data: Any, path: Path) -> Tal:
 
 def _tolka_villkor(text: str, path: Path, nummer: int) -> tuple[Villkor, ...]:
     delar = [d.strip() for d in text.split(" och ")]
-    villkor: list[Villkor] = []
-    for del_ in delar:
-        m = _VILLKOR.match(del_)
-        if m is None:
-            raise TaktikFel(
-                f"{path}: undantag {nummer}: {del_!r} är inte 'namn operator tal'"
-            )
-        namn = m.group("namn")
-        if namn not in OMFÅNG:
-            raise TaktikFel(
-                f"{path}: undantag {nummer}: {namn!r} finns inte i omfånget när "
-                f"spelaren svarar på ett påstående. Kända är: {', '.join(OMFÅNG)}"
-            )
-        operator = m.group("operator")
-        if operator not in _OPERATORER:
-            raise TaktikFel(f"{path}: undantag {nummer}: okänd operator {operator!r}")
-        villkor.append(
-            Villkor(
-                namn=namn,
-                operator=operator,
-                värde=_tal_ur_värde(m.group("värde"), path),
-                text=del_,
-            )
+    return tuple(_tolka_del(del_, path, nummer) for del_ in delar)
+
+
+def _tolka_del(text: str, path: Path, nummer: int) -> Villkor:
+    """Ett delvillkor, som ``namn operator tal`` eller som en mening.
+
+    Ett namn utan operator måste vara ett faktum i :data:`FAKTA`, och då betyder
+    det att faktumet gäller. ``påståendet är falskt`` skriver sanningen om
+    påståendet som en mening i stället för som talet 1; det är samma sak, men
+    det går att läsa utan att veta vad 1 står för.
+    """
+    if text in FAKTA:
+        return Villkor(namn=text, operator="är", värde=1.0, text=text)
+    m = _VILLKOR.match(text)
+    if m is None:
+        raise TaktikFel(
+            f"{path}: taktikregel {nummer}: {text!r} är inte 'namn operator tal'. "
+            f"Ett namn utan operator måste vara ett av: {', '.join(FAKTA)}"
         )
-    return tuple(villkor)
+    namn = m.group("namn")
+    operator = m.group("operator")
+    varde = m.group("värde")
+    if varde.lower() in ("sant", "falskt"):
+        faktum = f"{namn} är {varde.lower()}"
+        if faktum not in FAKTA:
+            raise TaktikFel(
+                f"{path}: taktikregel {nummer}: {text!r} är inget känt faktum. "
+                f"Kända är: {', '.join(FAKTA)}"
+            )
+        return Villkor(namn=faktum, operator="är", värde=1.0, text=text)
+    if namn not in OMFÅNG:
+        raise TaktikFel(
+            f"{path}: taktikregel {nummer}: {namn!r} finns inte i omfånget när "
+            f"spelaren svarar på ett påstående. Kända är: {', '.join(OMFÅNG)}"
+        )
+    if operator not in _OPERATORER:
+        raise TaktikFel(f"{path}: taktikregel {nummer}: okänd operator {operator!r}")
+    return Villkor(
+        namn=namn,
+        operator=operator,
+        värde=_tal_ur_värde(varde, path),
+        text=text,
+    )
 
 
 def _kräv_att_slag_är_möjligt(
     villkor: tuple[Villkor, ...], path: Path, nummer: int
 ) -> None:
-    """Ett undantag som slår måste binda påståendet till något som går att höja över."""
+    """En taktikregel som slår måste binda påståendet till något att höja över.
+
+    Regler som kräver ett faktum ur :data:`FAKTA` är fria från kravet. De kan
+    bara träffa när bägaren gått ett helt varv tillbaka, och där är slaget alltid
+    lagligt: över Meier är det ett omslag som börjar en ny omgång.
+    """
+    if any(
+        del_.namn in FAKTA and del_.operator == "är" and del_.värde == 1.0
+        for del_ in villkor
+    ):
+        return
     for del_ in villkor:
         if del_.namn == "påståendet" and del_.operator == "är":
             if not rules.higher_options(int(del_.värde)):
                 raise TaktikFel(
-                    f"{path}: undantag {nummer}: {rules.name(int(del_.värde))} är högst, "
-                    "det finns inget att slå över"
+                    f"{path}: taktikregel {nummer}: {rules.name(int(del_.värde))} är "
+                    "högst, det finns inget att slå över"
                 )
             return
     raise TaktikFel(
-        f"{path}: undantag {nummer}: ett undantag som slår måste binda påståendet "
-        "med 'påståendet är ...', annars kan det träffa Meier där inget går att höja"
+        f"{path}: taktikregel {nummer}: en regel som slår måste binda påståendet "
+        "med 'påståendet är ...', annars kan den träffa Meier där inget går att höja"
     )
 
 
-def _ladda_undantag(data: Any, path: Path) -> list[Undantag]:
+def _ladda_taktikregler(data: Any, path: Path) -> list[Taktikregel]:
     if data is None:
         return []
     if not isinstance(data, list):
-        raise TaktikFel(f"{path}: undantag ska vara en lista")
-    ut: list[Undantag] = []
+        raise TaktikFel(f"{path}: taktikregler ska vara en lista")
+    ut: list[Taktikregel] = []
     for nummer, rad in enumerate(data, start=1):
-        if not isinstance(rad, dict) or set(rad) != {"när", "gör"}:
+        if not isinstance(rad, dict) or set(rad) != {"om", "gör"}:
             raise TaktikFel(
-                f"{path}: undantag {nummer} ska ha nycklarna när och gör"
+                f"{path}: taktikregel {nummer} ska ha nycklarna om och gör"
             )
-        text = str(rad["när"]).strip()
+        text = str(rad["om"]).strip()
         gör = str(rad["gör"]).strip()
         if gör not in HANDLINGAR:
             raise TaktikFel(
-                f"{path}: undantag {nummer}: {gör!r} är inte en handling. "
+                f"{path}: taktikregel {nummer}: {gör!r} är inte en handling. "
                 f"Välj bland: {', '.join(HANDLINGAR)}"
             )
         villkor = _tolka_villkor(text, path, nummer)
         if gör == "slå":
             _kräv_att_slag_är_möjligt(villkor, path, nummer)
-        ut.append(Undantag(villkor=villkor, gör=gör, text=text))
+        ut.append(Taktikregel(villkor=villkor, gör=gör, text=text))
     return ut
 
 
@@ -386,31 +454,36 @@ def ladda_taktik(path: str | Path) -> Taktik:
     _kräv_kända(
         data,
         {
-            "taktik",
-            "regler",
+            "namn",
+            "spelregler",
             "beskrivning",
-            "tal",
-            "undantag",
-            "bluffkliv",
+            "antaganden",
+            "beteende",
+            "taktikregler",
             "minne",
         },
         path,
         "taktiken",
     )
-    version = str(data.get("regler") or REGLER)
-    if version != REGLER:
+    version = str(data.get("spelregler") or SPELREGLER)
+    if version != SPELREGLER:
         raise TaktikFel(
-            f"{path}: taktiken är skriven för reglerna {version!r}, "
-            f"simulatorn har {REGLER!r}"
+            f"{path}: taktiken är skriven för spelreglerna {version!r}, "
+            f"simulatorn har {SPELREGLER!r}"
         )
+    antaganden = _ladda_block("antaganden", data.get("antaganden"), set(ANTAGANDEN), path)
+    beteende = _ladda_block(
+        "beteende", data.get("beteende"), set(BETEENDE) | {"bluffkliv"}, path
+    )
+    bluffkliv = _ladda_bluffkliv(beteende.pop("bluffkliv", None), path)
     return Taktik(
-        namn=str(data.get("taktik") or path.stem),
+        namn=str(data.get("namn") or path.stem),
         beskrivning=str(data.get("beskrivning") or "").strip(),
-        tal=_ladda_tal(data.get("tal"), path),
-        undantag=tuple(_ladda_undantag(data.get("undantag"), path)),
-        bluffkliv=_ladda_bluffkliv(data.get("bluffkliv"), path),
+        tal=_ladda_tal({**antaganden, **beteende}, path),
+        taktikregler=tuple(_ladda_taktikregler(data.get("taktikregler"), path)),
+        bluffkliv=bluffkliv,
         minne=_ladda_minne(data.get("minne"), path),
-        regler=version,
+        spelregler=version,
         path=path,
     )
 
@@ -425,32 +498,44 @@ PROFIL_NYCKLAR = {
 
 
 def ladda_profilfil(path: str | Path) -> dict:
-    """Läs en profilfil. Parameternamnen översätts till kodens engelska."""
+    """Läs en profilfil. Parameternamnen översätts till kodens engelska.
+
+    Filnamnet är profilens identitet; registret bygger sökvägen ur nyckeln.
+    ``profil:`` är de fyra talen, och alla fyra måste finnas: ett block som
+    finns ska vara komplett.
+    """
     path = Path(path)
     data = _läs_yaml(path)
     _kräv_kända(
         data,
-        {"profil", "namn", "beskrivning", "speltaktik", "slump"}
-        | set(PROFIL_NYCKLAR),
+        {"spelarnamn", "beskrivning", "profil", "speltaktik", "slump"},
         path,
         "profilen",
     )
-    saknade = {"profil", "namn"} - set(data)
+    saknade = {"spelarnamn", "profil"} - set(data)
     if saknade:
         raise TaktikFel(f"{path}: profilen saknar {', '.join(sorted(saknade))}")
+    namn = data["spelarnamn"]
+    if not isinstance(namn, str) or not namn.strip():
+        raise TaktikFel(f"{path}: spelarnamn ska vara ett namn, inte {namn!r}")
+    block = data["profil"]
+    if not isinstance(block, dict):
+        raise TaktikFel(
+            f"{path}: profil ska vara ett block med de fyra talen under sig"
+        )
+    _kräv_kända(block, set(PROFIL_NYCKLAR), path, "profilen")
     params: dict[str, float] = {}
     for svensk, engelsk in PROFIL_NYCKLAR.items():
-        if svensk not in data:
-            continue
-        värde = data[svensk]
+        if svensk not in block:
+            raise TaktikFel(f"{path}: profil saknar {svensk}")
+        värde = block[svensk]
         if isinstance(värde, bool) or not isinstance(värde, (int, float)):
             raise TaktikFel(f"{path}: {svensk} ska vara ett tal, inte {värde!r}")
         if not 0.0 <= float(värde) <= 1.0:
             raise TaktikFel(f"{path}: {svensk} ska ligga mellan 0 och 1")
         params[engelsk] = float(värde)
     return {
-        "nyckel": str(data["profil"]),
-        "namn": str(data["namn"]),
+        "namn": namn.strip(),
         "beskrivning": str(data.get("beskrivning") or "").strip(),
         "params": params,
         "taktik": str(data.get("speltaktik") or "default"),
@@ -536,24 +621,11 @@ def svenskt_tal(värde: float, enhet: str) -> str:
 
 #: Presentationsordningen: andelarna först, sedan liven, i den ordning
 #: beslutet fattas. Gränssnittet visar talen i den här ordningen.
-ORDNING = (
-    "synchans_lägst",
-    "synchans_högst",
-    "avstå_titt_andel",
-    "annans_liv_vikt",
-    "bluff_oppning",
-    "klivvikt",
-    "kliv_ett",
-    "kliv_mellan",
-    "kliv_stort",
-    "synförsprång",
-    "synförsprång_per_försiktighet",
-    "svaj_i_liv",
-)
+ORDNING = ANTAGANDEN + BETEENDE
 
 
 def tal_rader(tal: Tal) -> list[dict]:
-    """Talen som rader till gränssnittet: namn, värde, enhet och en mening."""
+    """Talen som rader till gränssnittet: namn, värde, enhet, mening och block."""
     rader: list[dict] = []
     for nyckel in ORDNING:
         värde = getattr(tal, nyckel)
@@ -567,6 +639,7 @@ def tal_rader(tal: Tal) -> list[dict]:
                 "enhet": enhet,
                 "visas": svenskt_tal(värde, enhet),
                 "mening": mening.format(v=tal_text, p=round(värde * 100)),
+                "block": "antaganden" if nyckel in ANTAGANDEN else "beteende",
             }
         )
     return rader

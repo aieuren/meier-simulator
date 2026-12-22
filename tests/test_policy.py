@@ -12,6 +12,8 @@ motorn och analysen bygger på, särskilt de som höll på att gå förlorade:
 - den påståendespecifika tron följer den frysta tabellen.
 """
 
+from dataclasses import replace
+
 import pytest
 
 from meier import rules
@@ -396,3 +398,58 @@ def test_forced_raise_is_the_minimal_legal_step():
                     f"visar {rules.name(shown)} över {rules.name(previous)}: valde "
                     f"{rules.name(d.claim)}, förväntade {rules.name(rules.next_higher(previous))}"
                 )
+
+
+# -- Bägaren tillbaka efter ett helt varv (beslut 4b) -----------------------
+def test_formeln_vet_inte_vad_spelaren_vet(base):
+    """Kunskapen om det egna påståendet bor i taktikreglerna, inte i formeln.
+
+    Utan regler räknar formeln med tärningarnas bild, hur säker spelaren än är.
+    Att syna sitt eget falska påstående är alltså en karaktär, inte ett tal.
+    """
+    for kunskap in (True, False):
+        beslut = base.decide_lap_end(52, lives=3, knows_false=kunskap)
+        assert beslut.action == "slå", beslut
+
+
+def test_regeln_ger_synen_nar_spelaren_vet_att_paståendet_ar_falskt():
+    """Samma policy, men med taktikens regel: då synar den."""
+    from meier.agents.roster import ROSTER
+
+    policy = BasePolicy(
+        AgentParams(), taktikregler=ROSTER["axel"].taktik.taktikregler
+    )
+    beslut = policy.decide_lap_end(52, lives=3, knows_false=True)
+    assert beslut.action == "syna", beslut
+    assert "påståendet är falskt" in beslut.reason
+
+
+def test_vet_spelaren_att_paståendet_ar_sant_synar_den_inte(base):
+    """En syn på ett sant påstående kostar spelaren livet, och det vet den."""
+    beslut = base.decide_lap_end(52, lives=3, knows_false=False)
+    assert beslut.action == "slå", beslut
+    assert "sant" in beslut.reason
+
+
+def test_utan_kunskap_avgor_tarningarnas_bild(base):
+    """Lades påståendet utan att titta finns ingen kunskap, bara en sannolikhet.
+
+    Ett lågt påstående är oftast sant, så synen lönar sig inte. Ett högt är
+    oftare falskt, och då är synen värd att ta.
+    """
+    låg = base.decide_lap_end(31, lives=3, knows_false=None)
+    hög = base.decide_lap_end(66, lives=3, knows_false=None)
+    assert låg.action == "slå", låg
+    assert hög.action == "syna", hög
+
+
+def test_regeln_slar_aven_for_den_som_nastan_inte_bryr_sig(base):
+    """Regeln är en karaktär: den gäller även när kalkylen inte skulle bära den."""
+    from meier.agents.roster import ROSTER
+
+    policy = BasePolicy(
+        AgentParams(),
+        tal=replace(base.tal, annans_liv_vikt=0.01),
+        taktikregler=ROSTER["axel"].taktik.taktikregler,
+    )
+    assert policy.decide_lap_end(52, lives=3, knows_false=True).action == "syna"

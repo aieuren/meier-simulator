@@ -30,7 +30,7 @@ av det.
 | Spelaren öppnar omgången | att spelaren slog och tittade | Fritt val: det sanna, ett högre eller ett lägre värde. En bluff här är frivillig och kräver ett skäl, eftersom ett högre påstående syns oftare. Bastaktiken säger sanningen och räknar inte med annat (`bluff_oppning: 0`). |
 | Spelaren slog om och tittade | att spelaren slog och tittade | Sanningen är gratis igen. En bluff är frivillig, och påståendet måste över det som redan står. |
 | Spelaren slog om utan att titta | att spelaren slog utan att titta | Spelaren vet inte vad tärningarna visar. Påståendet är en gissning, och en hög gissning är oftast falsk. |
-| Ett fullt varv: spelaren måste höja | att bägaren gått laget runt, och om spelaren tittade | Som ovan, men påståendet måste över spelarens eget. Räcker inte tärningarna är det en bluff, vare sig spelaren vill eller inte. |
+| Ett fullt varv: spelaren väljer att höja | att bägaren gått laget runt, och om spelaren tittade | Som ovan, men påståendet måste över spelarens eget. Räcker inte tärningarna är det en bluff, vare sig spelaren vill eller inte. Väljer spelaren i stället att syna blir påståendet aldrig en bluff i den här sorten. |
 
 Allt som hänt i omgången är känt för alla vid bordet: vem som öppnade, varje
 påstående, och om spelaren tittade efter sitt slag. Det som inte är känt är vad

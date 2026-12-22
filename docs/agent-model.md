@@ -390,12 +390,42 @@ tron `P(bluff | B) = q` blir villkoret exakt `q > q*(B)` (tabellen i 3.1).
 `caution` höjer tröskeln (synar mer sällan); `opponent_profiling` ersätter `q` med den
 motståndarspecifika uppskattningen (avsnitt 6).
 
-### Beslut 4 — Fullt varv utan syn (väljer själv)
+### Beslut 4 — Bägaren tillbaka efter ett helt varv
 
-Bägaren har gått ett helt varv. Tärningarna slås om. Agenten får titta eller
-påstå utan att titta.
+Bägaren har gått ett helt varv och är tillbaka hos den som satte påståendet. Den
+får **inte skicka vidare**. Den måste syna eller höja, och vid Meier är höjningen
+ett omslag som börjar en ny omgång.
 
-Policy: jämför de två vägarna och välj den med högst `V`.
+Först väljer agenten mellan att syna och att höja. Väljer den att höja slås
+tärningarna om, och då väljer den att titta eller att påstå utan att titta.
+
+**Valet att syna.** Det som skiljer det här beslutet från alla andra är att
+agenten vet något om sitt eget påstående. Har den tittat vet den om det var sant;
+har den påstått utan att titta vet den inte. Den kunskapen bor i taktikfilen och
+inte i formeln. Formeln räknar med tärningarnas bild som vanligt; reglerna prövas
+först:
+
+```yaml
+taktikregler:
+  - om: jag sade påståendet och påståendet är falskt
+    gör: syna
+  - om: jag sade påståendet och påståendet är sant
+    gör: slå
+```
+
+Att syna sitt eget falska påstående kostar ingenting: efter ett helt varv är det
+den som skickade vidare sist som betalar. Det är därför en karaktär och inte en
+kalkyl, och en spelare som hellre bär sitt eget påstående skriver `gör: slå` på
+den falska raden. Den andra raden behövs för att formeln annars synar ett
+påstående som spelaren vet håller.
+
+Lade agenten påståendet utan att titta finns ingen kunskap, och då gäller formeln
+från beslut 3 med `q = p_win(B)` ur tabellen.
+
+Kunskapen är privat. Bara den som satte påståendet får den, och bara här. Ingen
+annan del av bordet får veta vad bägaren visade förrän någon synar.
+
+**Valet att höja.** Jämför de två vägarna och välj den med högst `V`.
 
 - Titta är bättre när de nya tärningarna är starka (du kan påstå nära
   sanningen och slippa risken).
@@ -495,8 +525,9 @@ det en upptäckt, inte ett fel.
 ### 5.2 Meier — ett dyrt påstående, inte ett påtvingat
 
 Ett Meier-påstående har en egenhet i spelets mekanik: om ingen synar går bägaren ett
-helt varv, och den som påstår får då slå om och börja en ny omgång i stället för
-att höja. En omgång kan därför ta slut utan att någon förlorat ett liv.
+helt varv, och den som påstår får då välja mellan att syna och att slå om och
+börja en ny omgång. Väljer den att slå om kan en omgång ta slut utan att någon
+förlorat ett liv.
 
 BASE har ingen regel som tvingar fram en syn på Meier. Valet är ett vanligt
 EV-val bland de tre lagliga svaren. Att Meier ändå syns i praktiken beror på

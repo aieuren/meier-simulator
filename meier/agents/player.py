@@ -238,6 +238,28 @@ class MeierPlayerAgent(Agent):
             ann = self.announce(dice, previous_claim=previous_claim, opponent=opponent)
         return replace(ann, choice_line=choice.line, choice_reasoning=choice.reasoning)
 
+    def choose_at_lap_end(
+        self,
+        claim: int,
+        *,
+        lives: int = 3,
+        knows_false: bool | None = None,
+        opponent: str | None = None,
+    ) -> ActionDecision:
+        """Bägaren har gått ett helt varv tillbaka: syna eller höja?
+
+        Den enkla agenten höjer alltid, som förut. Den som vill kunna syna sitt
+        eget påstående är :class:`~meier.agents.strategic.StrategicAgent`.
+        """
+        del lives, knows_false, opponent
+        return ActionDecision(
+            action="slå",
+            claim=None,
+            line="Jag höjer.",
+            reasoning="",
+            role=self.role.key,
+        )
+
     def _wants_unseen_full_lap(self, previous_claim: int, higher: list[int]) -> ActionDecision:
         """Fråga spelaren: titta på de nya tärningarna eller påstå utan att titta?
 

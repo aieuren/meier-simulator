@@ -26,12 +26,14 @@ här står bara termen och en rad om vad den är.
 | Term | Vad det är |
 |---|---|
 | Anrop (`calls`) | Ett svar från LLM:en; räknas per modell och per roll. |
+| Antaganden (`antaganden`) | Taktikfilens tal om bordet: hur ofta något händer där. |
 | Avbrott (`abort`) | Matchen stängs efter tre Meier-omgångar i rad utan livsförlust; ingen vinner. |
 | Bastaktik (`default`) | Den speltaktik som finns först; nya taktiker jämförs mot den. |
 | Bedöma | Att av offentligt beteende dra slutsatser om en motståndare. |
 | Bedömare (`OpponentReader`) | Den som gör bedömningen: LLM:en när den är på, annars formeln. |
 | Bedömning (`assess`) | Bilden av en motståndare; görs om en gång per match. |
 | Bedömningsanrop (`reader_calls`) | Den del av anropen som gick till bedömningen i stället för till dragen. |
+| Beteende (`beteende`) | Taktikfilens rattar: hur spelaren väger och hur mycket den vinglar. |
 | Bild | Det bedömaren kommer fram till om en motståndare. |
 | Bluff | Ett påstående som är högre än tärningarna visar. |
 | Bordet | Tillståndet som följer med mellan matcherna i en serie. |
@@ -71,17 +73,17 @@ här står bara termen och en rad om vad den är.
 | Skicka vidare | Att ta över påståendet utan att höja. |
 | Slump (`jitter`) | Oförutsägbarheten som kan flytta en värdering; loggen säger att slumpen avgjorde. |
 | Slå | Att skaka en ny bägare. |
-| Speltaktik (`tactic`) | Hur spelaren väljer drag: formeln bor i koden, talen och undantagen i taktikfilen. |
+| Spelarnamn (`spelarnamn`) | Spelarens namn i profilfilen. Filnamnet är nyckeln, namnet är det som syns. |
+| Speltaktik (`tactic`) | Hur spelaren väljer drag: formeln bor i koden, talen och reglerna i taktikfilen. |
 | Statistiktilltro (`statistics_trust`) | Parametern som styr hur mycket sannolikheter får väga. |
 | Svar (`response`) | Det spelaren svarar på ett påstående med: syna, skicka vidare eller slå. |
 | Syna (`decide_call`) | Att ifrågasätta påståendet; den som har fel tappar liv. |
 | Synförsprång (`synförsprång`) | Försprånget en syn får i livsvärde innan den jämförs med de andra svaren. |
-| Tal (`tal`) | Talen i taktikfilen som styr formeln och bedömningen av klivet. |
+| Taktikregel (`taktikregel`) | Regel i taktikfilen som prövas före formeln; första träffen gäller. |
 | Titta | Att lyfta på locket och se sina egna tärningar. |
 | Tolka | Att LLM:en gör en bild av sammanställningen. |
 | Trolig höjning (`bluffkliv`) | En höjning som statistiken säger är trolig, så att klivet inte avslöjar handen. |
 | Tärningarna visar (`shown`) | Utfallet spelaren ser när den tittat. |
-| Undantag (`undantag`) | Regel i taktikfilen som prövas före formeln; första träffen gäller. |
 | Underspel | Ett påstående under spelarens egna tärningar: sant, men svagare än handen. |
 | Varv | Bägarens väg laget runt med samma påstående. |
 | Öppna omgången | Att säga det första påståendet i en omgång. |
@@ -108,5 +110,7 @@ här står bara termen och en rad om vad den är.
 | språkmodell | LLM |
 | statistik | statistiktilltro (`statistics_trust`) |
 | synmarginal | synförsprång (`synförsprång`) |
+| tal (`tal`) | antaganden (`antaganden`) och beteende (`beteende`) |
 | titta på motståndarna | bedöma motståndarna; titta gäller bara egna tärningar |
+| undantag (`undantag`) | taktikregel (`taktikregel`) |
 | utvärderingsläge | utan LLM |

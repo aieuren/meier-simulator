@@ -29,7 +29,8 @@ kommit genom en höjning. Två tärningar når 64 eller högre bara ungefär en 
 tre. Hellre en syn för mycket än en för lite där.
 
 **7. Låt Meier gå runt.** Syna inte Meier, skicka vidare. Går Meier ett helt varv
-utan syn slås det ändå om, och ingen förlorar något.
+utan syn får den som satte det välja: syna eller slå om. Slår den om förlorar
+ingen liv, men väljer den att syna betalar den som skickade vidare sist två liv.
 
 **8. Spela enkelt och likadant varje gång.** Försök inte läsa av kompisarna, och
 försök inte vara oberäknelig. Det lönar sig inte i längden.
@@ -55,7 +56,7 @@ om alla var lika: 12,5 %. Den synade 9,9 % av de gånger den måste svara, och
 | 4. Syna aldrig den som öppnar | Inte prövat i den här sammanställningen. Det kräver åtgärdstabellen, där varje syn har en position i omgången. |
 | 5. Skicka vidare 63 och nedåt | Stöds indirekt. Synfrekvensen var 9,9 %, och de synar som gjordes låg högt i ordningen — fyra steg under Meier. Låga påståenden kostade den inte en syn. |
 | 6. Syna 64 och uppåt | Siffran stämmer. Tio av 36 tärningskast når 64 eller högre när par räknas med: 28 %, alltså ungefär en gång av tre och en halv. |
-| 7. Låt Meier gå runt | Stöds. I en serie på 200 matcher gick Meier ett helt varv utan syn i 4,8 % av omgångarna, och ingen förlorade liv. |
+| 7. Låt Meier gå runt | Stöds delvis. I en serie på 200 matcher före 2026-12-21 gick Meier ett helt varv utan syn i 4,8 % av omgångarna, och ingen förlorade liv. Sedan regeländringen 2026-12-21 får den som satte Meier välja att syna i stället för att slå om, och då kostar varvet två liv. Siffran är inte ommätt. |
 | 8. Spela likadant | Stöds i simulatorn. Vinnaren hade lägst oförutsägbarhet av alla, och vägde motståndarbilden nästan inte alls (0,05). |
 
 ## Förbehåll

@@ -44,7 +44,7 @@ punkt 9 kräver en kanal som simulatorn inte har.
 
 | # | Punkten | Kräver | Läge i dag |
 |---|---|---|---|
-| 1 | **Räknar med sina liv.** Man spelar annorlunda med ett liv kvar än med tre. | Att formeln ser `liv` | Halvt. `liv` finns i omfånget för undantag, men `decide_call` tar emot det och räknar inte med det. En taktik kan redan skriva ett undantag på liv. |
+| 1 | **Räknar med sina liv.** Man spelar annorlunda med ett liv kvar än med tre. | Att formeln ser `liv` | Halvt. `liv` finns i omfånget för taktikregler, men `decide_call` tar emot det och räknar inte med det. En taktik kan redan skriva en regel på liv. |
 | 2 | **Räknar med antalet spelare.** Två mot varandra är ett annat spel än fem runt bordet. | Bordets storlek i beslutet | Inget. `CALL_ODDS` beror bara på påståendet och `_p_called` är en fast kurva. Antalet syns i loggen men når aldrig formeln. |
 | 3 | **Tänker på vem som sitter efter.** Man ger gärna ett svårt påstående till den som leder eller bara har ett liv kvar. | Nästa spelare och dennes liv | Inget, utom vid fullt varv: där skickas nästa spelares namn med till agenten, men formeln läser det inte. |
 | 4 | **Bedömer klivet.** Den som måste slå 54 och säger 61 är misstänkt, medan 66 kan vara ärligt. | Tro som flyttas av klivet | Byggt men avstängt. `klivvikt` och de tre klivandelarna står på noll. Notera att det är trosidan, inte görsidan. |
@@ -59,40 +59,40 @@ punkt 9 kräver en kanal som simulatorn inte har.
 
 | # | Förslaget | Kräver | Läge i dag |
 |---|---|---|---|
-| 11 | **Den som bär påståendet vet om det är sant när bärningen kommer tillbaka.** Går ett påstående ett helt varv utan syn får den som sa det bärningen tillbaka. Den vet då om påståendet var sant, och det vet ingen annan. | Att kunskapen når beslutet | Inget. `announce_full_lap` ger bara valet att titta eller inte titta; formeln får inte veta om det stående påståendet var sant. Se avsnittet nedan. |
+| 11 | **Den som bär påståendet vet om det är sant när bärningen kommer tillbaka.** Går ett påstående ett helt varv utan syn får den som sa det bärningen tillbaka. Den vet då om påståendet var sant, och det vet ingen annan. | Att kunskapen når beslutet | **Byggd 2026-12-21**, när regeln ändrades: `_resolve_lap_end`, `claimer_knows` och `decide_lap_end`. Se avsnittet nedan. |
 | 12 | **Bordets passivitet lärs inte in.** Att ett påstående gick ett helt varv utan syn är den starkaste signalen om hur passivt bordet är, och den når aldrig `_p_called`, som är en fast kurva. | Att sammanställningen räknar hur ofta bordet avstår | Inget. Hör till sammanställningen, inte till taktiken. |
 | 13 | **Underspel.** Ett påstående under spelarens egna tärningar, sant men svagare än handen. | Samma som punkt 6 | Ordet finns i begreppslistan, men ingen taktik kan välja det. |
-| 14 | **"Skicka vidare" är en insats, och ringens längd avgör vad den är värd.** Den som skickar vidare tar över ansvaret, och nästa spelare kan syna och få *den* att betala. Ju fler som sitter efter mig, desto större är risken att någon av dem synar. Sitter jag sist före den som satte påståendet är det nästan gratis, för då måste den höja och ta tillbaka ansvaret. | Att formeln vet hur många som sitter efter | Inget. `_hold_value` prisar "skicka vidare" med `_p_called`, som bara beror på påståendet och inte på hur många som kan syna efter mig. |
+| 14 | **"Skicka vidare" är en insats, och ringens längd avgör vad den är värd.** Den som skickar vidare tar över ansvaret, och nästa spelare kan syna och få *den* att betala. Ju fler som sitter efter mig, desto större är risken att någon av dem synar. Sitter jag sist före den som satte påståendet är det **dyrast**, inte billigast: den som satte påståendet vet om det är sant och får syna (regel 2026-12-21), och då är det jag som betalar. | Att formeln vet hur många som sitter efter | Inget. `_hold_value` prisar "skicka vidare" med `_p_called`, som bara beror på påståendet och inte på hur många som kan syna efter mig. |
+| 15 | **Kunskapen når inte valet att titta eller inte titta.** Den som vet att den bluffade har skäl att titta på de nya tärningarna: den måste veta vad den kan säga härnäst. Den som vet att påståendet var sant har skäl att höja utan att titta. | Att `decide_full_lap` får samma kunskap som `decide_lap_end` | Inget. Fakta om det egna påståendet finns i omfånget, men bara `decide_lap_end` läser dem. |
 
-## Punkt 11, och varför det inte blir en syn
+## Punkt 11: byggd 2026-12-21, när regeln ändrades
 
-Det ligger nära att tro att den som får bärningen tillbaka ska **syna** ett
-påstående den vet är falskt, och mekaniken bjuder in till det. Ansvaret flyttar
-nämligen med varje "skicka vidare": `holder` i `meier/session.py` sätts till den
-som skickar vidare, och `_resolve_call` låter `holder` betala. Efter ett helt varv
-är det alltså **den som skickade vidare sist** som förlorar livet, inte den som
-satte påståendet. En syn från den som satte påståendet hade kostat någon annan.
+Punkten stod länge som "inte en syn", och skälet var regeltexten. Den gamla
+PDF:en sa att den som får bägaren tillbaka **måste höja**. Fick den som bluffat
+syna efter ett helt varv skulle bluffen bli gratis: ljug, låt varvet gå, syna,
+och ta ett liv av den som skickade vidare sist.
 
-Men reglerna säger att den som får bägaren tillbaka **måste höja**
-([meier-regler.md](regler/meier-regler.md), "Helt varv tillbaka"), och det måste
-stå så. Fick den som bluffat syna efter ett helt varv skulle bluffen bli gratis:
-ljug, låt varvet gå, syna, och ta ett liv av den som skickade vidare sist. Det är
-den påtvingade höjningen som gör bluffen farlig.
+Den nya PDF:en (hämtad 2026-12-21) säger något annat. Spelaren får **inte skicka
+vidare** utan måste **syna eller höja**, och vid Meier **syna eller slå om**.
+Reglerna har alltså själva valt att göra "skicka vidare" till en riktig insats.
+Maskinen följer dem.
 
-Det som däremot är sant, och som ingenting i koden gör:
+Så här blev det:
 
-- **Kunskapen används inte alls.** Den som vet att det stående påståendet var
-  falskt vet också att varje annan spelare som synar det vinner. Den vet att den
-  är avslöjad om någon synar, och den vet att bordet just avstod. Inget av det når
-  formeln.
-- **Valet som finns är titta eller inte.** `decide_full_lap` väljer bara mellan de
-  två. En spelare som vet att påståendet var falskt har skäl att titta, för den
-  måste veta vad den kan säga härnäst. En som vet att det var sant har skäl att
-  höja utan att titta. Det skälet finns inte i dag.
+- `Session.claimer_knows` minns om den som satte påståendet tittade. Bara den
+  spelaren får veta om påståendet var sant, och bara vid ett helt varv.
+- `Session._resolve_lap_end` ger valet. Synar spelaren fälls påståendet som en
+  vanlig syn, och `holder` — den som skickade vidare sist — betalar.
+- `BasePolicy.decide_lap_end` värderar valet med samma formel som `decide_call`,
+  men formeln vet inte om det egna påståendet är sant: den räknar med tärningarnas
+  bild, som alla andra gånger.
+- Fakta om det egna påståendet finns i taktikreglernas omfång
+  (`jag sade påståendet`, `påståendet är falskt`, `påståendet är sant`), så
+  taktiken äger frågan. Varje taktik skriver båda riktningarna: syna det falska,
+  slå det sanna.
 
-Vägen dit är densamma som för punkt 3: ge situationen ett namn mer, så att
-undantagen kan läsa den, och låt taktiken säga vad som gäller. Formeln ska inte
-veta något om bordet som taktiken inte har bett om.
+Kvar som egen punkt: kunskapen når inte valet att titta eller inte titta
+(punkt 15).
 
 ## Redan byggt eller uppskjutet
 

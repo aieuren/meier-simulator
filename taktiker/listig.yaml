@@ -1,30 +1,35 @@
 # Den listiga: beräknande som förut, men bluffen läggs där en ärlig höjning
 # skulle ligga, så att klivet inte avslöjar handen.
-# Räkneregeln bor i meier/policy.py; den här filen äger talen och flaggan.
+# Räkneregeln bor i meier/policy.py; den här filen äger antagandena, beteendet och reglerna.
 # Vad talen betyder och rimliga intervall: docs/forslag-styrfiler.md avsnitt 4.
 
-taktik: listig
-regler: meier-2026-12
+namn: listig
+spelregler: meier-2026-12
 beskrivning: >
   Räknar som beräknande, men lägger en tvingad bluff där en ärlig höjning skulle
   ligga: påståendet dras ur tärningarnas egen fördelning, så att klivet inte
   avslöjar handen. Priset är att ett högre falskt påstående synas oftare.
 
-bluffkliv: tärning
+antaganden:
+  # Vad jag antar om bordet: hur ofta något händer där.
+  synchans_lägst:                 0.05    # så ofta synas ett lågt påstående
+  synchans_högst:                 0.30    # så ofta synas Meier
+  bluff_oppning:                  0.02    # så ofta en öppning är en bluff
 
-tal:
-  # Andelar, 0–1.
-  synchans_lägst:                0.05    # så ofta synas ett lågt påstående
-  synchans_högst:                0.30    # så ofta synas Meier
-  avstå_titt_andel:              0.25    # andel av oförutsägbarheten som styr chansen att avstå titten
-  annans_liv_vikt:               0.40    # en motståndares liv väger mindre än ett eget
-  bluff_oppning:                 0.02    # så ofta en öppning är en bluff
+beteende:
+  # Hur jag väger och hur mycket jag vinglar. Rattarna i formeln.
+  avstå_titt_andel:               0.25    # andel av oförutsägbarheten som styr chansen att avstå titten
+  annans_liv_vikt:                0.40    # en motståndares liv väger mindre än ett eget
+  synförsprång:                   0.05    # försprånget en syn får; mellan föräldrarnas
+  synförsprång_per_försiktighet:  0.20    # ...och försprånget minskar när försiktigheten stiger över 0,5
+  svaj_i_liv:                     0.055   # så mycket får värderingarna svaja vid full oförutsägbarhet
+  bluffkliv:                      tärning # en tvingad bluff tar minsta klivet eller dras ur tärningarna
 
-  # Liv. Ett värde är ett förväntat livsöverskott; bara skillnader betyder något.
-  synförsprång:                  0.05    # försprånget en syn får; mellan föräldrarnas
-  synförsprång_per_försiktighet: 0.20    # ...och försprånget minskar när försiktigheten stiger över 0,5
-  svaj_i_liv:                    0.055   # så mycket får värderingarna svaja vid full oförutsägbarhet
-
-undantag:
-  - när: "påståendet är 21"
+taktikregler:
+  # Bägaren tillbaka efter ett helt varv: jag vet om påståendet var sant.
+  - om: jag sade påståendet och påståendet är falskt
+    gör: syna
+  - om: jag sade påståendet och påståendet är sant
+    gör: slå
+  - om: "påståendet är 21"
     gör: skicka

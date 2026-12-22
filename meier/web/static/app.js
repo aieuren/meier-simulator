@@ -178,17 +178,17 @@ function renderTaktik(data) {
   const body = $("taktikRader");
   if (!body) return;
   body.innerHTML = "";
-  const grupper = { andel: "Andelar", liv: "Liv" };
+  const grupper = { antaganden: "Antaganden om bordet", beteende: "Beteende" };
   let senaste = null;
   for (const rad of data.tal || []) {
-    if (rad.enhet !== senaste) {
-      senaste = rad.enhet;
+    if (rad.block !== senaste) {
+      senaste = rad.block;
       const grupp = document.createElement("tr");
       grupp.className = "taktik-grupp";
       const cell = document.createElement("th");
       cell.colSpan = 3;
       cell.scope = "rowgroup";
-      cell.textContent = grupper[rad.enhet] || rad.enhet;
+      cell.textContent = grupper[rad.block] || rad.block;
       grupp.appendChild(cell);
       body.appendChild(grupp);
     }
@@ -232,12 +232,13 @@ function renderTaktik(data) {
   }
   const kliv = $("taktikBluffkliv");
   if (kliv) kliv.textContent = `Bluffhöjning (${data.bluffkliv}): ${data.bluffkliv_text}`;
-  const und = $("taktikUndantag");
-  if (und) {
-    const undantag = data.undantag || [];
-    und.textContent = undantag.length
-      ? "Undantag: " + undantag.map((u) => `${u.när} → ${u.gör}`).join("; ")
-      : "Inga undantag i taktikfilen, alltså inget svar där priset räknas på " +
+  const regler = $("taktikRegler");
+  if (regler) {
+    const taktikregler = data.taktikregler || [];
+    regler.textContent = taktikregler.length
+      ? "Taktikregler: " +
+        taktikregler.map((r) => `om ${r.om} → ${r.gör}`).join("; ")
+      : "Inga taktikregler i filen, alltså inget svar där priset räknas på " +
         "annat sätt. En LLM-spelare väljer sina drag själv och räknar inte alls.";
   }
 }
@@ -707,8 +708,8 @@ function placeControls(data, pending) {
   ctl.hidden = false;
   if (data.step_kind === "roll") {
     what.textContent = `${textOr((data.current || {}).name, "?")} ska säga sitt påstående`;
-  } else if (data.step_kind === "raise") {
-    what.textContent = `${textOr((data.current || {}).name, "?")} slår om och måste höja`;
+  } else if (data.step_kind === "lap_end") {
+    what.textContent = `${textOr((data.current || {}).name, "?")} får bägaren tillbaka och väljer: syna eller höja`;
   } else {
     what.textContent = `${textOr((data.current || {}).name, "?")} ska svara på påståendet`;
   }

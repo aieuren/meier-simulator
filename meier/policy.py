@@ -33,7 +33,7 @@ from dataclasses import dataclass, field
 from itertools import product
 
 from . import legality, rules
-from .taktik import Tal, Undantag
+from .taktik import Tal, Taktikregel
 
 # -- Exakt sannolikhetsmodell ------------------------------------------------
 
@@ -228,7 +228,7 @@ class BasePolicy:
     #: Talen ur taktikfilen. Standardvärdet är dagens spel.
     tal: Tal = field(default_factory=Tal)
     #: Undantagen ur taktikfilen, prövade i ordning före formeln.
-    undantag: tuple[Undantag, ...] = ()
+    taktikregler: tuple[Taktikregel, ...] = ()
     #: Hur en tvingad bluffhöjning läggs: ``minsta`` eller ``tärning``.
     bluffkliv: str = "minsta"
 
@@ -276,8 +276,21 @@ class BasePolicy:
             return q
         return vikt * self.tal.klivkurva(kliv) + (1.0 - vikt) * q
 
-    def _situation(self, claim: int, lives: int, q: float) -> dict[str, float]:
-        """Namnen som ett undantag får läsa. Tärningarna finns med flit inte med."""
+    def _situation(
+        self,
+        claim: int,
+        lives: int,
+        q: float,
+        *,
+        jag_sade: bool = False,
+        vet_falskt: bool = False,
+        vet_sant: bool = False,
+    ) -> dict[str, float]:
+        """Namnen som en taktikregel får läsa. Tärningarna finns med flit inte med.
+
+        De tre sista är fakta om spelarens eget påstående och är 0 utanför
+        varvslutet, för det är enda gången spelaren vet något om det.
+        """
         odds = CALL_ODDS[claim]
         return {
             "påståendet": claim,
@@ -287,6 +300,9 @@ class BasePolicy:
             "vinstchans": odds.p_win,
             "styrka": _strength(claim),
             "nivå": q,
+            "jag sade påståendet": 1.0 if jag_sade else 0.0,
+            "påståendet är falskt": 1.0 if vet_falskt else 0.0,
+            "påståendet är sant": 1.0 if vet_sant else 0.0,
         }
 
     def inertia(self) -> float:
@@ -388,10 +404,10 @@ class BasePolicy:
         odds = CALL_ODDS[claim]
         q = self.belief(claim, opponent_q, situation, kliv=kliv)
 
-        for regel in self.undantag:
+        for regel in self.taktikregler:
             if regel.stämmer(self._situation(claim, lives, q)):
                 return Decision(
-                    regel.gör, reason=f"Undantag: {regel.text}", belief=q
+                    regel.gör, reason=f"Taktikregel: {regel.text}", belief=q
                 )
 
         call_ev = odds.ev_call(q, self.tal.annans_liv_vikt)
@@ -584,3 +600,59 @@ class BasePolicy:
             if self.rng.random() < andel:
                 return Decision("unseen", reason="Oförutsägbar profil: påstår utan att titta.")
         return Decision("titta", reason="Försiktig profil: tittar på tärningarna.")
+
+    # -- Beslut 4b: bägaren tillbaka efter ett helt varv (syna eller höja) -------
+    def decide_lap_end(
+        self,
+        claim: int,
+        *,
+        lives: int = 3,
+        knows_false: bool | None = None,
+    ) -> Decision:
+        """Bägaren har gått ett helt varv tillbaka: ska den som satte påståendet syna?
+
+        Den som satte påståendet vet om det var sant, utom när det lades utan att
+        titta. ``knows_false`` är ``True`` när spelaren vet att påståendet är
+        falskt, ``False`` när den vet att det är sant, och ``None`` när den inte
+        vet. Bilden ``q`` är då ett tal, inte en gissning: 1, 0, eller
+        tärningarnas egen sannolikhet.
+
+        Att syna kostar ingenting när påståendet är falskt. Efter ett helt varv är
+        det den som skickade vidare sist som bär påståendet, så vinsten är någon
+        annans liv, viktat med ``annans_liv_vikt``. Samma tröskel som i
+        :meth:`decide_call` gäller: en syn som nästan går jämnt upp är värd att ta,
+        för att höja är att fortsätta bära en lögn.
+        """
+        odds = CALL_ODDS[claim]
+        # Formeln vet inte vad spelaren vet. Den räknar med tärningarnas egen
+        # sannolikhet, och kunskapen bor i taktikreglerna, som prövas först.
+        q = odds.p_win
+
+        situation = self._situation(
+            claim,
+            lives,
+            q,
+            jag_sade=True,
+            vet_falskt=knows_false is True,
+            vet_sant=knows_false is False,
+        )
+        for regel in self.taktikregler:
+            if regel.gör in legality.lap_end_choices(claim=claim) and regel.stämmer(situation):
+                return Decision(regel.gör, reason=f"Taktikregel: {regel.text}", belief=q)
+
+        if knows_false is True:
+            kunskap = "Jag vet att påståendet är falskt"
+        elif knows_false is False:
+            kunskap = "Jag vet att påståendet är sant"
+        else:
+            kunskap = f"Jag lade påståendet utan att titta; P(falskt)={q:.2f}"
+
+        ev = odds.ev_call(q, self.tal.annans_liv_vikt)
+        inertia = self.inertia()
+        if ev > -inertia:
+            return Decision(
+                "syna", reason=f"{kunskap}; synen ger EV={ev:+.3f} liv > −{inertia:.3f}", belief=q
+            )
+        return Decision(
+            "slå", reason=f"{kunskap}; synen ger EV={ev:+.3f} liv < −{inertia:.3f}", belief=q
+        )

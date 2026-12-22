@@ -370,14 +370,14 @@ def list_taktik(roll: str | None = None) -> dict:
         "roll": vald,
         "spelare": profil.name,
         "taktik": taktik.namn,
-        "regler": taktik.regler,
+        "spelregler": taktik.spelregler,
         "beskrivning": taktik.beskrivning,
         "fil": f"taktiker/{taktik.namn}.yaml",
         "bluffkliv": taktik.bluffkliv,
         "bluffkliv_text": BLUFFKLIV_MENINGAR[taktik.bluffkliv],
         "tal": tal_rader(taktik.tal),
-        "undantag": [
-            {"när": u.text, "gör": u.gör} for u in taktik.undantag
+        "taktikregler": [
+            {"om": u.text, "gör": u.gör} for u in taktik.taktikregler
         ],
         "val": [
             {"roll": k, "spelare": ROSTER[k].name, "taktik": ROSTER[k].taktik.namn}

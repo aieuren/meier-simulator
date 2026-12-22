@@ -64,8 +64,9 @@ faller ordningen, och par slår singlar – 44 slår alltså 65.
 > få synat.
 
 En omgång går från första påståendet till dess att någon synar, eller till
-dess att ett Meier-påstående gått ett helt varv utan syn. Bara synen kostar
-liv; Meier-varvet kostar påståendet, och samme spelare börjar om.
+dess att ett Meier-påstående gått ett helt varv och den som satte det valt att
+slå om i stället för att syna. Bara synen kostar liv; Meier-varvet kostar
+påståendet, och samme spelare börjar om.
 En match är många omgångar i följd. Varje spelare har tre liv, och den som
 mist sina liv är ute. Sist kvar vinner matchen. Tre är standard; antalet går att
 ändra per serie.
@@ -214,8 +215,8 @@ som hänt tidigare vid bordet. Den vet inte vad motståndaren har i bägaren.
 Allt den tror om andra är en gissning byggd på offentligt beteende.
 
 Att tärningarna är dolda är det som gör en bluff möjlig att komma undan med.
-Att man måste höja är det som gör den nödvändig. Två olika saker, och båda
-behövs.
+Att man måste höja över det som står är det som gör den nödvändig. Två olika
+saker, och båda behövs.
 
 ### LLM:en väljer draget
 
@@ -475,7 +476,7 @@ Alla påståenden räknas, men hålls isär efter hur de kom till:
 - efter att spelaren slagit själv och tittat
 - efter att spelaren slagit själv utan att titta
 - skickat vidare: spelaren fick bägaren och skickade den vidare utan att titta
-- efter ett fullt varv, när spelaren måste höja
+- efter ett fullt varv, när spelaren väljer att höja
 
 De fyra är lika mycket påståenden speltekniskt. Den som skickar vidare bär till
 och med risken, för det är den som sist sa påståendet, eller skickade vidare
@@ -486,10 +487,10 @@ mycket varje sort väger är en tolkning, och den hör till bedömaren.
 
 ### Full omgång utan syn
 
-När bägaren gått ett helt varv utan syn måste den som satte påståendet höja.
-Situationen ser farligare ut än den är: spelaren har samma val som annars, att
-titta eller inte och hur högt hen hoppar. Det enda som saknas är att skicka
-vidare.
+När bägaren gått ett helt varv utan syn får den som satte påståendet inte
+skicka vidare. Den måste syna eller höja, och den vet själv om påståendet var
+sant. Väljer den att höja har den samma val som annars, att titta eller inte och
+hur högt hen hoppar.
 
 ### Simulera med eller utan LLM
 
@@ -577,12 +578,15 @@ liv.
 ser över det förra påståendet säger han det. Räcker det inte säger han nästa
 steg i ordningen.
 
-När bägaren gått ett helt varv tillbaka till honom måste han höja, och då slås
-tärningarna om. Då finns ett val: titta på de nya tärningarna, eller påstå utan
-att titta. Han väljer slumpmässigt, och sannolikheten för att han avstår från
-titten är hans oförutsägbarhet delad med två. Med Axels 0,2 blir det ett fall av
-tio. Avstår han från titten måste han säga ett högre påstående utan att veta vad
-tärningarna visar.
+När bägaren gått ett helt varv tillbaka till honom får han inte skicka vidare.
+Han väljer mellan att syna och att höja, och valet avgörs av vad han vet om sitt
+eget påstående: vet han att det är falskt synar han, för då betalar någon annan.
+Vet han att det är sant, eller vet han inget, höjer han hellre. Höjer han slås
+tärningarna om, och då finns ett nytt val: titta på de nya tärningarna, eller
+påstå utan att titta. Han väljer slumpmässigt, och sannolikheten för att han
+avstår från titten är hans oförutsägbarhet delad med två. Med Axels 0,2 blir det
+ett fall av tio. Avstår han från titten måste han säga ett högre påstående utan
+att veta vad tärningarna visar.
 
 #### Ett exempelparti
 
@@ -604,30 +608,27 @@ visade, och en öppning räknar hon som sann. Att betala för en syn på det vor
 betala för ingenting.
 
 **Cecilia får 51.** Hon skickar vidare hon också, av samma skäl. Nu har
-påståendet gått ett helt varv och är tillbaka hos Axel, som måste höja.
+påståendet gått ett helt varv och är tillbaka hos Axel.
 
-Han slår om bägaren och tittar. Tärningarna visar mindre än 51, alltså mindre än
-det han måste höja över. Men regeln säger att den som slår måste säga högre, så
-han säger **52**. Här är han tvingad att bluffa.
+Han vet att 51 är sant, för han såg det själv. Att syna vore att betala ett liv
+för ingenting, så han **höjer**. Han slår om bägaren och tittar. Tärningarna
+visar mindre än 51, alltså mindre än det han måste höja över. Men regeln säger
+att den som slår måste säga högre, så han säger **52**. Här är han tvingad att
+bluffa.
 
-Nu är det inte längre öppningen. Påståendet 52 restes över ett annat, och där
-svarar tärningarna: de når 52 i sju fall av tio, så Berit skickar vidare. Cecilia
-gör detsamma, och bägaren går ett varv igen. Axel måste höja, ser mindre än 52
-och säger **53**. Så går det varv efter varv: **54**, **61**, **62**. Varje nivå
-håller fortfarande i mer än hälften av fallen, och ingen synar.
+Påståendet 52 restes över ett annat, och där svarar tärningarna: de når 52 i sju
+fall av tio, så Berit skickar vidare. Cecilia gör detsamma, och bägaren går ett
+varv igen. Nu vet Axel att 52 är falskt, för han såg 32 när han sa det. Han
+**synar**, och det är Cecilia som skickade vidare sist som bär påståendet.
+**Cecilia förlorar ett liv**, och Axel har vunnit ett utan att riskera något.
 
-När påståendet når **63** **synar** Cecilia: där ligger tärningarna under i 58
-fall av 100, och synen är värd mer än att bära påståendet vidare.
+Så slutar omgången, och nästa börjar hos Berit. Lägg märke till vad som hände:
+Axel bluffade aldrig frivilligt – han sa 51 när han hade 51. Bluffen kom av
+regeln, som tvingade honom att höja över sitt eget slag. Men när bluffen gått ett
+helt varv blev den värd ett liv, och det är den nya regeln från 2026-12-21. Förut
+gick varvet bara runt och Axel fick höja igen.
 
-Axel slog om och såg 32, långt under de 62 han måste höja över. Hans 63 är alltså
-en bluff som regeln tvingade fram, och **Axel förlorar ett liv**.
-
-Lägg märke till tre saker. Axel bluffade aldrig frivilligt – han sa 51 när han
-hade 51. Han bluffade bara när regeln tvingade honom att höja, och då alltid bara
-ett steg. Ingen synade en öppning, och ingen synade ett lågt påstående, hur ofta
-bägaren än gick runt: det är tärningarna som avgör när en syn är värd priset.
-
-#### Fem grundregler
+#### Sex grundregler
 
 Det här är Axels regel i korthet. Den som vill spela som han kan följa den
 utan att läsa tabellerna ovan. Reglerna gäller exakt när oförutsägbarheten är
@@ -644,16 +645,21 @@ noll; med 0,2 tar han ibland ett annat, nästan lika bra drag.
    alltid dit.
 5. **Bluffade du? Då var du tvingad.** Den som måste höja över ett påstående som
    tärningarna inte täcker har inget val. Höj då bara ett steg, aldrig mer.
+6. **Får du bägaren tillbaka och vet att du bluffade: syna.** Då betalar den som
+   skickade vidare sist, och du riskerar inget. Vet du att påståendet är sant,
+   eller vet du inget, höj i stället.
 
 #### Varför han inte bluffar
 
 Därför att vi byggde honom så. Regeln säger: säg vad tärningarna visar. Bluffen
 är alltså bortvald i konstruktionen av Axels speltaktik, inte upptäckt som olönsam.
 
-Skälet att välja bort den är att en bluff bara kan löna sig om motståndaren
-lägger sig. Då vinner man inget liv – man slipper bara en syn. Men den som slår
-måste alltid höja, och då blir en del påståenden osanna ändå. Bluffen kommer av
-sig själv när den behövs. Det gör regeln enkel att följa och lätt att räkna på.
+Skälet att välja bort den är att en bluff som ingen synar inte gav honom
+något: varvet gick bara runt. Efter 2026-12-21 ger den ett liv, för då får han
+bägaren tillbaka och kan syna sin egen lögn. Han bluffar ändå inte frivilligt,
+för taktiken säger att han säger vad tärningarna visar. Men den bluff som regeln
+tvingar fram är inte längre gratis, och det är den största skillnaden mot hur
+simulatorn spelade före 2026-12-21.
 
 En människa kan bluffa för att bli svår att genomskåda. Den mekanismen finns inte hos
 Axel: han lär sig inget om dig under matchen, så det finns ingen att lura.
