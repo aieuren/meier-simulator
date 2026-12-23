@@ -510,3 +510,26 @@ def test_slag_pa_stolen_kraver_ett_bundet_pastende(tmp_path):
     )
     with pytest.raises(TaktikFel, match="binda påståendet"):
         _taktik(tmp_path, text)
+
+
+def test_dokumentets_namn_ar_kodens_underlag():
+    """Namntabellen i dokumentationen får inte glida ifrån koden.
+
+    Två håll: varje namn i `UNDERLAG` ska nämnas i tabellerna, och raden för
+    "Svara på påstående" får inte lova ett namn som koden inte har. Glider de
+    isär beskriver dokumentet ett språk som inte finns — det var så `min_bluff`
+    och `min_sanning` blev kvar i en punktlista efter att de bytts mot tre
+    meningar. Den listan fångar testet inte; tabellen gör det.
+    """
+    from meier.taktik import UNDERLAG
+
+    text = (TAKTIKER.parent / "docs" / "forslag-styrfiler.md").read_text()
+    rader = [rad for rad in text.splitlines() if rad.startswith("|")]
+    dokumenterade = {namn for rad in rader for namn in re.findall(r"`([^`]+)`", rad)}
+    saknas = set(UNDERLAG) - dokumenterade
+    assert not saknas, f"underlaget har namn dokumentet inte nämner: {sorted(saknas)}"
+
+    svar = next(rad for rad in rader if rad.startswith("| Svara på påstående"))
+    egna = set(re.findall(r"`([^`]+)`", svar.split("|")[2]))
+    påhittade = egna - set(UNDERLAG)
+    assert not påhittade, f"dokumentet lovar namn koden inte har: {sorted(påhittade)}"
