@@ -497,10 +497,16 @@ def test_sista_platsen_gor_passen_dyrare(base):
     assert med < utan
 
 
-def test_platsen_kan_valta_ett_beslut(base):
-    """Påstående 61 skickas vidare i dag; sist i varvet är det inte värt det."""
-    assert base.decide_response(61).action == "skicka"
-    sista = base.decide_response(61, svar_kvar=1, tittade=True)
+def test_platsen_kan_valta_ett_beslut():
+    """Påstående 61 skickas vidare i dag; sist i varvet är det inte värt det.
+
+    Svajet är avstängt, för utan det avgör slumpen: marginalen mellan "skicka"
+    och "slå" vid 61 är mindre än svajet. Den robusta delen — att platsen sänker
+    passets värde med en halv liv — prövas i test_sista_platsen_gor_passen_dyrare.
+    """
+    pol = BasePolicy(AgentParams(unpredictability=0.0))
+    assert pol.decide_response(61).action == "skicka"
+    sista = pol.decide_response(61, svar_kvar=1, tittade=True)
     assert sista.action != "skicka", sista
 
 
