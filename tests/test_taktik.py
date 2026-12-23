@@ -219,7 +219,7 @@ def test_taktikregel_med_okant_namn_faller(tmp_path):
         "  - om: tärningarna är 11\n"
         "    gör: syna\n"
     )
-    with pytest.raises(TaktikFel, match="omfånget"):
+    with pytest.raises(TaktikFel, match="underlaget"):
         _taktik(tmp_path, text)
 
 
@@ -449,3 +449,64 @@ def test_en_stolt_spelare_kan_lata_bli_att_syna_sin_egen_logn(tmp_path):
     taktik = _taktik(tmp_path, text)
     pol = policy.BasePolicy(AXELS_PARAMS, tal=taktik.tal, taktikregler=taktik.taktikregler)
     assert pol.decide_lap_end(52, lives=3, knows_false=True).action == "slå"
+
+
+# -- Underlaget: stolen ----------------------------------------------------
+def test_stolen_gar_att_skriva_som_en_regel(tmp_path):
+    """Namnet har mellanslag, och det ska gå att läsa som svenska."""
+    text = (
+        "namn: prov\n"
+        "taktikregler:\n"
+        "  - om: svar kvar i varvet är 1 och den som satte påståendet tittade\n"
+        "    gör: syna\n"
+    )
+    taktik = _taktik(tmp_path, text)
+    pol = policy.BasePolicy(
+        policy.AgentParams(), tal=taktik.tal, taktikregler=taktik.taktikregler
+    )
+    assert pol.decide_response(52, svar_kvar=1, tittade=True).action == "syna"
+    # Regeln gäller bara stolen: utan den faller beslutet på formeln.
+    assert pol.decide_response(52, svar_kvar=2, tittade=True).action != "syna"
+
+
+def test_faktumet_gar_att_skriva_utan_operator(tmp_path):
+    text = (
+        "namn: prov\n"
+        "taktikregler:\n"
+        "  - om: den som satte påståendet tittade\n"
+        "    gör: syna\n"
+    )
+    taktik = _taktik(tmp_path, text)
+    pol = policy.BasePolicy(
+        policy.AgentParams(), tal=taktik.tal, taktikregler=taktik.taktikregler
+    )
+    assert pol.decide_response(31, tittade=True).action == "syna"
+    assert pol.decide_response(31, tittade=False).action != "syna"
+
+
+def test_faktum_med_operator_avvisas(tmp_path):
+    """Ett faktum skrivs som en mening, inte som ``är 1``."""
+    text = (
+        "namn: prov\n"
+        "taktikregler:\n"
+        "  - om: den som satte påståendet tittade är 1\n"
+        "    gör: syna\n"
+    )
+    with pytest.raises(TaktikFel, match="blandar ett faktum med ett tal"):
+        _taktik(tmp_path, text)
+
+
+def test_slag_pa_stolen_kraver_ett_bundet_pastende(tmp_path):
+    """Stolen ger ingen frihet att slå: över Meier finns inget att höja.
+
+    Bara fakta om det egna påståendet (varvslutet) får slå fritt, för där är
+    slaget ett omslag.
+    """
+    text = (
+        "namn: prov\n"
+        "taktikregler:\n"
+        "  - om: svar kvar i varvet är 1\n"
+        "    gör: slå\n"
+    )
+    with pytest.raises(TaktikFel, match="binda påståendet"):
+        _taktik(tmp_path, text)

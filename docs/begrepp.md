@@ -76,6 +76,7 @@ här står bara termen och en rad om vad den är.
 | Spelarnamn (`spelarnamn`) | Spelarens namn i profilfilen. Filnamnet är nyckeln, namnet är det som syns. |
 | Speltaktik (`tactic`) | Hur spelaren väljer drag: formeln bor i koden, talen och reglerna i taktikfilen. |
 | Statistiktilltro (`statistics_trust`) | Parametern som styr hur mycket sannolikheter får väga. |
+| Stol | Var i varvet spelaren sitter när den svarar på ett påstående. |
 | Svar (`response`) | Det spelaren svarar på ett påstående med: syna, skicka vidare eller slå. |
 | Syna (`decide_call`) | Att ifrågasätta påståendet; den som har fel tappar liv. |
 | Synförsprång (`synförsprång`) | Försprånget en syn får i livsvärde innan den jämförs med de andra svaren. |
@@ -84,6 +85,7 @@ här står bara termen och en rad om vad den är.
 | Tolka | Att LLM:en gör en bild av sammanställningen. |
 | Trolig höjning (`bluffkliv`) | En höjning som statistiken säger är trolig, så att klivet inte avslöjar handen. |
 | Tärningarna visar (`shown`) | Utfallet spelaren ser när den tittat. |
+| Underlag (`UNDERLAG`) | Det en taktikregel får läsa vid ett beslut, utan tärningarna. |
 | Underspel | Ett påstående under spelarens egna tärningar: sant, men svagare än handen. |
 | Varv | Bägarens väg laget runt med samma påstående. |
 | Öppna omgången | Att säga det första påståendet i en omgång. |
@@ -104,6 +106,7 @@ här står bara termen och en rad om vad den är.
 | läsning | bedömning |
 | lättläst | lätt att genomskåda |
 | modell, om LLM:en | LLM; modell bara om leverantörens modellnamn, och spelmodellen om simulatorns egen modell |
+| omfång, omfånget | underlag (`UNDERLAG`) |
 | persona | profil (`profile`) |
 | personlighet | profil (`profile`) |
 | runda | omgång (`round`) |

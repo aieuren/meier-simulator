@@ -732,6 +732,20 @@ every tactic states both directions: call the false claim, shake on the true one
 Drop the second rule and the formula calls a claim the player knows holds, which
 is a bug the tests will catch in `test_the_opening_claim_is_not_called`.
 
+The vocabulary a rule may read is `UNDERLAG` in `meier/taktik.py` (renamed from
+`OMFÅNG` 2026-11-28: "omfång" is a programming borrowing, and the thing is what
+the player has to go on). Facts are split in two: `FAKTA_VARVSLUT` is the player's
+own knowledge and is 0 everywhere else; `FAKTA_SVAR` is public table information
+and is 0 outside the response decisions. Only the lap-end facts lift the demand
+that a `gör: slå` rule bind the claim, because only there is the shake legal over
+Meier.
+
+The seat (`svar kvar i varvet`, `den som satte påståendet tittade`) is public
+because looking means lifting the cup — see the table in `docs/bluffbilden.md`.
+Do not treat "did the opponent look" as hidden knowledge: it is visible, and the
+reader already counts `claims_looked`/`claims_unlooked` from it. What is hidden is
+the opponent's dice and the facts before a call.
+
 ## The friend doc is `docs/om-meier-simulatorn.md`
 
 It used to be `docs/om-meier.md`, which readers mistook for a document about

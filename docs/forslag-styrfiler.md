@@ -157,6 +157,9 @@ påståendets plats i ordningen (Meier = 1,0, lägst = 0,0).
 försprång = synförsprång + synförsprång_per_försiktighet * (0,5 - försiktighet)
 q        = statistik * nivå + (1 - statistik) * tärningarna   # utan bedömning: q = tärningarna
 synchans = synchans_lägst + (synchans_högst - synchans_lägst) * styrka(påståendet)
+andra    = (1 - synchans) ** (svar_kvar - 1)      # alla utom den som satte påståendet
+p_falskt, p_sant = (1, 1 - andra)                 # om den spelaren tittade
+                   (1 - (1 - synchans) * andra)   # annars, båda grenarna
 svaj     = likformig(-1, 1) * oförutsägbarhet * svaj_i_liv      # en dragning per beslut
 ```
 
@@ -164,7 +167,9 @@ De tre svaren värderas som spelarens eget förväntade livsöverskott:
 
 ```
 syna    = q * l_win - (1 - q) * l_lose + försprång + svaj
-skicka  = synchans * ((1 - vinstchans) * l_lose - vinstchans * l_win) - svaj
+skicka  = p_sant * (1 - vinstchans) * l_lose * annans_liv_vikt
+        - p_falskt * vinstchans * l_win
+        - svaj
 slå     = hållvärdet för den höjning som slå-valet avser       + svaj
 ```
 
@@ -180,6 +185,13 @@ Tre saker som är lätta att få fel, och som därför står uttryckligen:
 3. **Fullt varv utan titt följer samma flagga.** Sannolikheten att avstå titten
    är `avstå_titt_andel * oförutsägbarhet`, alltså 0,1 i dag, och påståendet
    läggs sedan som `bluffkliv` säger.
+4. **Stolen delar `skicka` i två grenar.** Den som satte påståendet sitter kvar
+   i varvet och får bägaren tillbaka, och om den tittade vet den om påståendet
+   håller: då synar den ett falskt påstående alltid och höjer över ett sant. Ett
+   pass från sista stolen är därför ett vad, inte en gratis väg ut. Utan uppgift
+   om stolen gäller `synchans` för båda grenarna, precis som förut. Höjningen som
+   `slå` värderas mot räknas fortfarande med bordets medelvärde — den som slår
+   blir själv den som sätter påståendet, och den stolen är inte inkopplad än.
 
 ### Flaggan `bluffkliv`
 
@@ -247,7 +259,7 @@ Regler:
 - `gör:` är draget som gäller när villkoret stämmer.
 - Ingen nästning, ingen `eller`, ingen slump, ingen hänvisning till tärningarna.
 - Listan läses uppifrån och ned, och **den första regeln som stämmer gäller**.
-- Namnen är desamma som i omfånget för den beslutspunkten.
+- Namnen är desamma som i underlaget för den beslutspunkten.
 - En regel som ger samma svar som formeln redan ger är onödig och tas inte med
   som exempel.
 
@@ -286,6 +298,33 @@ En regel som säger `gör: slå` måste annars binda påståendet med
 `påståendet är ...`, för slaget måste vara lagligt. Kravet faller bort när
 villkoret är ett faktum ur listan ovan, för vid ett helt varv är slaget alltid
 lagligt, även över Meier.
+
+### Stolen
+
+Den som ska svara sitter någonstans i varvet, och det syns vid bordet. Två namn
+säger var:
+
+| Namn | Sort | Sant när |
+|---|---|---|
+| `svar kvar i varvet` | tal | antal spelare mellan mig och den som satte påståendet, den senare inräknad. 1 betyder att ett pass fullbordar varvet |
+| `den som satte påståendet tittade` | faktum | bägaren lyftes när påståendet lades |
+
+```yaml
+taktikregler:
+  - om: svar kvar i varvet är 1 och den som satte påståendet tittade
+    gör: syna
+```
+
+"Sist i varvet, och den som får bägaren vet vad den talar om — då synar jag
+hellre än att betala." Ingen sannolikhet i meningen, och ändå exakt rätt beslut.
+
+Att titta är att lyfta på bägaren, så det syns. Därför är `den som satte
+påståendet tittade` offentlig information och inte en gissning — till skillnad
+från motståndarens tärningar, som ingen ser förrän någon synar.
+
+Båda namnen är 0 utanför svarsbesluten, där det inte finns någon stol att tala
+om. De ger heller ingen frihet att slå: över Meier finns inget att höja, så en
+regel med `gör: slå` måste binda påståendet även här.
 
 ## 7. Profilfilen
 
@@ -353,15 +392,15 @@ får valet att titta inte se tärningarna, men påståendet efteråt får det.
 | Delsteg | Finns | Finns inte |
 |---|---|---|
 | Öppna omgången | `tärningarna`, `lagliga` | `påståendet` |
-| Svara på påstående | `påståendet`, `vinst`, `förlust`, `vinstchans`, `styrka`, `nivå`, `liv` (`spelare_kvar` är inte inkopplat än) | `tärningarna` |
+| Svara på påstående | `påståendet`, `vinst`, `förlust`, `vinstchans`, `styrka`, `nivå`, `liv`, `svar kvar i varvet`, `den som satte påståendet tittade` | `tärningarna` |
 | Slå: titta eller inte | `påståendet`, `lagliga` | `tärningarna` |
 | Slå: påståendet efteråt | `påståendet`, `lagliga`, `tärningarna` | — |
 | Bägaren tillbaka: syna eller höja | `påståendet`, `vinst`, `förlust`, `vinstchans`, `styrka`, `nivå`, `liv`, `jag sade påståendet`, `påståendet är falskt`, `påståendet är sant` | `tärningarna` |
 | Fullt varv: titta eller inte | `påståendet`, `lagliga` | `tärningarna` |
 | Fullt varv: påståendet efteråt | `påståendet`, `lagliga` | `tärningarna` |
 
-En taktikregel som nämner ett namn utanför delstegets omfång gör att filen inte
-laddar. De tre sista namnen i sista raden är fakta (avsnitt 6): de är 0 i alla
+En taktikregel som nämner ett namn utanför delstegets underlag gör att filen
+inte laddar. De tre sista namnen i sista raden är fakta (avsnitt 6): de är 0 i alla
 andra delsteg.
 
 ## 10. Validering vid inläsning
@@ -373,7 +412,7 @@ Filen laddar inte om något är fel:
 - Inga dubblettnycklar — PyYAML skriver annars tyst över den första.
 - `antaganden` och `beteende` bara med kända namn, och bara tal. Ett tal som
   hör till fel block avvisas, så att filen inte kan ljuga om vad talet är.
-- `taktikregler` med kända namn i delstegets omfång, kända operatorer, och ett
+- `taktikregler` med kända namn i delstegets underlag, kända operatorer, och ett
   drag som är lagligt i den beslutspunkten (prövat mot `legality.py`).
 - `speltaktik` i profilen pekar på en fil som finns.
 - `spelregler:` jämförs med simulatorns egen version. Ändras regeltexten tvingas
@@ -440,10 +479,10 @@ eftersom `ingen` är standard.
    tvingad.
 6. `statistik` påstås inte få tillbaka någon betydelse: den gör inget när
    motståndarprofileringen är 0.
-7. Omfånget gäller per delsteg.
+7. Underlaget gäller per delsteg.
 8. Avvikelsen mäts i värde, inte i utfall.
 9. Bägaren tillbaka är ett eget delsteg med två val, syna eller höja, och
-   `min_bluff` och `min_sanning` i omfånget (regel 2026-12-21).
+   `min_bluff` och `min_sanning` i underlaget (regel 2026-12-21).
 10. Profilfilen har `spelarnamn` i stället för `namn`, de fyra talen i ett
     `profil:`-block, och ingen egen nyckel: filnamnet är identiteten
     (2026-12-21).
@@ -466,6 +505,12 @@ eftersom `ingen` är standard.
    falska påstående flyttar in i filen som en taktikregel, och varje taktik
    behöver båda riktningarna: syna det falska, slå det sanna. Annars synar
    formeln ett påstående som spelaren vet håller.
+6. Ordet `omfång` blir `underlag` (2026-11-28). Det första var ett lån från
+   programmeringen och drog tanken till kapslade block; det spelaren har att gå
+   på är en annan sak.
+7. Stolen blir läsbar i filen (2026-11-28): `svar kvar i varvet` och `den som
+   satte påståendet tittade`. Båda syns vid bordet, och båda är 0 utanför
+   svarsbesluten.
 
 ## 17. Öppna frågor
 

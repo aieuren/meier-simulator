@@ -755,6 +755,8 @@ class StrategicAgent(Agent):
         opponent: str | None = None,
         situation: str | None = None,
         kliv: int | None = None,
+        svar_kvar: int | None = None,
+        tittade: bool = False,
     ) -> ActionDecision:
         """Svara på ett påstående. Spelaren ser inte sina egna tärningar här.
 
@@ -762,11 +764,17 @@ class StrategicAgent(Agent):
         bilden: se :meth:`meier.policy.BasePolicy.belief`. ``kliv`` är hur många
         steg över det förra påståendet det ligger. Alla påståenden är offentliga,
         så spelaren får veta det.
+
+        ``svar_kvar`` och ``tittade`` är stolen: hur många som kan svara innan
+        bägaren går tillbaka, och om den som satte påståendet tittade. Båda syns
+        vid bordet, så modellen får dem i klartext.
         """
         if not rules.is_valid_value(claim):
             raise ValueError(f"{claim} är inte ett giltigt påstående")
         choices = legality.response_actions(claim=claim)
-        context = self._response_context(claim, lives, choices, opponent, situation, kliv)
+        context = self._response_context(
+            claim, lives, choices, opponent, situation, kliv, svar_kvar, tittade
+        )
         if self.llm is None:
             decision = self.policy.decide_response(
                 claim,
@@ -774,6 +782,8 @@ class StrategicAgent(Agent):
                 opponent_q=self._opponent_prior(claim, opponent),
                 situation=situation,
                 kliv=kliv,
+                svar_kvar=svar_kvar,
+                tittade=tittade,
             )
             action, reason = decision.action, decision.reason
             options = list(decision.options)
@@ -837,6 +847,8 @@ class StrategicAgent(Agent):
         opponent: str | None,
         situation: str | None = None,
         kliv: int | None = None,
+        svar_kvar: int | None = None,
+        tittade: bool = False,
     ) -> str:
         delar = [
             "SITUATIONEN",
@@ -844,6 +856,9 @@ class StrategicAgent(Agent):
             f"Du har {lives} liv kvar.",
             self._opponent_note(opponent),
         ]
+        stol = self._seat_note(svar_kvar, tittade)
+        if stol:
+            delar.append(stol)
         if kliv is not None:
             delar.append(f"Påståendet ligger {kliv} kliv över det som stod innan.")
         hur = self._situation_note(opponent, situation)
@@ -866,6 +881,29 @@ class StrategicAgent(Agent):
             '{"action": "slå" | "syna" | "skicka", "reasoning": "<kort motivering>"}',
         ]
         return "\n".join(delar)
+
+    @staticmethod
+    def _seat_note(svar_kvar: int | None, tittade: bool) -> str:
+        """Stolen i ord: hur många som kan svara, och om nästa vet något.
+
+        Bara det bordet visar. Ingen rekommendation — vad stolen är värd avgör
+        spelaren.
+        """
+        if svar_kvar is None or svar_kvar < 1:
+            return ""
+        if svar_kvar == 1:
+            rad = (
+                "Du sitter sist: skickar du vidare fullbordas varvet och bägaren "
+                "går tillbaka till den som satte påståendet."
+            )
+        else:
+            rad = (
+                f"Det är {svar_kvar} spelare kvar innan bägaren går tillbaka till "
+                "den som satte påståendet."
+            )
+        if tittade:
+            return rad + " Den spelaren har tittat och vet om påståendet håller."
+        return rad + " Den spelaren tittade inte och vet inte om påståendet håller."
 
     # -- Repliken ----------------------------------------------------------
     @staticmethod
