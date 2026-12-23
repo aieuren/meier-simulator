@@ -562,6 +562,34 @@ vinner beror på påståendet: låga påståenden inbjuder till att slå, mellan
 att skicka vidare, höga påståenden till att syna. Det är spelets egen textur, inte en
 pålagd regel.
 
+### 5.4 Stolen — var i varvet man sitter
+
+Ett pass är inte samma sak i alla stolar. Den som sitter sist före den som satte
+påståendet lämnar bägaren till en spelare som vet om påståendet håller, och som
+därför synar ett falskt påstående och höjer över ett sant. Passet är då ett vad,
+inte en gratis väg ut. Tidigare prisades alla pass med bordets synchans, som om
+varje pass gick till en okänd spelare.
+
+Två uppgifter räcker, och båda syns vid bordet:
+
+| Uppgift | Vad den säger |
+|---|---|
+| `svar kvar i varvet` | antal spelare mellan mig och den som satte påståendet, den senare inräknad. 1 = jag sitter sist |
+| `den som satte påståendet tittade` | om bägaren lyftes när påståendet lades |
+
+Att titta är att lyfta på bägaren, så det syns — se `docs/bluffbilden.md`, där
+bordets vy av ett påstående utan titt står i klartext. Uppgiften är alltså
+offentlig och hör hemma i underlaget, till skillnad från motståndarens tärningar.
+
+`_p_testad` delar därför passets värde i två grenar: chansen att påståendet
+testas om det är falskt, och om det är sant. Med `svar_kvar = 1` och en motspelare
+som tittat blir den första 1 och den andra 0. Utan uppgift om stolen faller båda
+tillbaka på bordets synchans, alltså dagens värdering.
+
+Höjningen som `slå` värderas mot räknas fortfarande med bordets medelvärde. Den
+som slår blir själv den som sätter påståendet, och den stolen — hur många som kan
+svara efter mig — är inte inkopplad än.
+
 ---
 
 ## 6. Motståndarprofil (bilden av motståndaren)

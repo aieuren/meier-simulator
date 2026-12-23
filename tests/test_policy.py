@@ -228,7 +228,7 @@ def test_response_meier_is_not_forced_to_call():
     # Om hållarvärdet vore högt ska valet falla på "skicka" — det bevisar att
     # tvånget är borta och att bara EV-kurvan styr.
     class GenerousHold(BasePolicy):
-        def _hold_value(self, claim: int, q: float) -> float:
+        def _hold_value(self, claim: int, q: float, **kw) -> float:
             return 5.0
 
     assert GenerousHold(AgentParams()).decide_response(rules.MEIER).action == "skicka"
@@ -453,3 +453,59 @@ def test_regeln_slar_aven_for_den_som_nastan_inte_bryr_sig(base):
         taktikregler=ROSTER["axel"].taktik.taktikregler,
     )
     assert policy.decide_lap_end(52, lives=3, knows_false=True).action == "syna"
+
+
+# -- Stolen: den som sitter sist före den som vet ---------------------------
+def test_sista_stolen_synar_ett_falskt_pastende_alltid(base):
+    """Sitter den som satte påståendet kvar och har tittat finns ingen pass att gömma sig i.
+
+    Ett falskt påstående testas då alltid, och ett sant aldrig av den spelaren:
+    den höjer i stället. Det är hela skillnaden mot bordets medelvärde.
+    """
+    p_falskt, p_sant = base._p_testad(52, svar_kvar=1, tittade=True)
+    assert p_falskt == 1.0
+    assert p_sant == 0.0
+
+
+def test_fler_svarare_delar_risken_men_den_som_satte_pastendet_gor_det_inte(base):
+    """Varje spelare före den som satte påståendet kan syna med bordets chans.
+
+    Den som satte påståendet kan inte: tittade hen höjer hen över ett sant.
+    """
+    p = base._p_called(52)
+    p_falskt, p_sant = base._p_testad(52, svar_kvar=3, tittade=True)
+    assert p_falskt == 1.0
+    assert p_sant == pytest.approx(1.0 - (1.0 - p) ** 2)
+
+
+def test_utan_stol_galler_bordets_synchans_for_bada_grenarna(base):
+    """Utan uppgift om stolen värderas passen som förut."""
+    p = base._p_called(52)
+    assert base._p_testad(52) == (p, p)
+
+
+def test_den_som_inte_tittade_ar_som_alla_andra(base):
+    """Tittade hen inte kan hen syna ett sant påstående lika gärna som ett falskt."""
+    p_falskt, p_sant = base._p_testad(52, svar_kvar=2, tittade=False)
+    assert p_falskt == p_sant
+
+
+def test_sista_stolen_gor_passen_dyrare(base):
+    """En pass till den som vet är ett vad, inte en gratis väg ut."""
+    utan = base._hold_value(61, 0.5)
+    med = base._hold_value(61, 0.5, svar_kvar=1, tittade=True)
+    assert med < utan
+
+
+def test_stolen_kan_valta_ett_beslut(base):
+    """Påstående 61 skickas vidare i dag; sist i varvet är det inte värt det."""
+    assert base.decide_response(61).action == "skicka"
+    sista = base.decide_response(61, svar_kvar=1, tittade=True)
+    assert sista.action != "skicka", sista
+
+
+def test_stolen_ar_noll_vid_varvslutet(base):
+    """Vid varvslutet finns ingen stol: då är det spelarens eget påstående."""
+    situation = base._situation(31, 3, 0.5, jag_sade=True, vet_sant=True)
+    assert situation["svar kvar i varvet"] == 0.0
+    assert situation["den som satte påståendet tittade"] == 0.0

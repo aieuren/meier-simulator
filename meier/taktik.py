@@ -11,7 +11,6 @@ gå att laga utan att först läsa koden.
 
 from __future__ import annotations
 
-import re
 from dataclasses import dataclass, field, fields
 from pathlib import Path
 from typing import Any
@@ -61,17 +60,25 @@ BLUFFKLIV_MENINGAR = {
 #: satte påståendet. De skrivs som en mening i filen och är 1 när de stämmer.
 #: ``jag sade påståendet`` står utan operator; de två andra skriver sanningen om
 #: påståendet som ett faktum i stället för som talet 1.
-FAKTA = (
+FAKTA_VARVSLUT = (
     "jag sade påståendet",
     "påståendet är falskt",
     "påståendet är sant",
 )
 
-#: Namnen som finns i omfånget när spelaren svarar på ett påstående. Tärningarna
-#: finns med flit inte här: den som svarar har inte tittat. Fakta i :data:`FAKTA`
-#: är 0 utanför varvslutet, för det är enda gången spelaren vet något om sitt
-#: eget påstående.
-OMFÅNG = (
+#: Fakta som gäller när spelaren svarar på ett påstående. Att bägaren lyftes
+#: syns vid bordet, så det är offentlig information och inte en gissning. Är 0
+#: utanför svarsbesluten, där det inte finns någon stol att tala om.
+FAKTA_SVAR = ("den som satte påståendet tittade",)
+
+#: Alla meningar som får skrivas utan operator.
+FAKTA = FAKTA_VARVSLUT + FAKTA_SVAR
+
+#: Talen i underlaget. ``svar kvar i varvet`` är antalet spelare mellan den som
+#: svarar och den som satte påståendet, den senare inräknad: 1 betyder att ett
+#: pass fullbordar varvet. Tärningarna finns med flit inte här: den som svarar
+#: har inte tittat.
+TAL = (
     "påståendet",
     "liv",
     "vinst",
@@ -79,12 +86,18 @@ OMFÅNG = (
     "vinstchans",
     "styrka",
     "nivå",
-) + FAKTA
+    "svar kvar i varvet",
+)
+
+#: Underlaget: allt en taktikregel får läsa när spelaren svarar på ett
+#: påstående. Det är spelarens egna ögon plus det bordet visar — inte
+#: motståndarens tärningar och inte nästa slag.
+UNDERLAG = TAL + FAKTA
+
+#: Längsta namn först, så att ett namn som är början på ett annat inte vinner.
+_NAMN_LÄNGST_FÖRST = sorted(UNDERLAG, key=len, reverse=True)
 
 _OPERATORER = ("är inte", "är", "<=", ">=", "<", ">")
-_VILLKOR = re.compile(
-    r"^(?P<namn>[a-zåäö_]+)\s+(?P<operator>är inte|är|<=|>=|<|>)\s+(?P<värde>\S+)$"
-)
 
 
 class TaktikFel(ValueError):
@@ -332,39 +345,44 @@ def _tolka_del(text: str, path: Path, nummer: int) -> Villkor:
     det att faktumet gäller. ``påståendet är falskt`` skriver sanningen om
     påståendet som en mening i stället för som talet 1; det är samma sak, men
     det går att läsa utan att veta vad 1 står för.
+
+    Namnen kan innehålla mellanslag (``svar kvar i varvet``), så namnet letas upp
+    bland de kända i stället för att gissas ur texten. Längsta namnet prövas
+    först, så att ett namn som är början på ett annat inte vinner.
     """
     if text in FAKTA:
         return Villkor(namn=text, operator="är", värde=1.0, text=text)
-    m = _VILLKOR.match(text)
-    if m is None:
-        raise TaktikFel(
-            f"{path}: taktikregel {nummer}: {text!r} är inte 'namn operator tal'. "
-            f"Ett namn utan operator måste vara ett av: {', '.join(FAKTA)}"
-        )
-    namn = m.group("namn")
-    operator = m.group("operator")
-    varde = m.group("värde")
-    if varde.lower() in ("sant", "falskt"):
-        faktum = f"{namn} är {varde.lower()}"
-        if faktum not in FAKTA:
+    for namn in _NAMN_LÄNGST_FÖRST:
+        if not text.startswith(namn + " "):
+            continue
+        rest = text[len(namn) :].strip()
+        operator, varde = _dela_operator(rest)
+        if operator is None:
+            continue
+        if namn in FAKTA:
             raise TaktikFel(
-                f"{path}: taktikregel {nummer}: {text!r} är inget känt faktum. "
-                f"Kända är: {', '.join(FAKTA)}"
+                f"{path}: taktikregel {nummer}: {text!r} blandar ett faktum med "
+                f"ett tal. Skriv det som en mening: {namn!r}"
             )
-        return Villkor(namn=faktum, operator="är", värde=1.0, text=text)
-    if namn not in OMFÅNG:
-        raise TaktikFel(
-            f"{path}: taktikregel {nummer}: {namn!r} finns inte i omfånget när "
-            f"spelaren svarar på ett påstående. Kända är: {', '.join(OMFÅNG)}"
+        return Villkor(
+            namn=namn,
+            operator=operator,
+            värde=_tal_ur_värde(varde, path),
+            text=text,
         )
-    if operator not in _OPERATORER:
-        raise TaktikFel(f"{path}: taktikregel {nummer}: okänd operator {operator!r}")
-    return Villkor(
-        namn=namn,
-        operator=operator,
-        värde=_tal_ur_värde(varde, path),
-        text=text,
+    raise TaktikFel(
+        f"{path}: taktikregel {nummer}: {text!r} är inte 'namn operator tal'. "
+        f"Ett namn utan operator måste vara ett av: {', '.join(FAKTA)}. "
+        f"Namnen i underlaget är: {', '.join(UNDERLAG)}"
     )
+
+
+def _dela_operator(rest: str) -> tuple[str | None, str]:
+    """Dela upp det som står efter namnet i operator och värde."""
+    for operator in _OPERATORER:
+        if rest.startswith(operator + " "):
+            return operator, rest[len(operator) :].strip()
+    return None, rest
 
 
 def _kräv_att_slag_är_möjligt(
@@ -372,12 +390,14 @@ def _kräv_att_slag_är_möjligt(
 ) -> None:
     """En taktikregel som slår måste binda påståendet till något att höja över.
 
-    Regler som kräver ett faktum ur :data:`FAKTA` är fria från kravet. De kan
-    bara träffa när bägaren gått ett helt varv tillbaka, och där är slaget alltid
-    lagligt: över Meier är det ett omslag som börjar en ny omgång.
+    Regler som kräver ett faktum ur :data:`FAKTA_VARVSLUT` är fria från kravet.
+    De kan bara träffa när bägaren gått ett helt varv tillbaka, och där är slaget
+    alltid lagligt: över Meier är det ett omslag som börjar en ny omgång.
+    Fakta ur :data:`FAKTA_SVAR` ger ingen frihet — de gäller vid vanliga svar, och
+    där kan Meier inte höjas.
     """
     if any(
-        del_.namn in FAKTA and del_.operator == "är" and del_.värde == 1.0
+        del_.namn in FAKTA_VARVSLUT and del_.operator == "är" and del_.värde == 1.0
         for del_ in villkor
     ):
         return

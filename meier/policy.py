@@ -285,11 +285,16 @@ class BasePolicy:
         jag_sade: bool = False,
         vet_falskt: bool = False,
         vet_sant: bool = False,
+        svar_kvar: int | None = None,
+        tittade: bool = False,
     ) -> dict[str, float]:
-        """Namnen som en taktikregel får läsa. Tärningarna finns med flit inte med.
+        """Underlaget: namnen som en taktikregel får läsa. Tärningarna finns med
+        flit inte med.
 
-        De tre sista är fakta om spelarens eget påstående och är 0 utanför
-        varvslutet, för det är enda gången spelaren vet något om det.
+        ``jag sade påståendet`` och de två andra fakta om det egna påståendet är
+        0 utanför varvslutet, för det är enda gången spelaren vet något om det.
+        ``svar kvar i varvet`` och ``den som satte påståendet tittade`` är 0
+        utanför svarsbesluten, för där finns ingen stol att tala om.
         """
         odds = CALL_ODDS[claim]
         return {
@@ -300,6 +305,8 @@ class BasePolicy:
             "vinstchans": odds.p_win,
             "styrka": _strength(claim),
             "nivå": q,
+            "svar kvar i varvet": float(svar_kvar) if svar_kvar else 0.0,
+            "den som satte påståendet tittade": 1.0 if tittade else 0.0,
             "jag sade påståendet": 1.0 if jag_sade else 0.0,
             "påståendet är falskt": 1.0 if vet_falskt else 0.0,
             "påståendet är sant": 1.0 if vet_sant else 0.0,
@@ -379,6 +386,8 @@ class BasePolicy:
         opponent_q: float | None = None,
         situation: str | None = None,
         kliv: int | None = None,
+        svar_kvar: int | None = None,
+        tittade: bool = False,
     ) -> Decision:
         """Välj mellan att syna, skicka vidare och slå.
 
@@ -400,12 +409,19 @@ class BasePolicy:
         andra, och ``syna`` behåller sin tröghetströskel så att en syn nära
         break-even inte blir ett lotteri om livet. ``unpredictability`` lägger
         ett litet inslag av slump i värdena, så nästan lika bra drag ibland byts ut.
+
+        ``svar_kvar`` och ``tittade`` är stolen: hur många som kan svara innan
+        bägaren går tillbaka till den som satte påståendet, och om den spelaren
+        tittade. Utan dem värderas passen som bordets medelvärde — det är vad
+        spelaren vet när den inte ser sin plats.
         """
         odds = CALL_ODDS[claim]
         q = self.belief(claim, opponent_q, situation, kliv=kliv)
 
         for regel in self.taktikregler:
-            if regel.stämmer(self._situation(claim, lives, q)):
+            if regel.stämmer(
+                self._situation(claim, lives, q, svar_kvar=svar_kvar, tittade=tittade)
+            ):
                 return Decision(
                     regel.gör, reason=f"Taktikregel: {regel.text}", belief=q
                 )
@@ -414,7 +430,7 @@ class BasePolicy:
         inertia = self.inertia()
         noise = self.jitter()
 
-        hold_ev = self._hold_value(claim, q)
+        hold_ev = self._hold_value(claim, q, svar_kvar=svar_kvar, tittade=tittade)
 
         options: list[tuple[str, int | None, float, float]] = [
             ("syna", None, call_ev + inertia, call_ev + inertia + noise),
@@ -448,22 +464,59 @@ class BasePolicy:
             belief=round(q, 4),
         )
 
-    def _hold_value(self, claim: int, q: float) -> float:
+    def _hold_value(
+        self,
+        claim: int,
+        q: float,
+        *,
+        svar_kvar: int | None = None,
+        tittade: bool = False,
+    ) -> float:
         """Mitt förväntade livsöverskott av att bära påståendet ``claim``.
 
-        Påståendet synas med sannolikheten ``p_called``. Blir det synat vinner jag
-        om påståendet håller — då förlorar synaren liv. Annars förlorar jag. Blir
-        det inte synat händer ingenting i den här omgången.
+        Påståendet synas med en sannolikhet som beror på om det håller. Blir det
+        synat vinner jag om påståendet håller — då förlorar synaren liv. Annars
+        förlorar jag. Blir det inte synat händer ingenting i den här omgången.
 
         ``q`` är samma bild som synen döms med: hur ofta påståendet är falskt.
         Synarens liv vägs med ``annans_liv_vikt``, mitt eget med full vikt.
+
+        Sannolikheterna kommer ur :meth:`_p_testad`. De två grenarna skiljer sig
+        åt när den som satte påståendet sitter kvar i varvet och tittade: då synas
+        ett falskt påstående alltid, och ett sant aldrig av den spelaren.
         """
         odds = CALL_ODDS[claim]
-        p_called = self._p_called(claim)
+        p_falskt, p_sant = self._p_testad(claim, svar_kvar=svar_kvar, tittade=tittade)
         # Synarens förlust är någon annans liv, min egen förlust är mitt.
-        win = (1.0 - q) * odds.l_lose * self.tal.annans_liv_vikt
-        lose = q * odds.l_win
-        return p_called * (win - lose)
+        win = p_sant * (1.0 - q) * odds.l_lose * self.tal.annans_liv_vikt
+        lose = p_falskt * q * odds.l_win
+        return win - lose
+
+    def _p_testad(
+        self,
+        claim: int,
+        *,
+        svar_kvar: int | None = None,
+        tittade: bool = False,
+    ) -> tuple[float, float]:
+        """Hur ofta påståendet blir synat, om det är falskt respektive sant.
+
+        Varje spelare som sitter kvar före den som satte påståendet kan syna med
+        bordets synchans för påståendet. Den som satte påståendet är annorlunda:
+        tittade den synar den ett falskt påstående alltid, och ett sant aldrig —
+        den höjer i stället.
+
+        Utan ``svar_kvar`` finns ingen stol att räkna på, och då gäller bordets
+        synchans för båda grenarna.
+        """
+        p = self._p_called(claim)
+        if svar_kvar is None:
+            return p, p
+        andra = (1.0 - p) ** max(0, int(svar_kvar) - 1)
+        if tittade:
+            return 1.0, 1.0 - andra
+        gemensam = 1.0 - (1.0 - p) * andra
+        return gemensam, gemensam
 
     # -- Beslut 2: slå (ser tärningarna, om spelaren inte väljer bort det) ----
     def decide_raise(self, claim: int) -> Decision:

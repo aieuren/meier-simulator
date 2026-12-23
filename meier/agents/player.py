@@ -471,6 +471,8 @@ class MeierPlayerAgent(Agent):
         opponent: str | None = None,
         situation: str | None = None,
         kliv: int | None = None,
+        svar_kvar: int | None = None,
+        tittade: bool = False,
     ) -> ActionDecision:
         """Välj handling när en annan spelare har sagt ``claim``.
 
@@ -479,7 +481,12 @@ class MeierPlayerAgent(Agent):
         påståendet restes, och ``kliv`` hur många steg över det förra påståendet
         det ligger. Alla påståenden är offentliga, så klivet får spelaren veta;
         den här agenten skickar det vidare till modellen.
+
+        ``svar_kvar`` och ``tittade`` är stolen. De räknas inte in här: den enkla
+        agenten svarar på påståendet som det står, och stolen hör till
+        :class:`~meier.agents.strategic.StrategicAgent`.
         """
+        del svar_kvar, tittade
         if not rules.is_valid_value(claim):
             raise ValueError(f"{claim} är inte ett giltigt påstående")
 

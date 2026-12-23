@@ -642,6 +642,24 @@ class Session:
     def _active_indices(self) -> list[int]:
         return [i for i in self.order if self.lives[i] > 0]
 
+    def _svar_kvar(self) -> int:
+        """Hur många som kan svara innan bägaren går tillbaka till den som sade.
+
+        Räknat från den som svarar nu och framåt, den som satte påståendet
+        inräknad. 1 betyder att ett pass fullbordar varvet: den som svarar sitter
+        sist före den som vet.
+        """
+        if self.claimer is None:
+            return 0
+        n = 0
+        idx = self.actor
+        for _ in range(len(self.order)):
+            idx = self._next_actor(idx)
+            n += 1
+            if idx == self.claimer:
+                break
+        return n
+
     # -- Motståndarmodell: mata spåraren när något blir offentligt ----------
     def _notify_claim(self, player_name: str, *, kind: str) -> None:
         if self.tracker is not None:
@@ -679,6 +697,10 @@ class Session:
 
         Den som överväger att syna får veta *vem* den möter, så en läsande agent
         kan använda motståndarens profil. Icke-läsande agenter ignorerar det.
+
+        Spelaren får också sin stol: hur många som kan svara innan bägaren går
+        tillbaka till den som satte påståendet, och om den spelaren tittade. Båda
+        är offentliga — passkedjan syns, och bägaren lyfts synligt.
         """
         return player.decide(
             claim,
@@ -686,6 +708,8 @@ class Session:
             opponent=self.name_of(self.holder),
             situation=self.claim_situation,
             kliv=self.kliv_of(claim),
+            svar_kvar=self._svar_kvar(),
+            tittade=self.claimer_knows,
         )
 
     # -- Vad bordet ser ----------------------------------------------------

@@ -882,9 +882,18 @@ def test_pass_is_unseen_the_dice_never_reach_the_chooser():
 
     assert len(seen_calls) > 100, "för få beslut för att testet ska betyda något"
     for call in seen_calls:
-        # ``situation`` är hur påståendet restes och ``kliv`` hur stort det var:
-        # båda är något bordet ser. Tärningarna är det inte.
-        assert set(call) == {"claim", "lives", "opponent", "situation", "kliv"}, (
+        # ``situation`` och ``kliv`` är hur påståendet restes och hur stort det
+        # var; ``svar_kvar`` och ``tittade`` är stolen. Allt fyra syns vid bordet.
+        # Tärningarna gör det inte.
+        assert set(call) == {
+            "claim",
+            "lives",
+            "opponent",
+            "situation",
+            "kliv",
+            "svar_kvar",
+            "tittade",
+        }, (
             f"beslutsmottagaren fick mer än bordet ser: {sorted(call)}. "
             "Tärningarna får aldrig nå den som väljer handling – att titta är att syna."
         )
@@ -1601,3 +1610,38 @@ def test_den_som_bluffat_synar_sitt_eget_pastående_och_den_som_skickade_betalar
     assert result.loser == a.name
     assert session.lives[0] == 2
     assert session.lives[1] == 3
+
+
+# -- Stolen: hur många som kan svara innan bägaren går tillbaka ------------
+class _StolSpejare(MeierPlayerAgent):
+    """Spelare som skriver ned vilken stol den fick när den svarade."""
+
+    def __init__(self, role, llm, logg):
+        super().__init__(role=role, llm=llm)
+        self.logg = logg
+
+    def decide(self, claim, **kw):
+        self.logg.append((self.role.key, kw.get("svar_kvar"), kw.get("tittade")))
+        return super().decide(claim, **kw)
+
+
+def test_varje_svarare_far_sin_stol_raknad_till_den_som_satte_pastendet():
+    """Fyra spelare: den som svarar först har tre kvar, den siste har en.
+
+    Ett pass från den siste fullbordar varvet, och då får den som satte
+    påståendet bägaren tillbaka med sin kunskap. Det är den stolen reglerna kan
+    tala om.
+    """
+    logg: list[tuple[str, int | None, bool | None]] = []
+    roller = []
+    for nyckel in ("a", "b", "c", "d"):
+        role = Role(key=nyckel, name=f"Spelare-{nyckel}", description="test", style="spela")
+        roller.append(_StolSpejare(role, ScriptedLLM(claims=[52], actions=["skicka"]), logg))
+    session = _fixed_session(roller)
+
+    session.advance()  # första spelaren öppnar omgången
+    while session.to_dict()["step_kind"] != "lap_end":
+        session.advance()
+
+    # Öppningen frågar ingen, så loggen börjar hos första svararen.
+    assert logg == [("b", 3, True), ("c", 2, True), ("d", 1, True)]
