@@ -482,7 +482,7 @@ eftersom `ingen` är standard.
 7. Underlaget gäller per delsteg.
 8. Avvikelsen mäts i värde, inte i utfall.
 9. Bägaren tillbaka är ett eget delsteg med två val, syna eller höja, och
-   `min_bluff` och `min_sanning` i underlaget (regel 2026-12-21).
+   underlaget där bär de tre fakta om det egna påståendet (punkt 4).
 10. Profilfilen har `spelarnamn` i stället för `namn`, de fyra talen i ett
     `profil:`-block, och ingen egen nyckel: filnamnet är identiteten
     (2026-12-21).
