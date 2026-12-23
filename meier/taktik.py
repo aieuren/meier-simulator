@@ -68,7 +68,7 @@ FAKTA_VARVSLUT = (
 
 #: Fakta som gäller när spelaren svarar på ett påstående. Att bägaren lyftes
 #: syns vid bordet, så det är offentlig information och inte en gissning. Är 0
-#: utanför svarsbesluten, där det inte finns någon stol att tala om.
+#: utanför svarsbesluten, där det inte finns någon plats att tala om.
 FAKTA_SVAR = ("den som satte påståendet tittade",)
 
 #: Alla meningar som får skrivas utan operator.

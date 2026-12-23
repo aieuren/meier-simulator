@@ -883,7 +883,7 @@ def test_pass_is_unseen_the_dice_never_reach_the_chooser():
     assert len(seen_calls) > 100, "för få beslut för att testet ska betyda något"
     for call in seen_calls:
         # ``situation`` och ``kliv`` är hur påståendet restes och hur stort det
-        # var; ``svar_kvar`` och ``tittade`` är stolen. Allt fyra syns vid bordet.
+        # var; ``svar_kvar`` och ``tittade`` är platsen. Allt fyra syns vid bordet.
         # Tärningarna gör det inte.
         assert set(call) == {
             "claim",
@@ -1612,9 +1612,9 @@ def test_den_som_bluffat_synar_sitt_eget_pastående_och_den_som_skickade_betalar
     assert session.lives[1] == 3
 
 
-# -- Stolen: hur många som kan svara innan bägaren går tillbaka ------------
-class _StolSpejare(MeierPlayerAgent):
-    """Spelare som skriver ned vilken stol den fick när den svarade."""
+# -- Platsen: hur många som kan svara innan bägaren går tillbaka -----------
+class _PlatsSpejare(MeierPlayerAgent):
+    """Spelare som skriver ned vilken plats den fick när den svarade."""
 
     def __init__(self, role, llm, logg):
         super().__init__(role=role, llm=llm)
@@ -1625,18 +1625,18 @@ class _StolSpejare(MeierPlayerAgent):
         return super().decide(claim, **kw)
 
 
-def test_varje_svarare_far_sin_stol_raknad_till_den_som_satte_pastendet():
+def test_varje_svarare_far_sin_plats_raknad_till_den_som_satte_pastendet():
     """Fyra spelare: den som svarar först har tre kvar, den siste har en.
 
     Ett pass från den siste fullbordar varvet, och då får den som satte
-    påståendet bägaren tillbaka med sin kunskap. Det är den stolen reglerna kan
+    påståendet bägaren tillbaka med sin kunskap. Det är den platsen reglerna kan
     tala om.
     """
     logg: list[tuple[str, int | None, bool | None]] = []
     roller = []
     for nyckel in ("a", "b", "c", "d"):
         role = Role(key=nyckel, name=f"Spelare-{nyckel}", description="test", style="spela")
-        roller.append(_StolSpejare(role, ScriptedLLM(claims=[52], actions=["skicka"]), logg))
+        roller.append(_PlatsSpejare(role, ScriptedLLM(claims=[52], actions=["skicka"]), logg))
     session = _fixed_session(roller)
 
     session.advance()  # första spelaren öppnar omgången

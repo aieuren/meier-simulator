@@ -765,7 +765,7 @@ class StrategicAgent(Agent):
         steg över det förra påståendet det ligger. Alla påståenden är offentliga,
         så spelaren får veta det.
 
-        ``svar_kvar`` och ``tittade`` är stolen: hur många som kan svara innan
+        ``svar_kvar`` och ``tittade`` är platsen: hur många som kan svara innan
         bägaren går tillbaka, och om den som satte påståendet tittade. Båda syns
         vid bordet, så modellen får dem i klartext.
         """
@@ -856,9 +856,9 @@ class StrategicAgent(Agent):
             f"Du har {lives} liv kvar.",
             self._opponent_note(opponent),
         ]
-        stol = self._seat_note(svar_kvar, tittade)
-        if stol:
-            delar.append(stol)
+        plats = self._plats_note(svar_kvar, tittade)
+        if plats:
+            delar.append(plats)
         if kliv is not None:
             delar.append(f"Påståendet ligger {kliv} kliv över det som stod innan.")
         hur = self._situation_note(opponent, situation)
@@ -883,10 +883,10 @@ class StrategicAgent(Agent):
         return "\n".join(delar)
 
     @staticmethod
-    def _seat_note(svar_kvar: int | None, tittade: bool) -> str:
-        """Stolen i ord: hur många som kan svara, och om nästa vet något.
+    def _plats_note(svar_kvar: int | None, tittade: bool) -> str:
+        """Platsen i ord: hur många som kan svara, och om nästa vet något.
 
-        Bara det bordet visar. Ingen rekommendation — vad stolen är värd avgör
+        Bara det bordet visar. Ingen rekommendation — vad platsen är värd avgör
         spelaren.
         """
         if svar_kvar is None or svar_kvar < 1:

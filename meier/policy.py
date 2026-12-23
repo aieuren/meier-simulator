@@ -294,7 +294,7 @@ class BasePolicy:
         ``jag sade påståendet`` och de två andra fakta om det egna påståendet är
         0 utanför varvslutet, för det är enda gången spelaren vet något om det.
         ``svar kvar i varvet`` och ``den som satte påståendet tittade`` är 0
-        utanför svarsbesluten, för där finns ingen stol att tala om.
+        utanför svarsbesluten, för där finns ingen plats att tala om.
         """
         odds = CALL_ODDS[claim]
         return {
@@ -410,7 +410,7 @@ class BasePolicy:
         break-even inte blir ett lotteri om livet. ``unpredictability`` lägger
         ett litet inslag av slump i värdena, så nästan lika bra drag ibland byts ut.
 
-        ``svar_kvar`` och ``tittade`` är stolen: hur många som kan svara innan
+        ``svar_kvar`` och ``tittade`` är platsen: hur många som kan svara innan
         bägaren går tillbaka till den som satte påståendet, och om den spelaren
         tittade. Utan dem värderas passen som bordets medelvärde — det är vad
         spelaren vet när den inte ser sin plats.
@@ -506,7 +506,7 @@ class BasePolicy:
         tittade den synar den ett falskt påstående alltid, och ett sant aldrig —
         den höjer i stället.
 
-        Utan ``svar_kvar`` finns ingen stol att räkna på, och då gäller bordets
+        Utan ``svar_kvar`` finns ingen plats att räkna på, och då gäller bordets
         synchans för båda grenarna.
         """
         p = self._p_called(claim)

@@ -482,8 +482,8 @@ class MeierPlayerAgent(Agent):
         det ligger. Alla påståenden är offentliga, så klivet får spelaren veta;
         den här agenten skickar det vidare till modellen.
 
-        ``svar_kvar`` och ``tittade`` är stolen. De räknas inte in här: den enkla
-        agenten svarar på påståendet som det står, och stolen hör till
+        ``svar_kvar`` och ``tittade`` är platsen. De räknas inte in här: den enkla
+        agenten svarar på påståendet som det står, och platsen hör till
         :class:`~meier.agents.strategic.StrategicAgent`.
         """
         del svar_kvar, tittade

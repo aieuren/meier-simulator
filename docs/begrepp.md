@@ -61,6 +61,7 @@ här står bara termen och en rad om vad den är.
 | Oförutsägbarhet (`unpredictability`) | Parametern som styr hur mycket spelaren varierar sig. |
 | Omgång (`round`) | Från första påståendet till syn, eller till ett Meier-varv. |
 | Partiell pooling (`POOL_STRENGTH`) | Att dra spelarens eget tal mot bordets med en vikt som växer med antalet facit. |
+| Plats | Var i varvet spelaren sitter när den svarar på ett påstående. |
 | Profil (`profile`) | Parametrarna och speltaktiken; gäller hela matchen och hela serien. |
 | Protokoll (`protocol`) | Den loggade redogörelsen för en match. |
 | Påstående (`claim`) | Det en spelare säger att tärningarna visar. |
@@ -76,7 +77,6 @@ här står bara termen och en rad om vad den är.
 | Spelarnamn (`spelarnamn`) | Spelarens namn i profilfilen. Filnamnet är nyckeln, namnet är det som syns. |
 | Speltaktik (`tactic`) | Hur spelaren väljer drag: formeln bor i koden, talen och reglerna i taktikfilen. |
 | Statistiktilltro (`statistics_trust`) | Parametern som styr hur mycket sannolikheter får väga. |
-| Stol | Var i varvet spelaren sitter när den svarar på ett påstående. |
 | Svar (`response`) | Det spelaren svarar på ett påstående med: syna, skicka vidare eller slå. |
 | Syna (`decide_call`) | Att ifrågasätta påståendet; den som har fel tappar liv. |
 | Synförsprång (`synförsprång`) | Försprånget en syn får i livsvärde innan den jämförs med de andra svaren. |

@@ -698,7 +698,7 @@ class Session:
         Den som överväger att syna får veta *vem* den möter, så en läsande agent
         kan använda motståndarens profil. Icke-läsande agenter ignorerar det.
 
-        Spelaren får också sin stol: hur många som kan svara innan bägaren går
+        Spelaren får också sin plats: hur många som kan svara innan bägaren går
         tillbaka till den som satte påståendet, och om den spelaren tittade. Båda
         är offentliga — passkedjan syns, och bägaren lyfts synligt.
         """
