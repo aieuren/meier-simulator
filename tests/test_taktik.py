@@ -438,7 +438,7 @@ def test_taktikregeln_kan_lasa_om_paståendet_var_spelarens_eget(tmp_path):
     assert "påståendet är falskt" in beslut.reason
 
 
-def test_en_stolt_spelare_kan_lata_bli_att_syna_sin_egen_logn(tmp_path):
+def test_en_spelare_kan_hoja_fast_synen_ar_gratis(tmp_path):
     """Regeln får gå andra vägen också: höja fast synen är gratis."""
     text = (
         "namn: default\n"
@@ -451,8 +451,8 @@ def test_en_stolt_spelare_kan_lata_bli_att_syna_sin_egen_logn(tmp_path):
     assert pol.decide_lap_end(52, lives=3, knows_false=True).action == "slå"
 
 
-# -- Underlaget: stolen ----------------------------------------------------
-def test_stolen_gar_att_skriva_som_en_regel(tmp_path):
+# -- Underlaget: platsen ---------------------------------------------------
+def test_platsen_gar_att_skriva_som_en_regel(tmp_path):
     """Namnet har mellanslag, och det ska gå att läsa som svenska."""
     text = (
         "namn: prov\n"
@@ -465,7 +465,7 @@ def test_stolen_gar_att_skriva_som_en_regel(tmp_path):
         policy.AgentParams(), tal=taktik.tal, taktikregler=taktik.taktikregler
     )
     assert pol.decide_response(52, svar_kvar=1, tittade=True).action == "syna"
-    # Regeln gäller bara stolen: utan den faller beslutet på formeln.
+    # Regeln gäller bara platsen: utan den faller beslutet på formeln.
     assert pol.decide_response(52, svar_kvar=2, tittade=True).action != "syna"
 
 
@@ -496,8 +496,8 @@ def test_faktum_med_operator_avvisas(tmp_path):
         _taktik(tmp_path, text)
 
 
-def test_slag_pa_stolen_kraver_ett_bundet_pastende(tmp_path):
-    """Stolen ger ingen frihet att slå: över Meier finns inget att höja.
+def test_slag_pa_platsen_kraver_ett_bundet_pastende(tmp_path):
+    """Platsen ger ingen frihet att slå: över Meier finns inget att höja.
 
     Bara fakta om det egna påståendet (varvslutet) får slå fritt, för där är
     slaget ett omslag.

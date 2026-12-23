@@ -562,9 +562,9 @@ vinner beror på påståendet: låga påståenden inbjuder till att slå, mellan
 att skicka vidare, höga påståenden till att syna. Det är spelets egen textur, inte en
 pålagd regel.
 
-### 5.4 Stolen — var i varvet man sitter
+### 5.4 Platsen i varvet
 
-Ett pass är inte samma sak i alla stolar. Den som sitter sist före den som satte
+Ett pass är inte samma sak var i varvet man sitter. Den som sitter sist före den som satte
 påståendet lämnar bägaren till en spelare som vet om påståendet håller, och som
 därför synar ett falskt påstående och höjer över ett sant. Passet är då ett vad,
 inte en gratis väg ut. Tidigare prisades alla pass med bordets synchans, som om
@@ -583,11 +583,11 @@ offentlig och hör hemma i underlaget, till skillnad från motståndarens tärni
 
 `_p_testad` delar därför passets värde i två grenar: chansen att påståendet
 testas om det är falskt, och om det är sant. Med `svar_kvar = 1` och en motspelare
-som tittat blir den första 1 och den andra 0. Utan uppgift om stolen faller båda
+som tittat blir den första 1 och den andra 0. Utan uppgift om platsen faller båda
 tillbaka på bordets synchans, alltså dagens värdering.
 
 Höjningen som `slå` värderas mot räknas fortfarande med bordets medelvärde. Den
-som slår blir själv den som sätter påståendet, och den stolen — hur många som kan
+som slår blir själv den som sätter påståendet, och den platsen — hur många som kan
 svara efter mig — är inte inkopplad än.
 
 ---

@@ -185,13 +185,13 @@ Tre saker som är lätta att få fel, och som därför står uttryckligen:
 3. **Fullt varv utan titt följer samma flagga.** Sannolikheten att avstå titten
    är `avstå_titt_andel * oförutsägbarhet`, alltså 0,1 i dag, och påståendet
    läggs sedan som `bluffkliv` säger.
-4. **Stolen delar `skicka` i två grenar.** Den som satte påståendet sitter kvar
+4. **Platsen delar `skicka` i två grenar.** Den som satte påståendet sitter kvar
    i varvet och får bägaren tillbaka, och om den tittade vet den om påståendet
    håller: då synar den ett falskt påstående alltid och höjer över ett sant. Ett
-   pass från sista stolen är därför ett vad, inte en gratis väg ut. Utan uppgift
-   om stolen gäller `synchans` för båda grenarna, precis som förut. Höjningen som
+   pass från sista platsen är därför ett vad, inte en gratis väg ut. Utan uppgift
+   om platsen gäller `synchans` för båda grenarna, precis som förut. Höjningen som
    `slå` värderas mot räknas fortfarande med bordets medelvärde — den som slår
-   blir själv den som sätter påståendet, och den stolen är inte inkopplad än.
+   blir själv den som sätter påståendet, och den platsen är inte inkopplad än.
 
 ### Flaggan `bluffkliv`
 
@@ -299,7 +299,7 @@ En regel som säger `gör: slå` måste annars binda påståendet med
 villkoret är ett faktum ur listan ovan, för vid ett helt varv är slaget alltid
 lagligt, även över Meier.
 
-### Stolen
+### Platsen i varvet
 
 Den som ska svara sitter någonstans i varvet, och det syns vid bordet. Två namn
 säger var:
@@ -322,7 +322,7 @@ Att titta är att lyfta på bägaren, så det syns. Därför är `den som satte
 påståendet tittade` offentlig information och inte en gissning — till skillnad
 från motståndarens tärningar, som ingen ser förrän någon synar.
 
-Båda namnen är 0 utanför svarsbesluten, där det inte finns någon stol att tala
+Båda namnen är 0 utanför svarsbesluten, där det inte finns någon plats att tala
 om. De ger heller ingen frihet att slå: över Meier finns inget att höja, så en
 regel med `gör: slå` måste binda påståendet även här.
 
@@ -508,7 +508,7 @@ eftersom `ingen` är standard.
 6. Ordet `omfång` blir `underlag` (2026-11-28). Det första var ett lån från
    programmeringen och drog tanken till kapslade block; det spelaren har att gå
    på är en annan sak.
-7. Stolen blir läsbar i filen (2026-11-28): `svar kvar i varvet` och `den som
+7. Platsen blir läsbar i filen (2026-11-28): `svar kvar i varvet` och `den som
    satte påståendet tittade`. Båda syns vid bordet, och båda är 0 utanför
    svarsbesluten.
 

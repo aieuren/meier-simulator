@@ -740,7 +740,7 @@ and is 0 outside the response decisions. Only the lap-end facts lift the demand
 that a `gör: slå` rule bind the claim, because only there is the shake legal over
 Meier.
 
-The seat (`svar kvar i varvet`, `den som satte påståendet tittade`) is public
+Where the player sits (`svar kvar i varvet`, `den som satte påståendet tittade`) is public
 because looking means lifting the cup — see the table in `docs/bluffbilden.md`.
 Do not treat "did the opponent look" as hidden knowledge: it is visible, and the
 reader already counts `claims_looked`/`claims_unlooked` from it. What is hidden is

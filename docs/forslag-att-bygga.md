@@ -62,19 +62,19 @@ punkt 9 kräver en kanal som simulatorn inte har.
 | 11 | **Den som bär påståendet vet om det är sant när bärningen kommer tillbaka.** Går ett påstående ett helt varv utan syn får den som sa det bärningen tillbaka. Den vet då om påståendet var sant, och det vet ingen annan. | Att kunskapen når beslutet | **Byggd 2026-12-21**, när regeln ändrades: `_resolve_lap_end`, `claimer_knows` och `decide_lap_end`. Se avsnittet nedan. |
 | 12 | **Bordets passivitet lärs inte in.** Att ett påstående gick ett helt varv utan syn är den starkaste signalen om hur passivt bordet är, och den når aldrig `_p_called`, som är en fast kurva. | Att sammanställningen räknar hur ofta bordet avstår | Inget. Hör till sammanställningen, inte till taktiken. |
 | 13 | **Underspel.** Ett påstående under spelarens egna tärningar, sant men svagare än handen. | Samma som punkt 6 | Ordet finns i begreppslistan, men ingen taktik kan välja det. |
-| 14 | **"Skicka vidare" är en insats, och ringens längd avgör vad den är värd.** Den som skickar vidare tar över ansvaret, och nästa spelare kan syna och få *den* att betala. Ju fler som sitter efter mig, desto större är risken att någon av dem synar. Sitter jag sist före den som satte påståendet är det **dyrast**, inte billigast: den som satte påståendet vet om det är sant och får syna (regel 2026-12-21), och då är det jag som betalar. | Att formeln vet hur många som sitter efter | Byggt 2026-11-28 (se nedan). `_p_testad` delar passet i två grenar, och stolen finns i underlaget som `svar kvar i varvet` och `den som satte påståendet tittade`. |
+| 14 | **"Skicka vidare" är en insats, och ringens längd avgör vad den är värd.** Den som skickar vidare tar över ansvaret, och nästa spelare kan syna och få *den* att betala. Ju fler som sitter efter mig, desto större är risken att någon av dem synar. Sitter jag sist före den som satte påståendet är det **dyrast**, inte billigast: den som satte påståendet vet om det är sant och får syna (regel 2026-12-21), och då är det jag som betalar. | Att formeln vet hur många som sitter efter | Byggt 2026-11-28 (se nedan). `_p_testad` delar passet i två grenar, och platsen finns i underlaget som `svar kvar i varvet` och `den som satte påståendet tittade`. |
 | 15 | **Kunskapen når inte valet att titta eller inte titta.** Den som vet att den bluffade har skäl att titta på de nya tärningarna: den måste veta vad den kan säga härnäst. Den som vet att påståendet var sant har skäl att höja utan att titta. | Att `decide_full_lap` får samma kunskap som `decide_lap_end` | Inget. Fakta om det egna påståendet finns i underlaget, men bara `decide_lap_end` läser dem. |
 
-## Punkt 14: byggd 2026-11-28, när stolen kom in
+## Punkt 14: byggd 2026-11-28, när platsen kom in
 
 `_hold_value` prisade varje pass med bordets synchans, som om bägaren alltid gick
-till en spelare utan kunskap. Nu räknas stolen: `svar kvar i varvet` säger hur
+till en spelare utan kunskap. Nu räknas platsen: `svar kvar i varvet` säger hur
 många som kan syna innan bägaren går tillbaka, och `den som satte påståendet
 tittade` säger om den spelaren vet. Tittade hen testas ett falskt påstående alltid
-och ett sant aldrig, så ett pass från sista stolen är ett vad.
+och ett sant aldrig, så ett pass från sista platsen är ett vad.
 
 Att titta syns vid bordet — bägaren lyfts — så uppgiften är offentlig och får stå
-i underlaget. Det som fortfarande saknas är höjningens egen stol: den som slår
+i underlaget. Det som fortfarande saknas är höjningens egen plats: den som slår
 blir själv den som sätter påståendet, och hur många som då kan svara efter hen
 räknas fortfarande med bordets medelvärde.
 
