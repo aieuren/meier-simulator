@@ -26,7 +26,7 @@ roller kan spela hela spel mot varandra.
 
 - Webbapp med tio flikar:
   - Om simulatorn – vad simulatorn är, del för del.
-  - Profilen – de fyra parametrarna, och talen spelarna har i dag.
+  - Profilen – de fem parametrarna, och talen spelarna har i dag.
   - Speltaktiken – hur regelspelaren väljer bland de tre svaren.
   - Spelarna – de nio spelarna och valet av vilka som är med.
   - Enskild spelare – skriv in tärningsutfallet (två tärningar) och se spelarens svar.
@@ -141,7 +141,7 @@ python -m meier.cli summarize matches.jsonl
 
 ### Roller
 
-Spelarens egen profil bor i fyra parametrar, inte i namnet. Skalan är 0–1.
+Spelarens egen profil bor i fem parametrar, inte i namnet. Skalan är 0–1.
 Namnen på parametrarna är korta; här är vad de står för:
 
 | Parameter | Enkelt namn | Betydelse |
@@ -151,7 +151,7 @@ Namnen på parametrarna är korta; här är vad de står för:
 | `unpredictability` | Oförutsägbarhet | Hur mycket spelaren varierar sitt spel för att vara svår att genomskåda: svaj i värderingarna och chansen att avstå titten |
 | `opponent_profiling` | Motståndarprofilering | Hur mycket spelaren använder information om andras tidigare spel |
 
-Spelarna själva står i `profiler/<nyckel>.yaml`: namn, beskrivning, de fyra
+Spelarna själva står i `profiler/<nyckel>.yaml`: namn, beskrivning, de fem
 parametrarna och vilken speltaktik de följer. Speltaktiken står i
 `taktiker/<namn>.yaml`, bastaktiken i `taktiker/default.yaml`, och där ligger
 också de tal som styr uträkningen och flaggan `bluffkliv`. Ändrar du ett tal
@@ -166,7 +166,7 @@ vad spelaren än vill.
 
 Skilj på tre saker:
 
-- Egen profil — spelarens egna fyra parametrar.
+- Egen profil — spelarens egna fem parametrar.
 - Motståndarprofil — spelarens *gissning* om en annan spelares benägenhet att
   syna och att bluffa, byggd enbart på offentligt beteende
   (`OpponentProfile`).
@@ -280,7 +280,7 @@ dragen. Reglerna ägs av koden (`meier/legality.py`); taktiken ägs av modellen.
 ### Slumpspelarna
 
 En slumpspelare är en plats vid bordet där profilen inte är bestämd i förväg.
-Vid spel dras de fyra talen jämnt mellan 0 och 1, med två decimaler, och en av
+Vid spel dras de fyra första talen jämnt mellan 0 och 1, med två decimaler, och en av
 taktikerna i `taktiker/` väljs med samma sannolikhet (`meier/slump.py`).
 
 När draget görs skiljer de två lägena:
@@ -291,7 +291,7 @@ När draget görs skiljer de två lägena:
 
 Draget är inte seedat: en match går inte att spela om med samma profil. Det som
 går att läsa efteråt är vad som faktiskt gällde. Varje post i protokollet bär
-spelarens fyra tal, taktikens namn (`taktik`) och en flagga för att profilen
+spelarens tal, taktikens namn (`taktik`) och en flagga för att profilen
 drogs (`slump`). Kvittot — fliken En match och fliken Matchserie — skriver ut
 samma sak som ren text, att kopiera och spara.
 
@@ -711,7 +711,7 @@ LLM-spelaren får en systemprompt och en användarprompt per beslut.
 
 Systemprompten (`meier/agents/rules_text.py` och `profile_text.py`):
 
-1. **Roll och spelstil.** Profilens fyra parametrar som löpande text, plus en rad
+1. **Roll och spelstil.** Profilens fem parametrar som löpande text, plus en rad
    per parameter om vad den betyder för draget ("Syna: …").
 2. **Regler.** Ordningen, att par slår singlar, ett varvs fyra steg och vad
    spelaren inte ser.

@@ -134,7 +134,7 @@ CALL_ODDS: dict[int, CallOdds] = {value: _call_odds(value) for value in rules.RA
 
 @dataclass(frozen=True)
 class AgentParams:
-    """En agents beteendeprofil: fyra oberoende dimensioner på skalan 0–1.
+    """En agents beteendeprofil: fem oberoende dimensioner på skalan 0–1.
 
     ``caution``            – hur gärna agenten undviker risk och låter andra ta
                              besluten. Hög försiktighet höjer tröskeln för att syna.
@@ -145,6 +145,10 @@ class AgentParams:
                              svår att läsa.
     ``opponent_profiling`` – hur mycket motståndarnas tidigare beteende får
                              styra.
+    ``consideration``      – hur mycket agenten tar hänsyn till den som sitter
+                             efter: att bägaren kan hamna hos någon som vet.
+                             Noll betyder att spelaren inte tänker på det alls,
+                             ett att den ser det fullt ut.
 
     Bluffandet är **inte** en parameter. I Meier måste man höja över det som
     står, och då blir en del påståenden bluffar vad man än vill. Bluffen är ett
@@ -157,6 +161,7 @@ class AgentParams:
     statistics_trust: float = 0.5
     unpredictability: float = 0.2
     opponent_profiling: float = 0.0
+    consideration: float = 1.0
 
     def __post_init__(self) -> None:
         for name in ("caution", "statistics_trust", "unpredictability", "opponent_profiling"):
@@ -508,15 +513,22 @@ class BasePolicy:
 
         Utan ``svar_kvar`` finns ingen plats att räkna på, och då gäller bordets
         synchans för båda grenarna.
+
+        ``consideration`` avgör hur mycket av platsen spelaren tar in. Noll ger
+        bordets synchans för båda grenarna — spelaren tänker inte på vem som får
+        bägaren. Ett ger platsen fullt ut. Däremellan hörs varningen svagare.
         """
         p = self._p_called(claim)
         if svar_kvar is None:
             return p, p
         andra = (1.0 - p) ** max(0, int(svar_kvar) - 1)
         if tittade:
-            return 1.0, 1.0 - andra
-        gemensam = 1.0 - (1.0 - p) * andra
-        return gemensam, gemensam
+            falskt, sant = 1.0, 1.0 - andra
+        else:
+            gemensam = 1.0 - (1.0 - p) * andra
+            falskt = sant = gemensam
+        vikt = self.params.consideration
+        return p + vikt * (falskt - p), p + vikt * (sant - p)
 
     # -- Beslut 2: slå (ser tärningarna, om spelaren inte väljer bort det) ----
     def decide_raise(self, claim: int) -> Decision:
