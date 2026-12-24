@@ -15,7 +15,7 @@ from __future__ import annotations
 import json
 import time
 from collections.abc import Iterable, Iterator
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, fields
 from pathlib import Path
 from typing import Any
 
@@ -392,6 +392,19 @@ def params_dict(agent: Any) -> dict[str, float] | None:
     }
 
 
+def taktik_tal_dict(agent: Any) -> dict[str, float] | None:
+    """Taktikens tal som de gällde i matchen, eller ``None`` utan taktik.
+
+    ``params`` säger vem spelaren är; det här säger hur räkningen var inställd.
+    Utan det går en serie inte att läsa i efterhand, för taktikfilen kan ha
+    ändrats sedan matchen spelades.
+    """
+    tal = getattr(getattr(agent, "taktik", None), "tal", None)
+    if tal is None:
+        return None
+    return {f.name: round(getattr(tal, f.name), 3) for f in fields(tal)}
+
+
 def _player_entry(index: int, agent: Any, lives: int) -> dict[str, Any]:
     """En spelares rad i protokollet: namn, roll, förmågor och spelartyp.
 
@@ -409,6 +422,7 @@ def _player_entry(index: int, agent: Any, lives: int) -> dict[str, Any]:
         "style": getattr(role, "style", None),
         "params": params_dict(agent),
         "taktik": getattr(getattr(agent, "taktik", None), "namn", None),
+        "taktik_tal": taktik_tal_dict(agent),
         "slump": getattr(role, "slump", False),
         "lives_at_start": lives,
     }

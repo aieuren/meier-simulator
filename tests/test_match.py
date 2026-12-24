@@ -472,6 +472,21 @@ def test_record_carries_player_params(monkeypatch):
         assert p["lives_at_start"] == 3
 
 
+def test_record_carries_the_tactic_numbers(monkeypatch):
+    """Förmågorna säger vem spelaren är; taktikens tal säger hur den räknade.
+
+    Utan dem går en serie inte att läsa i efterhand, för taktikfilen kan ha
+    ändrats sedan matchen spelades.
+    """
+    monkeypatch.setattr(match, "_new_agents", lambda keys, **_: match._new_agents_no_llm(keys))
+    d = match.play_match(["axel", "berit"], game=1).to_dict()
+
+    for p in d["players"]:
+        assert p["taktik"]
+        assert "förutseende" in p["taktik_tal"]
+        assert p["taktik_tal"]["förutseende"] == 0.0
+
+
 def test_record_marks_rule_player_without_llm(monkeypatch):
     """En regelspelare ska gå att skilja från en LLM-spelare."""
     monkeypatch.setattr(match, "_new_agents", lambda keys, **_: match._new_agents_no_llm(keys))

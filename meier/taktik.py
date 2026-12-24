@@ -681,6 +681,7 @@ TILL_PROMPTEN = (
     "synchans_högst",
     "avstå_titt_andel",
     "annans_liv_vikt",
+    "förutseende",
     "bluff_oppning",
 )
 
@@ -694,7 +695,6 @@ BARA_MEKANIK = {
     "synförsprång": "försprång i formeln, inte en egenskap modellen kan resonera om",
     "synförsprång_per_försiktighet": "samma försprång skalat med försiktigheten",
     "svaj_i_liv": "slumpens storlek i liv; modellen värderar inte i liv",
-    "förutseende": "hur mycket platsen väger i passet, inte en regel modellen följer",
 }
 
 
