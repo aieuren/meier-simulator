@@ -1075,8 +1075,10 @@ serie vars profil ändå byttes mitt i syns i sammanställningen: `setup.stable`
 blir falskt, och kvittot skriver ut vilka spelare det gällde.
 
 Varje post i protokollet bär spelarens fyra tal (`players[].params`), taktikens
-namn (`players[].taktik`) och en flagga för att profilen drogs
-(`players[].slump`). Kvittot (`meier/kvitto.py`) skriver ut samma sak som ren
+namn (`players[].taktik`), taktikens egna tal (`players[].taktik_tal`) och en
+flagga för att profilen drogs (`players[].slump`). Taktikens tal loggas för att
+en serie ska gå att läsa i efterhand: filen kan ha ändrats sedan matchen
+spelades, och då säger namnet inget om hur räkningen var inställd. Kvittot (`meier/kvitto.py`) skriver ut samma sak som ren
 text — en tabell med profilen och resultatet — så att en match eller en serie går
 att spara utan att öppna loggen.
 
@@ -1084,7 +1086,7 @@ Speltaktiken är tre saker:
 
 - **Formeln** — hur draget räknas fram. Den bor i koden. Dagens `BasePolicy` är
   bastaktiken `default`: den väger syna, skicka och slå mot varandra.
-- **Talen** — tolv tal som styr formeln, i `taktiker/<namn>.yaml`. Nio är
+- **Talen** — tretton tal som styr formeln, i `taktiker/<namn>.yaml`. Tio är
   andelar, tre är liv. Ändra ett tal och
   spelet ändras, utan kodändring. Ett uttrycksspråk i filen sköts upp: det finns
   bara en formel, och en parser för en formel kostar mer än den ger.

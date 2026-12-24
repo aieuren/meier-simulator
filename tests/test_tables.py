@@ -241,6 +241,16 @@ def test_player_match_carries_truth_and_rates():
     assert rows["B"]["position"] == 1
 
 
+def test_player_match_carries_the_tactic_numbers():
+    """Kolumnen forutseende kommer ur taktikens tal, inte ur profilen."""
+    rec = _record()
+    rec["players"][0]["taktik_tal"] = {"förutseende": 0.75}
+    rows = {row["player"]: row for row in tables.build([rec])["player_match"]}
+    assert rows["A"]["forutseende"] == 0.75
+    # En post utan taktikens tal ger en tom kolumn, inte noll.
+    assert rows["B"]["forutseende"] is None
+
+
 def test_action_row_carries_the_decision_basis():
     """Regelspelarens vägning ska bli kolumner, inte ligga kvar som en lista."""
     rows = tables.build([_record()])["action"]
