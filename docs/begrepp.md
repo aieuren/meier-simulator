@@ -40,10 +40,10 @@ här står bara termen och en rad om vad den är.
 | Bortfall (`failures`, `kind`) | En match som inte spelades klart; typen är `llm` eller `oväntat`. |
 | Bära påståendet | Att vara den som betalar om påståendet fälls. |
 | Försiktighet (`caution`) | Parametern som styr hur gärna spelaren undviker risk. |
+| Förutseende (`förutseende`) | Hur mycket av platsen som vägs in i passet: att den som sitter efter kan veta. |
 | Genomskåda | Att kunna förutse en spelares drag ur mönstret. |
 | Gissning (`guessed`) | Bedömarens tro om en av motståndarens fyra egenskaper, en i taget. |
 | Grundtaktik (`BasePolicy`) | Den fasta räkneregeln som spelar när LLM:en är av. |
-| Hänsyn (`consideration`) | Hur mycket spelaren tänker på den som sitter efter. |
 | Höja | Att säga ett strikt högre påstående än det som står. |
 | Kliv | Höjningens storlek: hur många steg över påståendet. Synligt för alla. |
 | Konfiguration | Ett byte av parametrar eller speltaktik för en spelare; sker mellan serier. |

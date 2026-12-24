@@ -18,6 +18,7 @@ import pytest
 
 from meier import rules
 from meier.agents.roster import ROSTER
+from meier.taktik import Tal
 from meier.policy import (
     CALL_ODDS,
     OPENING,
@@ -29,6 +30,17 @@ from meier.policy import (
 @pytest.fixture
 def base():
     return BasePolicy(AgentParams())
+
+
+@pytest.fixture
+def framatblick():
+    """En spelare som ser platsen fullt ut.
+
+    Standardtaktiken har ``förutseende`` 0, alltså räknas bara bordets
+    synchans. Testerna för platsen slår på talet i stället för att kräva det
+    av alla.
+    """
+    return BasePolicy(AgentParams(), tal=replace(Tal(), förutseende=1.0))
 
 
 def test_filip_synar_aldrig_meier():
@@ -65,7 +77,6 @@ def test_no_voluntary_bluffing():
         "statistics_trust",
         "unpredictability",
         "opponent_profiling",
-        "consideration",
     }
 
     for caution in (0.0, 0.5, 1.0):
@@ -457,24 +468,26 @@ def test_regeln_slar_aven_for_den_som_nastan_inte_bryr_sig(base):
 
 
 # -- Platsen: den som sitter sist före den som vet --------------------------
-def test_sista_platsen_synar_ett_falskt_pastende_alltid(base):
+def test_sista_platsen_synar_ett_falskt_pastende_alltid(framatblick):
     """Sitter den som satte påståendet kvar och har tittat finns ingen pass att gömma sig i.
 
     Ett falskt påstående testas då alltid, och ett sant aldrig av den spelaren:
     den höjer i stället. Det är hela skillnaden mot bordets medelvärde.
     """
-    p_falskt, p_sant = base._p_testad(52, svar_kvar=1, tittade=True)
+    p_falskt, p_sant = framatblick._p_testad(52, svar_kvar=1, tittade=True)
     assert p_falskt == 1.0
     assert p_sant == 0.0
 
 
-def test_fler_svarare_delar_risken_men_den_som_satte_pastendet_gor_det_inte(base):
+def test_fler_svarare_delar_risken_men_den_som_satte_pastendet_gor_det_inte(
+    framatblick,
+):
     """Varje spelare före den som satte påståendet kan syna med bordets chans.
 
     Den som satte påståendet kan inte: tittade hen höjer hen över ett sant.
     """
-    p = base._p_called(52)
-    p_falskt, p_sant = base._p_testad(52, svar_kvar=3, tittade=True)
+    p = framatblick._p_called(52)
+    p_falskt, p_sant = framatblick._p_testad(52, svar_kvar=3, tittade=True)
     assert p_falskt == 1.0
     assert p_sant == pytest.approx(1.0 - (1.0 - p) ** 2)
 
@@ -491,21 +504,21 @@ def test_den_som_inte_tittade_ar_som_alla_andra(base):
     assert p_falskt == p_sant
 
 
-def test_sista_platsen_gor_passen_dyrare(base):
+def test_sista_platsen_gor_passen_dyrare(framatblick):
     """En pass till den som vet är ett vad, inte en gratis väg ut."""
-    utan = base._hold_value(61, 0.5)
-    med = base._hold_value(61, 0.5, svar_kvar=1, tittade=True)
+    utan = framatblick._hold_value(61, 0.5)
+    med = framatblick._hold_value(61, 0.5, svar_kvar=1, tittade=True)
     assert med < utan
 
 
-def test_platsen_kan_valta_ett_beslut():
+def test_platsen_kan_valta_ett_beslut(framatblick):
     """Påstående 61 skickas vidare i dag; sist i varvet är det inte värt det.
 
     Svajet är avstängt, för utan det avgör slumpen: marginalen mellan "skicka"
     och "slå" vid 61 är mindre än svajet. Den robusta delen — att platsen sänker
     passets värde med en halv liv — prövas i test_sista_platsen_gor_passen_dyrare.
     """
-    pol = BasePolicy(AgentParams(unpredictability=0.0))
+    pol = BasePolicy(AgentParams(unpredictability=0.0), tal=framatblick.tal)
     assert pol.decide_response(61).action == "skicka"
     sista = pol.decide_response(61, svar_kvar=1, tittade=True)
     assert sista.action != "skicka", sista
@@ -518,26 +531,34 @@ def test_platsen_ar_noll_vid_varvslutet(base):
     assert situation["den som satte påståendet tittade"] == 0.0
 
 
-def test_utan_hansyn_ar_platsen_osynlig():
-    """Hänsyn 0: spelaren tänker inte på vem som får bägaren.
+def test_utan_forutseende_ar_platsen_osynlig():
+    """Förutseende 0: spelaren tänker inte på vem som får bägaren.
 
     Då gäller bordets synchans för båda grenarna, alltså värderingen som fanns
-    innan platsen byggdes.
+    innan platsen byggdes. Det är standardtaktikens läge.
     """
     utan_plats = BasePolicy(AgentParams(unpredictability=0.0))._hold_value(61, 0.5)
-    blind = BasePolicy(AgentParams(unpredictability=0.0, consideration=0.0))
+    blind = BasePolicy(AgentParams(unpredictability=0.0))
     med_plats = blind._hold_value(61, 0.5, svar_kvar=1, tittade=True)
     assert med_plats == pytest.approx(utan_plats)
     assert blind.decide_response(61, svar_kvar=1, tittade=True).action == "skicka"
 
 
-def test_hansyn_halvvags_ligger_mittemellan():
-    """Hänsyn 0,5: varningen hörs till hälften."""
+def test_forutseende_halvvags_ligger_mittemellan():
+    """Förutseende 0,5: varningen hörs till hälften."""
     utan_plats = BasePolicy(AgentParams(unpredictability=0.0))._hold_value(61, 0.5)
-    full = BasePolicy(AgentParams(unpredictability=0.0))._hold_value(
-        61, 0.5, svar_kvar=1, tittade=True
-    )
-    halv = BasePolicy(AgentParams(unpredictability=0.0, consideration=0.5))._hold_value(
-        61, 0.5, svar_kvar=1, tittade=True
-    )
+    full = BasePolicy(
+        AgentParams(unpredictability=0.0), tal=replace(Tal(), förutseende=1.0)
+    )._hold_value(61, 0.5, svar_kvar=1, tittade=True)
+    halv = BasePolicy(
+        AgentParams(unpredictability=0.0), tal=replace(Tal(), förutseende=0.5)
+    )._hold_value(61, 0.5, svar_kvar=1, tittade=True)
     assert halv == pytest.approx((utan_plats + full) / 2)
+
+
+def test_alla_taktiker_tanker_inte_pa_platsen():
+    """Alla taktikfiler står på 0, så formeln räknar bara bordets synchans."""
+    from meier.slump import taktikerna
+
+    for taktik in taktikerna():
+        assert taktik.tal.förutseende == 0.0, taktik.namn

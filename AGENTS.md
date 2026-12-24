@@ -126,7 +126,7 @@ bytt ut ska inte tillbaka, och nya ord ska in i listan.
   är när den spelaren väljer att slå om i stället — det avslutar omgången utan att
   kosta liv.
 - En **profil** är parametrarna (`caution`, `statistics_trust`, `unpredictability`,
-  `opponent_profiling`, `consideration`) plus en **speltaktik**: en mall och dess tal. "Persona" och
+  `opponent_profiling`) plus en **speltaktik**: en mall och dess tal. "Persona" och
   "personlighet" är bortlagda ord (2026-12-03), och `personality.py` heter nu
   `profile_text.py`.
 - Profilen gäller hela matchen och hela serien. Parametrar och speltaktik får
@@ -708,7 +708,7 @@ link out for detail.
 `taktiker/default.yaml` owns the numbers that steer `BasePolicy` — split into
 `antaganden` (beliefs about the table, measurable against the record) and
 `beteende` (the dials of the formula, a matter of taste) — plus the
-`taktikregler` list. `profiler/<nyckel>.yaml` owns name, description, the five
+`taktikregler` list. `profiler/<nyckel>.yaml` owns name, description, the four
 parameters and the tactic choice. The formula stays in `meier/policy.py`, and
 that is deliberate: a parser for a single formula costs more than it gives.
 Do not move the formula into the file without a second formula to justify it.
@@ -1408,9 +1408,8 @@ Three rules that keep the companion doc honest:
 ## Conventions
 
 - Code comments and docstrings are in Swedish, matching the domain. Keep them.
-- A player's profile lives in five numbers (`caution`, `statistics_trust`,
-  `unpredictability`, `opponent_profiling`, `consideration`), never in the
-  player's name. Names are
+- A player's profile lives in four numbers (`caution`, `statistics_trust`,
+  `unpredictability`, `opponent_profiling`), never in the player's name. Names are
   deliberately neutral: an evocative label makes
   the model play a caricature of the label instead of playing the game, and then
   you cannot tell whether it wins on tactics or on its name. The old roles
