@@ -85,3 +85,13 @@ avslöjandena i stället för hela serien — men det är ett **fönster**, inte
 ordning: inom fönstret väger allt fortfarande lika. Att väga in *ändrat* beteende,
 alltså att en spelare skärpte sig efter att ha blivit tagen, kräver att sakerna
 vägs efter när de hände. Det är fortfarande för svårt.
+
+**Motståndarens liv väger alltid lika mycket.** `annans_liv_vikt` är ett fast tal
+per taktik, men det rätta talet beror på bordet. En rimlig bild är min andel av
+bordets återstående liv, alltså `mina liv / motståndarnas liv`: 0,33 vid fyra
+spelare med fulla liv, 0,50 vid tre och 1,00 i duellen, där hans förlust och min
+vinst är samma sak. Standardens 0,5 är trespelarbordets tal. Att bygga det kräver
+att motorn skickar motståndarnas liv till policyn, och varje väntevärde i spelet
+ändras, så serier före och efter går inte att jämföra. Samma lucka syns i
+`l_lose`: formeln vet inte att ett liv kan vara det sista, så en syn som
+eliminerar kostar lika mycket som en som sårar.
