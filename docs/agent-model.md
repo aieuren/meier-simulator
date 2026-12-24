@@ -590,12 +590,16 @@ Höjningen som `slå` värderas mot räknas fortfarande med bordets medelvärde.
 som slår blir själv den som sätter påståendet, och den platsen — hur många som kan
 svara efter mig — är inte inkopplad än.
 
-Hur mycket av platsen spelaren tar in är profilens femte tal, `hänsyn`. Noll
-betyder att spelaren inte tänker på vem som får bägaren och värderar passet som
-bordets medelvärde; ett betyder att den ser platsen fullt ut. Talet finns för att
-två spelare i samma ställning ska kunna svara olika utan att någon av dem räknar
-fel: den ene hör varningen, den andre hör den inte. Alla fem talen står på 1,0 i
-dag, så ingen karaktär skiljer sig än.
+Hur mycket av platsen spelaren tar in är taktikens `förutseende`. Noll betyder
+att spelaren inte tänker på vem som får bägaren och värderar passet som bordets
+medelvärde; ett betyder att den ser platsen fullt ut. Talet finns för att två
+spelare i samma ställning ska kunna svara olika utan att någon av dem räknar fel:
+den ene hör varningen, den andre hör den inte.
+
+Alla taktikfiler står på 0 i dag. Formeln räknar alltså ingen plats just nu, och
+passet värderas som före 2026-11-28. Platsen finns kvar i underlaget, så en
+taktikregel kan fortfarande använda den, och en taktik som sätter talet över 0
+slår på räkningen igen.
 
 ---
 
@@ -1062,7 +1066,7 @@ match eller en pågående serie. Skälet är mätningen — en serie ska svara p
 profilen spelar, inte på när den ändrades.
 
 Undantaget är **slumpspelarna** (Slumpen 1–4, `meier/slump.py`). Deras profil är
-inte konfigurerad: de fyra första talen dras jämnt mellan 0 och 1, med två decimaler, och
+inte konfigurerad: de fyra talen dras jämnt mellan 0 och 1, med två decimaler, och
 en av taktikerna väljs med samma sannolikhet. En enskild match drar nytt varje
 gång; en serie drar **en gång** innan första matchen och behåller värdena hela
 serien. Det är samma regel som ovan, läst baklänges: inom en serie är profilen
@@ -1111,7 +1115,7 @@ profil samvariera, och serien kunde inte säga vilken av dem som gjorde jobbet.
 Vad spelaren tror om ett påstående — och varför det inte är en fast andel
 bluffar — står i [bluffbilden](bluffbilden.md).
 
-Profilen bor i `profiler/<nyckel>.yaml`: namn, beskrivning, de fem parametrarna
+Profilen bor i `profiler/<nyckel>.yaml`: namn, beskrivning, de fyra parametrarna
 och taktikvalet. Valet av LLM hör inte dit; det görs per serie.
 
 Formeln gäller båda beslutsmotorerna, men på olika sätt. För en regelspelare

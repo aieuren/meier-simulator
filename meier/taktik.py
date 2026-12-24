@@ -120,6 +120,7 @@ ANTAGANDEN = (
 BETEENDE = (
     "avstå_titt_andel",
     "annans_liv_vikt",
+    "förutseende",
     "synförsprång",
     "synförsprång_per_försiktighet",
     "svaj_i_liv",
@@ -129,9 +130,9 @@ BETEENDE = (
 
 @dataclass(frozen=True)
 class Tal:
-    """De tolv tal som styr :class:`~meier.policy.BasePolicy`.
+    """De tretton tal som styr :class:`~meier.policy.BasePolicy`.
 
-    Nio är andelar mellan 0 och 1. Tre är liv: ett förväntat livsöverskott, där
+    Tio är andelar mellan 0 och 1. Tre är liv: ett förväntat livsöverskott, där
     bara skillnaden mellan två drag betyder något — nollpunkten är godtycklig.
     Standardvärdet är dagens spel, så en fil som utelämnar ett tal beter sig som
     förut.
@@ -147,6 +148,7 @@ class Tal:
     svaj_i_liv: float = 0.15
     avstå_titt_andel: float = 0.5
     annans_liv_vikt: float = 0.5
+    förutseende: float = 0.0
     bluff_oppning: float = 0.0
     klivvikt: float = 0.0
     kliv_ett: float = 0.0
@@ -179,6 +181,7 @@ class Tal:
             "synchans_lägst",
             "synchans_högst",
             "bluff_oppning",
+            "förutseende",
             "klivvikt",
             "kliv_ett",
             "kliv_mellan",
@@ -514,7 +517,6 @@ PROFIL_NYCKLAR = {
     "statistiktilltro": "statistics_trust",
     "oförutsägbarhet": "unpredictability",
     "motståndarprofilering": "opponent_profiling",
-    "hänsyn": "consideration",
 }
 
 
@@ -522,7 +524,7 @@ def ladda_profilfil(path: str | Path) -> dict:
     """Läs en profilfil. Parameternamnen översätts till kodens engelska.
 
     Filnamnet är profilens identitet; registret bygger sökvägen ur nyckeln.
-    ``profil:`` är de fem talen, och alla fem måste finnas: ett block som
+    ``profil:`` är de fyra talen, och alla fyra måste finnas: ett block som
     finns ska vara komplett.
     """
     path = Path(path)
@@ -542,7 +544,7 @@ def ladda_profilfil(path: str | Path) -> dict:
     block = data["profil"]
     if not isinstance(block, dict):
         raise TaktikFel(
-            f"{path}: profil ska vara ett block med de fem talen under sig"
+            f"{path}: profil ska vara ett block med de fyra talen under sig"
         )
     _kräv_kända(block, set(PROFIL_NYCKLAR), path, "profilen")
     params: dict[str, float] = {}
@@ -630,6 +632,12 @@ MENINGAR: dict[str, tuple[str, str, str]] = {
         "liv",
         "Priserna får svaja {v} liv när oförutsägbarheten är full.",
     ),
+    "förutseende": (
+        "Förutseende",
+        "andel",
+        "Spelaren tar in {p} % av vad den som sitter efter vet om påståendet. "
+        "Noll betyder att passet värderas som bordets medelvärde.",
+    ),
 }
 
 
@@ -686,6 +694,7 @@ BARA_MEKANIK = {
     "synförsprång": "försprång i formeln, inte en egenskap modellen kan resonera om",
     "synförsprång_per_försiktighet": "samma försprång skalat med försiktigheten",
     "svaj_i_liv": "slumpens storlek i liv; modellen värderar inte i liv",
+    "förutseende": "hur mycket platsen väger i passet, inte en regel modellen följer",
 }
 
 

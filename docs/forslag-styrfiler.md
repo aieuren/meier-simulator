@@ -54,6 +54,7 @@ beteende:
   # Hur jag väger och hur mycket jag vinglar. Rattarna i formeln.
   avstå_titt_andel:              0.5
   annans_liv_vikt:               0.5
+  förutseende:                   0.0
   synförsprång:                  0.13
   synförsprång_per_försiktighet: 0.10
   svaj_i_liv:                    0.15
@@ -102,6 +103,7 @@ en smak och går bara att jämföra mot andra smaker.
 |---|---|---|---|
 | `avstå_titt_andel` | andel | 0,5 | Hur stor del av oförutsägbarheten som styr chansen att avstå titten |
 | `annans_liv_vikt` | andel | 0,5 | Ett liv som en motståndare förlorar räknas som denna andel av ett eget |
+| `förutseende` | andel | 0,0 | Hur mycket av platsen som vägs in i passet: att den som sitter efter kan veta om påståendet håller. 0 = bara bordets synchans |
 | `klivvikt` | andel | 0,0 | Hur tungt klivet väger i tron på att påståendet är falskt. 0 = klivet används inte |
 | `synförsprång` | liv | 0,13 | Försprånget en syn får: så mycket sämre än alternativen den får se ut och ändå väljas. Högre värde ger fler synar |
 | `synförsprång_per_försiktighet` | liv | 0,10 | Hur mycket försprånget minskar per steg i försiktighet över 0,5, och ökar under. Högre värde gör en försiktig spelare mer återhållsam |
@@ -132,6 +134,7 @@ att skruva, och varför. Kolumnen **koden** är den spärr som finns i dag; kolu
 | `synchans_högst` | 0–1, och minst `synchans_lägst` | 0,30–0,80 | Synchansen för Meier. Vid 1,0 synas varje påstående och ingen kan bära ett helt varv; under 0,3 synas i praktiken ingenting. |
 | `avstå_titt_andel` | 0–1 | 0–1 | Chansen att avstå titten är talet gånger oförutsägbarheten. Hela spannet är meningsfullt: 1,0 ger avstå varje gång, men bara för en spelare med full oförutsägbarhet. |
 | `annans_liv_vikt` | större än 0 och högst 1 | 0,2–1,0 | Vikten på den sida av kalkylen där motståndaren förlorar ett liv. Under 0,2 blir motståndarens liv nästan värdelöst och spelaren synar nästan aldrig; 1,0 är spelets egen syn, där bådas liv väger lika. |
+| `förutseende` | 0–1 | 0–1 | Hela spannet är meningsfullt. Vid 0 räknar spelaren bara bordets synchans och tänker inte på vem som får bägaren; vid 1 ser den platsen fullt ut. |
 | `bluff_oppning` | 0–1 | 0–0,5 | Ersätter tärningarna som tro på en öppning. 0,5 betyder att varannan öppning antas vara bluff, vilket redan är en stark misstanke; 1,0 betyder att spelaren synar varje öppning utan att tveka. |
 | `klivvikt` | 0–1 | 0–0,5 | Hur tungt klivet väger mot tärningarna och motståndarbilden. Vid 1 lyssnar spelaren bara på klivet och ignorerar tärningarna, vilket är fel: ett kliv säger något om hur påståendet restes, inte om hur starkt det är. Över 0,5 blir klivet viktigare än allt annat spelaren vet. |
 | `kliv_ett` | 0–1 | 0,5–0,95 | Tron att ett kliv är en bluff. Ett kliv är det billigaste sättet att bluffa, så talet ligger högt. Vid 0,5 synar spelaren ett kliv utan att tveka; vid 0,95 tror spelaren nästan säkert på bluff. |
@@ -160,7 +163,7 @@ synchans = synchans_lägst + (synchans_högst - synchans_lägst) * styrka(påst�
 andra    = (1 - synchans) ** (svar_kvar - 1)      # alla utom den som satte påståendet
 p_falskt, p_sant = (1, 1 - andra)                 # om den spelaren tittade
                    (1 - (1 - synchans) * andra)   # annars, båda grenarna
-p_*      = synchans + hänsyn * (p_* - synchans)   # 0 = platsen syns inte, 1 = fullt ut
+p_*      = synchans + förutseende * (p_* - synchans)  # 0 = platsen syns inte, 1 = fullt ut
 svaj     = likformig(-1, 1) * oförutsägbarhet * svaj_i_liv      # en dragning per beslut
 ```
 
@@ -186,8 +189,8 @@ Tre saker som är lätta att få fel, och som därför står uttryckligen:
 3. **Fullt varv utan titt följer samma flagga.** Sannolikheten att avstå titten
    är `avstå_titt_andel * oförutsägbarhet`, alltså 0,1 i dag, och påståendet
    läggs sedan som `bluffkliv` säger.
-4. **Platsen delar `skicka` i två grenar, och `hänsyn` avgör hur mycket av den
-   spelaren tar in.** Den som satte påståendet sitter kvar
+4. **Platsen delar `skicka` i två grenar, och `förutseende` avgör hur mycket av
+   den spelaren tar in.** Den som satte påståendet sitter kvar
    i varvet och får bägaren tillbaka, och om den tittade vet den om påståendet
    håller: då synar den ett falskt påstående alltid och höjer över ett sant. Ett
    pass från sista platsen är därför ett vad, inte en gratis väg ut. Utan uppgift
@@ -340,7 +343,6 @@ profil:
   statistiktilltro:      0.5   # hur mycket jag litar på tärningarna framför bordet
   oförutsägbarhet:       0.2   # hur ofta jag gör något annat än det bästa draget
   motståndarprofilering: 0.0   # hur mycket jag väger in vad jag lärt mig om de andra
-  hänsyn:                1.0   # hur mycket jag tar hänsyn till den som sitter efter
 
 speltaktik: default
 ```
@@ -357,7 +359,7 @@ Reglerna för filen:
   registret bygger sökvägen ur nyckeln och filen behöver ingen egen nyckel.
 - `spelarnamn` krävs, och namnen måste vara unika i registret. Det är det som
   avslöjar en fil som kopierats till fel namn.
-- `profil:` är ett block med de fem talen, och alla fem måste finnas. Ett
+- `profil:` är ett block med de fyra talen, och alla fyra måste finnas. Ett
   block som finns ska vara komplett; det finns ingen ärvd standard.
 - Namnen inuti blocket är en sluten mängd, talen ligger mellan 0 och 1, och
   `true` avvisas som tal.
@@ -486,7 +488,7 @@ eftersom `ingen` är standard.
 8. Avvikelsen mäts i värde, inte i utfall.
 9. Bägaren tillbaka är ett eget delsteg med två val, syna eller höja, och
    underlaget där bär de tre fakta om det egna påståendet (punkt 4).
-10. Profilfilen har `spelarnamn` i stället för `namn`, talen i ett
+10. Profilfilen har `spelarnamn` i stället för `namn`, de fyra talen i ett
     `profil:`-block, och ingen egen nyckel: filnamnet är identiteten
     (2026-12-21).
 
@@ -514,10 +516,11 @@ eftersom `ingen` är standard.
 7. Platsen blir läsbar i filen (2026-11-28): `svar kvar i varvet` och `den som
    satte påståendet tittade`. Båda syns vid bordet, och båda är 0 utanför
    svarsbesluten.
-8. `hänsyn` blir profilens femte tal (2026-11-28): hur mycket spelaren tänker på
-   vad den som sitter efter har för omständigheter. Noll betyder att platsen inte
-   syns alls, ett att den syns fullt ut. Alla fem talen står på 1,0 i dag, så
-   spelet beter sig som förut tills någon väljer annat.
+8. `förutseende` blir ett tal i `beteende:` (2026-11-28): hur mycket av platsen
+   som vägs in i passet. Noll betyder att bara bordets synchans räknas, alltså
+   värderingen som fanns innan platsen byggdes; ett betyder att platsen syns
+   fullt ut. **Alla taktikfiler står på 0**, så formeln räknar ingen plats i dag.
+   Platsen finns kvar i underlaget och kan fortfarande användas i en taktikregel.
 
 ## 17. Öppna frågor
 

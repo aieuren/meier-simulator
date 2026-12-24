@@ -8,6 +8,5 @@ profil:
   statistiktilltro:      0.479  # hur mycket jag litar på tärningarna framför bordet
   oförutsägbarhet:       0.318  # hur ofta jag gör något annat än det bästa draget
   motståndarprofilering: 0.420  # hur mycket jag väger in vad jag lärt mig om de andra
-  hänsyn:                1.0    # hur mycket jag tar hänsyn till den som sitter efter
 
 speltaktik: beräknande

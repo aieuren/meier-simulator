@@ -135,7 +135,7 @@ förlorar den som synade. Synaren vinner när tärningarna visar lägre.
 
 ## Spelarna
 
-Spelarens egen profil sitter i fem parametrar, inte i namnet. Varje parameter
+Spelarens egen profil sitter i fyra parametrar, inte i namnet. Varje parameter
 går från 0 till 1.
 
 - `caution` – försiktighet: hur gärna spelaren undviker risk. Hög försiktighet
@@ -146,8 +146,6 @@ går från 0 till 1.
   för att vara svår att genomskåda
 - `opponent_profiling` – motståndarprofilering: hur mycket spelaren låter information om andras
   tidigare spel styra
-- `consideration` – hänsyn: hur mycket spelaren tänker på den som sitter efter, alltså på
-  att bägaren kan hamna hos någon som vet om påståendet håller
 
 Bluffandet är ingen parameter. I Meier måste den som slår alltid höja över det
 som står, och då blir en del påståenden bluffar vad spelaren än vill. Bluffen är
@@ -196,7 +194,7 @@ Tre begrepp:
 
 | Begrepp | Vad det är |
 |---|---|
-| **Egen profil** | Spelarens egna fem parametrar. Känd för spelaren själv. |
+| **Egen profil** | Spelarens egna fyra parametrar. Känd för spelaren själv. |
 | **Motståndarprofil** | Spelarens gissning om en annan spelares benägenhet att syna och att bluffa, och hur förutsägbar hen är. Byggd enbart på offentligt beteende. |
 | **Motståndartyp** | Kort etikett som sammanfattar hur motståndaren spelar, till exempel "bluffbenägen". En speltyp, inte spelarens egna parametrar. |
 
@@ -677,7 +675,7 @@ matchen. Och han bluffar aldrig för nöjes skull, bara när regeln tvingar hono
 ## Vad du kan göra i webbappen
 
 - Om simulatorn – vad simulatorn är, del för del, för den som är ny.
-- Profilen – de fem parametrarna, och talen de sju spelarna har i dag.
+- Profilen – de fyra parametrarna, och talen de sju spelarna har i dag.
 - Speltaktiken – hur en spelare väljer bland de tre svaren, med talen för den
   spelare du väljer, och varför.
 - Spelarna – de sju spelarna, deras profiler, och en kryssruta för vilka som ska

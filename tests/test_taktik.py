@@ -273,7 +273,6 @@ PROFILTAL = (
     "  statistiktilltro: 0.5\n"
     "  oförutsägbarhet: 0.2\n"
     "  motståndarprofilering: 0.0\n"
-    "  hänsyn: 1.0\n"
 )
 
 
@@ -283,7 +282,7 @@ def _profil(tmp_path, text: str):
     return ladda_profilfil(path)
 
 
-def test_profilfilen_lases_som_spelarnamn_och_fem_tal(tmp_path):
+def test_profilfilen_lases_som_spelarnamn_och_fyra_tal(tmp_path):
     data = _profil(tmp_path, f"spelarnamn: X\nprofil:\n{PROFILTAL}")
     assert data["namn"] == "X"
     assert data["params"] == {
@@ -291,7 +290,6 @@ def test_profilfilen_lases_som_spelarnamn_och_fem_tal(tmp_path):
         "statistics_trust": 0.5,
         "unpredictability": 0.2,
         "opponent_profiling": 0.0,
-        "consideration": 1.0,
     }
     # Taktiken är ett eget val utanför profilblocket, och standard är default.
     assert data["taktik"] == "default"
@@ -309,7 +307,7 @@ def test_profil_utan_spelarnamn_faller(tmp_path):
 
 
 def test_profil_utan_block_faller(tmp_path):
-    """De fem talen ska ligga under profil:, inte bredvid."""
+    """De fyra talen ska ligga under profil:, inte bredvid."""
     text = "spelarnamn: X\nförsiktighet: 0.5\n"
     with pytest.raises(TaktikFel, match="profil"):
         _profil(tmp_path, text)
@@ -537,14 +535,10 @@ def test_dokumentets_namn_ar_kodens_underlag():
     assert not påhittade, f"dokumentet lovar namn koden inte har: {sorted(påhittade)}"
 
 
-def test_profil_med_hansyn_utanfor_skalan_faller(tmp_path):
+def test_forutseende_utanfor_skalan_faller(tmp_path):
     text = (
-        "spelarnamn: X\nprofil:\n"
-        "  försiktighet: 0.5\n"
-        "  statistiktilltro: 0.5\n"
-        "  oförutsägbarhet: 0.2\n"
-        "  motståndarprofilering: 0.0\n"
-        "  hänsyn: 1.5\n"
+        "namn: X\nbeteende:\n"
+        "  förutseende: 1.5\n"
     )
-    with pytest.raises(TaktikFel, match="hänsyn"):
-        _profil(tmp_path, text)
+    with pytest.raises(TaktikFel, match="förutseende"):
+        _taktik(tmp_path, text)
