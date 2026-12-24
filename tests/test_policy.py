@@ -65,6 +65,7 @@ def test_no_voluntary_bluffing():
         "statistics_trust",
         "unpredictability",
         "opponent_profiling",
+        "consideration",
     }
 
     for caution in (0.0, 0.5, 1.0):
@@ -515,3 +516,28 @@ def test_platsen_ar_noll_vid_varvslutet(base):
     situation = base._situation(31, 3, 0.5, jag_sade=True, vet_sant=True)
     assert situation["svar kvar i varvet"] == 0.0
     assert situation["den som satte påståendet tittade"] == 0.0
+
+
+def test_utan_hansyn_ar_platsen_osynlig():
+    """Hänsyn 0: spelaren tänker inte på vem som får bägaren.
+
+    Då gäller bordets synchans för båda grenarna, alltså värderingen som fanns
+    innan platsen byggdes.
+    """
+    utan_plats = BasePolicy(AgentParams(unpredictability=0.0))._hold_value(61, 0.5)
+    blind = BasePolicy(AgentParams(unpredictability=0.0, consideration=0.0))
+    med_plats = blind._hold_value(61, 0.5, svar_kvar=1, tittade=True)
+    assert med_plats == pytest.approx(utan_plats)
+    assert blind.decide_response(61, svar_kvar=1, tittade=True).action == "skicka"
+
+
+def test_hansyn_halvvags_ligger_mittemellan():
+    """Hänsyn 0,5: varningen hörs till hälften."""
+    utan_plats = BasePolicy(AgentParams(unpredictability=0.0))._hold_value(61, 0.5)
+    full = BasePolicy(AgentParams(unpredictability=0.0))._hold_value(
+        61, 0.5, svar_kvar=1, tittade=True
+    )
+    halv = BasePolicy(AgentParams(unpredictability=0.0, consideration=0.5))._hold_value(
+        61, 0.5, svar_kvar=1, tittade=True
+    )
+    assert halv == pytest.approx((utan_plats + full) / 2)

@@ -268,11 +268,12 @@ def test_taktikregel_som_slar_ar_lagligt(tmp_path):
     assert pol.decide_response(31).action == "slå"
 
 
-FYRA = (
+PROFILTAL = (
     "  försiktighet: 0.5\n"
     "  statistiktilltro: 0.5\n"
     "  oförutsägbarhet: 0.2\n"
     "  motståndarprofilering: 0.0\n"
+    "  hänsyn: 1.0\n"
 )
 
 
@@ -282,32 +283,33 @@ def _profil(tmp_path, text: str):
     return ladda_profilfil(path)
 
 
-def test_profilfilen_lases_som_spelarnamn_och_fyra_tal(tmp_path):
-    data = _profil(tmp_path, f"spelarnamn: X\nprofil:\n{FYRA}")
+def test_profilfilen_lases_som_spelarnamn_och_fem_tal(tmp_path):
+    data = _profil(tmp_path, f"spelarnamn: X\nprofil:\n{PROFILTAL}")
     assert data["namn"] == "X"
     assert data["params"] == {
         "caution": 0.5,
         "statistics_trust": 0.5,
         "unpredictability": 0.2,
         "opponent_profiling": 0.0,
+        "consideration": 1.0,
     }
     # Taktiken är ett eget val utanför profilblocket, och standard är default.
     assert data["taktik"] == "default"
 
 
 def test_profil_med_okand_parameter_faller(tmp_path):
-    text = f"spelarnamn: X\nprofil:\n{FYRA}  modighet: 0.5\n"
+    text = f"spelarnamn: X\nprofil:\n{PROFILTAL}  modighet: 0.5\n"
     with pytest.raises(TaktikFel, match="okända nycklar"):
         _profil(tmp_path, text)
 
 
 def test_profil_utan_spelarnamn_faller(tmp_path):
     with pytest.raises(TaktikFel, match="spelarnamn"):
-        _profil(tmp_path, f"profil:\n{FYRA}")
+        _profil(tmp_path, f"profil:\n{PROFILTAL}")
 
 
 def test_profil_utan_block_faller(tmp_path):
-    """De fyra talen ska ligga under profil:, inte bredvid."""
+    """De fem talen ska ligga under profil:, inte bredvid."""
     text = "spelarnamn: X\nförsiktighet: 0.5\n"
     with pytest.raises(TaktikFel, match="profil"):
         _profil(tmp_path, text)
@@ -354,7 +356,7 @@ def test_tva_profiler_med_samma_spelarnamn_faller(tmp_path, monkeypatch):
 
     for nyckel in ("axel", "berit"):
         (tmp_path / f"{nyckel}.yaml").write_text(
-            f"spelarnamn: Axel\nprofil:\n{FYRA}", encoding="utf-8"
+            f"spelarnamn: Axel\nprofil:\n{PROFILTAL}", encoding="utf-8"
         )
     monkeypatch.setattr(roster, "PROFILER", tmp_path)
     monkeypatch.setattr(roster, "_ORDNING", ("axel", "berit"))
@@ -533,3 +535,16 @@ def test_dokumentets_namn_ar_kodens_underlag():
     egna = set(re.findall(r"`([^`]+)`", svar.split("|")[2]))
     påhittade = egna - set(UNDERLAG)
     assert not påhittade, f"dokumentet lovar namn koden inte har: {sorted(påhittade)}"
+
+
+def test_profil_med_hansyn_utanfor_skalan_faller(tmp_path):
+    text = (
+        "spelarnamn: X\nprofil:\n"
+        "  försiktighet: 0.5\n"
+        "  statistiktilltro: 0.5\n"
+        "  oförutsägbarhet: 0.2\n"
+        "  motståndarprofilering: 0.0\n"
+        "  hänsyn: 1.5\n"
+    )
+    with pytest.raises(TaktikFel, match="hänsyn"):
+        _profil(tmp_path, text)

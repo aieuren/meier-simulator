@@ -514,6 +514,7 @@ PROFIL_NYCKLAR = {
     "statistiktilltro": "statistics_trust",
     "oförutsägbarhet": "unpredictability",
     "motståndarprofilering": "opponent_profiling",
+    "hänsyn": "consideration",
 }
 
 
@@ -521,7 +522,7 @@ def ladda_profilfil(path: str | Path) -> dict:
     """Läs en profilfil. Parameternamnen översätts till kodens engelska.
 
     Filnamnet är profilens identitet; registret bygger sökvägen ur nyckeln.
-    ``profil:`` är de fyra talen, och alla fyra måste finnas: ett block som
+    ``profil:`` är de fem talen, och alla fem måste finnas: ett block som
     finns ska vara komplett.
     """
     path = Path(path)
@@ -541,7 +542,7 @@ def ladda_profilfil(path: str | Path) -> dict:
     block = data["profil"]
     if not isinstance(block, dict):
         raise TaktikFel(
-            f"{path}: profil ska vara ett block med de fyra talen under sig"
+            f"{path}: profil ska vara ett block med de fem talen under sig"
         )
     _kräv_kända(block, set(PROFIL_NYCKLAR), path, "profilen")
     params: dict[str, float] = {}

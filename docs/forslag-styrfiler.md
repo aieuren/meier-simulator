@@ -160,6 +160,7 @@ synchans = synchans_lägst + (synchans_högst - synchans_lägst) * styrka(påst�
 andra    = (1 - synchans) ** (svar_kvar - 1)      # alla utom den som satte påståendet
 p_falskt, p_sant = (1, 1 - andra)                 # om den spelaren tittade
                    (1 - (1 - synchans) * andra)   # annars, båda grenarna
+p_*      = synchans + hänsyn * (p_* - synchans)   # 0 = platsen syns inte, 1 = fullt ut
 svaj     = likformig(-1, 1) * oförutsägbarhet * svaj_i_liv      # en dragning per beslut
 ```
 
@@ -185,7 +186,8 @@ Tre saker som är lätta att få fel, och som därför står uttryckligen:
 3. **Fullt varv utan titt följer samma flagga.** Sannolikheten att avstå titten
    är `avstå_titt_andel * oförutsägbarhet`, alltså 0,1 i dag, och påståendet
    läggs sedan som `bluffkliv` säger.
-4. **Platsen delar `skicka` i två grenar.** Den som satte påståendet sitter kvar
+4. **Platsen delar `skicka` i två grenar, och `hänsyn` avgör hur mycket av den
+   spelaren tar in.** Den som satte påståendet sitter kvar
    i varvet och får bägaren tillbaka, och om den tittade vet den om påståendet
    håller: då synar den ett falskt påstående alltid och höjer över ett sant. Ett
    pass från sista platsen är därför ett vad, inte en gratis väg ut. Utan uppgift
@@ -338,6 +340,7 @@ profil:
   statistiktilltro:      0.5   # hur mycket jag litar på tärningarna framför bordet
   oförutsägbarhet:       0.2   # hur ofta jag gör något annat än det bästa draget
   motståndarprofilering: 0.0   # hur mycket jag väger in vad jag lärt mig om de andra
+  hänsyn:                1.0   # hur mycket jag tar hänsyn till den som sitter efter
 
 speltaktik: default
 ```
@@ -354,7 +357,7 @@ Reglerna för filen:
   registret bygger sökvägen ur nyckeln och filen behöver ingen egen nyckel.
 - `spelarnamn` krävs, och namnen måste vara unika i registret. Det är det som
   avslöjar en fil som kopierats till fel namn.
-- `profil:` är ett block med de fyra talen, och alla fyra måste finnas. Ett
+- `profil:` är ett block med de fem talen, och alla fem måste finnas. Ett
   block som finns ska vara komplett; det finns ingen ärvd standard.
 - Namnen inuti blocket är en sluten mängd, talen ligger mellan 0 och 1, och
   `true` avvisas som tal.
@@ -483,7 +486,7 @@ eftersom `ingen` är standard.
 8. Avvikelsen mäts i värde, inte i utfall.
 9. Bägaren tillbaka är ett eget delsteg med två val, syna eller höja, och
    underlaget där bär de tre fakta om det egna påståendet (punkt 4).
-10. Profilfilen har `spelarnamn` i stället för `namn`, de fyra talen i ett
+10. Profilfilen har `spelarnamn` i stället för `namn`, talen i ett
     `profil:`-block, och ingen egen nyckel: filnamnet är identiteten
     (2026-12-21).
 
@@ -511,6 +514,10 @@ eftersom `ingen` är standard.
 7. Platsen blir läsbar i filen (2026-11-28): `svar kvar i varvet` och `den som
    satte påståendet tittade`. Båda syns vid bordet, och båda är 0 utanför
    svarsbesluten.
+8. `hänsyn` blir profilens femte tal (2026-11-28): hur mycket spelaren tänker på
+   vad den som sitter efter har för omständigheter. Noll betyder att platsen inte
+   syns alls, ett att den syns fullt ut. Alla fem talen står på 1,0 i dag, så
+   spelet beter sig som förut tills någon väljer annat.
 
 ## 17. Öppna frågor
 
