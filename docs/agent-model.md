@@ -1086,7 +1086,7 @@ Speltaktiken är tre saker:
 
 - **Formeln** — hur draget räknas fram. Den bor i koden. Dagens `BasePolicy` är
   bastaktiken `default`: den väger syna, skicka och slå mot varandra.
-- **Talen** — tretton tal som styr formeln, i `taktiker/<namn>.yaml`. Tio är
+- **Talen** — tolv tal som styr formeln, i `taktiker/<namn>.yaml`. Nio är
   andelar, tre är liv. Ändra ett tal och
   spelet ändras, utan kodändring. Ett uttrycksspråk i filen sköts upp: det finns
   bara en formel, och en parser för en formel kostar mer än den ger.

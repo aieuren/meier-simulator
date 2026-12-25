@@ -55,8 +55,7 @@ beteende:
   avstå_titt_andel:              0.5
   annans_liv_vikt:               0.5
   förutseende:                   0.0
-  synförsprång:                  0.13
-  synförsprång_per_försiktighet: 0.10
+  synförsprång:                  0.26
   svaj_i_liv:                    0.15
   bluffkliv:                     minsta
 
@@ -105,8 +104,7 @@ en smak och går bara att jämföra mot andra smaker.
 | `annans_liv_vikt` | andel | 0,5 | Ett liv som en motståndare förlorar räknas som denna andel av ett eget |
 | `förutseende` | andel | 0,0 | Hur mycket av platsen som vägs in i passet: att den som sitter efter kan veta om påståendet håller. 0 = bara bordets synchans |
 | `klivvikt` | andel | 0,0 | Hur tungt klivet väger i tron på att påståendet är falskt. 0 = klivet används inte |
-| `synförsprång` | liv | 0,13 | Försprånget en syn får: så mycket sämre än alternativen den får se ut och ändå väljas. Högre värde ger fler synar |
-| `synförsprång_per_försiktighet` | liv | 0,10 | Hur mycket försprånget minskar per steg i försiktighet över 0,5, och ökar under. Högre värde gör en försiktig spelare mer återhållsam |
+| `synförsprång` | liv | 0,26 | Det största försprånget en syn kan få, alltså vid försiktighet 0: så mycket sämre än alternativen den får se ut och ändå väljas. Högre värde ger fler synar |
 | `svaj_i_liv` | liv | 0,15 | Så mycket får värderingarna svaja vid full oförutsägbarhet |
 
 `kliv_ett`, `kliv_mellan` och `kliv_stort` är en kurva över höjningens storlek:
@@ -117,10 +115,12 @@ ligger i olika block: kurvan är ett antagande om bordet, vikten ett beteende. �
 
 Ett värde i liv är ett förväntat livsöverskott: hur många liv draget i genomsnitt
 ger jämfört med ett annat drag. Bara skillnaden mellan två drag betyder något;
-nollpunkten är godtycklig. `synförsprång = 0,13` betyder alltså inte "13 % chans"
-utan att synen får drygt en åttondels liv i försprång: den väljs även när den ser
-så mycket sämre ut än att skicka vidare. Högre värde ger fler synar, och vid
-noll är synen bara värd att ta när den går klart plus.
+nollpunkten är godtycklig. `synförsprång = 0,26` betyder alltså inte "26 % chans"
+utan att synen får högst en fjärdedels liv i försprång: den väljs även när den ser
+så mycket sämre ut än att skicka vidare. Försiktigheten skalar talet — halva
+försprånget vid försiktighet 0,5, inget vid 1 — så `synförsprång` är det största
+försprång en syn kan få. Högre värde ger fler synar, och vid noll är synen bara
+värd att ta när den går klart plus.
 
 ### Rimliga värden
 
@@ -140,8 +140,7 @@ att skruva, och varför. Kolumnen **koden** är den spärr som finns i dag; kolu
 | `kliv_ett` | 0–1 | 0,5–0,95 | Tron att ett kliv är en bluff. Ett kliv är det billigaste sättet att bluffa, så talet ligger högt. Vid 0,5 synar spelaren ett kliv utan att tveka; vid 0,95 tror spelaren nästan säkert på bluff. |
 | `kliv_mellan` | 0–1 | 0–0,3 | Två eller tre kliv. Mellanläget: en bluff kan hamna här när bluffaren säger en trolig höjning, så talet ligger nära bordets vanliga bluffnivå. |
 | `kliv_stort` | 0–1 | 0–0,2 | Fyra kliv eller mer. Ett stort hopp är dyrt att bluffa och vanligt när handen är stark, så talet ligger lågt. |
-| `synförsprång` | minst 0 | 0–2 | Läggs till synens värde. De värden som jämförs är förväntade livsöverskott på sin höjd ett par liv, så ett försprång över omkring 2 liv vinner varje jämförelse och talet slutar styra något. |
-| `synförsprång_per_försiktighet` | minst 0 | 0–4 | Multipliceras med `(0,5 - försiktighet)`, som aldrig är större än 0,5. Taket blir därför dubbelt mot `synförsprång`. |
+| `synförsprång` | minst 0 | 0–2 | Läggs till synens värde, skalat med `(1 - försiktighet)`. De värden som jämförs är förväntade livsöverskott på sin höjd ett par liv, så ett försprång över omkring 2 liv vinner varje jämförelse och talet slutar styra något. |
 | `svaj_i_liv` | minst 0 | 0–1 | Svajet ska kunna bryta en jämn värdering, inte ersätta den. Är det större än skillnaderna det ska bryta, alltså ett par liv, blir draget slumpmässigt i stället för värderat. |
 
 Taken är inte konstanter. De följer av hur stora väntevärdena är, och de flyttar
@@ -157,7 +156,7 @@ bluff, `nivå` är bordets eller motståndarens inlärda nivå, och `styrka` är
 påståendets plats i ordningen (Meier = 1,0, lägst = 0,0).
 
 ```
-försprång = synförsprång + synförsprång_per_försiktighet * (0,5 - försiktighet)
+försprång = synförsprång * (1 - försiktighet)   # hela talet vid 0, inget vid 1
 q        = statistik * nivå + (1 - statistik) * tärningarna   # utan bedömning: q = tärningarna
 synchans = synchans_lägst + (synchans_högst - synchans_lägst) * styrka(påståendet)
 andra    = (1 - synchans) ** (svar_kvar - 1)      # alla utom den som satte påståendet
@@ -521,6 +520,12 @@ eftersom `ingen` är standard.
    värderingen som fanns innan platsen byggdes; ett betyder att platsen syns
    fullt ut. **Alla taktikfiler står på 0**, så formeln räknar ingen plats i dag.
    Platsen finns kvar i underlaget och kan fortfarande användas i en taktikregel.
+9. `synförsprång_per_försiktighet` tas bort (2026-11-28). Försprånget är nu
+   `synförsprång * (1 - försiktighet)`: hela talet vid försiktighet 0, inget vid
+   1. Profilen säger hur mycket, taktiken vad fullt utslag betyder — samma
+   uppdelning som `oförutsägbarhet` och `svaj_i_liv`. `synförsprång` är därför
+   dubbelt mot förut i alla åtta filerna, så spelet är oförändrat för en spelare
+   med försiktighet 0,5. En fil som skriver in det borttagna talet avvisas.
 
 ## 17. Öppna frågor
 

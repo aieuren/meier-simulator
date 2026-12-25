@@ -313,10 +313,13 @@ class BasePolicy:
         }
 
     def inertia(self) -> float:
-        """Försprånget en syn får. ``caution`` minskar det, alltså synas mindre."""
-        return self.tal.synförsprång + self.tal.synförsprång_per_försiktighet * (
-            0.5 - self.params.caution
-        )
+        """Försprånget en syn får.
+
+        Hela ``synförsprång`` vid försiktighet 0, inget vid 1. Försprånget läggs
+        till synens värde, så det ger fler synar. Försiktigheten sänker det,
+        alltså kräver en försiktig spelare att synen går ihop själv.
+        """
+        return self.tal.synförsprång * (1.0 - self.params.caution)
 
     # -- Oförutsägbarhet ---------------------------------------------------
     def jitter(self) -> float:
@@ -352,9 +355,9 @@ class BasePolicy:
         utgångsvärdet enligt ``statistics_trust``. ``kliv`` är höjningens storlek,
         och flyttar tron enligt :meth:`belief`.
 
-        Synen avgörs av det förväntade livsöverskottet, med en liten
-        tröghetströskel: att skicka vidare ger noll chans att vinna omgången, så
-        en syn som nästan går jämnt upp är värd att ta.
+        Synen avgörs av det förväntade livsöverskottet plus ett försprång: att
+        skicka vidare ger noll chans att vinna omgången, så en syn som nästan går
+        jämnt upp är värd att ta. Försprånget ger fler synar.
 
         Den här metoden ser bara två val. Spelaren har tre — se
         :meth:`decide_response`, som även väger in att slå.
@@ -362,10 +365,9 @@ class BasePolicy:
         odds = CALL_ODDS[claim]
         q = self.belief(claim, opponent_q, kliv=kliv)
         ev = odds.ev_call(q, self.tal.annans_liv_vikt)
-        # En syn är bara värd att ta om livsöverskottet är klart positivt. En syn
-        # som ligger nära break-even är ett lotteri om livet, och i Meier är det
-        # *att överleva* som räknas — inte att vinna enskilda omgångar. Tröskeln
-        # ``inertia`` gör agenten konservativ, och ``caution`` höjer den.
+        # Synen får ett försprång: den tas även när värdet ligger litet under
+        # noll, för att skicka vidare ger noll chans att vinna omgången. Det ger
+        # fler synar, inte färre. ``caution`` sänker försprånget.
         inertia = self.inertia()
         if ev > -inertia:
             return Decision(
@@ -406,9 +408,9 @@ class BasePolicy:
           Värdet är hållarvärdet för just det påståendet.
 
         Ingen av de tre tvingas fram. ``slå`` väljs bara när det slår båda
-        andra, och ``syna`` behåller sin tröghetströskel så att en syn nära
-        break-even inte blir ett lotteri om livet. ``unpredictability`` lägger
-        ett litet inslag av slump i värdena, så nästan lika bra drag ibland byts ut.
+        andra, och ``syna`` får ett försprång, så en syn nära break-even väljs
+        framför att skicka vidare. ``unpredictability`` lägger ett litet inslag
+        av slump i värdena, så nästan lika bra drag ibland byts ut.
 
         ``svar_kvar`` och ``tittade`` är platsen: hur många som kan svara innan
         bägaren går tillbaka till den som satte påståendet, och om den spelaren

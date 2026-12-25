@@ -91,8 +91,9 @@ def test_filen_ger_samma_beslut_som_dagens_konstanter():
 
 def test_ett_annat_tal_ger_ett_annat_spel(tmp_path):
     """Högre synförsprång ska syna oftare. Det är hela poängen med att talen bor i filen."""
+    dagens = Tal().synförsprång
     text = re.sub(
-        r"(synförsprång: +)0\.13",
+        rf"(synförsprång: +){dagens:.2f}".replace(".", r"\."),
         r"\g<1>0.60",
         (TAKTIKER / "default.yaml").read_text(encoding="utf-8"),
     )
@@ -125,6 +126,21 @@ def test_okant_tal_faller(tmp_path):
 def test_talet_maste_vara_ett_tal(tmp_path):
     text = "namn: default\nantaganden:\n  synchans_lägst: mycket\n"
     with pytest.raises(TaktikFel, match="ska vara ett tal"):
+        _taktik(tmp_path, text)
+
+
+def test_borttagen_nyckel_namnges_i_felet(tmp_path):
+    """En fil som skriver in det borttagna talet ska säga vilket tal det gäller.
+
+    Filen ska inte tyst räknas som om raden inte fanns: den som skrivit in
+    försiktighetsberoendet vill veta att det ligger i försiktigheten nu.
+    """
+    text = (
+        "namn: gammal\nbeteende:\n"
+        "  synförsprång: 0.26\n"
+        "  synförsprång_per_försiktighet: 0.10\n"
+    )
+    with pytest.raises(TaktikFel, match="synförsprång_per_försiktighet"):
         _taktik(tmp_path, text)
 
 
@@ -393,8 +409,9 @@ def test_varje_tal_har_en_mening():
     rader = tal_rader(Tal())
     assert [r["nyckel"] for r in rader] == list(ORDNING)
     rad = {r["nyckel"]: r for r in rader}
-    assert rad["synförsprång"]["visas"] == "0,13 liv"
-    assert "0,13 liv" in rad["synförsprång"]["mening"]
+    försprång = f"{Tal().synförsprång:.2f}".replace(".", ",")
+    assert rad["synförsprång"]["visas"] == f"{försprång} liv"
+    assert f"{försprång} liv" in rad["synförsprång"]["mening"]
     assert rad["synchans_lägst"]["visas"] == "10 %"
     assert rad["annans_liv_vikt"]["visas"] == "50 %"
 

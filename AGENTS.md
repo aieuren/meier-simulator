@@ -851,7 +851,7 @@ går mellan tal om bordet och trösklar i formeln:
   `avstå_titt_andel`, `annans_liv_vikt`, plus taktikens egen `beskrivning`.
   Meningarna är samma som taktikfliken visar (`MENINGAR`), så gränssnitt och
   prompt kan inte säga olika saker.
-- `BARA_MEKANIK` — `synförsprång`, `synförsprång_per_försiktighet`, `svaj_i_liv`.
+- `BARA_MEKANIK` — `synförsprång`, `svaj_i_liv`.
   Som text blir de regler modellen följer i stället för att spela; läggskepnaden
   står redan i `DIN SPELSTIL` med ord.
 - `taktikregler` når aldrig prompten. De är färdiga beslut.
@@ -2166,11 +2166,11 @@ säger annat, och de ska inte försvaras med siffror.
 Två riktningar som är lätta att ta fel på:
 
 - **`synförsprång` är ett försprång, inte en tröskel.** Det läggs till synens
-  värde (`BasePolicy.inertia`), så högre värde ger fler synar.
-  `synförsprång_per_försiktighet` drar i motsatt riktning över 0,5 i försiktighet.
-  Talet hette `synmarginal` till 2026-11-27. Namnet antydde en tröskel, alltså
-  motsatsen till vad koden gör, och döptes om efter användarens fråga. Det gamla
-  ordet står i `docs/begrepp.md`.
+  värde (`BasePolicy.inertia`), så högre värde ger fler synar. Försiktigheten
+  skalar det: `synförsprång * (1 - försiktighet)`, alltså hela talet vid 0 och
+  inget vid 1. Talet hette `synmarginal` till 2026-11-27. Namnet antydde en
+  tröskel, alltså motsatsen till vad koden gör, och döptes om efter användarens
+  fråga. Det gamla ordet står i `docs/begrepp.md`.
 - **`annans_liv_vikt` är hur mycket en syn kan vinna, inte hur rädd spelaren är.**
   Låg vikt ger få synar. Kallhamrad har 1,00 och synar därför beredvilligt, inte
   försiktigt.

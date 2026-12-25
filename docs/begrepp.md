@@ -80,7 +80,7 @@ här står bara termen och en rad om vad den är.
 | Statistiktilltro (`statistics_trust`) | Parametern som styr hur mycket sannolikheter får väga. |
 | Svar (`response`) | Det spelaren svarar på ett påstående med: syna, skicka vidare eller slå. |
 | Syna (`decide_call`) | Att ifrågasätta påståendet; den som har fel tappar liv. |
-| Synförsprång (`synförsprång`) | Försprånget en syn får i livsvärde innan den jämförs med de andra svaren. |
+| Synförsprång (`synförsprång`) | Synens största försprång i liv, vid försiktighet 0. Försiktigheten skalar det. |
 | Taktikregel (`taktikregel`) | Regel i taktikfilen som prövas före formeln; första träffen gäller. |
 | Titta | Att lyfta på locket och se sina egna tärningar. |
 | Tolka | Att LLM:en gör en bild av sammanställningen. |
@@ -113,6 +113,7 @@ här står bara termen och en rad om vad den är.
 | runda | omgång (`round`) |
 | språkmodell | LLM |
 | statistik | statistiktilltro (`statistics_trust`) |
+| synförsprång_per_försiktighet | synförsprång (`synförsprång`), skalat med försiktigheten |
 | synmarginal | synförsprång (`synförsprång`) |
 | tal (`tal`) | antaganden (`antaganden`) och beteende (`beteende`) |
 | titta på motståndarna | bedöma motståndarna; titta gäller bara egna tärningar |
