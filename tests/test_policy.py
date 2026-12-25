@@ -524,6 +524,27 @@ def test_platsen_kan_valta_ett_beslut(framatblick):
     assert sista.action != "skicka", sista
 
 
+def test_forspranget_ar_hela_talet_vid_noll_forsiktighet():
+    """Försprånget är talet gånger (1 - försiktighet), inte en tröskel mot syn."""
+    tal = replace(Tal(), synförsprång=0.30)
+    for försiktighet, väntat in ((0.0, 0.30), (0.5, 0.15), (1.0, 0.0)):
+        pol = BasePolicy(AgentParams(caution=försiktighet), tal=tal)
+        assert pol.inertia() == pytest.approx(väntat)
+
+
+def test_forsiktighet_sanker_forspranget_alltsa_farre_synar():
+    """Högre försiktighet ger mindre försprång, och då krävs mer av synen."""
+    tal = replace(Tal(), synförsprång=0.30)
+    modig = BasePolicy(AgentParams(caution=0.0, unpredictability=0.0), tal=tal)
+    försiktig = BasePolicy(AgentParams(caution=1.0, unpredictability=0.0), tal=tal)
+    assert modig.inertia() > försiktig.inertia()
+    synar = sum(modig.decide_call(claim).action == "syna" for claim in rules.RANKING)
+    försiktiga_synar = sum(
+        försiktig.decide_call(claim).action == "syna" for claim in rules.RANKING
+    )
+    assert synar > försiktiga_synar
+
+
 def test_platsen_ar_noll_vid_varvslutet(base):
     """Vid varvslutet finns ingen plats: då är det spelarens eget påstående."""
     situation = base._situation(31, 3, 0.5, jag_sade=True, vet_sant=True)

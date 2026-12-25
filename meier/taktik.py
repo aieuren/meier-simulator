@@ -122,7 +122,6 @@ BETEENDE = (
     "annans_liv_vikt",
     "förutseende",
     "synförsprång",
-    "synförsprång_per_försiktighet",
     "svaj_i_liv",
     "klivvikt",
 )
@@ -130,9 +129,9 @@ BETEENDE = (
 
 @dataclass(frozen=True)
 class Tal:
-    """De tretton tal som styr :class:`~meier.policy.BasePolicy`.
+    """De tolv tal som styr :class:`~meier.policy.BasePolicy`.
 
-    Tio är andelar mellan 0 och 1. Tre är liv: ett förväntat livsöverskott, där
+    Nio är andelar mellan 0 och 1. Tre är liv: ett förväntat livsöverskott, där
     bara skillnaden mellan två drag betyder något — nollpunkten är godtycklig.
     Standardvärdet är dagens spel, så en fil som utelämnar ett tal beter sig som
     förut.
@@ -141,8 +140,7 @@ class Tal:
     inte används, och då spelar kurvan ingen roll.
     """
 
-    synförsprång: float = 0.13
-    synförsprång_per_försiktighet: float = 0.10
+    synförsprång: float = 0.26
     synchans_lägst: float = 0.10
     synchans_högst: float = 0.50
     svaj_i_liv: float = 0.15
@@ -619,13 +617,8 @@ MENINGAR: dict[str, tuple[str, str, str]] = {
     "synförsprång": (
         "Synförsprång",
         "liv",
-        "Synen får {v} liv i försprång innan den jämförs med de andra svaren.",
-    ),
-    "synförsprång_per_försiktighet": (
-        "Synförsprång per försiktighet",
-        "liv",
-        "Försprånget minskar med {v} liv per steg försiktigheten stiger över 0,5, "
-        "och ökar lika mycket under.",
+        "En syn får högst {v} liv i försprång, vid försiktighet 0. "
+        "Halva vid försiktighet 0,5, inget vid 1.",
     ),
     "svaj_i_liv": (
         "Svaj i liv",
@@ -693,7 +686,6 @@ BARA_MEKANIK = {
     "kliv_mellan": "en andel i tron, inte en regel modellen följer",
     "kliv_stort": "en andel i tron, inte en regel modellen följer",
     "synförsprång": "försprång i formeln, inte en egenskap modellen kan resonera om",
-    "synförsprång_per_försiktighet": "samma försprång skalat med försiktigheten",
     "svaj_i_liv": "slumpens storlek i liv; modellen värderar inte i liv",
 }
 
