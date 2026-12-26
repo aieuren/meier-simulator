@@ -182,11 +182,13 @@ punkt 9 kräver en kanal som simulatorn inte har.
 | 14 | **"Skicka vidare" är en insats, och ringens längd avgör vad den är värd.** Den som skickar vidare tar över ansvaret, och nästa spelare kan syna och få *den* att betala. Ju fler som sitter efter mig, desto större är risken att någon av dem synar. Sitter jag sist före den som satte påståendet är det **dyrast**, inte billigast: den som satte påståendet vet om det är sant och får syna (regel 2026-12-21), och då är det jag som betalar. | Att formeln vet hur många som sitter efter | Byggt 2026-11-28 (se nedan). `_p_testad` delar passet i två grenar, och platsen finns i underlaget som `svar kvar i varvet` och `den som satte påståendet tittade`. |
 | 15 | **Kunskapen når inte valet att titta eller inte titta.** Den som vet att den bluffade har skäl att titta på de nya tärningarna: den måste veta vad den kan säga härnäst. Den som vet att påståendet var sant har skäl att höja utan att titta. | Att `decide_full_lap` får samma kunskap som `decide_lap_end` | Inget. Fakta om det egna påståendet finns i underlaget, men bara `decide_lap_end` läser dem. |
 | 16 | **Förutseende ska gälla även slå.** I dag räknar bara skicka vidare med vilka som sitter efter. Den som slår får också spelare efter sig som kan syna, men det syns inte i värdet av att slå. Så fort förutseende är över 0 slår spelaren därför för ofta. | Att `slå` får platsen, alltså `svar_kvar` och `tittade`, som `skicka` redan får. Låt båda svaren räkna med platsen. | Inget. `decide_response` värderar `slå` med `_hold_value` utan platsen. Alla taktiker har 0, så felet sover; tills det är byggt bör `förutseende` stå på 0. |
-| 17 | **Försiktighet rör bara synen.** Talet sänker försprånget som en syn får (`inertia`), och når inget annat: inte `skicka`, inte `slå`, inte höjningens storlek och inte påståendet. En försiktig spelare synar mindre men bär, skickar och höjer som en orädd. | Att vi bestämmer om den ska gälla något mer än synen | Inget. `inertia()` läses i `decide_call`, `decide_response` och `decide_lap_end`, och ingen annanstans. Kommentaren i profilprovet i `forslag-styrfiler.md` säger "hur dyrt det känns att förlora ett liv", vilket låter bredare än det är. |
+| 17 | **Försiktighet rör bara synen.** Talet sänker försprånget som en syn får (`inertia`), och når inget annat: inte `skicka`, inte `slå`, inte höjningens storlek och inte påståendet. En försiktig spelare synar mindre men bär, skickar och höjer som en orädd. | Att vi bestämmer om den ska gälla något mer än synen | Inget. `inertia()` läses i `decide_call`, `decide_response` och `decide_lap_end`, och ingen annanstans. Kommentaren i profilprovet i `styrfiler.md` säger "hur dyrt det känns att förlora ett liv", vilket låter bredare än det är. |
+| 18 | **Får `taktikregler` hänvisa till `spelare_kvar` redan nu?** Eller ska det vänta tills fler än fem spelare kan mötas? | Ett beslut, ingen kod i dag | Inget. Ingen taktikregel använder `spelare_kvar`, och underlaget har det inte. |
+| 19 | **Ska `spelregler:` vara en daterad etikett eller en hash av regeltexten?** En daterad etikett säger när texten lästes, en hash säger vilken text det var. | Ett beslut om vad etiketten ska betyda | Daterad etikett i alla åtta taktikfilerna (`meier-2026-12`). |
 
 ## Inte nu
 
-Punkter som vi medvetet skjuter upp.
+Punkter som vi medvetet skjuter upp eller väljer bort.
 
 Ordningen i historiken. Bedömaren ser summor, inte i vilken ordning sakerna
 hände, så en motståndare som bluffade tidigt och skärpte sig sent ser likadan ut
@@ -197,6 +199,20 @@ avslöjandena i stället för hela serien — men det är ett **fönster**, inte
 ordning: inom fönstret väger allt fortfarande lika. Att väga in *ändrat* beteende,
 alltså att en spelare skärpte sig efter att ha blivit tagen, kräver att sakerna
 vägs efter när de hände. Det är fortfarande för svårt.
+
+Från [styrfiler.md](styrfiler.md), avsnitt 13:
+
+- **Uttrycksspråk i filen.** Formler stannar i koden tills en andra formel
+  behövs. Se [styrfiler.md](styrfiler.md) avsnitt 1.
+- **`nära` som spelrum.** Taktikens rekommendation plus drag inom en marginal,
+  uppskjutet tills `visa` och `följ` är mätta. Se [styrfiler.md](styrfiler.md)
+  avsnitt 11.
+- **Villkor på fler saker i taktikreglerna**: antal spelare kvar, och om den som
+  satte påståendet tittade. Underlaget är förberett för dem, se
+  [styrfiler.md](styrfiler.md) avsnitt 6.
+- **Tabellvy ur filen.** Valt bort: den visar förstahandsvalet före slumpen,
+  inte vad spelaren gör, och ledde till samma misstag som en gång gjorde att
+  slå-värdet lästes fel.
 
 **Motståndarens liv väger alltid lika mycket.** `annans_liv_vikt` är ett fast tal
 per taktik, men det rätta talet beror på bordet. En rimlig bild är min andel av

@@ -1,6 +1,6 @@
-# Styrfiler för Meier-simulatorn — förslag version 4
+# Styrfiler för Meier-simulatorn
 
-**Status:** beslutad form. Byggs enligt avsnitt 14. Ersätter version 2.
+**Status:** beslutad form, införd. Avsnitt 14 visar vad som byggdes.
 
 ## 1. Utgångspunkt
 
@@ -454,14 +454,7 @@ avgöra för ett enskilt drag, eftersom ingen vet vad som hade hänt annars.
 
 ## 13. Medvetet uppskjutet
 
-- **Uttrycksspråk i filen.** Formler stannar i koden tills en andra formel
-  behövs.
-- **`nära`.** Se avsnitt 11.
-- **Tabellvy ur filen.** Stryks. Den visar förstahandsvalet före slumpen, inte
-  vad spelaren gör, och inbjuder till samma misstag som en gång gjorde att
-  slå-värdet lästes fel.
-- **Villkor på fler saker** (antal spelare kvar, om den som påstod tittade).
-  Omfånget i avsnitt 9 är förberett för dem.
+Står i [att-gora.md](att-gora.md), under **Inte nu**.
 
 ## 14. Vad som byggs nu
 
@@ -544,6 +537,5 @@ eftersom `ingen` är standard.
 
 ## 17. Öppna frågor
 
-1. Ska `taktikregler` få hänvisa till `spelare_kvar` redan nu, eller vänta
-   tills fler än fem spelare kan mötas?
-2. Ska `spelregler:` vara en daterad etikett eller en hash av regeltexten?
+Står i [att-gora.md](att-gora.md), under **Förslag att titta på**, punkt 18
+och 19.
