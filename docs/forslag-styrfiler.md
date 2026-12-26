@@ -163,7 +163,7 @@ andra    = (1 - synchans) ** (svar_kvar - 1)      # alla utom den som satte pås
 p_falskt, p_sant = (1, 1 - andra)                 # om den spelaren tittade
                    (1 - (1 - synchans) * andra)   # annars, båda grenarna
 p_*      = synchans + förutseende * (p_* - synchans)  # 0 = platsen syns inte, 1 = fullt ut
-svaj     = likformig(-1, 1) * oförutsägbarhet * svaj_i_liv      # en dragning per beslut
+svaj     = likformig(-1, 1) * oförutsägbarhet * svaj_i_liv      # en dragning per svar
 ```
 
 De tre svaren värderas som spelarens eget förväntade livsöverskott:
@@ -172,15 +172,16 @@ De tre svaren värderas som spelarens eget förväntade livsöverskott:
 syna    = q * l_win - (1 - q) * l_lose + försprång + svaj
 skicka  = p_sant * (1 - vinstchans) * l_lose * annans_liv_vikt
         - p_falskt * vinstchans * l_win
-        - svaj
+        + svaj
 slå     = hållvärdet för den höjning som slå-valet avser       + svaj
 ```
 
 Tre saker som är lätta att få fel, och som därför står uttryckligen:
 
-1. **Svajet är en enda dragning per beslut.** Samma tal läggs på `syna` och
-   `slå` och dras av från `skicka`. Drar man tre olika blir spelaren mer
-   slumpmässig än i dag.
+1. **Svajet är en egen dragning per svar, och läggs alltid till.** Varje svar
+   drar sitt eget tal ur samma fördelning. Ett gemensamt tal kan bara flytta
+   hela fältet uppåt eller nedåt, aldrig avgöra mellan två svar; med ett tal var
+   kan svajet lyfta ett nästan lika bra svar förbi det bästa, vilket det än är.
 2. **Höjningen som `slå` värderas mot följer `bluffkliv`.** Med `minsta` värderas
    slå alltid mot den minsta lagliga höjningen, med `tärning` mot ett tärningslikt
    påstående. Det påverkar både värdet av att slå och påståendet spelaren sedan
@@ -520,7 +521,12 @@ eftersom `ingen` är standard.
    värderingen som fanns innan platsen byggdes; ett betyder att platsen syns
    fullt ut. **Alla taktikfiler står på 0**, så formeln räknar ingen plats i dag.
    Platsen finns kvar i underlaget och kan fortfarande användas i en taktikregel.
-9. `synförsprång_per_försiktighet` tas bort (2026-11-28). Försprånget är nu
+9. Svajet dras en gång per svar (2026-11-28), inte en gång per beslut. Förut
+   fick `syna` och `slå` samma tal och `skicka` samma tal med omvänt tecken, så
+   svajet kunde aldrig avgöra mellan just syna och slå. Storleken är oförändrad.
+   **Alla spelare med oförutsägbarhet över 0 spelar lite annorlunda**, så serier
+   före och efter går inte att jämföra.
+10. `synförsprång_per_försiktighet` tas bort (2026-11-28). Försprånget är nu
    `synförsprång * (1 - försiktighet)`: hela talet vid försiktighet 0, inget vid
    1. Profilen säger hur mycket, taktiken vad fullt utslag betyder — samma
    uppdelning som `oförutsägbarhet` och `svaj_i_liv`. `synförsprång` är därför
