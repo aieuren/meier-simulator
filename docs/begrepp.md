@@ -77,7 +77,7 @@ här står bara termen och en rad om vad den är.
 | Slå | Att skaka en ny bägare. |
 | Spelarnamn (`spelarnamn`) | Spelarens namn i profilfilen. Filnamnet är nyckeln, namnet är det som syns. |
 | Speltaktik (`tactic`) | Hur spelaren väljer drag: formeln bor i koden, talen och reglerna i taktikfilen. |
-| Statistiktilltro (`statistics_trust`) | Parametern som styr hur mycket sannolikheter får väga. |
+| Statistiktilltro (`statistics_trust`) | Hur mycket tärningarna väger mot bordets bild: 1 bara tärningarna, 0 bara bilden. |
 | Svar (`response`) | Det spelaren svarar på ett påstående med: syna, skicka vidare eller slå. |
 | Syna (`decide_call`) | Att ifrågasätta påståendet; den som har fel tappar liv. |
 | Synförsprång (`synförsprång`) | Synens största försprång i liv, vid försiktighet 0. Försiktigheten skalar det. |

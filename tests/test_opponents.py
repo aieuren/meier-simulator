@@ -285,32 +285,32 @@ def test_caution_guess_reads_who_calls_more_than_the_table():
     assert tracker.caution_guess("okand") is None
 
 
-def test_statistics_trust_guess_sees_whether_she_folds_the_strong_claims():
-    """En som lägger sig för de starka påståendena räknar; en som synar dem gör det inte."""
-    räknande = OpponentTracker()
-    _svar(räknande, "räknande", synar=4, passar=0, claim=41)   # lågt band
-    _svar(räknande, "räknande", synar=0, passar=4, claim=21)   # högsta bandet
-    chansare = OpponentTracker()
-    _svar(chansare, "chansare", synar=4, passar=0, claim=41)
-    _svar(chansare, "chansare", synar=4, passar=0, claim=21)
+def test_statistics_trust_guess_sees_whether_she_follows_the_dice():
+    """En som synar de starka påståendena följer tärningarna; en som lägger sig går på bordet."""
+    tärningarna = OpponentTracker()
+    _svar(tärningarna, "tärningarna", synar=4, passar=0, claim=41)   # lågt band
+    _svar(tärningarna, "tärningarna", synar=4, passar=0, claim=21)   # högsta bandet
+    bordet = OpponentTracker()
+    _svar(bordet, "bordet", synar=4, passar=0, claim=41)
+    _svar(bordet, "bordet", synar=0, passar=4, claim=21)
 
-    assert räknande.statistics_trust_guess("räknande") > 0.5
-    assert chansare.statistics_trust_guess("chansare") == 0.0
+    assert tärningarna.statistics_trust_guess("tärningarna") == 1.0
+    assert bordet.statistics_trust_guess("bordet") == 0.0
 
 
 def test_statistics_trust_guess_measures_against_the_dice():
     """Gissningen mäts mot vad tärningarna säger, inte mot bordets vanor.
 
     Tärningarna säger att ett starkt påstående är falskt i drygt åtta fall av
-    tio. Den som synar ett av åtta ligger långt under det och räknar; den som
-    synar alla följer tärningarna och räknar inte alls.
+    tio. Den som synar ett av åtta ligger långt under det och går på bordet; den
+    som synar alla ligger över och följer tärningarna fullt ut.
     """
     tracker = OpponentTracker()
-    _svar(tracker, "räknande", synar=1, passar=7, claim=21)
-    _svar(tracker, "känsla", synar=8, passar=0, claim=21)
+    _svar(tracker, "följer", synar=8, passar=0, claim=21)
+    _svar(tracker, "bordet", synar=1, passar=7, claim=21)
 
-    assert tracker.statistics_trust_guess("räknande") > 0.8
-    assert tracker.statistics_trust_guess("känsla") == 0.0
+    assert tracker.statistics_trust_guess("följer") == 1.0
+    assert tracker.statistics_trust_guess("bordet") < 0.2
 
 
 def test_statistics_trust_guess_keeps_quiet_until_the_strong_claims_are_seen():

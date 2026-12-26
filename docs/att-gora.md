@@ -185,6 +185,7 @@ punkt 9 kräver en kanal som simulatorn inte har.
 | 17 | **Försiktighet rör bara synen.** Talet sänker försprånget som en syn får (`inertia`), och når inget annat: inte `skicka`, inte `slå`, inte höjningens storlek och inte påståendet. En försiktig spelare synar mindre men bär, skickar och höjer som en orädd. | Att vi bestämmer om den ska gälla något mer än synen | Inget. `inertia()` läses i `decide_call`, `decide_response` och `decide_lap_end`, och ingen annanstans. Kommentaren i profilprovet i `styrfiler.md` säger "hur dyrt det känns att förlora ett liv", vilket låter bredare än det är. |
 | 18 | **Får `taktikregler` hänvisa till `spelare_kvar` redan nu?** Eller ska det vänta tills fler än fem spelare kan mötas? | Ett beslut, ingen kod i dag | Inget. Ingen taktikregel använder `spelare_kvar`, och underlaget har det inte. |
 | 19 | **Ska `spelregler:` vara en daterad etikett eller en hash av regeltexten?** En daterad etikett säger när texten lästes, en hash säger vilken text det var. | Ett beslut om vad etiketten ska betyda | Daterad etikett i alla åtta taktikfilerna (`meier-2026-12`). |
+| 20 | **Statistiktilltro överlappar motståndarprofilering.** Båda talen styr hur mycket bilden av motståndaren väger mot tärningarna. | Talen får var sin uppgift: statistiktilltro väger tärningarna mot bordets erfarenhet, motståndarprofilering väger in den enskilda motståndaren ovanpå | Inget. `BasePolicy.belief` väger ihop allt med ett tal. |
 
 ## Inte nu
 

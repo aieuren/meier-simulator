@@ -71,7 +71,7 @@ TABLES: dict[str, dict[str, Any]] = {
             ("uses_llm", "bool", "spelaren använder en LLM"),
             ("won", "bool", "spelaren vann matchen"),
             ("caution", "float", "förmåga: försiktighet 0–1"),
-            ("statistics_trust", "float", "förmåga: hur mycket påståendenivån vägs in"),
+            ("statistics_trust", "float", "förmåga: hur mycket tärningarna vägs in framför bordets bild"),
             ("unpredictability", "float", "förmåga: hur mycket dragen varieras"),
             ("opponent_profiling", "float", "förmåga: hur mycket motståndarbilden får styra"),
             ("forutseende", "float", "taktik: hur mycket av platsen som vägs in i passet"),

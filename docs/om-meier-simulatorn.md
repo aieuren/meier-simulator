@@ -140,8 +140,8 @@ går från 0 till 1.
 
 - `caution` – försiktighet: hur gärna spelaren undviker risk. Hög försiktighet
   ger färre synar
-- `statistics_trust` – statistiktilltro: hur mycket spelaren styr sina beslut av
-  sannolikheter
+- `statistics_trust` – statistiktilltro: hur mycket spelaren litar på
+  tärningarna framför bordets bild
 - `unpredictability` – oförutsägbarhet: hur mycket spelaren varierar sitt spel
   för att vara svår att genomskåda
 - `opponent_profiling` – motståndarprofilering: hur mycket spelaren låter information om andras
@@ -179,8 +179,9 @@ Berit har exakt samma parametrar som Axel. Skillnaden mellan dem är bara
 beslutsmotorn, regler mot LLM. Varje spelare har sin egen profil, även när talen
 sammanfaller med en annans: profilen hör till rollen, inte till siffrorna.
 Cecilia, David och Elsa lyfter en dimension var, och alla tre använder en
-motståndarbild. David väger den tyngst (0,8 mot 0,5), eftersom profileringen bara
-biter genom statistiktilltron och han är den som räknar mest.
+motståndarbild. David väger den tyngst (0,8 mot 0,5). Profileringen biter bara genom
+statistiktilltron: ju mer spelaren litar på tärningarna, desto mindre hörs
+bilden. Han har den högsta tilltron, så hos honom hörs bilden svagast.
 
 Kravet på Axel är att taktiken inte innehåller någon LLM. Han lär sig
 inget om motståndarna under matchens gång och anpassar sig inte efter dem.

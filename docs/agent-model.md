@@ -62,7 +62,7 @@ Agent = LLM som spelar en person (caution, statistics, unpredictability, reading
 | Parameter | Intervall | Betydelse |
 |---|---:|---|
 | `caution` | 0–1 | Hur gärna agenten undviker risk. Hög försiktighet höjer tröskeln för att syna |
-| `statistics_trust` | 0–1 | Hur mycket sannolikheterna får styra tron. Noll ger en enda fast tro |
+| `statistics_trust` | 0–1 | Hur mycket tärningarna väger mot bordets bild. Ett ger bara tärningarna, noll bara bilden |
 | `unpredictability` | 0–1 | Hur mycket agenten varierar sitt spel för att vara svår att genomskåda |
 | `opponent_profiling` | 0–1 | Hur mycket motståndarnas tidigare beteende får styra |
 
@@ -360,7 +360,7 @@ klivet `None`, för där finns inget att bedöma.
 Spelaren väger klivet enligt fyra tal i taktiken:
 
 ```
-q = statistik * motståndarbild + (1 - statistik) * tärningarna
+q = statistik * tärningarna + (1 - statistik) * motståndarbild
 q = klivvikt * klivkurva(kliv) + (1 - klivvikt) * q
 ```
 
