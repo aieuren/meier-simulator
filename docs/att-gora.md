@@ -103,6 +103,24 @@ Så här blev det:
 Kvar som egen punkt: kunskapen når inte valet att titta eller inte titta
 (punkt 15).
 
+### Punkt 21: byggd 2026-11-26, när statistiktilltron vände
+
+`_statistics_trust_words` och `profile_text` säger nu "litar på bordet" i den
+låga ändan och "räknar hårt på tärningarna" i den höga. Axeln är tärningarna mot
+bordet, inte förnuft mot känsla. LLM-prompten följer med, så en spelare med låg
+tilltro får höra att hen ska gå på vad bordet visat i stället för på magkänsla.
+
+På samma gång rättades avsnitt 6.04 i `agent-model.md`. Det påstod fortfarande
+att gissningen mätte `1 − synfrekvens/tärningarnas` och att den låg 0,1 för högt;
+båda var fel efter vändningen. De två mätta intervallen som stod där gällde den
+gamla riktningen och är borttagna; serierna får mätas igen.
+
+### Punkt 22: byggd 2026-11-26
+
+`styrfiler.md` §7 säger "Fem av de fjorton profilerna" och namnger ordningen på
+tuplarna. Talen stämde; antalet gjorde det inte. De nio övriga hänvisas till
+`profiler/`.
+
 ## Beslutat, inte byggt
 
 - **Profil = parametrar + speltaktik.** Profilen gäller hela matchen och hela
@@ -186,8 +204,8 @@ punkt 9 kräver en kanal som simulatorn inte har.
 | 18 | **Får `taktikregler` hänvisa till `spelare_kvar` redan nu?** Eller ska det vänta tills fler än fem spelare kan mötas? | Ett beslut, ingen kod i dag | Inget. Ingen taktikregel använder `spelare_kvar`, och underlaget har det inte. |
 | 19 | **Ska `spelregler:` vara en daterad etikett eller en hash av regeltexten?** En daterad etikett säger när texten lästes, en hash säger vilken text det var. | Ett beslut om vad etiketten ska betyda | Daterad etikett i alla åtta taktikfilerna (`meier-2026-12`). |
 | 20 | **Statistiktilltro överlappar motståndarprofilering.** Båda talen styr hur mycket bilden av motståndaren väger mot tärningarna. | Talen får var sin uppgift: statistiktilltro väger tärningarna mot bordets erfarenhet, motståndarprofilering väger in den enskilda motståndaren ovanpå | Inget. `BasePolicy.belief` väger ihop allt med ett tal. |
-| 21 | **Ordet för låg statistiktilltro säger känsla, inte bord.** Låg tilltro betyder numera att spelaren går på bordets bild, men bandet i `_statistics_trust_words` säger "spelar på känsla". Samma ord går in i LLM-prompten genom `profile_text`. | Att orden talar om bordet i stället för känslan, i både ordlistan och prompten | Inget. David får raden "spelar på känsla ... bedömer motståndarna noga". |
-| 22 | **`styrfiler.md` §7 säger "De fem profilerna i dag"** och listar fem tuplar. Registret har fjorton. | Att raden säger vad den menar, eller att listan fylls på ur registret | Inget. Talen i listan stämmer med filerna; antalet gör det inte. |
+| 21 | **Ordet för låg statistiktilltro säger känsla, inte bord.** Låg tilltro betyder numera att spelaren går på bordets bild, men bandet i `_statistics_trust_words` säger "spelar på känsla". Samma ord går in i LLM-prompten genom `profile_text`. | Att orden talar om bordet i stället för känslan, i både ordlistan och prompten | **Byggd 2026-11-26**: orden talar om bordet och tärningarna, i både ordlistan och prompten. Se ovan. |
+| 22 | **`styrfiler.md` §7 säger "De fem profilerna i dag"** och listar fem tuplar. Registret har fjorton. | Att raden säger vad den menar, eller att listan fylls på ur registret | **Byggd 2026-11-26**: raden säger fem av fjorton och namnger ordningen på tuplarna. Se ovan. |
 | 23 | **Låt flera spelare dela profil, som de redan kan dela speltaktik.** En spelare blir då ett namn som pekar på en profil och en speltaktik. Samma profil kan prövas med olika taktiker, och tvärtom. | Att de fyra talen får egna filer som spelarna pekar på, och att "profil" bara betyder de fyra talen, inte talen plus speltaktiken. Profilens namn ska inte skickas till LLM:en, så att den inte spelar en karikatyr | Inget. Varje spelare har sina egna fyra tal i sin fil, och `begrepp.md` räknar speltaktiken till profilen. |
 
 ## Inte nu
