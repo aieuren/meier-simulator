@@ -260,7 +260,7 @@ def make_players(keys, *, llm_factory=None, reader_factory=None, profiles=None):
             weight=profile.params.opponent_profiling,
             factory=reader_factory,
             owner=player.name,
-            minne=profile.taktik.minne,
+            minne=profile.params.minne,
         )
         players.append(player)
     return players, tracker

@@ -20,6 +20,11 @@ Profilen beskriver grundläggande egenskaper i hur spelaren spelar vid bordet. D
 - **Motståndarprofilering:** hur mycket bilden av en motståndare får påverka.
 - **Statistiktilltro:** hur mycket hen litar på tärningarnas odds framför det som hänt vid bordet.
 
+Den har också två förmågor. De följer med personen även när hen byter speltaktik:
+
+- **Förutseende:** hur mycket hen tänker på vilka som sitter efter.
+- **Minne:** hur långt tillbaka hen minns vad andra avslöjats med.
+
 ### Speltaktik
 
 Speltaktiken säger hur spelaren väger sina svar. Den har tre delar.
@@ -35,10 +40,8 @@ Speltaktiken säger hur spelaren väger sina svar. Den har tre delar.
 - **Synlust:** hur mycket extra en syn är värd för hen.
 - **Svaj:** hur mycket slumpen som mest kan rubba uträkningen.
 - **Höja utan att titta:** hur ofta hen som mest låter bli att titta på tärningarna.
-- **Förutseende:** hur mycket hen tänker på vilka som sitter efter.
 - **Sätt att bluffa:** om hen höjer så lite som möjligt eller efter vad som är troligt.
 - **Misstro mot små höjningar:** hur mycket höjningens storlek får avslöja en bluff.
-- **Minne:** hur långt tillbaka hen minns vad andra avslöjats med.
 
 #### Taktikregler
 
@@ -104,6 +107,37 @@ Sådant hen alltid gör i vissa lägen, utan att räkna.
 | 0 | 54 | 65 |
 | 0,5 | 61 | 64 |
 | 1 | 63 | 63 |
+
+## Profil-värde: förutseende
+
+**Betydelse:** Hur mycket spelaren tänker på vilka som sitter efter, innan hen skickar vidare. Anges från 0 till 1.
+
+**Varför den finns:** Den som skickar vidare tar över ansvaret för påståendet. Hur farligt det är beror på vilka som får bägaren sedan. Farligast är att sitta sist i varvet, för då går bägaren tillbaka till den som sa påståendet. Har den spelaren tittat vet hen om det är sant, och synar om det är falskt. Vissa spelare tänker på det, andra inte.
+
+**Vad den påverkar:** Bara värdet av att skicka vidare. Med 0 är det värt lika mycket var man än sitter. Ju högre förutseende, desto mer räknar spelaren med vilka som sitter efter och desto mer sällan skickar hen vidare när det är farligt.
+
+**Exempel:** Tre spelare sitter sist i varvet när påståendet är 62, och den som sa det har tittat. De har i övrigt samma tal.
+
+| Förutseende | Skicka vidare är värt (liv) | Spelaren |
+| --: | --: | --- |
+| 0 | −0,09 | skickar vidare |
+| 0,25 | −0,20 | synar |
+| 0,5 | −0,31 | synar |
+
+## Profil-värde: minne
+
+**Betydelse:** Hur långt tillbaka spelaren minns vad varje motståndare har avslöjats med. Anges i antal, så minne=20 betyder de 20 senaste gångerna någon synade och tärningarna visades. Utelämnas det minns spelaren hela serien.
+
+**Varför den finns:** Folk ändrar sig. Den som bluffade mycket i början av kvällen kan spela ärligt nu. Med kort minne märker spelaren det snabbare, men har mindre att gå på och kan luras av några enstaka händelser. Med långt minne blir bilden stadigare, men trögare.
+
+**Vad den påverkar:** Bilden av hur ofta en motståndare bluffar, och därmed när spelaren synar hen. Hur ofta motståndaren själv synar minns spelaren alltid för hela serien. Är motståndarprofilering=0 eller statistiktilltro=1 används inte bilden, och då spelar minnet ingen roll.
+
+**Exempel:** En motståndare har avslöjats 30 gånger. Av de första 20 var 3 bluffar, av de senaste 10 var 8 det.
+
+| minne | Spelaren har sett | Ser ut som |
+| --- | --: | --- |
+| hela serien | 11 bluffar av 30 (37 %) | bluffar ibland |
+| 10 | 8 bluffar av 10 (80 %) | bluffar nästan jämt |
 
 ## Antaganden: synrisk_lägst och synrisk_högst
 
@@ -198,22 +232,6 @@ Vid 66 är synen klart bäst, och då synar alla tre varje gång.
 | 0,2 | 1 gång av 10 |
 | 0,5 | 1 gång av 4 |
 
-## Beteende-attribut: förutseende
-
-**Betydelse:** Hur mycket spelaren tänker på vilka som sitter efter, innan hen skickar vidare. Anges från 0 till 1.
-
-**Varför den finns:** Den som skickar vidare tar över ansvaret för påståendet. Hur farligt det är beror på vilka som får bägaren sedan. Farligast är att sitta sist i varvet, för då går bägaren tillbaka till den som sa påståendet. Har den spelaren tittat vet hen om det är sant, och synar om det är falskt. Vissa spelare tänker på det, andra inte.
-
-**Vad den påverkar:** Bara värdet av att skicka vidare. Med 0 är det värt lika mycket var man än sitter. Ju högre förutseende, desto mer räknar spelaren med vilka som sitter efter och desto mer sällan skickar hen vidare när det är farligt.
-
-**Exempel:** Tre spelare sitter sist i varvet när påståendet är 62, och den som sa det har tittat. De har i övrigt samma tal.
-
-| Förutseende | Skicka vidare är värt (liv) | Spelaren |
-| --: | --: | --- |
-| 0 | −0,09 | skickar vidare |
-| 0,25 | −0,20 | synar |
-| 0,5 | −0,31 | synar |
-
 ## Beteende-attribut: bluffkliv
 
 **Betydelse:** Hur spelaren höjer när hen måste bluffa. Det är inget tal utan ett val mellan två sätt: minsta eller tärning.
@@ -246,21 +264,6 @@ Vid 66 är synen klart bäst, och då synar alla tre varje gång.
 | från 52 | 5 | 47 % | skickar vidare |
 
 Med klivvikt=0 tror spelaren 58 % oavsett höjningens storlek, och synar alla tre.
-
-## Speltaktik: minne
-
-**Betydelse:** Hur långt tillbaka spelaren minns vad varje motståndare har avslöjats med. Anges i antal, så minne=20 betyder de 20 senaste gångerna någon synade och tärningarna visades. Utelämnas det minns spelaren hela serien.
-
-**Varför den finns:** Folk ändrar sig. Den som bluffade mycket i början av kvällen kan spela ärligt nu. Med kort minne märker spelaren det snabbare, men har mindre att gå på och kan luras av några enstaka händelser. Med långt minne blir bilden stadigare, men trögare.
-
-**Vad den påverkar:** Bilden av hur ofta en motståndare bluffar, och därmed när spelaren synar hen. Hur ofta motståndaren själv synar minns spelaren alltid för hela serien. Är motståndarprofilering=0 eller statistiktilltro=1 används inte bilden, och då spelar minnet ingen roll.
-
-**Exempel:** En motståndare har avslöjats 30 gånger. Av de första 20 var 3 bluffar, av de senaste 10 var 8 det.
-
-| minne | Spelaren har sett | Ser ut som |
-| --- | --: | --- |
-| hela serien | 11 bluffar av 30 (37 %) | bluffar ibland |
-| 10 | 8 bluffar av 10 (80 %) | bluffar nästan jämt |
 
 ## Speltaktik: taktikregler
 

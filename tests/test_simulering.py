@@ -53,9 +53,11 @@ def test_en_rad_per_simulering_med_profil_och_vinster():
         assert len(namn) == 5
         assert [s["roll"] for s in row["spelare"]] == simulering.bordet()
         for s in row["spelare"]:
-            # Profilen: de fyra talen och taktikens namn.
-            assert set(s["params"]) == set(slump.TAL)
-            assert all(0.0 <= v <= 1.0 for v in s["params"].values())
+            # Profilen: de fyra talen, förmågorna och taktikens namn.
+            assert set(s["params"]) == set(slump.TAL) | {"förutseende"}
+            assert all(
+                0.0 <= v <= 1.0 for v in s["params"].values() if v is not None
+            )
             assert s["taktik"]
             assert s["matcher"] == 2
             # Slumpspelarna är dragna, Axel är registrets fasta profil.

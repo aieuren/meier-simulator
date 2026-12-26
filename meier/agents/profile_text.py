@@ -102,6 +102,26 @@ _UNPREDICTABILITY_DO = {
 }
 
 
+def _memory_line(minne: int | None) -> str:
+    """Minnet som en rad, när det är kortat. Annars tom sträng."""
+    if minne is None:
+        return ""
+    return (
+        f"- Minne: du minns de senaste {minne} avslöjade påståendena om varje "
+        "motståndare, inte hela kvällen.\n"
+    )
+
+
+def _lookahead_line(förutseende: float) -> str:
+    """Förutseendet som en rad, när det används. Annars tom sträng."""
+    if förutseende <= 0.0:
+        return ""
+    return (
+        f"- Framförhållning: du väger in {_scale(förutseende)} av 100 av vad "
+        "platsen betyder — vem som sitter efter, och vad den vet.\n"
+    )
+
+
 def describe(params: AgentParams) -> str:
     """Beskriv spelarens sätt att spela: hur hen är, och vad hen gör."""
     caution = _level(params.caution)
@@ -116,6 +136,8 @@ def describe(params: AgentParams) -> str:
         f"({_scale(params.unpredictability)} av 100). {_UNPREDICTABILITY[unpredictability]}\n"
         f"- Motståndarprofilering: {profiling} ({_scale(params.opponent_profiling)} av 100). "
         f"{_OPPONENT_PROFILING[profiling]}\n"
+        f"{_memory_line(params.minne)}"
+        f"{_lookahead_line(params.förutseende)}"
         "\n"
         "SÅ SPELAR DU\n"
         f"- Syna: {_CAUTION_DO[caution]}\n"

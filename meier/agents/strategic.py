@@ -87,7 +87,7 @@ class StrategicAgent(Agent):
             weight=params.opponent_profiling,
             llm=llm,
             owner=role.name,
-            minne=taktik.minne if taktik else None,
+            minne=params.minne,
         )
         #: Senaste profilen per motståndare, för insyn i loggen.
         self.profiles: dict[str, OpponentProfile] = {}

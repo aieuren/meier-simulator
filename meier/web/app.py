@@ -336,6 +336,8 @@ def list_roles() -> dict:
                     "statistics_trust": p.params.statistics_trust,
                     "unpredictability": p.params.unpredictability,
                     "opponent_profiling": p.params.opponent_profiling,
+                    "förutseende": p.params.förutseende,
+                    "minne": p.params.minne,
                 },
                 "style_text": describe_params(
                     p.params.caution,

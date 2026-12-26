@@ -134,12 +134,16 @@ function playerCard(r) {
   div.className = "player-card" + (on ? "" : " off");
   div.dataset.key = r.key;
   const p = r.params || {};
-  const numbers = [
+  const tal = [
     `försiktighet ${Math.round((p.caution ?? 0) * 100)} %`,
     `statistiktilltro ${Math.round((p.statistics_trust ?? 0) * 100)} %`,
     `oförutsägbarhet ${Math.round((p.unpredictability ?? 0) * 100)} %`,
     `motståndarprofilering ${Math.round((p.opponent_profiling ?? 0) * 100)} %`,
-  ].join(" · ");
+  ];
+  // Förmågorna står bara med när de inte är standard: de hör till få spelare.
+  if (p.förutseende) tal.push(`förutseende ${Math.round(p.förutseende * 100)} %`);
+  if (p.minne) tal.push(`minne ${p.minne} avslöjanden`);
+  const numbers = tal.join(" · ");
   const style = r.style_text || numbers;
   const kind = r.uses_llm ? "" : " · basmodell utan LLM";
   // En slumpspelare har ingen fast profil: talen nedan är mallen, inte profilen.

@@ -60,6 +60,9 @@ def test_profilerna_kommer_ur_filerna():
         assert profil.params.statistics_trust == data["params"]["statistics_trust"]
         assert profil.params.unpredictability == data["params"]["unpredictability"]
         assert profil.params.opponent_profiling == data["params"]["opponent_profiling"]
+        # Förmågorna hör också till profilen, och standard är "inget" och "allt".
+        assert profil.params.förutseende == data["params"].get("förutseende", 0.0)
+        assert profil.params.minne == data["params"].get("minne")
         assert profil.taktik.namn == data["taktik"]
     assert ROSTER["axel"].uses_llm is False
     assert ROSTER["berit"].uses_llm is True
@@ -416,19 +419,21 @@ def test_varje_tal_har_en_mening():
     assert rad["annans_liv_vikt"]["visas"] == "50 %"
 
 
-def test_minne_lases_ur_filen(tmp_path):
+def test_minne_lases_ur_profilen(tmp_path):
     """``minne`` är ett antal avslöjade påståenden, inte en andel."""
-    assert _taktik(tmp_path, "namn: prov\nminne: 12\n").minne == 12
+    data = _profil(tmp_path, f"spelarnamn: X\nprofil:\n{PROFILTAL}  minne: 12\n")
+    assert data["params"]["minne"] == 12
 
 
 def test_utan_minne_minns_hela_serien(tmp_path):
-    assert _taktik(tmp_path, "namn: prov\n").minne is None
+    data = _profil(tmp_path, f"spelarnamn: X\nprofil:\n{PROFILTAL}")
+    assert "minne" not in data["params"]
 
 
 @pytest.mark.parametrize("varde", ["0", "-3", "2.5", "tolv", "true"])
 def test_minne_maste_vara_ett_heltal_over_noll(tmp_path, varde):
-    with pytest.raises(TaktikFel):
-        _taktik(tmp_path, f"namn: prov\nminne: {varde}\n")
+    with pytest.raises(TaktikFel, match="minne"):
+        _profil(tmp_path, f"spelarnamn: X\nprofil:\n{PROFILTAL}  minne: {varde}\n")
 
 
 def test_taktikregeln_kan_lasa_om_paståendet_var_spelarens_eget(tmp_path):
@@ -552,10 +557,14 @@ def test_dokumentets_namn_ar_kodens_underlag():
     assert not påhittade, f"dokumentet lovar namn koden inte har: {sorted(påhittade)}"
 
 
+@pytest.mark.parametrize("nyckel", ["minne", "förutseende"])
+def test_taktikfilen_ager_inte_formedlorna(tmp_path, nyckel):
+    """Minnet och förutseendet är förmågor: de står i profilen, inte i taktiken."""
+    with pytest.raises(TaktikFel, match="okända nycklar"):
+        _taktik(tmp_path, f"namn: prov\n{nyckel}: 1\n")
+
+
 def test_forutseende_utanfor_skalan_faller(tmp_path):
-    text = (
-        "namn: X\nbeteende:\n"
-        "  förutseende: 1.5\n"
-    )
+    text = f"spelarnamn: X\nprofil:\n{PROFILTAL}  förutseende: 1.5\n"
     with pytest.raises(TaktikFel, match="förutseende"):
-        _taktik(tmp_path, text)
+        _profil(tmp_path, text)

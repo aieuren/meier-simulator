@@ -1,4 +1,4 @@
-"""De sju speltaktikerna: att de går att läsa och att de skiljer sig.
+"""De sex speltaktikerna: att de går att läsa och att de skiljer sig.
 
 Proven mäter inte spel. De ser till att en fil är läsbar, att två taktiker inte
 är samma taktik i förklädnad, och att en LLM-spelare får olika text beroende på
@@ -43,20 +43,16 @@ def test_de_fyra_nya_skiljer_sig_fran_bastaktiken():
 
 
 def test_ingen_taktik_ar_en_kopia_av_en_annan():
-    """Två taktiker är samma taktik bara om talen, flaggan och minnet är lika.
+    """Två taktiker är samma taktik bara om talen och flaggan är lika.
 
     ``listig`` har ``beräknande``s tal med flit: den skiljer sig i flaggan, och
-    det är hela poängen med paret Helge/Inga. ``färskt`` skiljer sig i minnet,
-    och det är hela poängen med paret David/Johan.
+    det är hela poängen med paret Helge/Inga. Minnet kan inte längre skilja två
+    taktiker åt, för det ligger i profilen.
     """
     sedda: dict[tuple, str] = {}
     for path in FILER:
         taktik = ladda_taktik(path)
-        nyckel = (
-            tuple(sorted(_tal(taktik).items())),
-            taktik.bluffkliv,
-            taktik.minne,
-        )
+        nyckel = (tuple(sorted(_tal(taktik).items())), taktik.bluffkliv)
         assert nyckel not in sedda, f"{path.stem} är samma taktik som {sedda[nyckel]}"
         sedda[nyckel] = path.stem
 
@@ -68,20 +64,29 @@ def test_varje_profil_pekar_pa_en_taktik_som_finns():
 
 
 def test_axel_behaller_bastaktiken_och_de_andra_har_egna():
-    """Alla utom Axel har en egen taktik. Filip, Görel och Helge delar en."""
+    """Alla utom Axel har en egen taktik. Två par delar, av egna skäl.
+
+    Filip, Görel och Helge delar ``beräknande``. David och Johan delar
+    ``oberäknelig``: deras skillnad är minnet, och det ligger i profilen.
+    """
     assert ROSTER["axel"].taktik.namn == "default"
     andras = [
         p.taktik.namn for k, p in ROSTER.items() if k != "axel" and not p.slump
     ]
     assert all(namn != "default" for namn in andras), andras
     delade = [namn for namn in set(andras) if andras.count(namn) > 1]
-    assert delade == ["beräknande"], (
-        f"fler spelare delar taktik än Filip, Görel och Helge: {delade}"
+    assert sorted(delade) == ["beräknande", "oberäknelig"], (
+        f"fler spelare delar taktik än Filip, Görel och Helge och paret "
+        f"David/Johan: {sorted(delade)}"
     )
     delare = sorted(
         k for k, p in ROSTER.items() if not p.slump and p.taktik.namn == "beräknande"
     )
     assert delare == ["filip", "görel", "helge"]
+    oberäkneliga = sorted(
+        k for k, p in ROSTER.items() if not p.slump and p.taktik.namn == "oberäknelig"
+    )
+    assert oberäkneliga == ["david", "johan"]
 
 
 def test_inga_ar_helge_med_en_enda_skillnad():
@@ -129,15 +134,14 @@ def test_en_llm_spelare_far_olika_text_for_olika_taktiker():
 def test_johan_ar_david_med_ett_minne():
     """Paret David/Johan mäter minnet och inget annat.
 
-    Samma fyra tal, samma undantag, samma tal i taktiken. Det enda som skiljer är
+    Samma fyra tal och samma taktik. Det enda som skiljer är profilens
     ``minne``, så en serie med båda svarar på vad det är värt att glömma. Paret
     ligger hos David med flit: hans profilering är 0,8, så bilden får styra.
     """
+    from dataclasses import replace
+
     david, johan = ROSTER["david"], ROSTER["johan"]
-    assert david.params == johan.params
-    assert david.taktik.namn != johan.taktik.namn
-    assert _tal(david.taktik) == _tal(johan.taktik)
-    assert david.taktik.taktikregler == johan.taktik.taktikregler
-    assert david.taktik.bluffkliv == johan.taktik.bluffkliv
-    assert david.taktik.minne is None
-    assert johan.taktik.minne == 20
+    assert david.params.minne is None
+    assert johan.params.minne == 20
+    assert replace(johan.params, minne=None) == david.params
+    assert david.taktik == johan.taktik

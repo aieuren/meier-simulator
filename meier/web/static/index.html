@@ -110,13 +110,15 @@
     <section class="card">
       <h2>Profilen</h2>
       <p>
-        Profilen är spelarens inställningar. Den består av fyra parametrar och
-        en speltaktik, och den gäller hela serien: byter du profil gör du det
-        mellan serier, inte mitt i en match.
+        Profilen är spelarens inställningar. Den består av fyra parametrar, två
+        förmågor och en speltaktik, och den gäller hela serien: byter du profil
+        gör du det mellan serier, inte mitt i en match.
       </p>
       <p>
         Parametrarna är tal mellan 0 och 1, och de säger hur spelaren spelar,
-        inte vad spelaren vet. Varje parameter är en egen dimension.
+        inte vad spelaren vet. Varje parameter är en egen dimension. Förmågorna
+        hör till personen och följer med när hen byter speltaktik; minnet anges
+        i antal avslöjade påståenden i stället för som andel.
       </p>
       <table class="stat-table text-tabell">
         <thead>
@@ -146,6 +148,17 @@
             <td>Hur mycket bilden av motståndarna får styra dragen. Noll betyder
               att spelaren inte bedömer någon.</td>
           </tr>
+          <tr>
+            <td>Förutseende</td>
+            <td>Hur mycket spelaren väger in platsen: vilka som sitter efter,
+              och vad den som satte påståendet vet. Noll betyder att bara bordets
+              synchans räknas.</td>
+          </tr>
+          <tr>
+            <td>Minne</td>
+            <td>Hur många avslöjade påståenden bakåt bilden av en motståndare
+              byggs på. Tomt betyder hela serien.</td>
+          </tr>
         </tbody>
       </table>
       <p>
@@ -156,7 +169,7 @@
       </p>
       <p>
         Speltaktiken är profilens andra halva och beskrivs i fliken
-        Speltaktiken. De sex vanliga spelarna har var sin; slumpspelarnas rader
+        Speltaktiken. De tio vanliga spelarna har var sin; slumpspelarnas rader
         nedan är en mall, för de drar om både talen och taktiken när de spelar.
       </p>
       <h3>Spelarnas profiler i dag</h3>

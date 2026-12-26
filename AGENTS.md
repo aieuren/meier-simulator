@@ -712,7 +712,7 @@ link out for detail.
 `antaganden` (beliefs about the table, measurable against the record) and
 `beteende` (the dials of the formula, a matter of taste) — plus the
 `taktikregler` list. `profiler/<nyckel>.yaml` owns name, description, the four
-parameters and the tactic choice. The formula stays in `meier/policy.py`, and
+parameters, the two abilities (`förutseende`, `minne`) and the tactic choice. The formula stays in `meier/policy.py`, and
 that is deliberate: a parser for a single formula costs more than it gives.
 Do not move the formula into the file without a second formula to justify it.
 
@@ -723,7 +723,10 @@ demands identical decisions for every claim; run it whenever you touch the
 formula, the numbers, or the rule list.
 
 The file's keys say what they are (2026-11-27): `namn`, `spelregler`,
-`beskrivning`, `antaganden`, `beteende`, `taktikregler`, `minne`. A rule is
+`beskrivning`, `antaganden`, `beteende`, `taktikregler`. `minne` and
+`förutseende` were tactic keys until 2026-11-26, when they moved to the profile:
+they are abilities, not a way of playing, so a tactic file that writes them is
+now rejected as an unknown key. A rule is
 `om: <villkor>` and `gör: <drag>`, read top to bottom, first match wins. The
 `beteende` block is the only one that holds something besides numbers: the
 `bluffkliv` flag.
@@ -2032,9 +2035,11 @@ gone — replaced by four neutral-named players in `meier/agents/roster.py`:
 - The opponent model is now wired into the engine. `Session.tracker` feeds
   the shared `OpponentTracker` as events become public; `make_players()` gives
   every reading player the same tracker (one shared view of the table).
-- The tactic's `minne` sets how far back the picture reads: an integer is the
+- The profile's `minne` sets how far back the picture reads: an integer is the
   number of recent reveals per opponent, an omitted key means the whole series
-  (today's behaviour). The reader does not shorten the table — it reads through
+  (today's behaviour). It moved from the tactic to the profile on 2026-11-26
+  together with `förutseende`; `taktiker/färskt.yaml` went away with it, because
+  it was `oberäknelig` plus a memory and nothing else. The reader does not shorten the table — it reads through
   `OpponentTracker.windowed(minne)`, a view whose `stats` hold only the last
   reveals, and always writes the assessment on the real tracker. `windowed(None)`
   returns the tracker itself, so the default path costs nothing. The window

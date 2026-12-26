@@ -38,7 +38,6 @@ def test_dragningen_ger_tal_i_spannet_och_en_av_taktikerna():
     assert namnen == {
         "beräknande",
         "default",
-        "färskt",
         "kallhamrad",
         "listig",
         "misstänksam",
@@ -90,8 +89,10 @@ def test_en_match_drar_nytt_och_en_serie_behaller_sitt_drag():
 def test_den_dragna_profilen_ar_den_som_spelar():
     dragna = drag_profiler(["axel", "slump1"])
     rec = match.play_match(["axel", "slump1"], profiles=dragna, **UTAN_LLM).to_dict()
+    # Förmågorna följer med i posten också: de hör till profilen.
     assert _params(rec, "Slumpen 1") == {
-        namn: getattr(dragna["slump1"].params, namn) for namn in TAL
+        **{namn: getattr(dragna["slump1"].params, namn) for namn in TAL},
+        "förutseende": dragna["slump1"].params.förutseende,
     }
     assert _taktik(rec, "Slumpen 1") == dragna["slump1"].taktik.namn
 

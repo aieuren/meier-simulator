@@ -787,14 +787,14 @@ def test_minnet_ror_inte_bordets_rakning():
     assert tracker.windowed(None) is tracker
 
 
-def test_minnet_foljer_med_fran_taktiken_till_bedomaren():
-    """Taktikens ``minne`` ska nå bedömaren, inte stanna i filen."""
+def test_minnet_foljer_med_fran_profilen_till_bedomaren():
+    """Profilens ``minne`` ska nå bedömaren, inte stanna i filen."""
     from dataclasses import replace
 
     from meier.agents.roster import ROSTER, make_rule_player
 
     david = ROSTER["david"]
-    profil = replace(david, taktik=replace(david.taktik, minne=7))
+    profil = replace(david, params=replace(david.params, minne=7))
 
     ensam = make_rule_player("david", profile=profil)
     assert ensam.reader.minne == 7

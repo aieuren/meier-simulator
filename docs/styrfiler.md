@@ -54,7 +54,6 @@ beteende:
   # Hur jag väger och hur mycket jag vinglar. Rattarna i formeln.
   avstå_titt_andel:              0.5
   annans_liv_vikt:               0.5
-  förutseende:                   0.0
   synförsprång:                  0.26
   svaj_i_liv:                    0.15
   bluffkliv:                     minsta
@@ -69,7 +68,8 @@ taktikregler:
 
 Alla talen har dagens värden som standard, så en fil som utelämnar ett tal
 spelar som i dag. Flaggan `bluffkliv` har också ett standardvärde, och det är
-`minsta`. `minne` minns hela serien om den utelämnas.
+`minsta`. Förmågorna `minne` och `förutseende` står inte här: de hör till
+profilen, avsnitt 7, för de följer med personen och inte med sättet att spela.
 
 Talen och reglerna står i tre listor, och ordningen mellan dem säger vad de är:
 `antaganden:` är vad spelaren tror om bordet, `beteende:` är hur den väger,
@@ -102,7 +102,6 @@ en smak och går bara att jämföra mot andra smaker.
 |---|---|---|---|
 | `avstå_titt_andel` | andel | 0,5 | Hur stor del av oförutsägbarheten som styr chansen att avstå titten |
 | `annans_liv_vikt` | andel | 0,5 | Ett liv som en motståndare förlorar räknas som denna andel av ett eget |
-| `förutseende` | andel | 0,0 | Hur mycket av platsen som vägs in i passet: att den som sitter efter kan veta om påståendet håller. 0 = bara bordets synchans |
 | `klivvikt` | andel | 0,0 | Hur tungt klivet väger i tron på att påståendet är falskt. 0 = klivet används inte |
 | `synförsprång` | liv | 0,26 | Det största försprånget en syn kan få, alltså vid försiktighet 0: så mycket sämre än alternativen den får se ut och ändå väljas. Högre värde ger fler synar |
 | `svaj_i_liv` | liv | 0,15 | Så mycket får värderingarna svaja vid full oförutsägbarhet |
@@ -134,7 +133,6 @@ att skruva, och varför. Kolumnen **koden** är den spärr som finns i dag; kolu
 | `synrisk_högst` | 0–1, och minst `synrisk_lägst` | 0,30–0,80 | Synchansen för Meier. Vid 1,0 synas varje påstående och ingen kan bära ett helt varv; under 0,3 synas i praktiken ingenting. |
 | `avstå_titt_andel` | 0–1 | 0–1 | Chansen att avstå titten är talet gånger oförutsägbarheten. Hela spannet är meningsfullt: 1,0 ger avstå varje gång, men bara för en spelare med full oförutsägbarhet. |
 | `annans_liv_vikt` | större än 0 och högst 1 | 0,2–1,0 | Vikten på den sida av kalkylen där motståndaren förlorar ett liv. Under 0,2 blir motståndarens liv nästan värdelöst och spelaren synar nästan aldrig; 1,0 är spelets egen syn, där bådas liv väger lika. |
-| `förutseende` | 0–1 | 0–1 | Hela spannet är meningsfullt. Vid 0 räknar spelaren bara bordets synchans och tänker inte på vem som får bägaren; vid 1 ser den platsen fullt ut. |
 | `bluff_oppning` | 0–1 | 0–0,5 | Ersätter tärningarna som tro på en öppning. 0,5 betyder att varannan öppning antas vara bluff, vilket redan är en stark misstanke; 1,0 betyder att spelaren synar varje öppning utan att tveka. |
 | `klivvikt` | 0–1 | 0–0,5 | Hur tungt klivet väger mot tärningarna och motståndarbilden. Vid 1 lyssnar spelaren bara på klivet och ignorerar tärningarna, vilket är fel: ett kliv säger något om hur påståendet restes, inte om hur starkt det är. Över 0,5 blir klivet viktigare än allt annat spelaren vet. |
 | `kliv_ett` | 0–1 | 0,5–0,95 | Tron att ett kliv är en bluff. Ett kliv är det billigaste sättet att bluffa, så talet ligger högt. Vid 0,5 synar spelaren ett kliv utan att tveka; vid 0,95 tror spelaren nästan säkert på bluff. |
@@ -162,7 +160,7 @@ synchans = synrisk_lägst + (synrisk_högst - synrisk_lägst) * styrka(påståen
 andra    = (1 - synchans) ** (svar_kvar - 1)      # alla utom den som satte påståendet
 p_falskt, p_sant = (1, 1 - andra)                 # om den spelaren tittade
                    (1 - (1 - synchans) * andra)   # annars, båda grenarna
-p_*      = synchans + förutseende * (p_* - synchans)  # 0 = platsen syns inte, 1 = fullt ut
+p_*      = synchans + förutseende * (p_* - synchans)  # profilens tal: 0 = platsen syns inte, 1 = fullt ut
 svaj     = likformig(-1, 1) * oförutsägbarhet * svaj_i_liv      # en dragning per svar
 ```
 
@@ -228,29 +226,6 @@ Talens namn är tagna ur synarens perspektiv: `l_win` är vad synaren vinner och
 formeln vänder tecknet — därför är det viktigt att namnen säger vems liv det
 gäller.
 
-### Minnet
-
-`minne` säger hur många avslöjade påståenden bakåt motståndarbilden läses. Det är
-ett antal, inte en andel, och det hör till taktiken: två spelare kan minnas olika
-länge.
-
-```yaml
-minne: 20
-```
-
-| Värde | Vad bilden bygger på |
-|---|---|
-| utelämnat | Allt som avslöjats i serien, alltså dagens beteende |
-| ett tal | De senaste så många avslöjandena per motståndare |
-
-Fönstret gäller bara **facit**, alltså de påståenden som avslöjats genom en syn.
-Påståenden, svar och synutfall räknas fortfarande över hela serien: det är bordets
-offentliga räkning, inte en tolkning av hur ärlig spelaren är. Ett påtvingat fullt
-varv väger noll i båda fallen, se `REVEAL_WEIGHTS` i `meier/reading.py`.
-
-Bordet håller som mest `MINNE_TAK` avslöjanden per spelare. Frågar en taktik efter
-fler får den allt som finns sparat. Noll och negativa tal avvisas: en bild utan
-minne är inte samma sak som ingen bild.
 
 ## 6. Taktikregler
 
@@ -373,6 +348,46 @@ Reglerna för filen:
   `true` avvisas som tal.
 - `speltaktik` står utanför blocket, för det är ett val och inte ett tal.
   Utelämnas det blir det `default`.
+
+### Två förmågor
+
+Två av profilens värden är inte smak utan förmåga: den som minns kort och den som
+tänker ett steg längre tar det med sig vilken speltaktik hen än spelar. De står i
+samma block som de fyra talen, men är valfria.
+
+```yaml
+profil:
+  försiktighet:          0.5
+  statistiktilltro:      0.5
+  oförutsägbarhet:       0.2
+  motståndarprofilering: 0.0
+  förutseende:           0.0   # hur mycket av platsen som vägs in i passet
+  minne:                 20    # hur många avslöjade påståenden bakåt bilden byggs på
+```
+
+| Förmåga | Enhet | I dag | Vad den betyder |
+|---|---|---|---|
+| `förutseende` | andel | 0,0 | Hur mycket av platsen som vägs in i passet: att den som sitter efter kan veta om påståendet håller. 0 = bara bordets synchans. Hela spannet är meningsfullt |
+| `minne` | antal | hela serien | Hur många avslöjade påståenden bakåt motståndarbilden läses |
+
+`minne` är ett antal och inte en andel, för andelen skulle kräva en definition av
+andel av vad: bordets tak eller seriens längd. Antalet gör dessutom flytten från
+taktiken beteendebevarande.
+
+| Värde | Vad bilden bygger på |
+|---|---|
+| utelämnat | Allt som avslöjats i serien, alltså dagens beteende |
+| ett tal | De senaste så många avslöjandena per motståndare |
+
+Fönstret gäller bara **facit**, alltså de påståenden som avslöjats genom en syn.
+Påståenden, svar och synutfall räknas fortfarande över hela serien: det är bordets
+offentliga räkning, inte en tolkning av hur ärlig spelaren är. Ett påtvingat fullt
+varv väger noll i båda fallen, se `REVEAL_WEIGHTS` i `meier/reading.py`.
+
+Bordet håller som mest `MAX_RECENT_REVEALS` avslöjanden per spelare. Frågar en
+profil efter fler får den allt som finns sparat. Noll och negativa tal avvisas:
+en bild utan minne är inte samma sak som ingen bild. Båda förmågorna är valfria;
+utan dem gäller `förutseende` 0 och hela serien i minnet.
 
 Filen bytte form 2026-12-21. Dessförinnan stod `profil: axel` och `namn: Axel`
 som nycklar på toppnivå, och de fyra talen låg bredvid dem utan block.
@@ -542,6 +557,14 @@ eftersom `ingen` är standard.
     gör ett påstående dyrt att bära, inte en chans spelaren får. Bara namnet är
     nytt; värdena och formeln är desamma. En fil som skriver in de gamla namnen
     avvisas.
+
+13. `minne` och `förutseende` flyttar från taktikfilen till profilen
+    (2026-11-26). De är förmågor: den som byter speltaktik tar dem med sig, och
+    de går inte att lära ut till någon annan. `minne` är kvar som **antal**, inte
+    som andel, så flytten ändrar inget beteende. Taktiken `färskt` försvinner:
+    den var `oberäknelig` med ett minne, och när minnet flyttade fanns ingen
+    skillnad kvar. David och Johan delar nu `oberäknelig` och skiljs åt bara av
+    profilens `minne`. En taktikfil som skriver in något av de två avvisas.
 
 ## 17. Öppna frågor
 

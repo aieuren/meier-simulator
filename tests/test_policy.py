@@ -36,11 +36,11 @@ def base():
 def framatblick():
     """En spelare som ser platsen fullt ut.
 
-    Standardtaktiken har ``förutseende`` 0, alltså räknas bara bordets
+    Profilen har ``förutseende`` 0 som standard, alltså räknas bara bordets
     synchans. Testerna för platsen slår på talet i stället för att kräva det
     av alla.
     """
-    return BasePolicy(AgentParams(), tal=replace(Tal(), förutseende=1.0))
+    return BasePolicy(AgentParams(förutseende=1.0))
 
 
 def test_filip_synar_aldrig_meier():
@@ -77,6 +77,8 @@ def test_no_voluntary_bluffing():
         "statistics_trust",
         "unpredictability",
         "opponent_profiling",
+        "förutseende",
+        "minne",
     }
 
     for caution in (0.0, 0.5, 1.0):
@@ -573,7 +575,7 @@ def test_platsen_kan_valta_ett_beslut(framatblick):
     och "slå" vid 61 är mindre än svajet. Den robusta delen — att platsen sänker
     passets värde med en halv liv — prövas i test_sista_platsen_gor_passen_dyrare.
     """
-    pol = BasePolicy(AgentParams(unpredictability=0.0), tal=framatblick.tal)
+    pol = BasePolicy(AgentParams(unpredictability=0.0, förutseende=1.0))
     assert pol.decide_response(61).action == "skicka"
     sista = pol.decide_response(61, svar_kvar=1, tittade=True)
     assert sista.action != "skicka", sista
@@ -624,20 +626,18 @@ def test_forutseende_halvvags_ligger_mittemellan():
     """Förutseende 0,5: varningen hörs till hälften."""
     utan_plats = BasePolicy(AgentParams(unpredictability=0.0))._hold_value(61, 0.5)
     full = BasePolicy(
-        AgentParams(unpredictability=0.0), tal=replace(Tal(), förutseende=1.0)
+        AgentParams(unpredictability=0.0, förutseende=1.0)
     )._hold_value(61, 0.5, svar_kvar=1, tittade=True)
     halv = BasePolicy(
-        AgentParams(unpredictability=0.0), tal=replace(Tal(), förutseende=0.5)
+        AgentParams(unpredictability=0.0, förutseende=0.5)
     )._hold_value(61, 0.5, svar_kvar=1, tittade=True)
     assert halv == pytest.approx((utan_plats + full) / 2)
 
 
-def test_alla_taktiker_tanker_inte_pa_platsen():
-    """Alla taktikfiler står på 0, så formeln räknar bara bordets synchans."""
-    from meier.slump import taktikerna
-
-    for taktik in taktikerna():
-        assert taktik.tal.förutseende == 0.0, taktik.namn
+def test_alla_profiler_tanker_inte_pa_platsen():
+    """Alla profiler står på 0, så formeln räknar bara bordets synchans."""
+    for nyckel, profil in ROSTER.items():
+        assert profil.params.förutseende == 0.0, nyckel
 
 
 # -- Svajet: ett tal per svar -------------------------------------------------

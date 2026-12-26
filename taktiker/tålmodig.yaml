@@ -20,7 +20,6 @@ beteende:
   # Hur jag väger och hur mycket jag vinglar. Rattarna i formeln.
   avstå_titt_andel:               0.25    # andel av oförutsägbarheten som styr chansen att avstå titten
   annans_liv_vikt:                0.35    # en motståndares liv väger mindre än ett eget
-  förutseende:                   0.00    # hur mycket av platsen som vägs in; 0 = bara bordets synchans
   synförsprång:                   0.08    # största försprånget, vid försiktighet 0; högre värde ger fler synar
   svaj_i_liv:                     0.08    # så mycket får värderingarna svaja vid full oförutsägbarhet
 
