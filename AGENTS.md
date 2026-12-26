@@ -2067,10 +2067,12 @@ python3 -m meier.cli match axel berit cecilia david --count 200 \
     --no-llm --out /tmp/meier_eval.jsonl
 ```
 
-David is the weakest of the four despite (or because of) the highest
-`statistics_trust`; the flat-prior baseline reads the claim level less. Measure
-the standing with the command above instead of quoting a table here: the numbers
-go stale as soon as a tactic or a rule changes.
+David has the highest `statistics_trust`, which since 2026-11-26 means he
+leans hardest on the dice and hardly on his opponent picture — so his 0.8
+profiling barely reaches his belief. Standings from before that flip are not
+comparable with later ones. Measure the standing with the command above instead
+of quoting a table here: the numbers go stale as soon as a tactic or a rule
+changes.
 
 ## Två analysflikar: Matchanalys och Simuleringsanalys (2026-11-26)
 
@@ -2247,12 +2249,12 @@ egenskaper — samma fyra hon själv har (`TRAITS`: `caution`,
 egenskap gissas för sig ur det som hör till just den:
 
 * `caution_guess`: `1/(1+hennes synfrekvens/bordets)`. Som bordet → 0,5.
-* `statistics_trust_guess`: hur långt under tärningarnas egen synfrekvens hon
-  ligger på de **starka** påståendena (`dice_call_rate(STRONG_BANDS)` ≈ 0,82).
-  Följer hon tärningarna blir det 0, lägger hon sig för dem blir det 1.
-  Riktningen var först omvänd och golvet vid 0 gav 0,0 för alla utom den som
-  faktiskt räknade; rättat 2026-11-26. Gissningen ligger ~0,1 för högt
-  eftersom trögheten dämpar även tärningsföljaren.
+* `statistics_trust_guess`: hur nära tärningarnas egen synfrekvens hon ligger
+  på de **starka** påståendena (`dice_call_rate(STRONG_BANDS)` ≈ 0,82). Följer
+  hon tärningarna blir det 1, lägger hon sig för dem blir det 0. Riktningen
+  vändes med `statistics_trust` 2026-11-26: 1 betyder nu att spelaren litar på
+  tärningarna. Försiktigheten drar gissningen nedåt, eftersom en försiktig
+  spelare synar mindre överallt.
 * `unpredictability_guess`: `decision_variety`, alltså hur mycket hon varierar.
 * `opponent_profiling_guess`: spridningen i synfrekvens mellan de motståndare
   hon mött minst `GUESS_MIN_MEETINGS` gånger. Behandlar hon alla lika blir den 0.

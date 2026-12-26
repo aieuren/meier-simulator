@@ -138,9 +138,9 @@ class AgentParams:
 
     ``caution``            – hur gärna agenten undviker risk och låter andra ta
                              besluten. Hög försiktighet höjer tröskeln för att syna.
-    ``statistics_trust``   – hur mycket agenten styr sina beslut av sannolikheter.
-                             Noll betyder en enda fast tro; ett betyder fullt ut
-                             den påståendespecifika tabellen.
+    ``statistics_trust``   – hur mycket agenten litar på tärningarna framför
+                             bilden från bordet. Ett betyder bara tärningarna,
+                             noll betyder bara bilden.
     ``unpredictability``   – hur mycket agenten varierar sitt spel för att vara
                              svår att läsa.
     ``opponent_profiling`` – hur mycket motståndarnas tidigare beteende får
@@ -247,8 +247,8 @@ class BasePolicy:
         motståndaren väljer nivå — se ``docs/bluffbilden.md``.
 
         En bedömning flyttar bilden mot vad spelaren sett vid bordet, och
-        ``statistics_trust`` avgör hur tungt den väger: 0 ger tärningarna, 1 ger
-        bedömningen fullt ut.
+        ``statistics_trust`` avgör hur tungt tärningarna väger mot den: 1 ger
+        tärningarna, 0 ger bedömningen fullt ut.
 
         ``situation`` är hur påståendet restes. Vid :data:`OPENING` svarar inte
         tärningarna, för där är nivån ett fritt val: den som öppnar har tittat
@@ -269,8 +269,8 @@ class BasePolicy:
         if opponent_q is None:
             q = tärningar
         else:
-            weight = self.params.statistics_trust
-            q = weight * opponent_q + (1.0 - weight) * tärningar
+            tro_vikt = self.params.statistics_trust
+            q = tro_vikt * tärningar + (1.0 - tro_vikt) * opponent_q
         vikt = self.tal.klivvikt
         if kliv is None or vikt <= 0.0:
             return q
@@ -351,9 +351,9 @@ class BasePolicy:
         """Ska agenten syna påståendet ``claim``? Agenten ser inte sina tärningar här.
 
         ``opponent_q`` är en motståndarspecifik bluffskattning (för läsande
-        agenter). Utan den används bordets inlärda nivå, blandad med
-        utgångsvärdet enligt ``statistics_trust``. ``kliv`` är höjningens storlek,
-        och flyttar tron enligt :meth:`belief`.
+        agenter). Utan den svarar tärningarna. ``statistics_trust`` avgör hur
+        tungt skattningen väger mot dem: 1 ger tärningarna, 0 ger skattningen.
+        ``kliv`` är höjningens storlek, och flyttar tron enligt :meth:`belief`.
 
         Synen avgörs av det förväntade livsöverskottet plus ett försprång: att
         skicka vidare ger noll chans att vinna omgången, så en syn som nästan går

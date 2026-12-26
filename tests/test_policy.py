@@ -345,6 +345,24 @@ def test_belief_follows_the_dice_before_any_evidence():
     assert policy.belief(31) < policy.belief(64) < policy.belief(rules.MEIER)
 
 
+def test_statistics_trust_puts_the_dice_first():
+    """1 betyder bara tärningarna, 0 bara bilden från bordet.
+
+    Motståndarskattningen får flytta tron bara i den mån tilltron lämnar plats:
+    den som litar helt på tärningarna lyssnar inte på bordet alls, och den som
+    inte litar på dem alls hör inget annat än bordet.
+    """
+    tärningar = CALL_ODDS[64].p_win
+    bild = 0.05
+    lyssnar_inte = BasePolicy(AgentParams(statistics_trust=1.0)).belief(64, opponent_q=bild)
+    halvt = BasePolicy(AgentParams(statistics_trust=0.5)).belief(64, opponent_q=bild)
+    bara_bilden = BasePolicy(AgentParams(statistics_trust=0.0)).belief(64, opponent_q=bild)
+
+    assert lyssnar_inte == pytest.approx(tärningar)
+    assert bara_bilden == pytest.approx(bild)
+    assert halvt == pytest.approx((tärningar + bild) / 2)
+
+
 def test_a_high_claim_is_more_often_a_bluff_than_a_low_one():
     # Formen kommer ur tärningarna: en syn vinner oftare mot ett högt påstående.
     assert CALL_ODDS[31].p_win < CALL_ODDS[64].p_win < CALL_ODDS[rules.MEIER].p_win

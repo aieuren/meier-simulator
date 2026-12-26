@@ -151,7 +151,7 @@ Namnen på parametrarna är korta; här är vad de står för:
 | Parameter | Enkelt namn | Betydelse |
 |---|---|---|
 | `caution` | Försiktighet | Hur gärna spelaren undviker risk. Hög försiktighet ger färre synar |
-| `statistics_trust` | Statistiktilltro | Hur mycket spelaren styr sina beslut av sannolikheter |
+| `statistics_trust` | Statistiktilltro | Hur mycket tärningarna väger mot bordets bild: 1 = bara tärningarna, 0 = bara bilden |
 | `unpredictability` | Oförutsägbarhet | Hur mycket spelaren varierar sitt spel för att vara svår att genomskåda: svaj i värderingarna och chansen att avstå titten |
 | `opponent_profiling` | Motståndarprofilering | Hur mycket spelaren använder information om andras tidigare spel |
 
@@ -207,8 +207,9 @@ längd) och fyra slumpspelare:
 
 Axel och Berit har exakt samma parametrar. Skillnaden mellan dem är bara
 beslutsmotorn: regler mot LLM. Alla tre varianterna använder en motståndarbild,
-men David väger den tyngre (0,80 mot 0,50): profileringen biter bara genom
-statistiktilltron, så det är hos honom vikten syns i dragen.
+men David väger den tyngre (0,80 mot 0,50). Profileringen biter bara genom
+statistiktilltron: ju mer spelaren litar på tärningarna, desto mindre hörs
+bilden. Han har den högsta tilltron, så hos honom hörs bilden svagast.
 
 Helge är den enda profilen som inte är byggd ur en idé om spelet utan ur en
 mätning: simuleringsstudien pekade ut försiktighet kring 0,35,
