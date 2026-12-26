@@ -1,16 +1,250 @@
-# Spelaren
+# Så fungerar en spelare i Meier-simulatorn
 
-Hur en spelare i simulatorn fungerar, i kompisspråk: vad profilen är, vad
-speltaktiken är, och vad talen heter och gör.
+## Profil och speltaktik
 
-Skrivs ett tal i taget. Dokumentet är inte fullständigt och ska inte bli det.
+En spelare består av två saker: en profil och en speltaktik.
 
-## 1. En spelare är två saker
+- **Profilen** säger hur spelaren är, till exempel hur försiktig eller oförutsägbar hen är, på en skala från 0 till 1.
+- **Speltaktiken** säger hur spelaren väger sina svar. Där finns spelarens antaganden, beteende-attribut, minne och taktikregler.
 
-## 2. Profilen
+De två hänger ofta ihop: profilen säger hur mycket, och taktiken hur stor skillnad det som mest kan göra.
 
-## 3. Speltaktiken
+Beskrivningen gäller spelare som räknar fram sina svar. Man kan också låta en AI (LLM) spela. Då läser AI:n om profilen och en del av talen, men väljer svar själv i stället för att räkna.
 
-## 4. Ett tal i taget
+När spelaren ska svara på ett påstående uppskattar hen vad varje svar är värt i liv och tar det bästa. Ofta är alla lite dåliga, och då tar hen det minst dåliga. Är ett svar värt −0,09 liv betyder det att det i snitt kostar knappt en tiondels liv.
 
-## 5. Det som inte är ett tal
+Exemplen bygger på vår enklaste speltaktik, där bara de tal som nämns är ändrade. Med en annan taktik hamnar gränserna på andra ställen.
+
+## Profil-värde: försiktighet
+
+**Betydelse:** Hur ogärna spelaren chansar på en syn. Anges från 0 till 1, där 0 är helt orädd och 1 är helt försiktig.
+
+**Varför den finns:** Den som synar och har fel förlorar själv ett liv. Vissa tar gärna den chansen, andra vill att det ska löna sig enligt uträkningen först. Försiktigheten är en del av hur spelaren är, och följer med även om hen byter speltaktik.
+
+**Vad den påverkar:** Hur mycket av taktikens synförsprång spelaren får. En helt orädd spelare får hela och synar ofta, även när ett annat svar ser lite bättre ut. En helt försiktig får inget och synar bara när uträkningen säger att det är bäst. Har taktiken synförsprång=0 spelar försiktigheten ingen roll.
+
+**Exempel:** Två spelare har samma speltaktik med synförsprång=0,3. Den helt orädda synar höjningar från 61 och uppåt, den helt försiktiga först från 64.
+
+## Profil-värde: oförutsägbarhet
+
+**Betydelse:** Hur mycket spelaren låter slumpen vara med och bestämma. Anges från 0 till 1, där 0 är att alltid spela likadant och 1 är så ojämnt som speltaktiken tillåter.
+
+**Varför den finns:** Den som alltid gör samma sak i samma läge är lätt att genomskåda. Den som varierar sig är svårare att förutse, men väljer ibland ett svar som är lite sämre.
+
+**Vad den påverkar:** Två saker, och speltaktiken avgör hur stort utslaget kan bli:
+
+- **Vilket svar spelaren väljer.** Slumpen kan göra att hen tar ett annat svar som är nästan lika bra. Styrs av svaj_i_liv.
+- **Om spelaren tittar på tärningarna när hen höjer.** Ju mer oförutsägbar, desto oftare låter hen bli. Styrs av avstå_titt_andel.
+
+**Exempel:** Tre spelare har samma speltaktik, med svaj_i_liv=0,3 och avstå_titt_andel=0,5.
+
+| Oförutsägbarhet | Synar en höjning till 63 | Tittar när hen höjer |
+| --: | --: | --: |
+| 0 | alltid | alltid |
+| 0,5 | 68 % | 75 % |
+| 1 | 51 % | 50 % |
+
+## Profil-värde: motståndarprofilering
+
+**Betydelse:** Hur mycket spelaren låter sin bild av en motståndare påverka svaret. Anges från 0 till 1, där 0 är att behandla alla lika.
+
+**Varför den finns:** Den som ofta avslöjats med att bluffa är värd att syna oftare än den som brukar ha rätt. Vissa spelare lägger märke till sånt och använder det, andra spelar bara på tärningarna.
+
+**Vad den påverkar:** Hur troligt spelaren tycker att det är att ett påstående är falskt. Bluffar motståndaren oftare än de andra vid bordet synar spelaren lägre påståenden, och bluffar hen mer sällan synar spelaren bara högre. Bilden byggs på det alla sett vid bordet och uppdateras efter varje match. Är motståndaren lätt att förutse väger bilden tyngre.
+
+**Exempel:** Tre spelare har i övrigt samma tal. De möter en motståndare som bluffar dubbelt så ofta som bordet, och en som bluffar hälften så ofta.
+
+| Motståndarprofilering | Synar bluffaren från | Synar den ärliga från |
+| --: | --: | --: |
+| 0 | 63 | 63 |
+| 0,5 | 61 | 64 |
+| 1 | 54 | 65 |
+
+## Profil-värde: statistiktilltro
+
+**Betydelse:** Hur mycket spelaren litar på tärningarnas odds i stället för på det som hänt vid bordet. Anges från 0 till 1, där 1 är bara tärningarna och 0 är bara det hen sett. Skillnaden mot motståndarprofilering är att den handlar om personen mitt emot, medan den här handlar om odds mot erfarenhet.
+
+**Varför den finns:** Tärningarna säger hur ofta ett påstående borde vara falskt. Bordet visar hur ofta det faktiskt är det. Vissa spelare håller sig till oddsen, andra litar mer på vad de har sett.
+
+**Vad den påverkar:** Hur troligt spelaren tycker att det är att ett påstående är falskt, och därmed vad hen synar. Den hänger ihop med motståndarprofilering, som avgör hur mycket den enskilda motståndaren räknas in i det hen sett. Är motståndarprofilering=0 spelar statistiktilltron ingen roll.
+
+**Exempel:** Tre spelare har motståndarprofilering=0,5 och i övrigt samma tal. De möter en motståndare som bluffar dubbelt så ofta som bordet, och en som bluffar hälften så ofta.
+
+| Statistiktilltro | Synar bluffaren från | Synar den ärliga från |
+| --: | --: | --: |
+| 0 | 54 | 65 |
+| 0,5 | 61 | 64 |
+| 1 | 63 | 63 |
+
+## Antaganden: synrisk_lägst och synrisk_högst
+
+**Betydelse:** Hur ofta spelaren räknar med att ett påstående blir synat. synrisk_lägst gäller det lägsta påståendet, 31, och synrisk_högst gäller Meier. Däremellan stiger risken jämnt. Anges från 0 till 1, så 0,3 betyder ungefär 3 gånger av 10.
+
+**Varför de finns:** Den som skickar vidare eller slår får stå för ett påstående, men förlorar bara liv om någon synar. Spelaren måste därför gissa hur stor risken är. Höga påståenden synas oftare än låga, och därför behövs två tal.
+
+**Vad de påverkar:** Värdet av att skicka vidare och av att slå, men inte värdet av att syna. Ju större risk spelaren räknar med, desto farligare blir det att stå för ett högt påstående, och desto hellre synar hen själv. För låga påståenden är det tvärtom: de är oftast sanna, så där är det bra att bli synad.
+
+**Exempel:** Två spelare har synrisk_lägst=0,1 och i övrigt samma tal. Påståendet är 62.
+
+| synrisk_högst | Skicka vidare är värt (liv) | Syna är värt (liv) | Spelaren |
+| --: | --: | --: | --- |
+| 0,3 | −0,06 | −0,09 | skickar vidare |
+| 0,8 | −0,13 | −0,09 | synar |
+
+## Antagande: bluff_oppning
+
+**Betydelse:** Hur ofta spelaren räknar med att omgångens första påstående är en bluff. Anges från 0 till 1, där 0 är att alltid tro på öppningen.
+
+**Varför den finns:** Den som öppnar behöver inte höja över någon, och kan alltid säga sanningen. En bluff där är alltså frivillig. Därför säger tärningarnas odds inget om öppningen, och spelaren behöver ett eget antagande.
+
+**Vad den påverkar:** Bara hur spelaren svarar på en öppning. Med ett lågt tal skickar hen oftast vidare. Ju högre talet är, desto mindre tror hen på öppningen, och till slut synar hen den.
+
+**Exempel:** Tre spelare har i övrigt samma tal. Någon öppnar med 66.
+
+| bluff_oppning | Skicka vidare är värt (liv) | Syna är värt (liv) | Spelaren |
+| --: | --: | --: | --- |
+| 0 | 0,22 | −1,02 | skickar vidare |
+| 0,3 | 0,04 | −0,52 | skickar vidare |
+| 0,7 | −0,20 | 0,14 | synar |
+
+## Beteende-attribut: annans_liv_vikt
+
+**Betydelse:** Vad någon annans liv är värt i förhållande till ett eget.
+
+**Varför den finns:** I Meier är det bara dina egna liv som håller dig kvar i matchen. Att någon annan förlorar ett liv är bra för dig, men sällan lika viktigt som att behålla ditt eget. Talet säger hur mycket det är värt: 0,5 betyder hälften av ett eget liv, 1 betyder lika mycket.
+
+**Vad den påverkar:** Spelaren väger hela tiden vad hen kan vinna mot vad hen kan förlora. Ju högre annans_liv_vikt är, desto mer lockar det att ta ett liv av någon annan, dvs desto lägre påståenden synar spelaren. Med ett lågt tal skickar hen oftare vidare.
+
+**Exempel:** En spelare har annans_liv_vikt=0,5 och synar, med sina övriga tal, höjningar från 63 och uppåt. Med 1 i stället skulle hen syna redan från exvis 61.
+
+## Beteende-attribut: synförsprång
+
+**Betydelse:** Hur mycket extra en syn som mest kan vara värd jämfört med att slå och skicka vidare, när spelaren jämför sina möjliga svar. Mäts i liv, så synförsprång=0,1 ger synen upp till en tiondels liv extra i värde.
+
+**Varför den finns:** Vissa spelare synar gärna, andra drar sig för det, även när de räknar likadant. Synförsprånget är den skillnaden. Med 0 följer spelaren bara uträkningen, och ju högre talet är, desto mer synar hen även när ett annat svar egentligen ser lite bättre ut.
+
+**Vad den påverkar:** Spelaren räknar ut vad det är värt att syna, skicka vidare eller slå, och väljer det som är värt mest. Försprånget läggs till synens värde före jämförelsen. Hur mycket av det spelaren får beror på försiktigheten i profilen: en helt orädd spelare får hela, en helt försiktig får inget. Ju större försprång, desto lägre påståenden synar spelaren.
+
+**Exempel:** Tre spelare har synförsprång=0,3 och i övrigt samma tal, men olika försiktighet.
+
+| Försiktighet | Försprånget blir | Synar höjningar från |
+| --: | --: | --: |
+| 0,2 | 0,24 | 61 |
+| 0,5 | 0,15 | 62 |
+| 0,8 | 0,06 | 63 |
+
+Helt utan försprång skulle de syna först från 64.
+
+## Beteende-attribut: svaj_i_liv
+
+**Betydelse:** Hur mycket slumpen som mest får rubba spelarens uträkning. Mäts i liv, så med svaj_i_liv=0,3 kan ett svar se upp till 0,3 liv bättre eller sämre ut än det är.
+
+**Varför den finns:** En spelare som alltid följer uträkningen gör samma sak varje gång i samma läge, och då är hen lätt att genomskåda. Svajet gör att hen ibland väljer ett annat svar som är nästan lika bra.
+
+**Vad den påverkar:** Varje gång spelaren ska svara på ett påstående rubbas värdena lite av slumpen innan hen väljer. Hur mycket beror på oförutsägbarheten i profilen: en helt förutsägbar spelare får inget svaj, en helt oförutsägbar får hela. När två svar är nästan lika bra kan svajet avgöra. När ett svar är klart bäst ändrar det sällan något.
+
+**Exempel:** Tre spelare har svaj_i_liv=0,3 och i övrigt samma tal, men olika oförutsägbarhet. Någon har höjt till 63, där inget svar är klart bäst.
+
+| Oförutsägbarhet | Synar | Skickar vidare | Slår |
+| --: | --: | --: | --: |
+| 0 | alltid | aldrig | aldrig |
+| 0,2 | 97 % | 3 % | aldrig |
+| 0,5 | 68 % | 22 % | 10 % |
+
+Vid 66 är synen klart bäst, och då synar alla tre varje gång.
+
+## Beteende-attribut: avstå_titt_andel
+
+**Betydelse:** Hur stor chansen som mest är att spelaren slår om och påstår något utan att titta på tärningarna. Anges från 0 till 1, så avstå_titt_andel=0,5 betyder högst varannan gång.
+
+**Varför den finns:** Den som tittar vet vad hen har, och kan avslöja sig genom det hen säger. Den som låter bli att titta har inget att avslöja, men måste chansa. Vissa spelare gör det ibland för att vara svårare att genomskåda.
+
+**Vad den påverkar:** Varje gång spelaren ska höja slår hen om tärningarna, och slumpen avgör om hen tittar innan hen säger något. Chansen beror också på oförutsägbarheten i profilen: en helt förutsägbar spelare tittar alltid, en helt oförutsägbar avstår så ofta som avstå_titt_andel säger.
+
+**Exempel:** Tre spelare har avstå_titt_andel=0,5, men olika oförutsägbarhet.
+
+| Oförutsägbarhet | Avstår från att titta |
+| --: | --: |
+| 0 | aldrig |
+| 0,2 | 1 gång av 10 |
+| 0,5 | 1 gång av 4 |
+
+## Beteende-attribut: förutseende
+
+**Betydelse:** Hur mycket spelaren tänker på vilka som sitter efter, innan hen skickar vidare. Anges från 0 till 1.
+
+**Varför den finns:** Den som skickar vidare tar över ansvaret för påståendet. Hur farligt det är beror på vilka som får bägaren sedan. Farligast är att sitta sist i varvet, för då går bägaren tillbaka till den som sa påståendet. Har den spelaren tittat vet hen om det är sant, och synar om det är falskt. Vissa spelare tänker på det, andra inte.
+
+**Vad den påverkar:** Bara värdet av att skicka vidare. Med 0 är det värt lika mycket var man än sitter. Ju högre förutseende, desto mer räknar spelaren med vilka som sitter efter och desto mer sällan skickar hen vidare när det är farligt.
+
+**Exempel:** Tre spelare sitter sist i varvet när påståendet är 62, och den som sa det har tittat. De har i övrigt samma tal.
+
+| Förutseende | Skicka vidare är värt (liv) | Spelaren |
+| --: | --: | --- |
+| 0 | −0,09 | skickar vidare |
+| 0,25 | −0,20 | synar |
+| 0,5 | −0,31 | synar |
+
+## Beteende-attribut: bluffkliv
+
+**Betydelse:** Hur spelaren höjer när hen måste bluffa. Det är inget tal utan ett val mellan två sätt: minsta eller tärning.
+
+**Varför den finns:** Den som slår måste höja, även när tärningarna inte räcker till. Den billigaste bluffen är att höja så lite som möjligt, för låga påståenden synas mer sällan. Men då kan de andra ana att små höjningar är bluffar. Den som i stället höjer efter vad som är statistiskt troligt är svårare att genomskåda, men riskerar oftare att bli synad.
+
+**Vad den påverkar:** Vad spelaren säger när hen måste bluffa, eller när hen höjer utan att titta. Med minsta tar hen alltid minsta möjliga steg. Med tärning väljer hen slumpmässigt ett högre påstående, där vanliga slag väljs oftare än ovanliga. Räcker tärningarna till säger spelaren alltid vad de visar, oavsett bluffkliv.
+
+**Exempel:** Två spelare måste höja över 61, men tärningarna visar bara 43.
+
+| bluffkliv | Spelaren säger |
+| --- | --- |
+| minsta | alltid 62 |
+| tärning | 62 (10 %), 63–65 (47 %), ett par (37 %) eller Meier (6 %) |
+
+## Beteende-attribut: klivvikt, med kliv_ett, kliv_mellan och kliv_stort
+
+**Betydelse:** Hur mycket storleken på en höjning får säga om den är en bluff. kliv_ett, kliv_mellan och kliv_stort är spelarens antaganden om hur ofta en höjning på ett steg, två till tre steg och fyra steg eller mer är en bluff. klivvikt är hur mycket spelaren går på det. Alla anges från 0 till 1, och med klivvikt=0 används de inte.
+
+**Varför de finns:** Den som måste bluffa höjer ofta så lite som möjligt. En liten höjning kan därför vara misstänkt, medan en stor oftare är sann. Vissa spelare lägger märke till det, andra inte.
+
+**Vad de påverkar:** Hur troligt spelaren tycker att det är att en höjning är falsk, och därmed vad hen synar. De används inte när någon öppnar, för då finns inget att höja över. De är motsatsen till bluffkliv: bluffkliv styr hur spelaren själv höjer, klivvikt hur hen ser på andras höjningar.
+
+**Exempel:** En spelare har klivvikt=0,3, kliv_ett=0,8, kliv_mellan=0,5 och kliv_stort=0,2. Någon höjer till 63.
+
+| Höjning till 63 | Steg | Tror att det är falskt | Spelaren |
+| --- | --: | --: | --- |
+| från 62 | 1 | 65 % | synar |
+| från 54 | 3 | 56 % | synar |
+| från 52 | 5 | 47 % | skickar vidare |
+
+Med klivvikt=0 tror spelaren 58 % oavsett höjningens storlek, och synar alla tre.
+
+## Speltaktik: minne
+
+**Betydelse:** Hur långt tillbaka spelaren minns vad varje motståndare har avslöjats med. Anges i antal, så minne=20 betyder de 20 senaste gångerna någon synade och tärningarna visades. Utelämnas det minns spelaren hela serien.
+
+**Varför den finns:** Folk ändrar sig. Den som bluffade mycket i början av kvällen kan spela ärligt nu. Med kort minne märker spelaren det snabbare, men har mindre att gå på och kan luras av några enstaka händelser. Med långt minne blir bilden stadigare, men trögare.
+
+**Vad den påverkar:** Bilden av hur ofta en motståndare bluffar, och därmed när spelaren synar hen. Hur ofta motståndaren själv synar minns spelaren alltid för hela serien. Är motståndarprofilering=0 eller statistiktilltro=1 används inte bilden, och då spelar minnet ingen roll.
+
+**Exempel:** En motståndare har avslöjats 30 gånger. Av de första 20 var 3 bluffar, av de senaste 10 var 8 det.
+
+| minne | Spelaren har sett | Ser ut som |
+| --- | --: | --- |
+| hela serien | 11 bluffar av 30 (37 %) | bluffar ibland |
+| 10 | 8 bluffar av 10 (80 %) | bluffar nästan jämt |
+
+## Speltaktik: taktikregler
+
+**Betydelse:** Fasta regler som går före uträkningen, på formen ”om det här gäller, gör så här”. Spelaren läser dem uppifrån och ner, och den första som stämmer avgör. Stämmer ingen räknar hen som vanligt.
+
+**Varför de finns:** Vissa saker är enklare att säga rakt ut än att räkna fram. Ibland vet spelaren till exempel om det egna påståendet är sant, men uträkningen går bara på tärningarnas odds.
+
+**Vad de påverkar:** Om spelaren synar, skickar vidare eller slår. När en regel gäller spelar varken slumpen eller de andra talen någon roll för det valet. En regel kan bara använda det spelaren vet, till exempel påståendet, hur många liv hen har kvar och hur många som sitter efter. Den kan aldrig använda dolda tärningar.
+
+**Exempel:** Tre exempel på regler.
+
+| Om | Gör | Utan regeln |
+| --- | --- | --- |
+| jag sa påståendet och vet att det är falskt | syna | kan höja vidare, fast synen är riskfri |
+| jag sa påståendet och vet att det är sant | slå | kan syna sig själv och förlora ett liv |
+| påståendet är Meier | skicka vidare | synar oftast |
