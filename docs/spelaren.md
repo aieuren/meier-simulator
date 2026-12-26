@@ -4,16 +4,45 @@
 
 En spelare består av två saker: en profil och en speltaktik.
 
-- **Profilen** säger hur spelaren är, till exempel hur försiktig eller oförutsägbar hen är, på en skala från 0 till 1.
-- **Speltaktiken** säger hur spelaren väger sina svar. Där finns spelarens antaganden, beteende-attribut, minne och taktikregler.
-
 De två hänger ofta ihop: profilen säger hur mycket, och taktiken hur stor skillnad det som mest kan göra.
 
 Beskrivningen gäller spelare som räknar fram sina svar. Man kan också låta en AI (LLM) spela. Då läser AI:n om profilen och en del av talen, men väljer svar själv i stället för att räkna.
 
+### Liv
 När spelaren ska svara på ett påstående uppskattar hen vad varje svar är värt i liv och tar det bästa. Ofta är alla lite dåliga, och då tar hen det minst dåliga. Är ett svar värt −0,09 liv betyder det att det i snitt kostar knappt en tiondels liv.
 
-Exemplen bygger på vår enklaste speltaktik, där bara de tal som nämns är ändrade. Med en annan taktik hamnar gränserna på andra ställen.
+### Profil
+
+Profilen beskriver grundläggande egenskaper i hur spelaren spelar vid bordet. Den har fyra värden:
+
+- **Försiktighet:** hur ogärna hen chansar på en syn.
+- **Oförutsägbarhet:** hur mycket slumpen får bestämma.
+- **Motståndarprofilering:** hur mycket bilden av en motståndare får påverka.
+- **Statistiktilltro:** hur mycket hen litar på tärningarnas odds framför det som hänt vid bordet.
+
+### Speltaktik
+
+Speltaktiken säger hur spelaren väger sina svar. Den har tre delar.
+
+#### Antaganden
+
+- **Risken att bli synad:** hur ofta hen räknar med att andra synar.
+- **Bluff i öppningen:** hur ofta hen tror att omgångens första påstående är en bluff.
+
+#### Beteende
+
+- **Värdet av andras liv:** hur mycket det lockar att någon annan förlorar ett liv.
+- **Synlust:** hur mycket extra en syn är värd för hen.
+- **Svaj:** hur mycket slumpen som mest kan rubba uträkningen.
+- **Höja utan att titta:** hur ofta hen som mest låter bli att titta på tärningarna.
+- **Förutseende:** hur mycket hen tänker på vilka som sitter efter.
+- **Sätt att bluffa:** om hen höjer så lite som möjligt eller efter vad som är troligt.
+- **Misstro mot små höjningar:** hur mycket höjningens storlek får avslöja en bluff.
+- **Minne:** hur långt tillbaka hen minns vad andra avslöjats med.
+
+#### Taktikregler
+
+Sådant hen alltid gör i vissa lägen, utan att räkna.
 
 ## Profil-värde: försiktighet
 
