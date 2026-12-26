@@ -1,12 +1,15 @@
 # Att göra
 
-Vad som återstår att göra, och vad som redan beslutats. Inget under "Inte nu"
-är infört.
+Saker att titta på, och saker vi bestämt. Att en punkt står här betyder inte att
+vi bestämt att ändra något: bara avsnittet **Beslutat, inte byggt** är beslut,
+och inget under **Inte nu** är infört.
 
 Bakåtkompatibilitet behövs inte. Loggarna kan slängas och matcherna köras om, så
 ett ändrat loggformat är fritt fram.
 
-Förslag som inte är beslutade står i [forslag-att-bygga.md](forslag-att-bygga.md).
+Förslag vi vill titta på men inte bestämt står under **Förslag att titta på**.
+De längre utredningarna, med uträkningar och krav, står i
+[forslag-att-bygga.md](forslag-att-bygga.md).
 
 Ordlistan är satt: skickat vidare och fullt varv, omgång betyder spel fram till
 en syn eller ett Meier-varv, bluff i stället för lögn, och bordet i stället för
@@ -71,6 +74,17 @@ vad som beslutades, inte som arbete som återstår.
   policyn anropas, och `Session._after_claim` loggar ett Meier-varv och slår om.
   Raden `Decision("syna", ...)` kan alltså aldrig nås. Den ska bort innan
   taktiken blir en fil, så att ingen död gren flyttar in i en mall.
+
+## Förslag att titta på
+
+Punkter vi kan titta på. Att de står här är ingen ändring vi bestämt, och ingen
+av dem är byggd.
+
+- **Förutseende ska gälla även slå.** I dag räknar bara skicka vidare med vilka
+  som sitter efter. Den som slår får också spelare efter sig som kan syna, men
+  det syns inte i värdet av att slå. Så fort förutseende är över 0 slår spelaren
+  därför för ofta. Låt båda svaren räkna med platsen. Tills det är byggt bör
+  förutseende stå på 0.
 
 ## Inte nu
 
