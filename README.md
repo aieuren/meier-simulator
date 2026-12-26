@@ -18,6 +18,10 @@ roller kan spela hela spel mot varandra.
 > [Så spelar du Meier bra](docs/spela-meier.md) – det bästa upplägget vi hittat
 > hittills, med vad mätningarna stödjer och var de inte räcker.
 >
+> Vill du veta hur en spelare fungerar? Läs
+> [Spelaren](docs/spelaren.md) – profil och speltaktik i kompisspråk, ett tal i
+> taget.
+>
 > Vill du veta vilka reglerna är? Läs
 > [reglerna](docs/regler/meier-regler.md). [Granskningen](docs/regler/granskning.md)
 > visar punkt för punkt att maskinen följer dem.
