@@ -1207,7 +1207,23 @@ def test_chance_is_named_when_it_decided():
     )
     assert (
         "Motivering: syna −0,10, skicka 0,00 och slå −0,30 liv. "
-        "Det var jämnt, och slumpen avgjorde." in internal
+        "Slaget vägde 0,30 liv lättare, men slumpen avgjorde." in internal
+    )
+
+
+def test_chance_names_the_gap_it_bridged():
+    # Svajet dras per svar och kan lyfta vilket svar som helst, även syna över
+    # slå. Raden ska då inte kalla ett gap på 0,13 för jämnt.
+    _, internal = describe_entry(
+        _entry(
+            action="slå",
+            accepted_claim=63,
+            options=_alternativ(syna=-0.03, skicka=-0.11, slå=-0.16),
+        )
+    )
+    assert (
+        "Motivering: syna −0,03, skicka −0,11 och slå −0,16 liv. "
+        "Slaget vägde 0,13 liv lättare, men slumpen avgjorde." in internal
     )
 
 

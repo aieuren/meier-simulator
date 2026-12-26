@@ -309,7 +309,8 @@ def svarsmotivering(entry: LogEntry) -> str:
     Regelspelaren har inga egna ord, men den vägde tre tal mot varandra. Raden
     skriver ut alla tre i fast ordning och säger vilket som vägde tyngst.
     Avgjorde slumpen (``oförutsägbarhet``) sägs det rakt ut, för då är det valda
-    talet inte det högsta. Slumpen heter slumpen också i loggen: ordet vi
+    talet inte det högsta; var det inte jämnt skrivs också hur mycket lättare
+    det vägde. Slumpen heter slumpen också i loggen: ordet vi
     använde förut förklarade ingenting
     för den som läser loggen.
     """
@@ -335,9 +336,14 @@ def svarsmotivering(entry: LogEntry) -> str:
             "och slumpen avgjorde."
         )
     else:
-        # Jämför de tal som skrivs ut: annars kan raden säga att slumpen
-        # avgjorde mellan två tal som ser lika ut.
-        slut = "Det var jämnt, och slumpen avgjorde."
+        # Skillnaden skrivs med samma avrundning som talen ovan, så raden inte
+        # säger "jämnt" om ett gap som syns. Svajet dras per svar, så det valda
+        # svaret kan väga lättare än det bästa.
+        skillnad = _tal(per[bästa]["base"] - valt["base"])
+        slut = (
+            f"{valt_namn.capitalize()} vägde {skillnad} liv lättare, "
+            "men slumpen avgjorde."
+        )
     return f"Motivering: {lista}. {slut}"
 
 
