@@ -580,7 +580,7 @@ MENINGAR: dict[str, tuple[str, str, str]] = {
     "avstå_titt_andel": (
         "Avstå titt, andel",
         "andel",
-        "På ett fullt varv får spelaren titta på tärningarna. Spelaren avstår "
+        "Spelaren får titta på tärningarna varje gång den höjer. Spelaren avstår "
         "ibland för att vara svår att genomskåda: chansen är oförutsägbarheten gånger {p} %.",
     ),
     "annans_liv_vikt": (
