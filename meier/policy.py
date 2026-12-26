@@ -656,8 +656,8 @@ class BasePolicy:
         linjärt. Låga påståenden synas sällan men aldrig *aldrig*; utan ett golv ser
         ett lågt påstående ut att vara gratis att bära, och agenten underskattar risken.
         """
-        lägst = self.tal.synchans_lägst
-        return lägst + (self.tal.synchans_högst - lägst) * _strength(claim)
+        lägst = self.tal.synrisk_lägst
+        return lägst + (self.tal.synrisk_högst - lägst) * _strength(claim)
 
     # -- Beslut 4: fullt varv utan syn (titta eller inte titta) ------------------
     def decide_full_lap(self, claim: int) -> Decision:

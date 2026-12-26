@@ -850,7 +850,7 @@ En sak ändras inte av en profil:
 Speltaktiken når också prompten, via `taktik_text()` i `DIN SPELTAKTIK`. Gränsen
 går mellan tal om bordet och trösklar i formeln:
 
-- `TILL_PROMPTEN` — `synchans_lägst`, `synchans_högst`, `bluff_oppning`,
+- `TILL_PROMPTEN` — `synrisk_lägst`, `synrisk_högst`, `bluff_oppning`,
   `avstå_titt_andel`, `annans_liv_vikt`, plus taktikens egen `beskrivning`.
   Meningarna är samma som taktikfliken visar (`MENINGAR`), så gränssnitt och
   prompt kan inte säga olika saker.
@@ -2405,6 +2405,19 @@ fil blockerar varje senare push tills historiken skrivs om.
 En 333-matchersserie blir omkring 115 MB, alltså över båda gränserna. Ska långa
 serier in i loggrepet krävs att filen delas upp eller att loggen slutar skrivas
 in — det är inte gjort, och det ska beslutas av användaren.
+
+## Statistiktilltron vänd, Davids tal rättat och synchansen döpt om (2026-11-26)
+
+`statistics_trust` betyder nu 1 = bara tärningarna, 0 = bara bordets bild, både i
+`BasePolicy.belief` och i `statistics_trust_guess`. Profilvärdena är orörda utom
+Davids: 0,8 → 0,2, så att hans profilering 0,8 faktiskt väger. Bilden väger 0,8
+hos honom mot 0,5 hos Cecilia och Elsa, och Johan följer Davids tal. Serier före
+och efter går inte att jämföra.
+
+`synchans_lägst`/`synchans_högst` heter `synrisk_lägst`/`synrisk_högst`: talet är
+risken att bli synad, inte en chans spelaren får. Värdena och formeln är
+desamma, och en fil som skriver in de gamla namnen avvisas. Etiketten i
+taktikfliken säger "Synrisk, lägst".
 
 ## Miljön: containern startar om ibland
 

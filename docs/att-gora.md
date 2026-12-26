@@ -136,7 +136,7 @@ så att de inte föreslås igen.
 
 Spelarna har i dag ett rikt språk för vad de **tror** om de andra och ett fattigt
 för vad de **gör**. Av taktikfilens tal beskriver de flesta en tro:
-`synchans_lägst` och `synchans_högst` (hur ofta jag räknar med att bli synad),
+`synrisk_lägst` och `synrisk_högst` (hur ofta jag räknar med att bli synad),
 `bluff_oppning` (hur ofta jag tror att en öppning är falsk) och klivtalen (hur
 klivet flyttar min bild av påståendet). Bara tre beskriver en handling:
 `avstå_titt_andel`, `bluffkliv` och `minne`.
@@ -186,6 +186,8 @@ punkt 9 kräver en kanal som simulatorn inte har.
 | 18 | **Får `taktikregler` hänvisa till `spelare_kvar` redan nu?** Eller ska det vänta tills fler än fem spelare kan mötas? | Ett beslut, ingen kod i dag | Inget. Ingen taktikregel använder `spelare_kvar`, och underlaget har det inte. |
 | 19 | **Ska `spelregler:` vara en daterad etikett eller en hash av regeltexten?** En daterad etikett säger när texten lästes, en hash säger vilken text det var. | Ett beslut om vad etiketten ska betyda | Daterad etikett i alla åtta taktikfilerna (`meier-2026-12`). |
 | 20 | **Statistiktilltro överlappar motståndarprofilering.** Båda talen styr hur mycket bilden av motståndaren väger mot tärningarna. | Talen får var sin uppgift: statistiktilltro väger tärningarna mot bordets erfarenhet, motståndarprofilering väger in den enskilda motståndaren ovanpå | Inget. `BasePolicy.belief` väger ihop allt med ett tal. |
+| 21 | **Ordet för låg statistiktilltro säger känsla, inte bord.** Låg tilltro betyder numera att spelaren går på bordets bild, men bandet i `_statistics_trust_words` säger "spelar på känsla". Samma ord går in i LLM-prompten genom `profile_text`. | Att orden talar om bordet i stället för känslan, i både ordlistan och prompten | Inget. David får raden "spelar på känsla ... bedömer motståndarna noga". |
+| 22 | **`styrfiler.md` §7 säger "De fem profilerna i dag"** och listar fem tuplar. Registret har fjorton. | Att raden säger vad den menar, eller att listan fylls på ur registret | Inget. Talen i listan stämmer med filerna; antalet gör det inte. |
 
 ## Inte nu
 

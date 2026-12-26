@@ -85,7 +85,7 @@ def test_en_annan_taktik_ger_en_annan_prompt():
     snål = Taktik(
         namn="snål",
         beskrivning="Spelar försiktigt.",
-        tal=Tal(synchans_lägst=0.02, synchans_högst=0.20, bluff_oppning=0.25),
+        tal=Tal(synrisk_lägst=0.02, synrisk_högst=0.20, bluff_oppning=0.25),
     )
     spelare = make_rule_player("berit")
     fore = spelare.system_prompt()
