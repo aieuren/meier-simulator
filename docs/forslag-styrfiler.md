@@ -186,9 +186,11 @@ Fyra saker som är lätta att få fel, och som därför står uttryckligen:
    slå alltid mot den minsta lagliga höjningen, med `tärning` mot ett tärningslikt
    påstående. Det påverkar både värdet av att slå och påståendet spelaren sedan
    säger, för det är samma väg som :meth:`decide_raise` tar.
-3. **Fullt varv utan titt följer samma flagga.** Sannolikheten att avstå titten
-   är `avstå_titt_andel * oförutsägbarhet`, alltså 0,1 i dag, och påståendet
-   läggs sedan som `bluffkliv` säger.
+3. **Att avstå titten följer samma flagga i båda lägena.** Chansen är
+   `avstå_titt_andel * oförutsägbarhet`, alltså 0,1 i dag, och den gäller både
+   när bägaren gått ett helt varv och när spelaren slår på någon annans
+   påstående. Påståendet läggs sedan som `bluffkliv` säger. Den som öppnar en
+   omgång har redan sett tärningarna och väljer inget.
 4. **Platsen delar `skicka` i två grenar, och `förutseende` avgör hur mycket av
    den spelaren tar in.** Den som satte påståendet sitter kvar
    i varvet och får bägaren tillbaka, och om den tittade vet den om påståendet
@@ -526,7 +528,11 @@ eftersom `ingen` är standard.
    svajet kunde aldrig avgöra mellan just syna och slå. Storleken är oförändrad.
    **Alla spelare med oförutsägbarhet över 0 spelar lite annorlunda**, så serier
    före och efter går inte att jämföra.
-10. `synförsprång_per_försiktighet` tas bort (2026-11-28). Försprånget är nu
+10. Spelaren får avstå titten också när den slår (2026-11-28). Förut tittade den
+    alltid där, och kunde bara avstå när bägaren gått ett helt varv, trots att
+    reglerna tillåter båda. Chansen är densamma i båda lägena. Påståenden utan
+    titt blir vanligare, så serier före och efter går inte att jämföra.
+11. `synförsprång_per_försiktighet` tas bort (2026-11-28). Försprånget är nu
    `synförsprång * (1 - försiktighet)`: hela talet vid försiktighet 0, inget vid
    1. Profilen säger hur mycket, taktiken vad fullt utslag betyder — samma
    uppdelning som `oförutsägbarhet` och `svaj_i_liv`. `synförsprång` är därför

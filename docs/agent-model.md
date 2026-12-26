@@ -282,11 +282,18 @@ måste vara strikt högre än det förra, vad tärningarna än visar.
 Att avstå från att titta är ett eget val och hör till fintaktiken. Spelaren vet
 då inte vad tärningarna visar, men påståendet går inte att genomskåda, och en syn
 går ändå hem om tärningarna visar påståendet eller högre. I den här maskinen är
-det `unpredictability` som får en profil att ibland välja bort titten.
+det `unpredictability` som får en profil att ibland välja bort titten, och
+chansen är `avstå_titt_andel * oförutsägbarhet` — samma tal som vid ett fullt
+varv, se beslut 4. Att avstå är alltså inte förbehållet den som får bägaren
+tillbaka.
+
+Den som öppnar en omgång har redan sett tärningarna när den säger sitt första
+påstående, så där finns ingen titt att avstå från.
 
 Beslutet delas därför i två, i den här ordningen:
 
-1. **Titta eller inte?** `decide_shake`. Grundtaktiken väljer alltid titten.
+1. **Titta eller inte?** `decide_shake`, som frågar `avstår_titten` — samma
+   dragning som vid ett fullt varv.
 2. **Vad sägs?** Har spelaren tittat går frågan till `decide_claim`, som får de
    sedda tärningarna. Har den avstått går frågan till `decide_raise`, som inte får
    dem.

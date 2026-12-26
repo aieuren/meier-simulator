@@ -291,6 +291,43 @@ def test_forced_choice_follows_unpredictability():
     assert "unseen" in seen, "en oförutsägbar profil ska ibland påstå utan att titta"
 
 
+def test_shake_can_decline_the_look():
+    """Även ett slag på någon annans påstående får avstå titten."""
+    bold = BasePolicy(AgentParams(unpredictability=1.0))
+    sedda = {bold.decide_shake(54).action for _ in range(40)}
+    assert "unseen" in sedda, "en oförutsägbar profil ska ibland avstå titten vid slag"
+    assert "titta" in sedda, "den ska inte avstå varje gång"
+
+
+def test_shake_and_full_lap_ask_the_same_place():
+    """Båda lägena följer :meth:`avstår_titten`, inte var sin regel."""
+
+    class _Avstår(BasePolicy):
+        def avstår_titten(self) -> bool:
+            return True
+
+    class _Tittar(BasePolicy):
+        def avstår_titten(self) -> bool:
+            return False
+
+    for claim in rules.RANKING:
+        assert _Avstår(AgentParams()).decide_shake(claim).action == "unseen"
+        assert _Tittar(AgentParams()).decide_shake(claim).action == "titta"
+        if not rules.is_meier(claim):
+            assert _Avstår(AgentParams()).decide_full_lap(claim).action == "unseen"
+            assert _Tittar(AgentParams()).decide_full_lap(claim).action == "titta"
+
+
+def test_utan_oforutsagbarhet_tittar_spelaren_alltid():
+    """Noll oförutsägbarhet ska ge titt i båda lägena, varje gång."""
+    calm = BasePolicy(AgentParams(unpredictability=0.0))
+    for claim in rules.RANKING:
+        for _ in range(5):
+            assert calm.decide_shake(claim).action == "titta"
+            if not rules.is_meier(claim):
+                assert calm.decide_full_lap(claim).action == "titta"
+
+
 # -- Den påståendespecifika tron -------------------------------------------
 
 def test_bluff_level_is_a_sane_chosen_value():

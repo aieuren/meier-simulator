@@ -552,6 +552,16 @@ class BasePolicy:
             new_claim = higher[-1]
         return Decision("slå", claim=new_claim, reason=f"Slår till {rules.name(new_claim)}.")
 
+    def avstår_titten(self) -> bool:
+        """Slumpar fram om spelaren avstår titten. Chansen gäller varje höjning.
+
+        Talet är ``oförutsägbarhet * avstå_titt_andel``, och det är samma i
+        båda lägena: när bägaren gått ett helt varv och när spelaren slår på
+        någon annans påstående. Vid oförutsägbarhet 0 dras inget slumptal alls.
+        """
+        chans = self.params.unpredictability * self.tal.avstå_titt_andel
+        return chans > 0.0 and self.rng.random() < chans
+
     def decide_shake(self, claim: int) -> Decision:
         """Väljer spelaren att titta på de nya tärningarna när den slår?
 
@@ -560,10 +570,12 @@ class BasePolicy:
         fintaktik. Det köper ingen information, men det gör påståendet svårt att
         läsa, och en syn går ändå hem om tärningarna visar påståendet eller högre.
 
-        Grundtaktiken väljer alltid titten. Det håller referensen enkel och
-        begriplig: fintaktiken hör till de profiler som uttryckligen har
-        ``unpredictability``.
+        Reglerna tillåter samma val här som när bägaren gått ett helt varv, och
+        chansen är densamma: :meth:`avstår_titten`. Den som öppnar en omgång har
+        redan sett tärningarna, så där finns inget val.
         """
+        if self.avstår_titten():
+            return Decision("unseen", reason="Oförutsägbar profil: påstår utan att titta.")
         return Decision("titta", reason="Tittar på tärningarna.")
 
     # -- Beslut 1: första påståendet (ser tärningarna) -----------------------
@@ -657,10 +669,8 @@ class BasePolicy:
         """
         if not rules.higher_options(claim):
             return Decision("syna", reason="Meier är högst; kan inte höja.")
-        if self.params.unpredictability > 0.0:
-            andel = self.params.unpredictability * self.tal.avstå_titt_andel
-            if self.rng.random() < andel:
-                return Decision("unseen", reason="Oförutsägbar profil: påstår utan att titta.")
+        if self.avstår_titten():
+            return Decision("unseen", reason="Oförutsägbar profil: påstår utan att titta.")
         return Decision("titta", reason="Försiktig profil: tittar på tärningarna.")
 
     # -- Beslut 4b: bägaren tillbaka efter ett helt varv (syna eller höja) -------

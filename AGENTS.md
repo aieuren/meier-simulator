@@ -604,7 +604,10 @@ of exactly one of the two decisions. Keep them apart:
   gone. There is no "true level" to sit just above when the dice are unknown.
 
 `unpredictability` now only drives `jitter()` (the noise on the three values) and
-`decide_full_lap()` (`avstå_titt_andel`). It does not touch the claim, and it
+`avstår_titten()` (`avstå_titt_andel`), which both `decide_shake()` and
+`decide_full_lap()` ask: the chance to decline the look is the same whether the
+player shakes on someone else's claim or gets the bägare back after a full lap.
+It does not touch the claim, and it
 should not: a raise size is a tactic, not a personality. Do not reintroduce a
 share that mixes the two paths — a mixture is what made half the bluffs sit on
 one step regardless of whether anyone could read them.

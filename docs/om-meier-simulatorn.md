@@ -574,19 +574,21 @@ påståendet ungefär hälften av gångerna, och då är den inte det. På 11 vi
 synen nästan alltid, och där väger vinsten upp att en fälld syn kan kosta två
 liv.
 
-**När han slår** skakar han bägaren på nytt och lyfter på locket. Räcker det han
-ser över det förra påståendet säger han det. Räcker det inte säger han nästa
-steg i ordningen.
+**När han slår** skakar han bägaren på nytt. Oftast lyfter han på locket och
+tittar. Ibland avstår han, och då säger han ett högre påstående utan att veta
+vad tärningarna visar. Räcker det han ser över det förra påståendet säger han
+det. Räcker det inte säger han nästa steg i ordningen.
 
 När bägaren gått ett helt varv tillbaka till honom får han inte skicka vidare.
 Han väljer mellan att syna och att höja, och valet avgörs av vad han vet om sitt
 eget påstående: vet han att det är falskt synar han, för då betalar någon annan.
 Vet han att det är sant, eller vet han inget, höjer han hellre. Höjer han slås
 tärningarna om, och då finns ett nytt val: titta på de nya tärningarna, eller
-påstå utan att titta. Han väljer slumpmässigt, och sannolikheten för att han
-avstår från titten är hans oförutsägbarhet delad med två. Med Axels 0,2 blir det
-ett fall av tio. Avstår han från titten måste han säga ett högre påstående utan
-att veta vad tärningarna visar.
+påstå utan att titta. Valet är slumpmässigt, och chansen att han avstår från
+titten är hans oförutsägbarhet delad med två. Med Axels 0,2 blir det ett fall av
+tio. Samma chans gäller varje gång han höjer, alltså också när han slår på någon
+annans påstående. Avstår han måste han säga ett högre påstående utan att veta
+vad tärningarna visar.
 
 #### Ett exempelparti
 
