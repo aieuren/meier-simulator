@@ -540,7 +540,7 @@ def test_dokumentets_namn_ar_kodens_underlag():
     """
     from meier.taktik import UNDERLAG
 
-    text = (TAKTIKER.parent / "docs" / "forslag-styrfiler.md").read_text()
+    text = (TAKTIKER.parent / "docs" / "styrfiler.md").read_text()
     rader = [rad for rad in text.splitlines() if rad.startswith("|")]
     dokumenterade = {namn for rad in rader for namn in re.findall(r"`([^`]+)`", rad)}
     saknas = set(UNDERLAG) - dokumenterade

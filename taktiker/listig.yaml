@@ -1,7 +1,7 @@
 # Den listiga: beräknande som förut, men bluffen läggs där en ärlig höjning
 # skulle ligga, så att klivet inte avslöjar handen.
 # Räkneregeln bor i meier/policy.py; den här filen äger antagandena, beteendet och reglerna.
-# Vad talen betyder och rimliga intervall: docs/forslag-styrfiler.md avsnitt 4.
+# Vad talen betyder och rimliga intervall: docs/styrfiler.md avsnitt 4.
 
 namn: listig
 spelregler: meier-2026-12

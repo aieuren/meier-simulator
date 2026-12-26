@@ -2,7 +2,7 @@
 
 Talen i en taktikfil styr :class:`~meier.policy.BasePolicy`; räkneregeln bor i
 koden. Taktikreglerna är en platt lista som prövas före formeln. Formatet
-beskrivs i ``docs/forslag-styrfiler.md``.
+beskrivs i ``docs/styrfiler.md``.
 
 Bara den här modulen läser YAML. Allt som går fel blir en :class:`TaktikFel`
 med filnamn och, när det går, radnummer: filerna är källan, och då måste felen

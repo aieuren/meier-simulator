@@ -1,7 +1,7 @@
 # Den färska: oberäknelig som förut, men bilden av motståndarna byggs bara på
 # de senaste avslöjandena. Minnet är det enda som skiljer från `oberäknelig`.
 # Räkneregeln bor i meier/policy.py; den här filen äger antagandena, beteendet och reglerna. och minnet.
-# Vad talen betyder och rimliga intervall: docs/forslag-styrfiler.md avsnitt 4.
+# Vad talen betyder och rimliga intervall: docs/styrfiler.md avsnitt 4.
 
 namn: färskt
 spelregler: meier-2026-12

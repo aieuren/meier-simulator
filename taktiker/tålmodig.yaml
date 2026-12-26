@@ -1,6 +1,6 @@
 # Den tålmodige: bär hellre påståendet än betalar för att bli av med det.
 # Räkneregeln bor i meier/policy.py; den här filen äger antagandena, beteendet och reglerna.
-# Vad talen betyder och rimliga intervall: docs/forslag-styrfiler.md avsnitt 4.
+# Vad talen betyder och rimliga intervall: docs/styrfiler.md avsnitt 4.
 
 namn: tålmodig
 spelregler: meier-2026-12
