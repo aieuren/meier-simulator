@@ -583,3 +583,70 @@ def test_alla_taktiker_tanker_inte_pa_platsen():
 
     for taktik in taktikerna():
         assert taktik.tal.förutseende == 0.0, taktik.namn
+
+
+# -- Svajet: ett tal per svar -------------------------------------------------
+
+
+class _SkriptadSlump:
+    """En rng som ger bestämda tal i tur och ordning, så testet vet vem som fick vad."""
+
+    def __init__(self, *tal: float) -> None:
+        self.tal = list(tal)
+        self.antal = 0
+
+    def uniform(self, a: float, b: float) -> float:
+        self.antal += 1
+        return self.tal.pop(0)
+
+
+def _med_slump(*tal: float) -> BasePolicy:
+    """Standardtaktiken med oförutsägbarhet 1 och en rng som ger ``tal`` i tur."""
+    from meier.taktik import TAKTIKER, ladda_taktik
+
+    taktik = ladda_taktik(TAKTIKER / "default.yaml")
+    pol = BasePolicy(
+        AgentParams(caution=0.5, unpredictability=1.0),
+        tal=taktik.tal,
+        taktikregler=taktik.taktikregler,
+    )
+    pol.rng = _SkriptadSlump(*tal)
+    return pol
+
+
+def test_varje_svar_drar_sitt_eget_slumptal():
+    """Tre svar, tre dragningar — inte ett tal som delas av alla."""
+    pol = _med_slump(1.0, -1.0, 0.0)
+    beslut = pol.decide_response(63)
+    assert pol.rng.antal == 3
+
+    svaj = pol.tal.svaj_i_liv * pol.params.unpredictability
+    delta = {o["action"]: o["value"] - o["base"] for o in beslut.options}
+    assert delta["syna"] == pytest.approx(svaj)
+    assert delta["skicka"] == pytest.approx(-svaj)
+    assert delta["slå"] == pytest.approx(0.0)
+
+
+def test_svajet_kan_avgora_mellan_syna_och_sla():
+    """På 63 skiljer 0,13 liv mellan syna och slå, och svajet är som mest 0,15.
+
+    Med ett gemensamt tal för alla svar står skillnaden still, och då kan svajet
+    aldrig avgöra just den jämförelsen. Med ett tal per svar kan slå lyftas förbi.
+    """
+    assert _med_slump(0.0, 0.0, 0.0).decide_response(63).action == "syna"
+    assert _med_slump(0.0, 0.0, 1.0).decide_response(63).action == "slå"
+
+
+def test_utan_oforutsagbarhet_ar_svaret_detsamma_varje_gang():
+    """Noll oförutsägbarhet ska ge samma svar i varje dragning, utan rng alls."""
+    from meier.taktik import TAKTIKER, ladda_taktik
+
+    taktik = ladda_taktik(TAKTIKER / "default.yaml")
+    pol = BasePolicy(
+        AgentParams(caution=0.5, unpredictability=0.0),
+        tal=taktik.tal,
+        taktikregler=taktik.taktikregler,
+    )
+    for claim in rules.RANKING:
+        svar = {pol.decide_response(claim).action for _ in range(5)}
+        assert len(svar) == 1

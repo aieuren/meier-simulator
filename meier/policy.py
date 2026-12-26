@@ -410,7 +410,8 @@ class BasePolicy:
         Ingen av de tre tvingas fram. ``slå`` väljs bara när det slår båda
         andra, och ``syna`` får ett försprång, så en syn nära break-even väljs
         framför att skicka vidare. ``unpredictability`` lägger ett litet inslag
-        av slump i värdena, så nästan lika bra drag ibland byts ut.
+        av slump i värdena, så nästan lika bra drag ibland byts ut. Varje svar
+        drar sitt eget tal, så svajet kan avgöra också mellan syna och slå.
 
         ``svar_kvar`` och ``tittade`` är platsen: hur många som kan svara innan
         bägaren går tillbaka till den som satte påståendet, och om den spelaren
@@ -430,19 +431,18 @@ class BasePolicy:
 
         call_ev = odds.ev_call(q, self.tal.annans_liv_vikt)
         inertia = self.inertia()
-        noise = self.jitter()
 
         hold_ev = self._hold_value(claim, q, svar_kvar=svar_kvar, tittade=tittade)
 
         options: list[tuple[str, int | None, float, float]] = [
-            ("syna", None, call_ev + inertia, call_ev + inertia + noise),
-            ("skicka", claim, hold_ev, hold_ev - noise),
+            ("syna", None, call_ev + inertia, call_ev + inertia + self.jitter()),
+            ("skicka", claim, hold_ev, hold_ev + self.jitter()),
         ]
 
         shake = self.decide_raise(claim)
         if shake.action == "slå" and shake.claim is not None:
             shake_ev = self._hold_value(shake.claim, self.belief(shake.claim, opponent_q))
-            options.append(("slå", shake.claim, shake_ev, shake_ev + noise))
+            options.append(("slå", shake.claim, shake_ev, shake_ev + self.jitter()))
 
         action, _, _, value = max(options, key=lambda opt: opt[3])
         return Decision(
