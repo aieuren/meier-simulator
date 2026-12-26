@@ -1,15 +1,22 @@
 # Att göra
 
 Saker att titta på, och saker vi bestämt. Att en punkt står här betyder inte att
-vi bestämt att ändra något: bara avsnittet **Beslutat, inte byggt** är beslut,
-och inget under **Inte nu** är infört.
+vi bestämt att ändra något. Besluten står under **Klart**, **Byggt, med
+anteckning** och **Beslutat, inte byggt**; resten är kandidater, och inget under
+**Inte nu** är infört.
 
 Bakåtkompatibilitet behövs inte. Loggarna kan slängas och matcherna köras om, så
 ett ändrat loggformat är fritt fram.
 
-Förslag vi vill titta på men inte bestämt står under **Förslag att titta på**.
-De längre utredningarna, med uträkningar och krav, står i
-[forslag-att-bygga.md](forslag-att-bygga.md).
+Så underhålls listan:
+
+- En punkt per rad, numrerad i den ordning den kom in. Numren flyttas aldrig, för
+  då tappar trådarna varandra.
+- Varje punkt säger **vad den kräver**, inte bara vad den vill: ett tal, en flagga
+  eller en ny mekanik.
+- Lägg till när vi kommer på något. Stryk inget; skriv i stället vad som hände.
+- Punkter som redan är byggda eller medvetet uppskjutna står kvar med sin status,
+  så att de inte föreslås igen.
 
 Ordlistan är satt: skickat vidare och fullt varv, omgång betyder spel fram till
 en syn eller ett Meier-varv, bluff i stället för lögn, och bordet i stället för
@@ -52,6 +59,50 @@ vad som beslutades, inte som arbete som återstår.
   ombedömning efter ett påstående eller en omgång. Se `docs/agent-model.md`,
   avsnitt 6.02.
 
+## Byggt, med anteckning
+
+### Punkt 14: byggd 2026-11-28, när platsen kom in
+
+`_hold_value` prisade varje pass med bordets synchans, som om bägaren alltid gick
+till en spelare utan kunskap. Nu räknas platsen: `svar kvar i varvet` säger hur
+många som kan syna innan bägaren går tillbaka, och `den som satte påståendet
+tittade` säger om den spelaren vet. Tittade hen testas ett falskt påstående alltid
+och ett sant aldrig, så ett pass från sista platsen är ett vad.
+
+Att titta syns vid bordet — bägaren lyfts — så uppgiften är offentlig och får stå
+i underlaget. Det som fortfarande saknas är höjningens egen plats: den som slår
+blir själv den som sätter påståendet, och hur många som då kan svara efter hen
+räknas fortfarande med bordets medelvärde.
+
+### Punkt 11: byggd 2026-12-21, när regeln ändrades
+
+Punkten stod länge som "inte en syn", och skälet var regeltexten. Den gamla
+PDF:en sa att den som får bägaren tillbaka **måste höja**. Fick den som bluffat
+syna efter ett helt varv skulle bluffen bli gratis: ljug, låt varvet gå, syna,
+och ta ett liv av den som skickade vidare sist.
+
+Den nya PDF:en (hämtad 2026-12-21) säger något annat. Spelaren får **inte skicka
+vidare** utan måste **syna eller höja**, och vid Meier **syna eller slå om**.
+Reglerna har alltså själva valt att göra "skicka vidare" till en riktig insats.
+Maskinen följer dem.
+
+Så här blev det:
+
+- `Session.claimer_knows` minns om den som satte påståendet tittade. Bara den
+  spelaren får veta om påståendet var sant, och bara vid ett helt varv.
+- `Session._resolve_lap_end` ger valet. Synar spelaren fälls påståendet som en
+  vanlig syn, och `holder` — den som skickade vidare sist — betalar.
+- `BasePolicy.decide_lap_end` värderar valet med samma formel som `decide_call`,
+  men formeln vet inte om det egna påståendet är sant: den räknar med tärningarnas
+  bild, som alla andra gånger.
+- Fakta om det egna påståendet finns i taktikreglernas underlag
+  (`jag sade påståendet`, `påståendet är falskt`, `påståendet är sant`), så
+  taktiken äger frågan. Varje taktik skriver båda riktningarna: syna det falska,
+  slå det sanna.
+
+Kvar som egen punkt: kunskapen når inte valet att titta eller inte titta
+(punkt 15).
+
 ## Beslutat, inte byggt
 
 - **Profil = parametrar + speltaktik.** Profilen gäller hela matchen och hela
@@ -77,14 +128,60 @@ vad som beslutades, inte som arbete som återstår.
 
 ## Förslag att titta på
 
-Punkter vi kan titta på. Att de står här är ingen ändring vi bestämt, och ingen
-av dem är byggd.
+Punkter vi kan bygga in, i den ordning de kom in. De flesta är inget vi
+bestämt, och de står kvar med sin status även när de är byggda eller skjutna på,
+så att de inte föreslås igen.
 
-- **Förutseende ska gälla även slå.** I dag räknar bara skicka vidare med vilka
-  som sitter efter. Den som slår får också spelare efter sig som kan syna, men
-  det syns inte i värdet av att slå. Så fort förutseende är över 0 slår spelaren
-  därför för ofta. Låt båda svaren räkna med platsen. Tills det är byggt bör
-  förutseende stå på 0.
+### Så läses listan
+
+Spelarna har i dag ett rikt språk för vad de **tror** om de andra och ett fattigt
+för vad de **gör**. Av taktikfilens tal beskriver de flesta en tro:
+`synchans_lägst` och `synchans_högst` (hur ofta jag räknar med att bli synad),
+`bluff_oppning` (hur ofta jag tror att en öppning är falsk) och klivtalen (hur
+klivet flyttar min bild av påståendet). Bara tre beskriver en handling:
+`avstå_titt_andel`, `bluffkliv` och `minne`.
+
+Därför känns många punkter nedan inte som vikter. Det finns tre sorter:
+
+| Sort | Vad det är | Vad det kostar |
+|---|---|---|
+| **Tal** | En vikt eller tröskel som flyttar spelaren längs en axel den redan har | Litet. En rad i taktikfilen. |
+| **Flagga** | Ett val mellan två kända vägar, som `bluffkliv` | Litet. En flagga och en gren i formeln. |
+| **Skäl** | Ett drag vars värde ligger i vad det gör med nästa spelare eller med bilden av mig | Stort. Kräver att beslutet ser något utanför spelarens egen position. |
+
+Ett skäl går inte att sätta som ett tal. Talet skulle bara säga *hur mycket* av
+ett drag spelaren gör, inte *varför* den gör det. Att höja `oförutsägbarhet` gör
+spelaren ojämnare, inte klokare.
+
+### Tio saker en verklig spelare gör som Helge inte gör
+
+Listan kom från en genomgång av vad som skiljer en människa vid bordet från
+regelspelaren. Punkt 1–6 går att bygga in och mäta. Punkt 7–10 är svårare, och
+punkt 9 kräver en kanal som simulatorn inte har.
+
+| # | Punkten | Kräver | Läge i dag |
+|---|---|---|---|
+| 1 | **Räknar med sina liv.** Man spelar annorlunda med ett liv kvar än med tre. | Att formeln ser `liv` | Halvt. `liv` finns i underlaget för taktikregler, men `decide_call` tar emot det och räknar inte med det. En taktik kan redan skriva en regel på liv. |
+| 2 | **Räknar med antalet spelare.** Två mot varandra är ett annat spel än fem runt bordet. | Bordets storlek i beslutet | Inget. `CALL_ODDS` beror bara på påståendet och `_p_called` är en fast kurva. Antalet syns i loggen men når aldrig formeln. |
+| 3 | **Tänker på vem som sitter efter.** Man ger gärna ett svårt påstående till den som leder eller bara har ett liv kvar. | Nästa spelare och dennes liv | Inget, utom vid fullt varv: där skickas nästa spelares namn med till agenten, men formeln läser det inte. |
+| 4 | **Bedömer klivet.** Den som måste slå 54 och säger 61 är misstänkt, medan 66 kan vara ärligt. | Tro som flyttas av klivet | Byggt men avstängt. `klivvikt` och de tre klivandelarna står på noll. Notera att det är trosidan, inte görsidan. |
+| 5 | **Väljer höjningens storlek med flit.** Man hoppar högt för att pressa, eller lägger sig strax under ett jobbigt tal. | Ett val bland lagliga påståenden, med ett skäl | Inget. `decide_raise` tar minsta lagliga eller drar ur tärningarnas fördelning. |
+| 6 | **Bluffar frivilligt, också nedåt.** Man ljuger i öppningen, eller säger mindre än man har för att lägga en fälla. | Att påståendet blir ett val | Omöjligt i dag. `claim = shown` när det är lagligt, så en öppning är alltid sann och ett påstående under tärningarna finns inte. `bluff_oppning` är en tro om andras öppningar, inte ett eget drag. |
+| 7 | **Uppdaterar bilden av kompisarna under kvällen.** "Pelle har bluffat två gånger nu." | Fönster över de senaste avslöjandena | Byggt. `minne` i taktikfilen, se `docs/agent-model.md`. |
+| 8 | **Bygger ett rykte och använder det.** Man är ärlig länge och bluffar sedan när det verkligen gäller. | En bild av mig i de andras huvuden, och ett val som spenderar den | Inget. Bedömaren tittar bara utåt. |
+| 9 | **Uppfattar kroppsspråk och prat.** Tvekan, tonläge, hur länge någon tittar under locket. | En kanal som inte finns | Omöjligt utan en påhittad signal. Simulatorn har ingen kropp. En sådan signal skulle vara en ny mekanik, inte en taktik. |
+| 10 | **Har andra mål än att överleva.** Hämnd, att slå ut en viss kompis, eller en vild chans för att det är roligt. | Ett mål som inte är egna liv | Inget. Allt värderas i egna liv, och `annans_liv_vikt` är symmetrisk. Underlaget finns: sammanställningen vet redan vem som synat vem. |
+
+### Fler förslag
+
+| # | Förslaget | Kräver | Läge i dag |
+|---|---|---|---|
+| 11 | **Den som bär påståendet vet om det är sant när bärningen kommer tillbaka.** Går ett påstående ett helt varv utan syn får den som sa det bärningen tillbaka. Den vet då om påståendet var sant, och det vet ingen annan. | Att kunskapen når beslutet | **Byggd 2026-12-21**, när regeln ändrades: `_resolve_lap_end`, `claimer_knows` och `decide_lap_end`. Se avsnittet nedan. |
+| 12 | **Bordets passivitet lärs inte in.** Att ett påstående gick ett helt varv utan syn är den starkaste signalen om hur passivt bordet är, och den når aldrig `_p_called`, som är en fast kurva. | Att sammanställningen räknar hur ofta bordet avstår | Inget. Hör till sammanställningen, inte till taktiken. |
+| 13 | **Underspel.** Ett påstående under spelarens egna tärningar, sant men svagare än handen. | Samma som punkt 6 | Ordet finns i begreppslistan, men ingen taktik kan välja det. |
+| 14 | **"Skicka vidare" är en insats, och ringens längd avgör vad den är värd.** Den som skickar vidare tar över ansvaret, och nästa spelare kan syna och få *den* att betala. Ju fler som sitter efter mig, desto större är risken att någon av dem synar. Sitter jag sist före den som satte påståendet är det **dyrast**, inte billigast: den som satte påståendet vet om det är sant och får syna (regel 2026-12-21), och då är det jag som betalar. | Att formeln vet hur många som sitter efter | Byggt 2026-11-28 (se nedan). `_p_testad` delar passet i två grenar, och platsen finns i underlaget som `svar kvar i varvet` och `den som satte påståendet tittade`. |
+| 15 | **Kunskapen når inte valet att titta eller inte titta.** Den som vet att den bluffade har skäl att titta på de nya tärningarna: den måste veta vad den kan säga härnäst. Den som vet att påståendet var sant har skäl att höja utan att titta. | Att `decide_full_lap` får samma kunskap som `decide_lap_end` | Inget. Fakta om det egna påståendet finns i underlaget, men bara `decide_lap_end` läser dem. |
+| 16 | **Förutseende ska gälla även slå.** I dag räknar bara skicka vidare med vilka som sitter efter. Den som slår får också spelare efter sig som kan syna, men det syns inte i värdet av att slå. Så fort förutseende är över 0 slår spelaren därför för ofta. | Att `slå` får platsen, alltså `svar_kvar` och `tittade`, som `skicka` redan får. Låt båda svaren räkna med platsen. | Inget. `decide_response` värderar `slå` med `_hold_value` utan platsen. Alla taktiker har 0, så felet sover; tills det är byggt bör `förutseende` stå på 0. |
 
 ## Inte nu
 
