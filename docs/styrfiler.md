@@ -353,7 +353,7 @@ speltaktik: default
 ```
 
 De fem profilerna i dag: Axel och Berit `(0,5, 0,5, 0,2, 0)`, Cecilia
-`(0,8, 0,5, 0,2, 0,5)`, David `(0,5, 0,8, 0,2, 0,5)`, Elsa `(0,5, 0,5, 0,8, 0,5)`.
+`(0,8, 0,5, 0,2, 0,5)`, David `(0,5, 0,2, 0,2, 0,8)`, Elsa `(0,5, 0,5, 0,8, 0,5)`.
 
 Filen äger namn, beskrivning, parametrar och taktikval. **Valet av LLM hör inte
 hit** — det görs per serie, som `decide_with_llm` i `docs/att-gora.md`.

@@ -183,7 +183,7 @@ En spelare får aldrig veta en motståndares verkliga parametrar. Bedömaren
 `BASE` kallas grundtaktik: den kalla grundstrategin utan motståndarbild.
 
 Registret (`ROSTER`) sätter värdena. Det är två baslinjer (Axel, Berit), tre
-varianter som lyfter en dimension var (Cecilia, David, Elsa), två beräknande
+varianter som skiljer sig i en dimension var (Cecilia, David, Elsa), två beräknande
 (Filip, Görel), en profil vid det uppmätta optimumet (Helge), två par som skiljer
 sig i en enda sak (Inga från Helge i bluffens väg, Johan från David i minnets
 längd) och fyra slumpspelare:
@@ -193,13 +193,13 @@ längd) och fyra slumpspelare:
 | `axel` | Axel | 0,50 | 0,50 | 0,20 | 0,00 | nej | Grundtaktiken; referens utan LLM |
 | `berit` | Berit | 0,50 | 0,50 | 0,20 | 0,00 | ja | Samma taktik som Axel, men med LLM |
 | `cecilia` | Cecilia | 0,80 | 0,50 | 0,20 | 0,50 | ja | Lyfter försiktigheten |
-| `david` | David | 0,50 | 0,80 | 0,20 | 0,80 | ja | Lyfter statistiktilltron och profileringen |
+| `david` | David | 0,50 | 0,20 | 0,20 | 0,80 | ja | Läser bordet: låg statistiktilltro, hög profilering |
 | `elsa` | Elsa | 0,50 | 0,50 | 0,80 | 0,50 | ja | Lyfter oförutsägbarheten |
 | `filip` | Filip | 0,502 | 0,479 | 0,318 | 0,42 | ja | Egen taktik (`beräknande`) |
 | `görel` | Görel | 0,4964 | 0,4842 | 0,3942 | 0,4028 | ja | Filips speltaktik (`beräknande`) |
 | `helge` | Helge | 0,35 | 0,40 | 0,10 | 0,05 | ja | Det uppmätta optimumet; `beräknande` |
 | `inga` | Inga | 0,35 | 0,40 | 0,10 | 0,05 | ja | Helges tal; `listig` lägger bluffen där en ärlig höjning skulle ligga |
-| `johan` | Johan | 0,50 | 0,80 | 0,20 | 0,80 | ja | Davids tal; `färskt` minns bara de senaste avslöjandena |
+| `johan` | Johan | 0,50 | 0,20 | 0,20 | 0,80 | ja | Davids tal; `färskt` minns bara de senaste avslöjandena |
 | `slump1` | Slumpen 1 | 0,50 | 0,50 | 0,50 | 0,50 | ja | Slumpspelare; drar om allt |
 | `slump2` | Slumpen 2 | 0,50 | 0,50 | 0,50 | 0,50 | ja | Slumpspelare; drar om allt |
 | `slump3` | Slumpen 3 | 0,50 | 0,50 | 0,50 | 0,50 | ja | Slumpspelare; drar om allt |
@@ -207,9 +207,10 @@ längd) och fyra slumpspelare:
 
 Axel och Berit har exakt samma parametrar. Skillnaden mellan dem är bara
 beslutsmotorn: regler mot LLM. Alla tre varianterna använder en motståndarbild,
-men David väger den tyngre (0,80 mot 0,50). Profileringen biter bara genom
+men David väger den tyngst: statistiktilltro 0,20 och profilering 0,80, alltså
+0,80 på bilden mot 0,50 hos de andra. Profileringen biter bara genom
 statistiktilltron: ju mer spelaren litar på tärningarna, desto mindre hörs
-bilden. Han har den högsta tilltron, så hos honom hörs bilden svagast.
+bilden.
 
 Helge är den enda profilen som inte är byggd ur en idé om spelet utan ur en
 mätning: simuleringsstudien pekade ut försiktighet kring 0,35,
@@ -235,9 +236,9 @@ Samma tabell i klartext, som webbappen visar den:
   förutsägbart; bedömer motståndarna
   (försiktighet 80 %, statistiktilltro 50 %, oförutsägbarhet 20 %,
   motståndarprofilering 50 %).
-- David – Väger risk mot vinst, räknar hårt på sannolikheterna och spelar
-  förutsägbart; bedömer motståndarna noga
-  (försiktighet 50 %, statistiktilltro 80 %, oförutsägbarhet 20 %,
+- David – Väger risk mot vinst, spelar på känsla och spelar förutsägbart;
+  bedömer motståndarna noga
+  (försiktighet 50 %, statistiktilltro 20 %, oförutsägbarhet 20 %,
   motståndarprofilering 80 %).
 - Elsa – Väger risk mot vinst, väger in sannolikheter och byter spel hela
   tiden; bedömer motståndarna
@@ -259,9 +260,9 @@ Samma tabell i klartext, som webbappen visar den:
   ligga; bedömer motståndarna lite
   (försiktighet 35 %, statistiktilltro 40 %, oförutsägbarhet 10 %,
   motståndarprofilering 5 %).
-- Johan – Statistisk som David, men minns bara de senaste avslöjandena om
-  varandra; bedömer motståndarna noga
-  (försiktighet 50 %, statistiktilltro 80 %, oförutsägbarhet 20 %,
+- Johan – Som David, men minns bara de senaste avslöjandena om varandra;
+  bedömer motståndarna noga
+  (försiktighet 50 %, statistiktilltro 20 %, oförutsägbarhet 20 %,
   motståndarprofilering 80 %).
 - Slumpen 1–4 – mallen säger Väger risk mot vinst, väger in sannolikheter och
   varierar sitt spel; bedömer motståndarna

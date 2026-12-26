@@ -13,12 +13,13 @@ uppmätta optimumet och en som skiljer sig från den i en enda sak**:
 - **Berit** har exakt samma parametrar som Axel men använder LLM. Skillnaden
   mellan dem visar effekten av att byta beslutsmotor från regler till
   LLM — inget annat skiljer dem.
-- **Cecilia**, **David** och **Elsa** lyfter en dimension var: försiktighet,
-  statistik respektive oförutsägbarhet. Alla tre har motståndarprofilering över
-  noll, alltså en bild de använder. De jämförs med varandra, inte med baslinjen,
-  eftersom de skiljer sig från baslinjen i två avseenden (den lyfta dimensionen
-  *och* motståndarprofileringen). David har 0,8 och de andra 0,5: profileringen
-  biter bara genom statistiktilltron, så det är hos honom vikten syns i dragen.
+- **Cecilia**, **David** och **Elsa** skiljer sig från baslinjen i en dimension
+  var: försiktighet, statistiktilltro respektive oförutsägbarhet. Alla tre har
+  motståndarprofilering över noll, alltså en bild de använder. De jämförs med
+  varandra, inte med baslinjen, eftersom de skiljer sig i två avseenden (den
+  dimensionen *och* motståndarprofileringen). David har profilering 0,8 och de
+  andra 0,5, och statistiktilltro 0,2 mot deras 0,5: profileringen biter bara
+  genom statistiktilltron, så det är hos honom bilden väger tyngst.
 - **Filip** har alla fyra talen nära mitten och en egen speltaktik,
   `beräknande`, byggd för dem.
 - **Görel** spelar samma speltaktik som Filip, med egna tal.

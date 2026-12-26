@@ -2067,10 +2067,10 @@ python3 -m meier.cli match axel berit cecilia david --count 200 \
     --no-llm --out /tmp/meier_eval.jsonl
 ```
 
-David has the highest `statistics_trust`, which since 2026-11-26 means he
-leans hardest on the dice and hardly on his opponent picture — so his 0.8
-profiling barely reaches his belief. Standings from before that flip are not
-comparable with later ones. Measure the standing with the command above instead
+David has the lowest `statistics_trust` (0.20) and the highest
+`opponent_profiling` (0.80), so since the 2026-11-26 flip the opponent picture
+weighs most in his belief: 0.80 of it against 0.50 for Cecilia and Elsa.
+Standings from before that flip are not comparable with later ones. Measure the standing with the command above instead
 of quoting a table here: the numbers go stale as soon as a tactic or a rule
 changes.
 
@@ -2128,8 +2128,9 @@ Spåraren och bedömaren sätts på varje spelare, och `assess_opponents` hoppar
 Berits prompt får ingen motståndarrad. Skälet är mätning: analysen får en
 bedömare per spelare, inte bara de med en vikt, och `reads` bär alla.
 
-David väger bilden tyngst (0,8 mot 0,5 hos Cecilia och Elsa). Profileringen biter
-bara genom statistiktilltron, så det är hos honom vikten syns i dragen.
+David väger bilden tyngst (0,8 mot 0,5 hos Cecilia och Elsa: statistiktilltro 0,2
+mot 0,5). Profileringen biter bara genom statistiktilltron, så det är hos honom
+vikten syns i dragen.
 
 Grinden satt på fyra ställen, inte ett: `make_players`, `match._attach_tracker`,
 ompåläggningen i serieloopen och den cachade vägen i `web/app.py`. Alla fyra är

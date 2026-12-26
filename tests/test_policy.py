@@ -388,13 +388,13 @@ def test_baseline_pair_share_every_parameter():
     assert ROSTER["berit"].uses_llm is True
 
 
-def test_each_variant_lifts_exactly_one_dimension():
+def test_each_variant_moves_exactly_one_dimension():
     """Cecilia, David och Elsa ska skilja sig från baslinjen i en dimension var.
 
-    Alla tre använder en motståndarbild. David väger den tyngre än de andra, och
-    det är avsiktligt: profileringen biter bara genom statistiktilltron, så det
-    är hos honom vikten syns i dragen. Jämförelsen dem emellan gäller därför
-    den dimension de lyfter, inte profileringen.
+    Alla tre använder en motståndarbild. David väger den tyngst av alla, och det
+    är avsiktligt: profileringen biter bara genom statistiktilltron, så hans 0,8
+    får något att väga mot först när tilltron är låg. Jämförelsen dem emellan
+    gäller därför den dimension de skiljer sig i, inte profileringen.
     """
     base = ROSTER["axel"].params
     variants = {key: ROSTER[key].params for key in ("cecilia", "david", "elsa")}
@@ -402,7 +402,7 @@ def test_each_variant_lifts_exactly_one_dimension():
 
     readings = {v.opponent_profiling for v in variants.values()}
     assert min(readings) > 0.0, f"alla varianter ska använda en bild: {readings}"
-    assert readings - {0.5} == {0.8}, f"bara David ska lyfta profileringen: {readings}"
+    assert readings - {0.5} == {0.8}, f"bara David ska ha den tyngsta bilden: {readings}"
     assert ROSTER["david"].params.opponent_profiling == 0.8
 
     for key, params in variants.items():
@@ -410,11 +410,11 @@ def test_each_variant_lifts_exactly_one_dimension():
             d for d in dimensions if getattr(params, d) != getattr(base, d)
         }
         assert len(differs) == 1, f"{key} skiljer sig i {differs}, ska vara en"
-    lifted = {
+    skilda = {
         next(d for d in dimensions if getattr(p, d) != getattr(base, d))
         for p in variants.values()
     }
-    assert lifted == set(dimensions), "varianterna ska lyfta olika dimensioner"
+    assert skilda == set(dimensions), "varianterna ska skilja sig i olika dimensioner"
 
 
 def test_axel_reads_no_opponent():
