@@ -107,8 +107,8 @@ class TaktikFel(ValueError):
 #: Talen som säger vad spelaren antar om bordet, alltså hur ofta något händer
 #: där. De ligger under ``antaganden:`` i filen.
 ANTAGANDEN = (
-    "synchans_lägst",
-    "synchans_högst",
+    "synrisk_lägst",
+    "synrisk_högst",
     "bluff_oppning",
     "kliv_ett",
     "kliv_mellan",
@@ -141,8 +141,8 @@ class Tal:
     """
 
     synförsprång: float = 0.26
-    synchans_lägst: float = 0.10
-    synchans_högst: float = 0.50
+    synrisk_lägst: float = 0.10
+    synrisk_högst: float = 0.50
     svaj_i_liv: float = 0.15
     avstå_titt_andel: float = 0.5
     annans_liv_vikt: float = 0.5
@@ -176,8 +176,8 @@ class Tal:
                 raise TaktikFel(f"talet {fält.name!r} får inte vara negativt")
         for namn in (
             "avstå_titt_andel",
-            "synchans_lägst",
-            "synchans_högst",
+            "synrisk_lägst",
+            "synrisk_högst",
             "bluff_oppning",
             "förutseende",
             "klivvikt",
@@ -199,9 +199,9 @@ class Tal:
                 "klivvikt kräver en kurva: sätt kliv_ett, kliv_mellan och "
                 "kliv_stort, annars blir varje påstående säkert sant"
             )
-        if self.synchans_lägst > self.synchans_högst:
+        if self.synrisk_lägst > self.synrisk_högst:
             raise TaktikFel(
-                "synchans_lägst får inte vara högre än synchans_högst: "
+                "synrisk_lägst får inte vara högre än synrisk_högst: "
                 "högre påståenden synas oftare, inte tvärtom"
             )
 
@@ -567,13 +567,13 @@ def ladda_profilfil(path: str | Path) -> dict:
 #: Läsbart namn, enhet och en mening per tal, så att siffran går att förstå
 #: utan att läsa formeln. ``{v}`` blir talet, ``{p}`` samma tal i procent.
 MENINGAR: dict[str, tuple[str, str, str]] = {
-    "synchans_lägst": (
-        "Synchans, lägst",
+    "synrisk_lägst": (
+        "Synrisk, lägst",
         "andel",
         "Spelaren räknar med att det lägsta påståendet blir synat i {p} % av fallen.",
     ),
-    "synchans_högst": (
-        "Synchans, högst",
+    "synrisk_högst": (
+        "Synrisk, högst",
         "andel",
         "Spelaren räknar med att Meier blir synat i {p} % av fallen.",
     ),
@@ -670,8 +670,8 @@ def tal_rader(tal: Tal) -> list[dict]:
 #: Talen som en LLM-spelare får se. De säger något om bordet eller om vad
 #: spelaren får göra, alltså sådant modellen kan resonera om.
 TILL_PROMPTEN = (
-    "synchans_lägst",
-    "synchans_högst",
+    "synrisk_lägst",
+    "synrisk_högst",
     "avstå_titt_andel",
     "annans_liv_vikt",
     "förutseende",

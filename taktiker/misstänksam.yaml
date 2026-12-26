@@ -11,8 +11,8 @@ beskrivning: >
 
 antaganden:
   # Vad jag antar om bordet: hur ofta något händer där.
-  synchans_lägst:                 0.20    # så ofta synas ett lågt påstående
-  synchans_högst:                 0.72    # så ofta synas Meier
+  synrisk_lägst:                  0.20    # så ofta synas ett lågt påstående
+  synrisk_högst:                  0.72    # så ofta synas Meier
   bluff_oppning:                  0.30    # så ofta en öppning är en bluff
 
 beteende:

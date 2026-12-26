@@ -124,7 +124,7 @@ def test_okant_tal_faller(tmp_path):
 
 
 def test_talet_maste_vara_ett_tal(tmp_path):
-    text = "namn: default\nantaganden:\n  synchans_lägst: mycket\n"
+    text = "namn: default\nantaganden:\n  synrisk_lägst: mycket\n"
     with pytest.raises(TaktikFel, match="ska vara ett tal"):
         _taktik(tmp_path, text)
 
@@ -391,7 +391,7 @@ def test_synchansen_ar_samma_som_golv_och_lutning_gav():
 def test_synchanserna_far_inte_byta_plats(tmp_path):
     text = (
         "namn: default\nantaganden:\n"
-        "  synchans_lägst: 0.6\n  synchans_högst: 0.3\n"
+        "  synrisk_lägst: 0.6\n  synrisk_högst: 0.3\n"
     )
     with pytest.raises(TaktikFel, match="högre påståenden synas oftare"):
         _taktik(tmp_path, text)
@@ -412,7 +412,7 @@ def test_varje_tal_har_en_mening():
     försprång = f"{Tal().synförsprång:.2f}".replace(".", ",")
     assert rad["synförsprång"]["visas"] == f"{försprång} liv"
     assert f"{försprång} liv" in rad["synförsprång"]["mening"]
-    assert rad["synchans_lägst"]["visas"] == "10 %"
+    assert rad["synrisk_lägst"]["visas"] == "10 %"
     assert rad["annans_liv_vikt"]["visas"] == "50 %"
 
 

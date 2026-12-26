@@ -46,8 +46,8 @@ beskrivning: >
 
 antaganden:
   # Vad jag antar om bordet: hur ofta något händer där.
-  synchans_lägst:                0.10
-  synchans_högst:                0.50
+  synrisk_lägst:                 0.10
+  synrisk_högst:                 0.50
   bluff_oppning:                 0.0
 
 beteende:
@@ -89,8 +89,8 @@ en smak och går bara att jämföra mot andra smaker.
 
 | Tal | Enhet | I dag | Vad det betyder |
 |---|---|---|---|
-| `synchans_lägst` | andel | 0,10 | Så ofta blir det lägsta påståendet synat |
-| `synchans_högst` | andel | 0,50 | Så ofta blir Meier synat |
+| `synrisk_lägst` | andel | 0,10 | Så ofta blir det lägsta påståendet synat |
+| `synrisk_högst` | andel | 0,50 | Så ofta blir Meier synat |
 | `bluff_oppning` | andel | 0,0 | Så ofta spelaren räknar med att en öppning är en bluff |
 | `kliv_ett` | andel | 0,0 | Så ofta ett kliv över det förra påståendet är en bluff |
 | `kliv_mellan` | andel | 0,0 | Samma sak för två eller tre kliv |
@@ -130,8 +130,8 @@ att skruva, och varför. Kolumnen **koden** är den spärr som finns i dag; kolu
 
 | Tal | Koden | Rimligt | Hur det verkar |
 |---|---|---|---|
-| `synchans_lägst` | 0–1, och högst `synchans_högst` | 0,02–0,30 | Synchansen för det svagaste påståendet; resten interpoleras efter styrka. Vid 0 blir svaga påståenden gratis att bära, och över 0,3 synas de nästan som starka, så bordets nivå slutar betyda något. |
-| `synchans_högst` | 0–1, och minst `synchans_lägst` | 0,30–0,80 | Synchansen för Meier. Vid 1,0 synas varje påstående och ingen kan bära ett helt varv; under 0,3 synas i praktiken ingenting. |
+| `synrisk_lägst` | 0–1, och högst `synrisk_högst` | 0,02–0,30 | Synchansen för det svagaste påståendet; resten interpoleras efter styrka. Vid 0 blir svaga påståenden gratis att bära, och över 0,3 synas de nästan som starka, så bordets nivå slutar betyda något. |
+| `synrisk_högst` | 0–1, och minst `synrisk_lägst` | 0,30–0,80 | Synchansen för Meier. Vid 1,0 synas varje påstående och ingen kan bära ett helt varv; under 0,3 synas i praktiken ingenting. |
 | `avstå_titt_andel` | 0–1 | 0–1 | Chansen att avstå titten är talet gånger oförutsägbarheten. Hela spannet är meningsfullt: 1,0 ger avstå varje gång, men bara för en spelare med full oförutsägbarhet. |
 | `annans_liv_vikt` | större än 0 och högst 1 | 0,2–1,0 | Vikten på den sida av kalkylen där motståndaren förlorar ett liv. Under 0,2 blir motståndarens liv nästan värdelöst och spelaren synar nästan aldrig; 1,0 är spelets egen syn, där bådas liv väger lika. |
 | `förutseende` | 0–1 | 0–1 | Hela spannet är meningsfullt. Vid 0 räknar spelaren bara bordets synchans och tänker inte på vem som får bägaren; vid 1 ser den platsen fullt ut. |
@@ -158,7 +158,7 @@ påståendets plats i ordningen (Meier = 1,0, lägst = 0,0).
 ```
 försprång = synförsprång * (1 - försiktighet)   # hela talet vid 0, inget vid 1
 q        = statistik * nivå + (1 - statistik) * tärningarna   # utan bedömning: q = tärningarna
-synchans = synchans_lägst + (synchans_högst - synchans_lägst) * styrka(påståendet)
+synchans = synrisk_lägst + (synrisk_högst - synrisk_lägst) * styrka(påståendet)
 andra    = (1 - synchans) ** (svar_kvar - 1)      # alla utom den som satte påståendet
 p_falskt, p_sant = (1, 1 - andra)                 # om den spelaren tittade
                    (1 - (1 - synchans) * andra)   # annars, båda grenarna
@@ -534,6 +534,11 @@ eftersom `ingen` är standard.
    uppdelning som `oförutsägbarhet` och `svaj_i_liv`. `synförsprång` är därför
    dubbelt mot förut i alla åtta filerna, så spelet är oförändrat för en spelare
    med försiktighet 0,5. En fil som skriver in det borttagna talet avvisas.
+12. `synchans_lägst` och `synchans_högst` heter nu `synrisk_lägst` och
+    `synrisk_högst` (2026-11-26). Talet är risken att bli synad, alltså det som
+    gör ett påstående dyrt att bära, inte en chans spelaren får. Bara namnet är
+    nytt; värdena och formeln är desamma. En fil som skriver in de gamla namnen
+    avvisas.
 
 ## 17. Öppna frågor
 
