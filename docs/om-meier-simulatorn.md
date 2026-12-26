@@ -156,13 +156,13 @@ ett nödvändigt ont i spelet, inte en egenskap att skruva på.
 | **Axel** | 0,50 | 0,50 | 0,20 | 0,00 | nej | Grundtaktik. Referens utan LLM. |
 | **Berit** | 0,50 | 0,50 | 0,20 | 0,00 | ja | Samma taktik som Axel, men med LLM. |
 | **Cecilia** | 0,80 | 0,50 | 0,20 | 0,50 | ja | Lyfter försiktigheten. |
-| **David** | 0,50 | 0,80 | 0,20 | 0,80 | ja | Lyfter statistiken och profileringen. |
+| **David** | 0,50 | 0,20 | 0,20 | 0,80 | ja | Läser bordet: låg statistiktilltro, hög profilering. |
 | **Elsa** | 0,50 | 0,50 | 0,80 | 0,50 | ja | Lyfter oförutsägbarheten. |
 | **Filip** | 0,502 | 0,479 | 0,318 | 0,42 | ja | Egen taktik, beräknande. |
 | **Görel** | 0,4964 | 0,4842 | 0,3942 | 0,4028 | ja | Filips speltaktik. |
 | **Helge** | 0,35 | 0,40 | 0,10 | 0,05 | ja | Beräknande. Talen kommer ur en simuleringsstudie. |
 | **Inga** | 0,35 | 0,40 | 0,10 | 0,05 | ja | Helges tal, men taktiken lägger bluffen där en ärlig höjning skulle ligga. |
-| **Johan** | 0,50 | 0,80 | 0,20 | 0,80 | ja | Davids tal och taktik, men minnet sträcker sig bara över de senaste avslöjandena. |
+| **Johan** | 0,50 | 0,20 | 0,20 | 0,80 | ja | Davids tal och taktik, men minnet sträcker sig bara över de senaste avslöjandena. |
 | **Slumpen 1** | 0,50 | 0,50 | 0,50 | 0,50 | ja | Slumpspelare. Allt dras om vid spel. |
 | **Slumpen 2** | 0,50 | 0,50 | 0,50 | 0,50 | ja | Slumpspelare. Allt dras om vid spel. |
 | **Slumpen 3** | 0,50 | 0,50 | 0,50 | 0,50 | ja | Slumpspelare. Allt dras om vid spel. |
@@ -178,10 +178,11 @@ LLM utan spelar en fast räkneregel, och han använder ingen bild av motståndar
 Berit har exakt samma parametrar som Axel. Skillnaden mellan dem är bara
 beslutsmotorn, regler mot LLM. Varje spelare har sin egen profil, även när talen
 sammanfaller med en annans: profilen hör till rollen, inte till siffrorna.
-Cecilia, David och Elsa lyfter en dimension var, och alla tre använder en
-motståndarbild. David väger den tyngst (0,8 mot 0,5). Profileringen biter bara genom
+Cecilia, David och Elsa skiljer sig från baslinjen i en dimension var, och
+alla tre använder en motståndarbild. David väger den tyngst (0,8 mot 0,5), för
+hans statistiktilltro är 0,2 och de andras 0,5. Profileringen biter bara genom
 statistiktilltron: ju mer spelaren litar på tärningarna, desto mindre hörs
-bilden. Han har den högsta tilltron, så hos honom hörs bilden svagast.
+bilden.
 
 Kravet på Axel är att taktiken inte innehåller någon LLM. Han lär sig
 inget om motståndarna under matchens gång och anpassar sig inte efter dem.

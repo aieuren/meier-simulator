@@ -1,12 +1,12 @@
-# Lyfter statistiktilltron. Profileringen är 0,8: den biter bara genom
-# statistiktilltron, så det är hos honom vikten syns i dragen.
+# Läser bordet. Statistiktilltron är 0,2 och profileringen 0,8, så bilden av
+# motståndarna väger 0,8 mot tärningarna. Ingen annan väger bilden så tungt.
 spelarnamn: David
 beskrivning: >
-  Statistisk. Håller sig hårt till sannolikheterna.
+  Bordsläsare. Litar mer på vad motståndarna gjort än på tärningarna.
 
 profil:
   försiktighet:          0.5    # hur dyrt det känns att förlora ett liv
-  statistiktilltro:      0.8    # hur mycket jag litar på tärningarna framför bordet
+  statistiktilltro:      0.2    # hur mycket jag litar på tärningarna framför bordet
   oförutsägbarhet:       0.2    # hur ofta jag gör något annat än det bästa draget
   motståndarprofilering: 0.8    # hur mycket jag väger in vad jag lärt mig om de andra
 

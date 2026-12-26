@@ -1028,13 +1028,13 @@ explicita parametrar, aldrig av namnet.
 | Axel | `axel` | 0,50 | 0,50 | 0,20 | 0,00 | nej | Grundtaktiken; referens utan LLM |
 | Berit | `berit` | 0,50 | 0,50 | 0,20 | 0,00 | ja | Samma taktik som Axel, men med LLM |
 | Cecilia | `cecilia` | 0,80 | 0,50 | 0,20 | 0,50 | ja | Försiktig; undviker risk |
-| David | `david` | 0,50 | 0,80 | 0,20 | 0,80 | ja | Statistisk; håller sig till sannolikheterna |
+| David | `david` | 0,50 | 0,20 | 0,20 | 0,80 | ja | Bordsläsare; bilden väger tyngst |
 | Elsa | `elsa` | 0,50 | 0,50 | 0,80 | 0,50 | ja | Oförutsägbar; varierar sitt spel |
 | Filip | `filip` | 0,502 | 0,479 | 0,318 | 0,42 | ja | Beräknande; egen taktik |
 | Görel | `görel` | 0,4964 | 0,4842 | 0,3942 | 0,4028 | ja | Beräknande; Filips speltaktik med egna tal |
 | Helge | `helge` | 0,35 | 0,40 | 0,10 | 0,05 | ja | Beräknande; talen är det uppmätta optimumet |
 | Inga | `inga` | 0,35 | 0,40 | 0,10 | 0,05 | ja | Helges tal; taktiken `listig` döljer klivet |
-| Johan | `johan` | 0,50 | 0,80 | 0,20 | 0,80 | ja | Davids tal; taktiken `färskt` minns bara de senaste avslöjandena |
+| Johan | `johan` | 0,50 | 0,20 | 0,20 | 0,80 | ja | Davids tal; taktiken `färskt` minns bara de senaste avslöjandena |
 
 Axel är basmodellen (BASE): utan motståndarbild och utan LLM. Han är referensen — de
 andra jämförs mot honom, och han får förlora ofta. Han är avsiktligt "good
@@ -1045,9 +1045,10 @@ Berit spelar exakt samma taktik som Axel. Skillnaden är bara att hennes beslut
 fattas av en LLM i stället för direkt av kärnan. Paret Axel/Berit mäter
 alltså värdet av LLM:en och inget annat.
 
-Cecilia, David och Elsa är samma kärna med **en** dimension lyft var, och samma
-motståndarprofilering. Deras inbördes jämförelse handlar därför bara om den
-dimension de lyfter: försiktighet, statistik eller oförutsägbarhet.
+Cecilia, David och Elsa är samma kärna med **en** dimension olik baslinjen var,
+och alla tre har en motståndarbild, Davids tyngst. Deras inbördes jämförelse
+handlar därför bara om den dimension de skiljer sig i: försiktighet,
+statistiktilltro eller oförutsägbarhet.
 
 Inga har Helges tal och skiljer sig i en enda sak: taktiken `listig` lägger en
 tvingad bluff där en ärlig höjning skulle ligga, i stället för på minsta klivet.
@@ -1058,8 +1059,9 @@ i stället för för motorn eller en dimension.
 Johan har samma tal och samma taktik som David, med ett enda tillägg:
 `minne: 20`. Bilden av motståndarna byggs då på de senaste avslöjandena i
 stället för hela serien. Paret David/Johan mäter vad det är värt att glömma, med
-allt annat lika. Paret ligger hos David med flit: hans profilering är 0,8, den
-högsta i registret, så bilden får styra dragen och minnet har något att göra.
+allt annat lika. Paret ligger hos David med flit: hans profilering är 0,8 och
+statistiktilltron 0,2, så bilden väger tyngst hos honom och minnet har något att
+göra.
 Samma par på Helge (profilering 0,05) skulle mäta nästan ingenting.
 
 Värdena är startpunkter. De kalibreras när vi utvärderar tillsammans.
