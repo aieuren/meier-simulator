@@ -154,9 +154,13 @@ Namnen på parametrarna är korta; här är vad de står för:
 | `statistics_trust` | Statistiktilltro | Hur mycket tärningarna väger mot bordets bild: 1 = bara tärningarna, 0 = bara bilden |
 | `unpredictability` | Oförutsägbarhet | Hur mycket spelaren varierar sitt spel för att vara svår att genomskåda: svaj i värderingarna och chansen att avstå titten |
 | `opponent_profiling` | Motståndarprofilering | Hur mycket spelaren använder information om andras tidigare spel |
+| `förutseende` | Förutseende | Hur mycket av platsen som vägs in: att den som sitter efter kan veta om påståendet håller |
+| `minne` | Minne | Hur många avslöjade påståenden bakåt motståndarbilden byggs på; tomt = hela serien |
 
 Spelarna själva står i `profiler/<nyckel>.yaml`: namn, beskrivning, de fyra
-parametrarna och vilken speltaktik de följer. Speltaktiken står i
+talen, förmågorna `förutseende` och `minne`, och vilken speltaktik de följer.
+Förmågorna hör till personen och följer med när hen byter speltaktik; de är
+valfria, och utan dem spelar profilen utan förutseende och minns hela serien. Speltaktiken står i
 `taktiker/<namn>.yaml`, bastaktiken i `taktiker/default.yaml`, och där ligger
 också de tal som styr uträkningen och flaggan `bluffkliv`. Ändrar du ett tal
 där ändras spelet vid nästa serie, utan kodändring; räkneregeln själv bor i
@@ -199,11 +203,15 @@ längd) och fyra slumpspelare:
 | `görel` | Görel | 0,4964 | 0,4842 | 0,3942 | 0,4028 | ja | Filips speltaktik (`beräknande`) |
 | `helge` | Helge | 0,35 | 0,40 | 0,10 | 0,05 | ja | Det uppmätta optimumet; `beräknande` |
 | `inga` | Inga | 0,35 | 0,40 | 0,10 | 0,05 | ja | Helges tal; `listig` lägger bluffen där en ärlig höjning skulle ligga |
-| `johan` | Johan | 0,50 | 0,20 | 0,20 | 0,80 | ja | Davids tal; `färskt` minns bara de senaste avslöjandena |
+| `johan` | Johan | 0,50 | 0,20 | 0,20 | 0,80 | ja | Davids tal och taktik; `minne` 20 korta minnet |
 | `slump1` | Slumpen 1 | 0,50 | 0,50 | 0,50 | 0,50 | ja | Slumpspelare; drar om allt |
 | `slump2` | Slumpen 2 | 0,50 | 0,50 | 0,50 | 0,50 | ja | Slumpspelare; drar om allt |
 | `slump3` | Slumpen 3 | 0,50 | 0,50 | 0,50 | 0,50 | ja | Slumpspelare; drar om allt |
 | `slump4` | Slumpen 4 | 0,50 | 0,50 | 0,50 | 0,50 | ja | Slumpspelare; drar om allt |
+
+Tabellen visar de fyra talen. Förmågorna står i samma block och är valfria:
+alla har `förutseende` 0,0, och alla minns hela serien utom Johan, som minns de
+senaste 20 avslöjandena per motståndare.
 
 Axel och Berit har exakt samma parametrar. Skillnaden mellan dem är bara
 beslutsmotorn: regler mot LLM. Alla tre varianterna använder en motståndarbild,

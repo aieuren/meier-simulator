@@ -463,11 +463,13 @@ def test_record_carries_player_params(monkeypatch):
     assert d["version"] == match.PROTOCOL_FORMAT
     assert d["lives_per_player"] == 3
     for p in d["players"]:
+        # Minnet skrivs bara ut när det är kortat: annars minns spelaren allt.
         assert set(p["params"]) == {
             "caution",
             "statistics_trust",
             "unpredictability",
             "opponent_profiling",
+            "förutseende",
         }
         assert p["lives_at_start"] == 3
 
@@ -483,8 +485,10 @@ def test_record_carries_the_tactic_numbers(monkeypatch):
 
     for p in d["players"]:
         assert p["taktik"]
-        assert "förutseende" in p["taktik_tal"]
-        assert p["taktik_tal"]["förutseende"] == 0.0
+        assert "synrisk_lägst" in p["taktik_tal"]
+        # Förutseendet hör till profilen, inte till taktiken.
+        assert p["params"]["förutseende"] == 0.0
+        assert "förutseende" not in p["taktik_tal"]
 
 
 def test_record_marks_rule_player_without_llm(monkeypatch):

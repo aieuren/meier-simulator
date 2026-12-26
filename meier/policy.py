@@ -134,7 +134,7 @@ CALL_ODDS: dict[int, CallOdds] = {value: _call_odds(value) for value in rules.RA
 
 @dataclass(frozen=True)
 class AgentParams:
-    """En agents beteendeprofil: fyra oberoende dimensioner på skalan 0–1.
+    """En agents profil: fyra tal på skalan 0–1 och två förmågor.
 
     ``caution``            – hur gärna agenten undviker risk och låter andra ta
                              besluten. Hög försiktighet höjer tröskeln för att syna.
@@ -145,6 +145,14 @@ class AgentParams:
                              svår att läsa.
     ``opponent_profiling`` – hur mycket motståndarnas tidigare beteende får
                              styra.
+
+    Förmågorna hör till personen, inte till sättet att spela: den som byter
+    speltaktik tar dem med sig, och de går inte att lära ut till någon annan.
+
+    ``förutseende``        – hur mycket av platsen vid bordet som vägs in: vem
+                             som sitter efter, och vad den vet.
+    ``minne``              – hur många avslöjade påståenden bakåt motståndarbilden
+                             byggs på. ``None`` betyder hela serien.
 
     Bluffandet är **inte** en parameter. I Meier måste man höja över det som
     står, och då blir en del påståenden bluffar vad man än vill. Bluffen är ett
@@ -157,12 +165,28 @@ class AgentParams:
     statistics_trust: float = 0.5
     unpredictability: float = 0.2
     opponent_profiling: float = 0.0
+    förutseende: float = 0.0
+    minne: int | None = None
 
     def __post_init__(self) -> None:
-        for name in ("caution", "statistics_trust", "unpredictability", "opponent_profiling"):
+        for name in (
+            "caution",
+            "statistics_trust",
+            "unpredictability",
+            "opponent_profiling",
+            "förutseende",
+        ):
             v = getattr(self, name)
             if not 0.0 <= v <= 1.0:
                 raise ValueError(f"{name} måste vara mellan 0 och 1, fick {v}")
+        if self.minne is not None and (
+            isinstance(self.minne, bool)
+            or not isinstance(self.minne, int)
+            or self.minne <= 0
+        ):
+            raise ValueError(
+                f"minne måste vara ett heltal större än 0 eller None, fick {self.minne!r}"
+            )
 
 
 #: Spelarna och deras egna profiler bor i ``meier/agents/roster.py``.
@@ -524,7 +548,7 @@ class BasePolicy:
         else:
             gemensam = 1.0 - (1.0 - p) * andra
             falskt = sant = gemensam
-        vikt = self.tal.förutseende
+        vikt = self.params.förutseende
         return p + vikt * (falskt - p), p + vikt * (sant - p)
 
     # -- Beslut 2: slå (ser tärningarna, om spelaren inte väljer bort det) ----

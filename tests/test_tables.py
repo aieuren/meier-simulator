@@ -241,13 +241,14 @@ def test_player_match_carries_truth_and_rates():
     assert rows["B"]["position"] == 1
 
 
-def test_player_match_carries_the_tactic_numbers():
-    """Kolumnen forutseende kommer ur taktikens tal, inte ur profilen."""
+def test_player_match_carries_the_lookahead_from_the_profile():
+    """Kolumnen forutseende kommer ur profilen, inte ur taktikens tal."""
     rec = _record()
-    rec["players"][0]["taktik_tal"] = {"förutseende": 0.75}
+    rec["players"][0]["params"]["förutseende"] = 0.75
+    rec["players"][1]["params"].pop("förutseende", None)
     rows = {row["player"]: row for row in tables.build([rec])["player_match"]}
     assert rows["A"]["forutseende"] == 0.75
-    # En post utan taktikens tal ger en tom kolumn, inte noll.
+    # En post utan värdet ger en tom kolumn, inte noll.
     assert rows["B"]["forutseende"] is None
 
 

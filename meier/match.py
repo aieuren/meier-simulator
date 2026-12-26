@@ -389,6 +389,8 @@ def params_dict(agent: Any) -> dict[str, float] | None:
         "statistics_trust": round(params.statistics_trust, 3),
         "unpredictability": round(params.unpredictability, 3),
         "opponent_profiling": round(params.opponent_profiling, 3),
+        "förutseende": round(params.förutseende, 3),
+        "minne": params.minne,
     }
 
 

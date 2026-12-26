@@ -36,18 +36,6 @@ HANDLINGAR = ("syna", "skicka", "slå")
 #: alltså samma fördelning som en ärlig höjning har.
 BLUFFKLIV = ("minsta", "tärning")
 
-#: Hur många avslöjade påståenden bakåt motståndarbilden minns som mest.
-#: Bara ett tak för minnet i minnet: frågar en taktik efter fler får den allt
-#: som finns sparat.
-MINNE_TAK = 400
-
-#: Vad minnet betyder, som en mening till gränssnittet och prompten. ``{n}``
-#: blir antalet avslöjade påståenden.
-MINNE_MENING = (
-    "Du minns de senaste {n} avslöjade påståendena om varje motståndare, "
-    "inte hela kvällen."
-)
-
 #: Vad flaggan betyder, som en mening till gränssnittet.
 BLUFFKLIV_MENINGAR = {
     "minsta": "En tvingad bluffhöjning är den minsta lagliga höjningen, alltså "
@@ -120,7 +108,6 @@ ANTAGANDEN = (
 BETEENDE = (
     "avstå_titt_andel",
     "annans_liv_vikt",
-    "förutseende",
     "synförsprång",
     "svaj_i_liv",
     "klivvikt",
@@ -129,9 +116,9 @@ BETEENDE = (
 
 @dataclass(frozen=True)
 class Tal:
-    """De tolv tal som styr :class:`~meier.policy.BasePolicy`.
+    """De elva tal som styr :class:`~meier.policy.BasePolicy`.
 
-    Nio är andelar mellan 0 och 1. Tre är liv: ett förväntat livsöverskott, där
+    Nio är andelar mellan 0 och 1. Två är liv: ett förväntat livsöverskott, där
     bara skillnaden mellan två drag betyder något — nollpunkten är godtycklig.
     Standardvärdet är dagens spel, så en fil som utelämnar ett tal beter sig som
     förut.
@@ -146,7 +133,6 @@ class Tal:
     svaj_i_liv: float = 0.15
     avstå_titt_andel: float = 0.5
     annans_liv_vikt: float = 0.5
-    förutseende: float = 0.0
     bluff_oppning: float = 0.0
     klivvikt: float = 0.0
     kliv_ett: float = 0.0
@@ -179,7 +165,6 @@ class Tal:
             "synrisk_lägst",
             "synrisk_högst",
             "bluff_oppning",
-            "förutseende",
             "klivvikt",
             "kliv_ett",
             "kliv_mellan",
@@ -254,9 +239,6 @@ class Taktik:
     taktikregler: tuple[Taktikregel, ...] = ()
     #: Hur en tvingad bluffhöjning läggs, en av :data:`BLUFFKLIV`.
     bluffkliv: str = "minsta"
-    #: Hur många avslöjade påståenden bakåt motståndarbilden minns. ``None``
-    #: betyder hela serien.
-    minne: int | None = None
     spelregler: str = SPELREGLER
     path: Path | None = None
 
@@ -452,22 +434,6 @@ def _ladda_bluffkliv(data: Any, path: Path) -> str:
     return namn
 
 
-def _ladda_minne(data: Any, path: Path) -> int | None:
-    """Hur långt bakåt bilden minns, räknat i avslöjade påståenden.
-
-    ``None`` betyder hela serien, alltså dagens beteende. Noll och negativa tal
-    avvisas: en bild utan minne är inte samma sak som ingen bild, och den som
-    vill ha en färsk bild sätter ett litet tal.
-    """
-    if data is None:
-        return None
-    if isinstance(data, bool) or not isinstance(data, int):
-        raise TaktikFel(f"{path}: minne måste vara ett heltal, fick {data!r}")
-    if data <= 0:
-        raise TaktikFel(f"{path}: minne måste vara större än 0, fick {data!r}")
-    return data
-
-
 def ladda_taktik(path: str | Path) -> Taktik:
     """Läs en taktikfil och pröva den mot formatet."""
     path = Path(path)
@@ -481,7 +447,6 @@ def ladda_taktik(path: str | Path) -> Taktik:
             "antaganden",
             "beteende",
             "taktikregler",
-            "minne",
         },
         path,
         "taktiken",
@@ -503,13 +468,12 @@ def ladda_taktik(path: str | Path) -> Taktik:
         tal=_ladda_tal({**antaganden, **beteende}, path),
         taktikregler=tuple(_ladda_taktikregler(data.get("taktikregler"), path)),
         bluffkliv=bluffkliv,
-        minne=_ladda_minne(data.get("minne"), path),
         spelregler=version,
         path=path,
     )
 
 
-#: Profilens nycklar i filen, och vilken parameter de motsvarar i koden.
+#: Profilens tal i filen, och vilken parameter de motsvarar i koden.
 PROFIL_NYCKLAR = {
     "försiktighet": "caution",
     "statistiktilltro": "statistics_trust",
@@ -517,13 +481,19 @@ PROFIL_NYCKLAR = {
     "motståndarprofilering": "opponent_profiling",
 }
 
+#: Profilens två förmågor. De är valfria, för standarden är "inget förutseende"
+#: och "hela serien i minnet".
+PROFIL_FÖRMÅGOR = ("förutseende", "minne")
+
 
 def ladda_profilfil(path: str | Path) -> dict:
     """Läs en profilfil. Parameternamnen översätts till kodens engelska.
 
     Filnamnet är profilens identitet; registret bygger sökvägen ur nyckeln.
     ``profil:`` är de fyra talen, och alla fyra måste finnas: ett block som
-    finns ska vara komplett.
+    finns ska vara komplett. Förmågorna ``förutseende`` och ``minne`` får stå
+    där också, men behöver inte: utan dem spelar profilen utan förutseende och
+    minns hela serien.
     """
     path = Path(path)
     data = _läs_yaml(path)
@@ -544,8 +514,8 @@ def ladda_profilfil(path: str | Path) -> dict:
         raise TaktikFel(
             f"{path}: profil ska vara ett block med de fyra talen under sig"
         )
-    _kräv_kända(block, set(PROFIL_NYCKLAR), path, "profilen")
-    params: dict[str, float] = {}
+    _kräv_kända(block, set(PROFIL_NYCKLAR) | set(PROFIL_FÖRMÅGOR), path, "profilen")
+    params: dict[str, float | int] = {}
     for svensk, engelsk in PROFIL_NYCKLAR.items():
         if svensk not in block:
             raise TaktikFel(f"{path}: profil saknar {svensk}")
@@ -555,6 +525,20 @@ def ladda_profilfil(path: str | Path) -> dict:
         if not 0.0 <= float(värde) <= 1.0:
             raise TaktikFel(f"{path}: {svensk} ska ligga mellan 0 och 1")
         params[engelsk] = float(värde)
+    if "förutseende" in block:
+        värde = block["förutseende"]
+        if isinstance(värde, bool) or not isinstance(värde, (int, float)):
+            raise TaktikFel(f"{path}: förutseende ska vara ett tal, inte {värde!r}")
+        if not 0.0 <= float(värde) <= 1.0:
+            raise TaktikFel(f"{path}: förutseende ska ligga mellan 0 och 1")
+        params["förutseende"] = float(värde)
+    if "minne" in block:
+        värde = block["minne"]
+        if isinstance(värde, bool) or not isinstance(värde, int):
+            raise TaktikFel(f"{path}: minne måste vara ett heltal, fick {värde!r}")
+        if värde <= 0:
+            raise TaktikFel(f"{path}: minne måste vara större än 0, fick {värde!r}")
+        params["minne"] = värde
     return {
         "namn": namn.strip(),
         "beskrivning": str(data.get("beskrivning") or "").strip(),
@@ -625,12 +609,6 @@ MENINGAR: dict[str, tuple[str, str, str]] = {
         "liv",
         "Priserna får svaja {v} liv när oförutsägbarheten är full.",
     ),
-    "förutseende": (
-        "Förutseende",
-        "andel",
-        "Spelaren tar in {p} % av vad den som sitter efter vet om påståendet. "
-        "Noll betyder att passet värderas som bordets medelvärde.",
-    ),
 }
 
 
@@ -674,7 +652,6 @@ TILL_PROMPTEN = (
     "synrisk_högst",
     "avstå_titt_andel",
     "annans_liv_vikt",
-    "förutseende",
     "bluff_oppning",
 )
 
@@ -703,8 +680,6 @@ def taktik_text(taktik: "Taktik") -> str:
     if beskrivning:
         delar.append(beskrivning)
     delar.append(BLUFFKLIV_MENINGAR[taktik.bluffkliv])
-    if taktik.minne is not None:
-        delar.append(MINNE_MENING.format(n=taktik.minne))
     for rad in tal_rader(taktik.tal):
         if rad["nyckel"] in TILL_PROMPTEN:
             delar.append(rad["mening"])

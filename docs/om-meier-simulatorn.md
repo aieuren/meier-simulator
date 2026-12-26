@@ -168,6 +168,10 @@ ett nödvändigt ont i spelet, inte en egenskap att skruva på.
 | **Slumpen 3** | 0,50 | 0,50 | 0,50 | 0,50 | ja | Slumpspelare. Allt dras om vid spel. |
 | **Slumpen 4** | 0,50 | 0,50 | 0,50 | 0,50 | ja | Slumpspelare. Allt dras om vid spel. |
 
+Tabellen visar de fyra talen. Profilen har också två förmågor, som följer med
+personen även när hen byter speltaktik: förutseende och minne. Alla har
+förutseende 0,0, och alla minns hela serien utom Johan.
+
 Slumpspelarnas rad är en mall, inte en profil: talen och taktiken dras om
 varje gång de spelar. En match drar nytt varje gång; en serie drar en gång i
 början och behåller värdena hela serien. De är inte med när appen startar — de

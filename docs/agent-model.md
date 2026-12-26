@@ -597,7 +597,7 @@ Höjningen som `slå` värderas mot räknas fortfarande med bordets medelvärde.
 som slår blir själv den som sätter påståendet, och den platsen — hur många som kan
 svara efter mig — är inte inkopplad än.
 
-Hur mycket av platsen spelaren tar in är taktikens `förutseende`. Noll betyder
+Hur mycket av platsen spelaren tar in är profilens `förutseende`. Noll betyder
 att spelaren inte tänker på vem som får bägaren och värderar passet som bordets
 medelvärde; ett betyder att den ser platsen fullt ut. Talet finns för att två
 spelare i samma ställning ska kunna svara olika utan att någon av dem räknar fel:
@@ -696,11 +696,12 @@ Följderna:
 - Har underlaget inte ändrats sedan förra bedömningen står bilden kvar, utan
   ett nytt modellanrop: en motståndare som slogs ut tidigt får ingen ny bild
   bara för att matchen spelades vidare.
-- Taktikens `minne` avgör hur långt bakåt bilden läses: ett tal ger de senaste
-  avslöjandena, utelämnad nyckel ger hela serien. Bedömaren läser då genom en vy
-  av bordet (`OpponentTracker.windowed`) som bara bär de senaste facit; bordets
-  egen räkning rörs inte, och bilden skrivs alltid på det riktiga bordet. Se
-  `docs/styrfiler.md`, avsnittet om minnet.
+- Profilens `minne` avgör hur långt bakåt bilden läses: ett tal ger de senaste
+  avslöjandena, utelämnad nyckel ger hela serien. Minnet är en förmåga och hör
+  till profilen, inte till taktiken. Bedömaren läser då genom en vy av bordet
+  (`OpponentTracker.windowed`) som bara bär de senaste facit; bordets egen
+  räkning rörs inte, och bilden skrivs alltid på det riktiga bordet. Se
+  `docs/styrfiler.md`, avsnitt 7.
 
 Det gör också att en match kostar som mest ett bedömningsanrop per motståndare, i
 stället för ett per nytt bevis. Rutan "Motståndarbilder" i webbappen visar
@@ -1034,7 +1035,10 @@ explicita parametrar, aldrig av namnet.
 | Görel | `görel` | 0,4964 | 0,4842 | 0,3942 | 0,4028 | ja | Beräknande; Filips speltaktik med egna tal |
 | Helge | `helge` | 0,35 | 0,40 | 0,10 | 0,05 | ja | Beräknande; talen är det uppmätta optimumet |
 | Inga | `inga` | 0,35 | 0,40 | 0,10 | 0,05 | ja | Helges tal; taktiken `listig` döljer klivet |
-| Johan | `johan` | 0,50 | 0,20 | 0,20 | 0,80 | ja | Davids tal; taktiken `färskt` minns bara de senaste avslöjandena |
+| Johan | `johan` | 0,50 | 0,20 | 0,20 | 0,80 | ja | Davids tal och taktik; profilens `minne` 20 korta minnet |
+
+Tabellen visar de fyra talen. Förmågorna står i samma block i filen och är
+valfria: alla har `förutseende` 0,0, och alla minns hela serien utom Johan.
 
 Axel är basmodellen (BASE): utan motståndarbild och utan LLM. Han är referensen — de
 andra jämförs mot honom, och han får förlora ofta. Han är avsiktligt "good
@@ -1057,7 +1061,8 @@ lika. Det är samma grepp som Axel/Berit och Cecilia/David/Elsa, men för flagga
 i stället för för motorn eller en dimension.
 
 Johan har samma tal och samma taktik som David, med ett enda tillägg:
-`minne: 20`. Bilden av motståndarna byggs då på de senaste avslöjandena i
+profilens `minne: 20`. Minnet är en förmåga och inte ett sätt att spela, så det
+står i profilen. Bilden av motståndarna byggs då på de senaste avslöjandena i
 stället för hela serien. Paret David/Johan mäter vad det är värt att glömma, med
 allt annat lika. Paret ligger hos David med flit: hans profilering är 0,8 och
 statistiktilltron 0,2, så bilden väger tyngst hos honom och minnet har något att
@@ -1083,9 +1088,10 @@ fast, och därför går seriens siffror att läsa som en egenskap hos ett drag. 
 serie vars profil ändå byttes mitt i syns i sammanställningen: `setup.stable`
 blir falskt, och kvittot skriver ut vilka spelare det gällde.
 
-Varje post i protokollet bär spelarens fyra tal (`players[].params`), taktikens
-namn (`players[].taktik`), taktikens egna tal (`players[].taktik_tal`) och en
-flagga för att profilen drogs (`players[].slump`). Taktikens tal loggas för att
+Varje post i protokollet bär spelarens fyra tal och förmågorna
+(`players[].params`; `minne` skrivs bara ut när det är kortat), taktikens namn
+(`players[].taktik`), taktikens egna tal (`players[].taktik_tal`) och en flagga
+för att profilen drogs (`players[].slump`). Taktikens tal loggas för att
 en serie ska gå att läsa i efterhand: filen kan ha ändrats sedan matchen
 spelades, och då säger namnet inget om hur räkningen var inställd. Kvittot (`meier/kvitto.py`) skriver ut samma sak som ren
 text — en tabell med profilen och resultatet — så att en match eller en serie går
@@ -1095,8 +1101,8 @@ Speltaktiken är tre saker:
 
 - **Formeln** — hur draget räknas fram. Den bor i koden. Dagens `BasePolicy` är
   bastaktiken `default`: den väger syna, skicka och slå mot varandra.
-- **Talen** — tolv tal som styr formeln, i `taktiker/<namn>.yaml`. Nio är
-  andelar, tre är liv. Ändra ett tal och
+- **Talen** — elva tal som styr formeln, i `taktiker/<namn>.yaml`. Nio är
+  andelar, två är liv. Ändra ett tal och
   spelet ändras, utan kodändring. Ett uttrycksspråk i filen sköts upp: det finns
   bara en formel, och en parser för en formel kostar mer än den ger.
 - **Flaggan** — `bluffkliv` väljer hur en tvingad bluffhöjning läggs, som
@@ -1105,7 +1111,7 @@ Speltaktiken är tre saker:
 - **Undantagen** — en platt lista i samma fil, för det formeln inte kan uttrycka
   ("ett liv kvar mot 11: syna"). Den första regeln som stämmer gäller.
 
-Sju taktiker finns. De sex utöver bastaktiken är sex skolor, inte sex grader
+Sex taktiker finns. De fem utöver bastaktiken är fem skolor, inte fem grader
 av samma sak:
 
 | Taktik | Spelare | Skolan |
@@ -1113,11 +1119,10 @@ av samma sak:
 | `default` | Axel | Väger syna, skicka och slå jämnt mot varandra |
 | `tålmodig` | Berit | Bär hellre påståendet än betalar för att bli av med det, och synar aldrig Meier |
 | `misstänksam` | Cecilia | Utgår från att en höjning är en bluff och synar tidigt |
-| `oberäknelig` | David | Svår att läsa: påstår ibland utan att titta och värderar ojämnt |
+| `oberäknelig` | David och Johan | Svår att läsa: påstår ibland utan att titta och värderar ojämnt |
 | `kallhamrad` | Elsa | Räknar utan känslor; motståndarens liv väger som ett eget |
 | `beräknande` | Filip, Görel och Helge | Tålmodig som tålmodig, men motståndarens liv väger mer och svajet är litet: få syner, och de ska fällas på underlaget |
 | `listig` | Inga | Beräknande som `beräknande`, men en tvingad bluff läggs där en ärlig höjning skulle ligga: klivet avslöjar inte handen |
-| `färskt` | Johan | Oberäknelig som `oberäknelig`, men bilden av motståndarna byggs bara på de senaste avslöjandena (`minne: 20`) |
 
 Taktikerna är parade med spelarna i rollordning, inte efter parametrar. Skälet är
 mätningen: om varje taktik fick den spelare den passade bäst skulle taktik och
@@ -1126,8 +1131,9 @@ profil samvariera, och serien kunde inte säga vilken av dem som gjorde jobbet.
 Vad spelaren tror om ett påstående — och varför det inte är en fast andel
 bluffar — står i [bluffbilden](bluffbilden.md).
 
-Profilen bor i `profiler/<nyckel>.yaml`: namn, beskrivning, de fyra parametrarna
-och taktikvalet. Valet av LLM hör inte dit; det görs per serie.
+Profilen bor i `profiler/<nyckel>.yaml`: namn, beskrivning, de fyra talen,
+förmågorna `förutseende` och `minne` och taktikvalet. Valet av LLM hör inte dit;
+det görs per serie.
 
 Formeln gäller båda beslutsmotorerna, men på olika sätt. För en regelspelare
 räknar den fram draget. För en LLM-spelare är den en rekommendation, och hur

@@ -40,7 +40,7 @@ här står bara termen och en rad om vad den är.
 | Bortfall (`failures`, `kind`) | En match som inte spelades klart; typen är `llm` eller `oväntat`. |
 | Bära påståendet | Att vara den som betalar om påståendet fälls. |
 | Försiktighet (`caution`) | Parametern som styr hur gärna spelaren undviker risk. |
-| Förutseende (`förutseende`) | Hur mycket av platsen som vägs in i passet: att den som sitter efter kan veta. |
+| Förutseende (`förutseende`) | Förmågan i profilen som styr hur mycket av platsen som vägs in i passet. |
 | Genomskåda | Att kunna förutse en spelares drag ur mönstret. |
 | Gissning (`guessed`) | Bedömarens tro om en av motståndarens fyra egenskaper, en i taget. |
 | Grundtaktik (`BasePolicy`) | Den fasta räkneregeln som spelar när LLM:en är av. |
@@ -57,13 +57,14 @@ här står bara termen och en rad om vad den är.
 | Match | Många omgångar i följd, till dess att en spelare står kvar. |
 | Meier | Påståendet 21, spelets högsta; kostar två liv. |
 | Meier-varv (`lap`) | Meier utan syn ett helt varv; omgången tar slut utan livsförlust. |
+| Minne (`minne`) | Förmågan i profilen som styr hur långt bakåt motståndarbilden byggs. |
 | Motståndarprofil (`OpponentProfile`) | Bedömarens bild av en motståndare, i tal. |
 | Motståndarprofilering (`opponent_profiling`) | Parametern som avgör hur mycket bilden får styra dragen. |
 | Oförutsägbarhet (`unpredictability`) | Parametern som styr hur mycket spelaren varierar sig. |
 | Omgång (`round`) | Från första påståendet till syn, eller till ett Meier-varv. |
 | Partiell pooling (`POOL_STRENGTH`) | Att dra spelarens eget tal mot bordets med en vikt som växer med antalet facit. |
 | Plats | Var i varvet spelaren sitter när den svarar på ett påstående. |
-| Profil (`profile`) | Parametrarna och speltaktiken; gäller hela matchen och hela serien. |
+| Profil (`profile`) | Talen, förmågorna och speltaktiken; gäller hela matchen och hela serien. |
 | Protokoll (`protocol`) | Den loggade redogörelsen för en match. |
 | Påstående (`claim`) | Det en spelare säger att tärningarna visar. |
 | Påståendeband (`LEVEL_BANDS`) | Fyra grupper av påståenden efter rang, som bär var sin bluff-frekvens. |

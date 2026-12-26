@@ -121,6 +121,29 @@ gamla riktningen och är borttagna; serierna får mätas igen.
 tuplarna. Talen stämde; antalet gjorde det inte. De nio övriga hänvisas till
 `profiler/`.
 
+### Punkt 24: byggd 2026-11-26
+
+`AgentParams` bär nu `förutseende` (0–1) och `minne` (antal avslöjade påståenden,
+utelämnat = hela serien). Taktikfilen har tappat dem, och en taktikfil som
+skriver in någon av dem avvisas som okänd nyckel. Profilfilen tar dem i
+`profil:`-blocket, valfria.
+
+`minne` är kvar som **antal** och inte som andel. En andel skulle kräva en
+definition av andel av vad, och de två kandidaterna är sämre: andelen av bordets
+tak på 400 avslöjanden gör en gräns för minnesbruket till en skala, och andelen
+av serien gör fönstret längre ju längre serien blir, alltså en ny mekanik.
+Antalet gör dessutom flytten beteendebevarande: serier före och efter går att
+jämföra, vilket de inte gör om fönstrets längd ändras.
+
+`taktiker/färskt.yaml` är borta. Den var `oberäknelig` med ett minne, och när
+minnet flyttade till profilen fanns ingen skillnad kvar. David och Johan delar
+nu `oberäknelig` och skiljs åt bara av profilens `minne`, alltså precis som
+förut.
+
+Ett ställe rör beteendet: LLM-prompten säger nu vad förmågorna betyder, men bara
+när de inte är standard. Johan får en rad om sitt korta minne; alla andra får
+samma prompt som förut.
+
 ## Beslutat, inte byggt
 
 - **Profil = parametrar + speltaktik.** Profilen gäller hela matchen och hela
@@ -156,8 +179,9 @@ Spelarna har i dag ett rikt språk för vad de **tror** om de andra och ett fatt
 för vad de **gör**. Av taktikfilens tal beskriver de flesta en tro:
 `synrisk_lägst` och `synrisk_högst` (hur ofta jag räknar med att bli synad),
 `bluff_oppning` (hur ofta jag tror att en öppning är falsk) och klivtalen (hur
-klivet flyttar min bild av påståendet). Bara tre beskriver en handling:
-`avstå_titt_andel`, `bluffkliv` och `minne`.
+klivet flyttar min bild av påståendet). Bara två beskriver en handling:
+`avstå_titt_andel` och `bluffkliv`. Minnet var den tredje, men det hör nu till
+profilen som en förmåga; se punkt 24.
 
 Därför känns många punkter nedan inte som vikter. Det finns tre sorter:
 
@@ -185,7 +209,7 @@ punkt 9 kräver en kanal som simulatorn inte har.
 | 4 | **Bedömer klivet.** Den som måste slå 54 och säger 61 är misstänkt, medan 66 kan vara ärligt. | Tro som flyttas av klivet | Byggt men avstängt. `klivvikt` och de tre klivandelarna står på noll. Notera att det är trosidan, inte görsidan. |
 | 5 | **Väljer höjningens storlek med flit.** Man hoppar högt för att pressa, eller lägger sig strax under ett jobbigt tal. | Ett val bland lagliga påståenden, med ett skäl | Inget. `decide_raise` tar minsta lagliga eller drar ur tärningarnas fördelning. |
 | 6 | **Bluffar frivilligt, också nedåt.** Man ljuger i öppningen, eller säger mindre än man har för att lägga en fälla. | Att påståendet blir ett val | Omöjligt i dag. `claim = shown` när det är lagligt, så en öppning är alltid sann och ett påstående under tärningarna finns inte. `bluff_oppning` är en tro om andras öppningar, inte ett eget drag. |
-| 7 | **Uppdaterar bilden av kompisarna under kvällen.** "Pelle har bluffat två gånger nu." | Fönster över de senaste avslöjandena | Byggt. `minne` i taktikfilen, se `docs/agent-model.md`. |
+| 7 | **Uppdaterar bilden av kompisarna under kvällen.** "Pelle har bluffat två gånger nu." | Fönster över de senaste avslöjandena | Byggt. `minne` i profilfilen sedan 2026-11-26, se `docs/agent-model.md`. |
 | 8 | **Bygger ett rykte och använder det.** Man är ärlig länge och bluffar sedan när det verkligen gäller. | En bild av mig i de andras huvuden, och ett val som spenderar den | Inget. Bedömaren tittar bara utåt. |
 | 9 | **Uppfattar kroppsspråk och prat.** Tvekan, tonläge, hur länge någon tittar under locket. | En kanal som inte finns | Omöjligt utan en påhittad signal. Simulatorn har ingen kropp. En sådan signal skulle vara en ny mekanik, inte en taktik. |
 | 10 | **Har andra mål än att överleva.** Hämnd, att slå ut en viss kompis, eller en vild chans för att det är roligt. | Ett mål som inte är egna liv | Inget. Allt värderas i egna liv, och `annans_liv_vikt` är symmetrisk. Underlaget finns: sammanställningen vet redan vem som synat vem. |
@@ -199,7 +223,7 @@ punkt 9 kräver en kanal som simulatorn inte har.
 | 13 | **Underspel.** Ett påstående under spelarens egna tärningar, sant men svagare än handen. | Samma som punkt 6 | Ordet finns i begreppslistan, men ingen taktik kan välja det. |
 | 14 | **"Skicka vidare" är en insats, och ringens längd avgör vad den är värd.** Den som skickar vidare tar över ansvaret, och nästa spelare kan syna och få *den* att betala. Ju fler som sitter efter mig, desto större är risken att någon av dem synar. Sitter jag sist före den som satte påståendet är det **dyrast**, inte billigast: den som satte påståendet vet om det är sant och får syna (regel 2026-12-21), och då är det jag som betalar. | Att formeln vet hur många som sitter efter | Byggt 2026-11-28 (se nedan). `_p_testad` delar passet i två grenar, och platsen finns i underlaget som `svar kvar i varvet` och `den som satte påståendet tittade`. |
 | 15 | **Kunskapen når inte valet att titta eller inte titta.** Den som vet att den bluffade har skäl att titta på de nya tärningarna: den måste veta vad den kan säga härnäst. Den som vet att påståendet var sant har skäl att höja utan att titta. | Att `decide_full_lap` får samma kunskap som `decide_lap_end` | Inget. Fakta om det egna påståendet finns i underlaget, men bara `decide_lap_end` läser dem. |
-| 16 | **Förutseende ska gälla även slå.** I dag räknar bara skicka vidare med vilka som sitter efter. Den som slår får också spelare efter sig som kan syna, men det syns inte i värdet av att slå. Så fort förutseende är över 0 slår spelaren därför för ofta. | Att `slå` får platsen, alltså `svar_kvar` och `tittade`, som `skicka` redan får. Låt båda svaren räkna med platsen. | Inget. `decide_response` värderar `slå` med `_hold_value` utan platsen. Alla taktiker har 0, så felet sover; tills det är byggt bör `förutseende` stå på 0. |
+| 16 | **Förutseende ska gälla även slå.** I dag räknar bara skicka vidare med vilka som sitter efter. Den som slår får också spelare efter sig som kan syna, men det syns inte i värdet av att slå. Så fort förutseende är över 0 slår spelaren därför för ofta. | Att `slå` får platsen, alltså `svar_kvar` och `tittade`, som `skicka` redan får. Låt båda svaren räkna med platsen. | Inget. `decide_response` värderar `slå` med `_hold_value` utan platsen. Alla profiler har 0, så felet sover; tills det är byggt bör `förutseende` stå på 0. |
 | 17 | **Försiktighet rör bara synen.** Talet sänker försprånget som en syn får (`inertia`), och når inget annat: inte `skicka`, inte `slå`, inte höjningens storlek och inte påståendet. En försiktig spelare synar mindre men bär, skickar och höjer som en orädd. | Att vi bestämmer om den ska gälla något mer än synen | Inget. `inertia()` läses i `decide_call`, `decide_response` och `decide_lap_end`, och ingen annanstans. Kommentaren i profilprovet i `styrfiler.md` säger "hur dyrt det känns att förlora ett liv", vilket låter bredare än det är. |
 | 18 | **Får `taktikregler` hänvisa till `spelare_kvar` redan nu?** Eller ska det vänta tills fler än fem spelare kan mötas? | Ett beslut, ingen kod i dag | Inget. Ingen taktikregel använder `spelare_kvar`, och underlaget har det inte. |
 | 19 | **Ska `spelregler:` vara en daterad etikett eller en hash av regeltexten?** En daterad etikett säger när texten lästes, en hash säger vilken text det var. | Ett beslut om vad etiketten ska betyda | Daterad etikett i alla åtta taktikfilerna (`meier-2026-12`). |
@@ -207,6 +231,8 @@ punkt 9 kräver en kanal som simulatorn inte har.
 | 21 | **Ordet för låg statistiktilltro säger känsla, inte bord.** Låg tilltro betyder numera att spelaren går på bordets bild, men bandet i `_statistics_trust_words` säger "spelar på känsla". Samma ord går in i LLM-prompten genom `profile_text`. | Att orden talar om bordet i stället för känslan, i både ordlistan och prompten | **Byggd 2026-11-26**: orden talar om bordet och tärningarna, i både ordlistan och prompten. Se ovan. |
 | 22 | **`styrfiler.md` §7 säger "De fem profilerna i dag"** och listar fem tuplar. Registret har fjorton. | Att raden säger vad den menar, eller att listan fylls på ur registret | **Byggd 2026-11-26**: raden säger fem av fjorton och namnger ordningen på tuplarna. Se ovan. |
 | 23 | **Låt flera spelare dela profil, som de redan kan dela speltaktik.** En spelare blir då ett namn som pekar på en profil och en speltaktik. Samma profil kan prövas med olika taktiker, och tvärtom. | Att de fyra talen får egna filer som spelarna pekar på, och att "profil" bara betyder de fyra talen, inte talen plus speltaktiken. Profilens namn ska inte skickas till LLM:en, så att den inte spelar en karikatyr | Inget. Varje spelare har sina egna fyra tal i sin fil, och `begrepp.md` räknar speltaktiken till profilen. |
+
+| 24 | **Minne och förutseende hör till profilen, inte till speltaktiken.** Profilen är det som följer med personen även om hen byter sätt att spela, och speltaktiken är det man kan lära ut till någon annan. Att minnas bra och tänka ett steg längre är förmågor, alltså profil. | Att de två läses ur profilen i stället för taktikfilen, och ett beslut om minne ska fortsätta vara ett antal eller gå från 0 till 1 som de andra profilvärdena | **Byggd 2026-11-26**: båda läses ur `profil:`-blocket, och `minne` är kvar som antal. Se ovan. |
 
 ## Inte nu
 
