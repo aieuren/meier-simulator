@@ -176,7 +176,7 @@ skicka  = p_sant * (1 - vinstchans) * l_lose * annans_liv_vikt
 slå     = hållvärdet för den höjning som slå-valet avser       + svaj
 ```
 
-Tre saker som är lätta att få fel, och som därför står uttryckligen:
+Fyra saker som är lätta att få fel, och som därför står uttryckligen:
 
 1. **Svajet är en egen dragning per svar, och läggs alltid till.** Varje svar
    drar sitt eget tal ur samma fördelning. Ett gemensamt tal kan bara flytta
