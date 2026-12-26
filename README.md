@@ -224,35 +224,35 @@ oförändrat.
 
 Samma tabell i klartext, som webbappen visar den:
 
-- Axel – Väger risk mot vinst, väger in sannolikheter och spelar förutsägbart;
+- Axel – Väger risk mot vinst, väger in tärningarna och spelar förutsägbart;
   bedömer men använder det inte
   (försiktighet 50 %, statistiktilltro 50 %, oförutsägbarhet 20 %,
   motståndarprofilering 0 %).
-- Berit – Väger risk mot vinst, väger in sannolikheter och spelar förutsägbart;
+- Berit – Väger risk mot vinst, väger in tärningarna och spelar förutsägbart;
   bedömer men använder det inte
   (försiktighet 50 %, statistiktilltro 50 %, oförutsägbarhet 20 %,
   motståndarprofilering 0 %).
-- Cecilia – Undviker risk nästan alltid, väger in sannolikheter och spelar
+- Cecilia – Undviker risk nästan alltid, väger in tärningarna och spelar
   förutsägbart; bedömer motståndarna
   (försiktighet 80 %, statistiktilltro 50 %, oförutsägbarhet 20 %,
   motståndarprofilering 50 %).
-- David – Väger risk mot vinst, spelar på känsla och spelar förutsägbart;
+- David – Väger risk mot vinst, litar på bordet och spelar förutsägbart;
   bedömer motståndarna noga
   (försiktighet 50 %, statistiktilltro 20 %, oförutsägbarhet 20 %,
   motståndarprofilering 80 %).
-- Elsa – Väger risk mot vinst, väger in sannolikheter och byter spel hela
+- Elsa – Väger risk mot vinst, väger in tärningarna och byter spel hela
   tiden; bedömer motståndarna
   (försiktighet 50 %, statistiktilltro 50 %, oförutsägbarhet 80 %,
   motståndarprofilering 50 %).
-- Filip – Väger risk mot vinst, väger in sannolikheter och varierar sig lite;
+- Filip – Väger risk mot vinst, väger in tärningarna och varierar sig lite;
   bedömer motståndarna
   (försiktighet 50 %, statistiktilltro 48 %, oförutsägbarhet 32 %,
   motståndarprofilering 42 %).
-- Görel – Väger risk mot vinst, väger in sannolikheter och varierar sig lite;
+- Görel – Väger risk mot vinst, väger in tärningarna och varierar sig lite;
   bedömer motståndarna
   (försiktighet 50 %, statistiktilltro 48 %, oförutsägbarhet 39 %,
   motståndarprofilering 40 %).
-- Helge – Tar gärna chanser, lutar åt känslan och spelar förutsägbart; bedömer
+- Helge – Tar gärna chanser, lutar åt bordet och spelar förutsägbart; bedömer
   motståndarna lite
   (försiktighet 35 %, statistiktilltro 40 %, oförutsägbarhet 10 %,
   motståndarprofilering 5 %).
@@ -264,7 +264,7 @@ Samma tabell i klartext, som webbappen visar den:
   bedömer motståndarna noga
   (försiktighet 50 %, statistiktilltro 20 %, oförutsägbarhet 20 %,
   motståndarprofilering 80 %).
-- Slumpen 1–4 – mallen säger Väger risk mot vinst, väger in sannolikheter och
+- Slumpen 1–4 – mallen säger Väger risk mot vinst, väger in tärningarna och
   varierar sitt spel; bedömer motståndarna
   (försiktighet 50 %, statistiktilltro 50 %, oförutsägbarhet 50 %,
   motståndarprofilering 50 %).

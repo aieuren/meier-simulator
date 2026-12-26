@@ -51,11 +51,11 @@ _CAUTION = {
 }
 
 _STATISTICS_TRUST = {
-    "mycket låg": "Du spelar på känsla och bryr dig inte om hur sannolikt något är.",
-    "låg": "Du lutar åt känslan och räknar sällan på oddsen.",
-    "medel": "Du väger in sannolikheterna när du tvekar.",
-    "hög": "Du håller dig till sannolikheterna och låter dem styra dina val.",
-    "mycket hög": "Du räknar hårt på sannolikheterna och följer dem även när känslan säger annat.",
+    "mycket låg": "Du litar på bordet och bryr dig inte om hur sannolikt något är.",
+    "låg": "Du lutar åt bordet och räknar sällan på oddsen.",
+    "medel": "Du väger in tärningarna när du tvekar.",
+    "hög": "Du håller dig till tärningarna och låter dem styra dina val.",
+    "mycket hög": "Du räknar hårt på tärningarna och följer dem även när bordet säger annat.",
 }
 
 _UNPREDICTABILITY = {
@@ -86,11 +86,11 @@ _CAUTION_DO = {
 }
 
 _STATISTICS_TRUST_DO = {
-    "mycket låg": "Bestäm på känsla och strunta i siffrorna.",
-    "låg": "Låt känslan väga tyngst och siffrorna vara ett stöd.",
-    "medel": "Väg oddsen mot känslan.",
+    "mycket låg": "Bestäm efter vad bordet visat och strunta i siffrorna.",
+    "låg": "Låt bordet väga tyngst och siffrorna vara ett stöd.",
+    "medel": "Väg oddsen mot vad bordet visat.",
     "hög": "Låt oddsen och brytpunkten avgöra.",
-    "mycket hög": "Följ oddsen även när känslan säger något annat.",
+    "mycket hög": "Följ oddsen även när bordet säger något annat.",
 }
 
 _UNPREDICTABILITY_DO = {

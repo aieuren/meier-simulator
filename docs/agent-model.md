@@ -751,22 +751,22 @@ egenskap i taget, som en människa läser av en motståndare vid bordet.
 | Egenskap | Det spelaren ser | Gissningen |
 |---|---|---|
 | Försiktighet | hur ofta hon synar jämfört med bordet | `1/(1+kvoten)`: synar hon som bordet blir det 0,5 |
-| Statistiktilltro | hur ofta hon synar de **starka** påståendena | `1 − synfrekvens/tärningarnas`, där tärningarna säger 82 % |
+| Statistiktilltro | hur ofta hon synar de **starka** påståendena | `synfrekvens/tärningarnas`, där tärningarna säger 82 % |
 | Oförutsägbarhet | om hon gör samma sak i samma läge | variationen i hennes svar |
 | Motståndarprofilering | om hon behandlar olika spelare olika | spridningen i synfrekvens mellan dem hon mött ofta |
 
 Statistiktilltro syns bara i de starka påståendena. Tärningarna säger att ett
-starkt påstående är falskt i 82 fall av 100, så den som spelar på känsla synar
-dem. Den som räknar har sett att den som höjer oftast har täckning och lägger
-sig. I serierna synar en spelare med tilltro 0,5 mellan 25 och 40 % av de starka
-påståendena, medan en med 0,8 synar 2–8 %. De svaga påståendena synar nästan
-ingen, så de säger inget om tilltron.
+starkt påstående är falskt i 82 fall av 100, så den som följer tärningarna synar
+dem nästan varje gång. Den som går på bordet har sett att den som höjer oftast
+har täckning och lägger sig. De svaga påståendena synar nästan ingen, så de säger
+inget om tilltron.
 
-Riktningen var först omvänd — gissningen mätte hur mycket *mer* hon synade de
-starka påståendena, och golvet vid 0 gjorde att varje normal spelare fick
-exakt 0,0. Gissningen ligger nu omkring 0,1 för högt, eftersom trögheten gör att
-även en som följer tärningarna synar mindre än de säger; det är känt och
-accepterat, inte mätt.
+Riktningen har vänts två gånger. Först mätte gissningen hur mycket *mer* hon
+synade de starka påståendena, med ett golv vid 0 som gav varje normal spelare
+exakt 0,0. Sedan vändes statistiktilltron själv (2026-11-26), och gissningen
+vändes med: den mäter nu hur nära tärningarnas synfrekvens hon ligger. Trögheten
+gör att även en som följer tärningarna synar mindre än tärningarna säger, så
+gissningen hamnar under 1 för henne. Hur mycket är inte mätt.
 
 Tre saker gäller för alla fyra:
 
@@ -777,7 +777,7 @@ Tre saker gäller för alla fyra:
   för att fyllas med 0,5. Ett mittental skulle läsas som "medel", och det är en
   åsikt ingen har.
 - **Ord, inte bara tal.** Gissningarna skrivs ut som en mening till agenten
-  ("Hon väger risk mot vinst, räknar hårt på sannolikheterna …") och sparas i
+  ("Hon väger risk mot vinst, räknar hårt på tärningarna …") och sparas i
   loggen som `guessed`. Det är den meningen en människa hade sagt till sin
   granne, inte procentsatserna.
 
@@ -808,7 +808,7 @@ säga det i stället för att jämna ut dem.
 Översättningen är ren presentation — den påverkar aldrig ett beslut. Samma idé
 används för spelarens egen kända karaktär i spelarlistan (`describe_params`), så
 att en profil med hög försiktighet blir "Försiktig, håller sig till
-sannolikheterna och varierar sig sällan; bedömer motståndarna lite (försiktighet
+tärningarna och varierar sig sällan; bedömer motståndarna lite (försiktighet
 80 %, statistik 50 %, oförutsägbarhet 20 %, bedömning 50 %)".
 
 I webbappen syns motståndarbilderna i spelfliken under Motståndarbilder. Rutan

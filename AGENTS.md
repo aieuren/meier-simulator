@@ -2270,7 +2270,7 @@ Regler: en egenskap i taget (ingen gissning lånar underlag från en annan), och
 en egenskap som underlaget inte räcker för **utelämnas** — aldrig 0,5, som
 skulle läsas som "medel". `guess_all` samlar de som går; `describe_traits()`
 gör dem till en mening ("Hon väger risk mot vinst, räknar hårt på
-sannolikheterna …") som går till agenten via `describe_opponent(traits=...)`
+tärningarna …") som går till agenten via `describe_opponent(traits=...)`
 och till loggen som `guessed`.
 
 Med LLM svarar modellen på fyra frågor, en per egenskap
@@ -2413,6 +2413,11 @@ in — det är inte gjort, och det ska beslutas av användaren.
 Davids: 0,8 → 0,2, så att hans profilering 0,8 faktiskt väger. Bilden väger 0,8
 hos honom mot 0,5 hos Cecilia och Elsa, och Johan följer Davids tal. Serier före
 och efter går inte att jämföra.
+
+Orden följer axeln: `_statistics_trust_words` och prompten i `profile_text` säger
+"litar på bordet" i den låga ändan och "räknar hårt på tärningarna" i den höga,
+inte känsla mot förnuft. Avsnitt 6.04 i `agent-model.md` rättades samtidigt: det
+påstod att gissningen mätte `1 − synfrekvens/tärningarnas`.
 
 `synchans_lägst`/`synchans_högst` heter `synrisk_lägst`/`synrisk_högst`: talet är
 risken att bli synad, inte en chans spelaren får. Värdena och formeln är

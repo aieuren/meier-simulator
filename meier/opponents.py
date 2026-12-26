@@ -331,14 +331,14 @@ def _caution_words(caution: float) -> str:
 
 def _statistics_trust_words(statistics_trust: float) -> str:
     if statistics_trust < 0.25:
-        return "spelar på känsla"
+        return "litar på bordet"
     if statistics_trust < 0.45:
-        return "lutar åt känslan"
+        return "lutar åt bordet"
     if statistics_trust < 0.6:
-        return "väger in sannolikheter"
+        return "väger in tärningarna"
     if statistics_trust < 0.75:
-        return "håller sig till sannolikheterna"
-    return "räknar hårt på sannolikheterna"
+        return "håller sig till tärningarna"
+    return "räknar hårt på tärningarna"
 
 
 def _unpredictability_words(unpredictability: float) -> str:
