@@ -187,10 +187,13 @@ Fyra saker som är lätta att få fel, och som därför står uttryckligen:
    påstående. Det påverkar både värdet av att slå och påståendet spelaren sedan
    säger, för det är samma väg som :meth:`decide_raise` tar.
 3. **Att avstå titten följer samma flagga i båda lägena.** Chansen är
-   `avstå_titt_andel * oförutsägbarhet`, alltså 0,1 i dag, och den gäller både
-   när bägaren gått ett helt varv och när spelaren slår på någon annans
-   påstående. Påståendet läggs sedan som `bluffkliv` säger. Den som öppnar en
-   omgång har redan sett tärningarna och väljer inget.
+   `avstå_titt_andel * oförutsägbarhet`, och den gäller både när bägaren gått
+   ett helt varv och när spelaren slår på någon annans påstående. Med
+   standardtaktikens 0,5 och profilen 0,2 blir det 0,1, ett fall av tio; Davids
+   `oberäknelig` har 0,9 och kommer med samma profil upp i 0,18. Det är
+   taktikens tal gånger profilens, inte profilen ensam. Påståendet läggs sedan
+   som `bluffkliv` säger. Den som öppnar en omgång har redan sett tärningarna
+   och väljer inget.
 4. **Platsen delar `skicka` i två grenar, och `förutseende` avgör hur mycket av
    den spelaren tar in.** Den som satte påståendet sitter kvar
    i varvet och får bägaren tillbaka, och om den tittade vet den om påståendet
