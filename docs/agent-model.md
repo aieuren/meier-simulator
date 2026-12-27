@@ -473,10 +473,7 @@ formen: på 31 vinner synaren alltid, på 66 ungefär fyra gånger av fem, och p
 Meier nästan aldrig — bara om tärningarna också visar Meier, och då förlorar
 synaren två liv.
 
-I en spelad serie är fördelningen ojämn: agenterna synar sällan på låga
-påståenden, de skickar vidare eller slår över i stället. De nivåer som faktiskt
-synas är därför få, och en mätning på dem säger mer om *vem som valde att syna*
-än om tärningarna. Tabellen härleds därför ur `FACE_WEIGHTS`, inte ur en serie.
+Tabellen härleds ur `FACE_WEIGHTS`, inte ur en spelad serie.
 
 Tron behöver därför en form per nivå: en syn på 64 är något annat än en syn på
 31. Men formen får inte mätas i förväg. En mätning på våra egna agenter säger
@@ -512,17 +509,10 @@ säger vad synen är värd.
 
 ### 5.1 Varför ingenting mäts i förväg
 
-Den tidigare modellen hade en fryst tabell, `CALL_PRIOR`, byggd av en mätning på
-spelade serier. Den hade två fel. Mätningen sa mer om vilka nivåer som synades
-än om tärningarna, och tabellen låste fast ett beteende som sedan ändrades utan
-att tabellen följde med.
-
-En tabell som är mätt kan dessutom smyga in ett antagande som ser ut som
-aritmetik. Ett exempel: att en bluff alltid ligger ett steg över handen. Det
-antagandet ger en snygg kurva, men kurvan kommer ur antagandet och inte ur
-tärningarna.
-
-Nu finns tre tal, alla ansatta och alla redovisade som val:
+Skälet står i [bluffbilden](bluffbilden.md): en tabell som mätts på spelade
+serier säger mer om vilka nivåer som synades än om tärningarna, och den låser
+fast ett beteende som sedan ändras. Därför är talen nedan ansatta och redovisade
+som val, inte mätta:
 
 | tal | värde | vad det är |
 |---|---:|---|
@@ -1212,17 +1202,3 @@ policyn). `reason` är LLM:ens fritext och sparas som `reasoning` i loggen.
 
 *(Borghetti-referensen verifieras mot originalet innan den skrivs in i en
 publicerad text; Suspicion-Agent = Guo et al., 2023.)*
-
----
-
-## 12. Faser
-
-| Fas | Innehåll | LLM behövs? |
-|---|---|---|
-| **1** | Exakt sannolikhetsmodell, BASE, parametrar + presets, läckagefri motståndarmodell | Nej |
-| 2 | LLM-lager: profilen i ord, `reasoning`, A1–A4 i prompten; LLM:en väljer draget | Ja |
-| 3 | Batchkörning + statistik per parameter (roterande start) | Nej |
-| 4 | Web-UI för de nya profilerna | Nej |
-| 5 | Kalibrering av presets och `q` mot färsk serie | Nej |
-| 6 | Speltaktik som fil: mallar i kod, tal i fil, konfiguration mellan serier | Nej |
-| senare | CFR / approximativ lösning som teoretisk baslinje | Nej |
