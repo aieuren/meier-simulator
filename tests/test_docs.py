@@ -156,26 +156,17 @@ def test_om_meier_has_no_technical_installation_instructions():
         assert noise not in text, f"Om meier-simulatorn innehåller teknik: {noise!r}"
 
 
-def test_om_meier_player_table_matches_the_roster():
-    """Siffertabellen i Om meier-simulatorn ska visa samma parametrar som koden."""
-    text = _om()
-    for profile in ROSTER.values():
-        row = next(
-            (ln for ln in text.splitlines() if f"**{profile.name}**" in ln and "|" in ln),
-            None,
-        )
-        assert row is not None, f"Om meier-simulatorn saknar tabellrad för {profile.name}"
-        cells = [c.strip() for c in row.split("|")[1:-1]]
-        tal = [float(c.replace(",", ".")) for c in cells[1:5]]
-        facit = [
-            profile.params.caution,
-            profile.params.statistics_trust,
-            profile.params.unpredictability,
-            profile.params.opponent_profiling,
-        ]
-        assert tal == pytest.approx(facit, abs=5e-4), (
-            f"{profile.name}: Om meier-simulatorn visar {cells[1:5]}, koden har {facit}"
-        )
+def test_player_table_lives_in_readme_only():
+    """Spelarnas siffertabell ska stå på ett ställe, i README.
+
+    Den stod i tre dokument, och tre tester höll tre kopior i takt. Frågan
+    "vilka tal har Axel" ska ha ett svar.
+    """
+    for path in (OM_MEIER, AGENT_MODEL):
+        text = path.read_text(encoding="utf-8")
+        assert "../README.md" in text, f"{path.name} länkar inte till tabellen i README"
+        for rubrik in ("| Namn | Roll |", "| Spelare | försiktighet |", "| Spelare | Försiktighet |"):
+            assert rubrik not in text, f"{path.name} har en egen spelartabell"
 
 
 def test_om_meier_describes_the_machine_not_its_results():

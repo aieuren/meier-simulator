@@ -1017,22 +1017,9 @@ då spelar den en karikatyr i stället för att spela spelet — och det går in
 veta om profilen vinner på sin taktik eller på sin etikett. Beteendet styrs av
 explicita parametrar, aldrig av namnet.
 
-| Namn | Roll | Förs. | Stat. | Oförut. | Bedömn. | LLM | Kort beskrivning |
-|---|---|---:|---:|---:|---:|---|---|
-| Axel | `axel` | 0,50 | 0,50 | 0,20 | 0,00 | nej | Grundtaktiken; referens utan LLM |
-| Berit | `berit` | 0,50 | 0,50 | 0,20 | 0,00 | ja | Samma taktik som Axel, men med LLM |
-| Cecilia | `cecilia` | 0,80 | 0,50 | 0,20 | 0,50 | ja | Försiktig; undviker risk |
-| David | `david` | 0,50 | 0,20 | 0,20 | 0,80 | ja | Bordsläsare; bilden väger tyngst |
-| Elsa | `elsa` | 0,50 | 0,50 | 0,80 | 0,50 | ja | Oförutsägbar; varierar sitt spel |
-| Filip | `filip` | 0,502 | 0,479 | 0,318 | 0,42 | ja | Beräknande; egen taktik |
-| Görel | `görel` | 0,4964 | 0,4842 | 0,3942 | 0,4028 | ja | Beräknande; Filips speltaktik med egna tal |
-| Helge | `helge` | 0,35 | 0,40 | 0,10 | 0,05 | ja | Beräknande; talen är det uppmätta optimumet |
-| Inga | `inga` | 0,35 | 0,40 | 0,10 | 0,05 | ja | Helges tal; taktiken `listig` döljer klivet |
-| Johan | `johan` | 0,50 | 0,20 | 0,20 | 0,80 | ja | Davids tal och taktik; profilens `minne` 20 korta minnet |
-
-Tabellen visar de fyra andelarna. De två sista profilvärdena står i samma
-block i filen och är valfria: alla har `förutseende` 0,0, och alla minns hela
-serien utom Johan.
+Talen för varje spelare står i tabellen i [README](../README.md), som räknas om
+ur registret av ett test. Här står bara det som inte är siffror: varför paren
+nedan finns.
 
 Axel är basmodellen (BASE): utan motståndarbild och utan LLM. Han är referensen — de
 andra jämförs mot honom, och han får förlora ofta. Han är avsiktligt "good
@@ -1067,7 +1054,8 @@ Värdena är startpunkter. De kalibreras när vi utvärderar tillsammans.
 
 ### 9.1 Profil och speltaktik
 
-En **profil** är spelarens parametrar tillsammans med en **speltaktik**. Profilen
+En **profil** är spelarens sex profilvärden tillsammans med en **speltaktik**.
+Profilen
 gäller hela matchen och hela serien. Parametrar och speltaktik får ändras för en
 spelare, men det är en **konfiguration**: den görs mellan serier, aldrig under en
 match eller en pågående serie. Skälet är mätningen — en serie ska svara på hur
