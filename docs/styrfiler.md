@@ -85,26 +85,22 @@ spelaren väger och hur mycket den vinglar. Skillnaden är inte kosmetisk. Ett
 antagande kan bli sant eller falskt och går att mäta mot facit; ett beteende är
 en smak och går bara att jämföra mot andra smaker.
 
-### Antaganden
+Vad ett tal betyder, vad det påverkar och hur det rör siffrorna står i
+[spelaren.md](spelaren.md). Här står bara det filen måste innehålla.
 
-| Tal | Enhet | I dag | Vad det betyder |
-|---|---|---|---|
-| `synrisk_lägst` | andel | 0,10 | Så ofta blir det lägsta påståendet synat |
-| `synrisk_högst` | andel | 0,50 | Så ofta blir Meier synat |
-| `bluff_oppning` | andel | 0,0 | Så ofta spelaren räknar med att en öppning är en bluff |
-| `kliv_ett` | andel | 0,0 | Så ofta ett kliv över det förra påståendet är en bluff |
-| `kliv_mellan` | andel | 0,0 | Samma sak för två eller tre kliv |
-| `kliv_stort` | andel | 0,0 | Samma sak för fyra kliv eller mer |
-
-### Beteende
-
-| Tal | Enhet | I dag | Vad det betyder |
-|---|---|---|---|
-| `avstå_titt_andel` | andel | 0,5 | Hur stor del av oförutsägbarheten som styr chansen att avstå titten |
-| `annans_liv_vikt` | andel | 0,5 | Ett liv som en motståndare förlorar räknas som denna andel av ett eget |
-| `klivvikt` | andel | 0,0 | Hur tungt klivet väger i tron på att påståendet är falskt. 0 = klivet används inte |
-| `synförsprång` | liv | 0,26 | Det största försprånget en syn kan få, alltså vid försiktighet 0: så mycket sämre än alternativen den får se ut och ändå väljas. Högre värde ger fler synar |
-| `svaj_i_spelvärde` | liv | 0,15 | Så mycket får värderingarna svaja vid full oförutsägbarhet |
+| Tal | Block | Enhet | I dag | Koden | Rimligt |
+|---|---|---|---:|---|---|
+| `synrisk_lägst` | antagande | andel | 0,10 | 0–1, högst `synrisk_högst` | 0,02–0,30 |
+| `synrisk_högst` | antagande | andel | 0,50 | 0–1, minst `synrisk_lägst` | 0,30–0,80 |
+| `bluff_oppning` | antagande | andel | 0,0 | 0–1 | 0–0,5 |
+| `kliv_ett` | antagande | andel | 0,0 | 0–1 | 0,5–0,95 |
+| `kliv_mellan` | antagande | andel | 0,0 | 0–1 | 0–0,3 |
+| `kliv_stort` | antagande | andel | 0,0 | 0–1 | 0–0,2 |
+| `klivvikt` | beteende | andel | 0,0 | 0–1 | 0–0,5 |
+| `avstå_titt_andel` | beteende | andel | 0,5 | 0–1 | 0–1 |
+| `annans_liv_vikt` | beteende | andel | 0,5 | över 0, högst 1 | 0,2–1,0 |
+| `synförsprång` | beteende | liv | 0,26 | minst 0 | 0–2 |
+| `svaj_i_spelvärde` | beteende | liv | 0,15 | minst 0 | 0–1 |
 
 `kliv_ett`, `kliv_mellan` och `kliv_stort` är en kurva över höjningens storlek:
 den som svarar får veta hur många steg över det förra påståendet det står, och
@@ -112,41 +108,11 @@ kurvan säger hur mycket det talar för bluff. De fyra klivtalen hör ihop men
 ligger i olika block: kurvan är ett antagande om bordet, vikten ett beteende. Är
 `klivvikt` noll används ingen av dem, och då spelar kurvan ingen roll.
 
-Ett spelvärde är ett förväntat överskott: hur mycket bättre draget är i genomsnitt
-än ett annat. Bara skillnaden mellan två drag betyder något, och nollpunkten är
-godtycklig: den är en jämn värdering, inte "inga liv kvar". `synförsprång = 0,26`
-betyder alltså inte "26 % chans" utan att synen får högst en fjärdedels liv
-i försprång: den väljs även när den ser
-så mycket sämre ut än att skicka vidare. Försiktigheten skalar talet — halva
-försprånget vid försiktighet 0,5, inget vid 1 — så `synförsprång` är det största
-försprång en syn kan få. Högre värde ger fler synar, och vid noll är synen bara
-värd att ta när den går klart plus.
-
-### Rimliga värden
-
-Tabellerna ovan säger vad talen betyder. Den här säger hur långt de är värda
-att skruva, och varför. Kolumnen **koden** är den spärr som finns i dag; kolumnen
-**rimligt** är en ledtråd för den som skriver en taktik, inte en spärr.
-
-| Tal | Koden | Rimligt | Hur det verkar |
-|---|---|---|---|
-| `synrisk_lägst` | 0–1, och högst `synrisk_högst` | 0,02–0,30 | Synchansen för det svagaste påståendet; resten interpoleras efter styrka. Vid 0 blir svaga påståenden gratis att bära, och över 0,3 synas de nästan som starka, så bordets nivå slutar betyda något. |
-| `synrisk_högst` | 0–1, och minst `synrisk_lägst` | 0,30–0,80 | Synchansen för Meier. Vid 1,0 synas varje påstående och ingen kan bära ett helt varv; under 0,3 synas i praktiken ingenting. |
-| `avstå_titt_andel` | 0–1 | 0–1 | Chansen att avstå titten är talet gånger oförutsägbarheten. Hela spannet är meningsfullt: 1,0 ger avstå varje gång, men bara för en spelare med full oförutsägbarhet. |
-| `annans_liv_vikt` | större än 0 och högst 1 | 0,2–1,0 | Vikten på den sida av kalkylen där motståndaren förlorar ett liv. Under 0,2 blir motståndarens liv nästan värdelöst och spelaren synar nästan aldrig; 1,0 är spelets egen syn, där bådas liv väger lika. |
-| `bluff_oppning` | 0–1 | 0–0,5 | Ersätter tärningarna som tro på en öppning. 0,5 betyder att varannan öppning antas vara bluff, vilket redan är en stark misstanke; 1,0 betyder att spelaren synar varje öppning utan att tveka. |
-| `klivvikt` | 0–1 | 0–0,5 | Hur tungt klivet väger mot tärningarna och motståndarbilden. Vid 1 lyssnar spelaren bara på klivet och ignorerar tärningarna, vilket är fel: ett kliv säger något om hur påståendet restes, inte om hur starkt det är. Över 0,5 blir klivet viktigare än allt annat spelaren vet. |
-| `kliv_ett` | 0–1 | 0,5–0,95 | Tron att ett kliv är en bluff. Ett kliv är det billigaste sättet att bluffa, så talet ligger högt. Vid 0,5 synar spelaren ett kliv utan att tveka; vid 0,95 tror spelaren nästan säkert på bluff. |
-| `kliv_mellan` | 0–1 | 0–0,3 | Två eller tre kliv. Mellanläget: en bluff kan hamna här när bluffaren säger en trolig höjning, så talet ligger nära bordets vanliga bluffnivå. |
-| `kliv_stort` | 0–1 | 0–0,2 | Fyra kliv eller mer. Ett stort hopp är dyrt att bluffa och vanligt när handen är stark, så talet ligger lågt. |
-| `synförsprång` | minst 0 | 0–2 | Läggs till synens värde, skalat med `(1 - försiktighet)`. De värden som jämförs är spelvärden på sin höjd ett par enheter, så ett försprång över omkring 2 vinner varje jämförelse och talet slutar styra något. |
-| `svaj_i_spelvärde` | minst 0 | 0–1 | Svajet ska kunna bryta en jämn värdering, inte ersätta den. Är det större än skillnaderna det ska bryta, alltså ett par enheter, blir draget slumpmässigt i stället för värderat. |
-
-Taken är inte konstanter. De följer av hur stora väntevärdena är, och de flyttar
-upp om `annans_liv_vikt` höjs, eftersom ett vunnet liv då väger mer. Därför står
-de här som dokumentation och inte som spärr i koden. Koden avvisar bara det som
-är meningslöst i sig: negativa tal, andelar över 1, omkastade synchanser och en
-motståndares liv som väger noll.
+**Koden** är den spärr som finns i dag. **Rimligt** är en ledtråd för den som
+skriver en taktik, inte en spärr: taken följer av hur stora väntevärdena är och
+flyttar upp när `annans_liv_vikt` höjs. Koden avvisar bara det som är meningslöst
+i sig: negativa tal, andelar över 1, omkastade synchanser och en motståndares liv
+som väger noll.
 
 ## 5. Formeln, som koden äger
 
