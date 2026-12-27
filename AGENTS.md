@@ -1324,8 +1324,8 @@ sina egna anrop och visar en uppskattning i stället för en tom rad.
   "Motståndarbilder" när matchen är klar, så samma sak inte står två gånger.
 - `OpponentProfile.describe()` hoppar över etiketten när `kind == "okänd"`; förut
   blev rubriken "Okänd:" med tomt innehåll.
-- Frågan om bilden ska låsas under matchen ligger i `docs/att-gora.md` § 3. I
-  dag räknas bilden om så fort nytt offentligt bevis tillkommit.
+- Bilden räknas om så fort nytt offentligt bevis tillkommit. Att låsa den under
+  matchen är inte byggt.
 
 ## Spelarvalet (fliken Spelarna)
 
@@ -2083,7 +2083,7 @@ gone — replaced by four neutral-named players in `meier/agents/roster.py`:
   covers *reveals* only: claims, answers and call outcomes stay cumulative,
   because they are the table's public count, not a reading of honesty. Do not
   turn this into a "recency" weight — a window is not an ordering, and ordering
-  is still under *Inte nu* in `docs/att-gora.md`.
+  is still an open idea in `docs/att-gora.md`.
 - Monkeypatch seam: `play_match` builds agents through `match._new_agents` (any
   switch on) or `match._new_agents_no_llm` (both off). Tests patch `_new_agents`
   and `_new_agents_no_llm`. `tests/test_analysis.py` patches `_new_agents` in an
