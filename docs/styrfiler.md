@@ -39,7 +39,7 @@ den.
 namn: default
 spelregler: meier-2026-12
 beskrivning: >
-  Väger de tre svaren mot varandra och tar det som ger mest i förväntade liv.
+  Väger de tre svaren mot varandra och tar det som ger högst spelvärde.
   På sin egen tur säger spelaren vad tärningarna visar så länge det är lagligt,
   och bluffar bara när reglerna tvingar fram en höjning: då tar den minsta
   klivet, den billigaste lögnen.
@@ -55,7 +55,7 @@ beteende:
   avstå_titt_andel:              0.5
   annans_liv_vikt:               0.5
   synförsprång:                  0.26
-  svaj_i_liv:                    0.15
+  svaj_i_spelvärde:              0.15
   bluffkliv:                     minsta
 
 taktikregler:
@@ -104,7 +104,7 @@ en smak och går bara att jämföra mot andra smaker.
 | `annans_liv_vikt` | andel | 0,5 | Ett liv som en motståndare förlorar räknas som denna andel av ett eget |
 | `klivvikt` | andel | 0,0 | Hur tungt klivet väger i tron på att påståendet är falskt. 0 = klivet används inte |
 | `synförsprång` | liv | 0,26 | Det största försprånget en syn kan få, alltså vid försiktighet 0: så mycket sämre än alternativen den får se ut och ändå väljas. Högre värde ger fler synar |
-| `svaj_i_liv` | liv | 0,15 | Så mycket får värderingarna svaja vid full oförutsägbarhet |
+| `svaj_i_spelvärde` | liv | 0,15 | Så mycket får värderingarna svaja vid full oförutsägbarhet |
 
 `kliv_ett`, `kliv_mellan` och `kliv_stort` är en kurva över höjningens storlek:
 den som svarar får veta hur många steg över det förra påståendet det står, och
@@ -112,10 +112,11 @@ kurvan säger hur mycket det talar för bluff. De fyra klivtalen hör ihop men
 ligger i olika block: kurvan är ett antagande om bordet, vikten ett beteende. Är
 `klivvikt` noll används ingen av dem, och då spelar kurvan ingen roll.
 
-Ett värde i liv är ett förväntat livsöverskott: hur många liv draget i genomsnitt
-ger jämfört med ett annat drag. Bara skillnaden mellan två drag betyder något;
-nollpunkten är godtycklig. `synförsprång = 0,26` betyder alltså inte "26 % chans"
-utan att synen får högst en fjärdedels liv i försprång: den väljs även när den ser
+Ett spelvärde är ett förväntat överskott: hur mycket bättre draget är i genomsnitt
+än ett annat. Bara skillnaden mellan två drag betyder något, och nollpunkten är
+godtycklig: den är en jämn värdering, inte "inga liv kvar". `synförsprång = 0,26`
+betyder alltså inte "26 % chans" utan att synen får högst en fjärdedels liv
+i försprång: den väljs även när den ser
 så mycket sämre ut än att skicka vidare. Försiktigheten skalar talet — halva
 försprånget vid försiktighet 0,5, inget vid 1 — så `synförsprång` är det största
 försprång en syn kan få. Högre värde ger fler synar, och vid noll är synen bara
@@ -138,8 +139,8 @@ att skruva, och varför. Kolumnen **koden** är den spärr som finns i dag; kolu
 | `kliv_ett` | 0–1 | 0,5–0,95 | Tron att ett kliv är en bluff. Ett kliv är det billigaste sättet att bluffa, så talet ligger högt. Vid 0,5 synar spelaren ett kliv utan att tveka; vid 0,95 tror spelaren nästan säkert på bluff. |
 | `kliv_mellan` | 0–1 | 0–0,3 | Två eller tre kliv. Mellanläget: en bluff kan hamna här när bluffaren säger en trolig höjning, så talet ligger nära bordets vanliga bluffnivå. |
 | `kliv_stort` | 0–1 | 0–0,2 | Fyra kliv eller mer. Ett stort hopp är dyrt att bluffa och vanligt när handen är stark, så talet ligger lågt. |
-| `synförsprång` | minst 0 | 0–2 | Läggs till synens värde, skalat med `(1 - försiktighet)`. De värden som jämförs är förväntade livsöverskott på sin höjd ett par liv, så ett försprång över omkring 2 liv vinner varje jämförelse och talet slutar styra något. |
-| `svaj_i_liv` | minst 0 | 0–1 | Svajet ska kunna bryta en jämn värdering, inte ersätta den. Är det större än skillnaderna det ska bryta, alltså ett par liv, blir draget slumpmässigt i stället för värderat. |
+| `synförsprång` | minst 0 | 0–2 | Läggs till synens värde, skalat med `(1 - försiktighet)`. De värden som jämförs är spelvärden på sin höjd ett par enheter, så ett försprång över omkring 2 vinner varje jämförelse och talet slutar styra något. |
+| `svaj_i_spelvärde` | minst 0 | 0–1 | Svajet ska kunna bryta en jämn värdering, inte ersätta den. Är det större än skillnaderna det ska bryta, alltså ett par enheter, blir draget slumpmässigt i stället för värderat. |
 
 Taken är inte konstanter. De följer av hur stora väntevärdena är, och de flyttar
 upp om `annans_liv_vikt` höjs, eftersom ett vunnet liv då väger mer. Därför står
@@ -161,10 +162,10 @@ andra    = (1 - synchans) ** (svar_kvar - 1)      # alla utom den som satte pås
 p_falskt, p_sant = (1, 1 - andra)                 # om den spelaren tittade
                    (1 - (1 - synchans) * andra)   # annars, båda grenarna
 p_*      = synchans + förutseende * (p_* - synchans)  # profilens tal: 0 = platsen syns inte, 1 = fullt ut
-svaj     = likformig(-1, 1) * oförutsägbarhet * svaj_i_liv      # en dragning per svar
+svaj     = likformig(-1, 1) * oförutsägbarhet * svaj_i_spelvärde   # en dragning per svar
 ```
 
-De tre svaren värderas som spelarens eget förväntade livsöverskott:
+De tre svaren värderas som spelarens eget spelvärde:
 
 ```
 syna    = q * l_win - (1 - q) * l_lose + försprång + svaj
@@ -466,7 +467,7 @@ plus drag inom en marginal) skjuts upp tills `visa` och `följ` är mätta.
 
 Varje LLM-beslut loggar rekommendation, valt drag och de två dragets värden.
 Loggen har redan fälten `base` och `value` per alternativ. Skillnaden mellan
-valt och rekommenderat drag är vad avvikelsen kostar i förväntade liv — det går
+valt och rekommenderat drag är vad avvikelsen kostar i spelvärde — det går
 att mäta direkt. Om avvikelsen sedan vann eller förlorade partiet går inte att
 avgöra för ett enskilt drag, eftersom ingen vet vad som hade hänt annars.
 
@@ -549,7 +550,7 @@ eftersom `ingen` är standard.
 11. `synförsprång_per_försiktighet` tas bort (2026-11-28). Försprånget är nu
    `synförsprång * (1 - försiktighet)`: hela talet vid försiktighet 0, inget vid
    1. Profilen säger hur mycket, taktiken vad fullt utslag betyder — samma
-   uppdelning som `oförutsägbarhet` och `svaj_i_liv`. `synförsprång` är därför
+   uppdelning som `oförutsägbarhet` och `svaj_i_spelvärde`. `synförsprång` är därför
    dubbelt mot förut i alla åtta filerna, så spelet är oförändrat för en spelare
    med försiktighet 0,5. En fil som skriver in det borttagna talet avvisas.
 12. `synchans_lägst` och `synchans_högst` heter nu `synrisk_lägst` och
@@ -565,6 +566,12 @@ eftersom `ingen` är standard.
     den var `oberäknelig` med ett minne, och när minnet flyttade fanns ingen
     skillnad kvar. David och Johan delar nu `oberäknelig` och skiljs åt bara av
     profilens `minne`. En taktikfil som skriver in något av de två avvisas.
+
+13. `svaj_i_liv` heter nu `svaj_i_spelvärde` (2026-11-26). Enheten är
+    oförändrad: talet mäts i liv, och enhetskolumnen säger `liv`. Det nya är
+    ordet för **storheten**. Skälet är att det som jämförs är ett värde, inte
+    ett antal liv: liv är spelets valuta, och spelvärdet är vad ett drag är värt
+    i den. En fil som skriver `svaj_i_liv` avvisas som okänd nyckel.
 
 ## 17. Öppna frågor
 

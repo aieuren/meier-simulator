@@ -1168,7 +1168,7 @@ def test_a_call_says_why_it_was_made():
     )
     assert public == "Cecilia synar 63"
     assert internal == [
-        "Motivering: syna 1,04, skicka 0,12 och slå −0,21 liv. Synen vägde tyngst."
+        "Motivering: syna 1,04, skicka 0,12 och slå −0,21 i spelvärde. Synen vägde tyngst."
     ]
 
 
@@ -1177,7 +1177,7 @@ def test_a_pass_says_why_it_was_made():
         _entry(action="skicka", options=_alternativ(syna=-0.45, skicka=0.05))
     )
     assert (
-        "Motivering: syna −0,45 och skicka 0,05 liv. Att skicka vidare vägde tyngst."
+        "Motivering: syna −0,45 och skicka 0,05 i spelvärde. Att skicka vidare vägde tyngst."
         in internal
     )
 
@@ -1194,7 +1194,7 @@ def test_a_shake_says_why_it_was_made():
     # Påståendets egen motivering står kvar, och valet får en egen rad.
     assert "Motivering: Visar 63; påstår 64." in internal
     assert (
-        "Motivering: syna −0,83, skicka −0,30 och slå 0,05 liv. Slaget vägde tyngst."
+        "Motivering: syna −0,83, skicka −0,30 och slå 0,05 i spelvärde. Slaget vägde tyngst."
         in internal
     )
 
@@ -1206,8 +1206,8 @@ def test_chance_is_named_when_it_decided():
         _entry(action="slå", accepted_claim=63, options=_alternativ(syna=-0.10, skicka=-0.00, slå=-0.30))
     )
     assert (
-        "Motivering: syna −0,10, skicka 0,00 och slå −0,30 liv. "
-        "Slaget vägde 0,30 liv lättare, men slumpen avgjorde." in internal
+        "Motivering: syna −0,10, skicka 0,00 och slå −0,30 i spelvärde. "
+        "Slaget vägde 0,30 lägre, men slumpen avgjorde." in internal
     )
 
 
@@ -1222,15 +1222,15 @@ def test_chance_names_the_gap_it_bridged():
         )
     )
     assert (
-        "Motivering: syna −0,03, skicka −0,11 och slå −0,16 liv. "
-        "Slaget vägde 0,13 liv lättare, men slumpen avgjorde." in internal
+        "Motivering: syna −0,03, skicka −0,11 och slå −0,16 i spelvärde. "
+        "Slaget vägde 0,13 lägre, men slumpen avgjorde." in internal
     )
 
 
 def test_a_response_without_decision_basis_says_nothing_extra():
     # Öppningspåståendet vägde inga alternativ; då ska ingen motivering hittas på.
     _, internal = describe_entry(_entry())
-    assert not any(n.startswith("Motivering: ") and "liv" in n for n in internal)
+    assert not any(n.startswith("Motivering: ") for n in internal)
 
 
 def test_roll_row_hides_the_dice_in_the_parenthesis():

@@ -48,7 +48,7 @@ här står bara termen och en rad om vad den är.
 | Kliv | Höjningens storlek: hur många steg över påståendet. Synligt för alla. |
 | Konfiguration | Ett byte av parametrar eller speltaktik för en spelare; sker mellan serier. |
 | Kvot (`MEIER_MAX_RPM`) | Taket för hur många anrop per minut som får göras. |
-| Liv (`lives`) | Spelaren har tre; en fälld syn kostar ett. |
+| Liv (`lives`) | Spelets valuta: spelaren har tre, och en fälld syn kostar ett. |
 | LLM (`llm`) | Språkmodellen som kan välja drag och göra bedömningar. |
 | LLM:en bedömer motståndarna (`read_with_llm`) | Valet att låta LLM:en göra bedömningen. |
 | LLM:en väljer dragen (`decide_with_llm`) | Valet att låta LLM:en göra dragen. |
@@ -78,10 +78,11 @@ här står bara termen och en rad om vad den är.
 | Slå | Att skaka en ny bägare. |
 | Spelarnamn (`spelarnamn`) | Spelarens namn i profilfilen. Filnamnet är nyckeln, namnet är det som syns. |
 | Speltaktik (`tactic`) | Hur spelaren väljer drag: formeln bor i koden, talen och reglerna i taktikfilen. |
+| Spelvärde (`value`) | Storheten: talet spelaren räknar fram per svar, mätt i liv, och väljer det högsta av. |
 | Statistiktilltro (`statistics_trust`) | Hur mycket tärningarna väger mot bordets bild: 1 bara tärningarna, 0 bara bilden. |
 | Svar (`response`) | Det spelaren svarar på ett påstående med: syna, skicka vidare eller slå. |
 | Syna (`decide_call`) | Att ifrågasätta påståendet; den som har fel tappar liv. |
-| Synförsprång (`synförsprång`) | Synens största försprång i liv, vid försiktighet 0. Försiktigheten skalar det. |
+| Synförsprång (`synförsprång`) | Synens största försprång i spelvärde, vid försiktighet 0. Försiktigheten skalar det. |
 | Taktikregel (`taktikregel`) | Regel i taktikfilen som prövas före formeln; första träffen gäller. |
 | Titta | Att lyfta på locket och se sina egna tärningar. |
 | Tolka | Att LLM:en gör en bild av sammanställningen. |
@@ -102,6 +103,8 @@ här står bara termen och en rad om vad den är.
 | brytare, LLM-brytare | val (LLM eller inte) |
 | går att läsa, om ett mönster | går att genomskåda |
 | hållare | den som bär påståendet |
+| livsvärde | spelvärde |
+| livsöverskott | spelvärde |
 | läsa, läser, om motståndare | bedöma, bedömer |
 | läsanrop | bedömningsanrop |
 | läsare | bedömare |
@@ -120,3 +123,4 @@ här står bara termen och en rad om vad den är.
 | titta på motståndarna | bedöma motståndarna; titta gäller bara egna tärningar |
 | undantag (`undantag`) | taktikregel (`taktikregel`) |
 | utvärderingsläge | utan LLM |
+| värde i liv, värt i liv | spelvärde |

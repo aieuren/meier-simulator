@@ -89,7 +89,7 @@ class CallOdds:
                  (tärningarna visar lägre än påståendet).
     ``l_lose`` – förväntade liv som *synaren* förlorar, givet att synaren förlorar
                  (tärningarna visar påståendet eller högre).
-    ``q_star`` – minsta bluff-sannolikhet där synen ger positivt livsöverskott.
+    ``q_star`` – minsta bluff-sannolikhet där synen ger positivt spelvärde.
 
     ``annans_liv`` är vad en motståndares liv väger mot ett eget. Bara spelarens
     egna liv kan slå ut spelaren, så vinstsidan räknas ned med vikten.
@@ -101,14 +101,14 @@ class CallOdds:
     l_lose: float
 
     def q_star(self, annans_liv: float = 1.0) -> float:
-        """Minsta bluff-tro där synen ger positivt livsöverskott."""
+        """Minsta bluff-tro där synen ger positivt spelvärde."""
         denom = annans_liv * self.l_win + self.l_lose
         return self.l_lose / denom if denom else 1.0
 
     def ev_call(self, q: float, annans_liv: float = 1.0) -> float:
-        """Förväntat livsöverskott för synaren, givet blufftron ``q``.
+        """Spelvärdet för synaren, givet blufftron ``q``.
 
-        Positivt värde betyder att synen är lönsam i förväntade liv.
+        Positivt värde betyder att synen är lönsam i spelvärde.
         """
         return q * annans_liv * self.l_win - (1.0 - q) * self.l_lose
 
@@ -208,7 +208,7 @@ class Decision:
     action: str
     claim: int | None = None
     reason: str = ""
-    #: De alternativ policyn vägde, med sitt förväntade livsöverskott. ``value``
+    #: De alternativ policyn vägde, med sitt spelvärde. ``value``
     #: är det värdet efter slumpen som faktiskt avgjorde valet, ``base`` samma
     #: värde före. Skillnaden dem emellan är vad oförutsägbarheten kostade.
     options: list[dict] = field(default_factory=list)
@@ -360,7 +360,7 @@ class BasePolicy:
         return (
             self.rng.uniform(-1.0, 1.0)
             * self.params.unpredictability
-            * self.tal.svaj_i_liv
+            * self.tal.svaj_i_spelvärde
         )
 
     # -- Beslut 3: syna eller skicka ------------------------------------
@@ -379,7 +379,7 @@ class BasePolicy:
         tungt skattningen väger mot dem: 1 ger tärningarna, 0 ger skattningen.
         ``kliv`` är höjningens storlek, och flyttar tron enligt :meth:`belief`.
 
-        Synen avgörs av det förväntade livsöverskottet plus ett försprång: att
+        Synen avgörs av spelvärdet plus ett försprång: att
         skicka vidare ger noll chans att vinna omgången, så en syn som nästan går
         jämnt upp är värd att ta. Försprånget ger fler synar.
 
@@ -417,7 +417,7 @@ class BasePolicy:
     ) -> Decision:
         """Välj mellan att syna, skicka vidare och slå.
 
-        Alla tre värderas som **mitt** förväntade livsöverskott, så att de går
+        Alla tre värderas som **mitt** spelvärde, så att de går
         att jämföra direkt. Det är skillnaden mot :meth:`decide_call`, som bara
         väger synen mot att lägga sig.
 
@@ -498,7 +498,7 @@ class BasePolicy:
         svar_kvar: int | None = None,
         tittade: bool = False,
     ) -> float:
-        """Mitt förväntade livsöverskott av att bära påståendet ``claim``.
+        """Mitt spelvärde av att bära påståendet ``claim``.
 
         Påståendet synas med en sannolikhet som beror på om det håller. Blir det
         synat vinner jag om påståendet håller — då förlorar synaren liv. Annars

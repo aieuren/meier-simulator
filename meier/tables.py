@@ -120,7 +120,7 @@ TABLES: dict[str, dict[str, Any]] = {
             ("holder", "text", "vid syn: den som ansvarade för påståendet"),
             ("belief", "float", "regelspelarens tro att synen vinner"),
             ("best_action", "text", "draget med högst väntevärde enligt policyn"),
-            ("best_value", "float", "högsta väntevärdet (liv)"),
+            ("best_value", "float", "högsta spelvärdet"),
             ("ev_syna", "float", "väntevärde för att syna (före slumpen)"),
             ("ev_skicka", "float", "väntevärde för att skicka (före slumpen)"),
             ("ev_sla", "float", "väntevärde för att slå (före slumpen)"),

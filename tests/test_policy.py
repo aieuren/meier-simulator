@@ -675,7 +675,7 @@ def test_varje_svar_drar_sitt_eget_slumptal():
     beslut = pol.decide_response(63)
     assert pol.rng.antal == 3
 
-    svaj = pol.tal.svaj_i_liv * pol.params.unpredictability
+    svaj = pol.tal.svaj_i_spelvärde * pol.params.unpredictability
     delta = {o["action"]: o["value"] - o["base"] for o in beslut.options}
     assert delta["syna"] == pytest.approx(svaj)
     assert delta["skicka"] == pytest.approx(-svaj)

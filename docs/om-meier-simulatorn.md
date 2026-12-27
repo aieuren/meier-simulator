@@ -525,11 +525,11 @@ Axel är simulatorns referens: han visar vad en enkel och oföränderlig taktik
 klarar av. Han fungerar också som måttstock när andra taktiker jämförs.
 
 Reglerna är vår konstruktion, inte en upptäckt om Meier. Vi satte ihop dem ur
-två tankar: räkna i liv, och tro samma sak om bordet varje gång. Att de sedan
+två tankar: räkna spelvärde, och tro samma sak om bordet varje gång. Att de sedan
 spelar hyfsat säger något om spelet. Att de inte bluffar beror bara på att vi
 byggde dem så.
 
-Han räknar i liv, inte i vunna omgångar: att vinna en omgång är inget värt i sig.
+Han räknar spelvärde, inte vunna omgångar: att vinna en omgång är inget värt i sig.
 Och han har en statistisk syn på bordet – hur ofta en syn brukar lyckas på en
 viss nivå. Han lär sig inget om övriga spelare eller deras speltyper, varken
 under matchen eller mellan matcherna i en serie.
@@ -549,7 +549,7 @@ frivilligt.
 | vilket värde som helst | samma värde |
 
 **När föregående spelare skickat bägaren** har han inte sett tärningarna. Då
-väger han tre svar mot varandra och tar det som är värt mest i liv:
+väger han tre svar mot varandra och tar det som har högst spelvärde:
 
 | Påståendet han får | Han gör |
 |---|---|
@@ -565,10 +565,10 @@ Vid 64 vinner synen fortfarande i 65 fall av 100. Vid 63 vinner den i 58.
 Chansen stiger alltså ju högre påståendet är, för då är det allt mindre
 sannolikt att tärningarna når upp till det.
 
-Men sannolikheten att vinna är inte hela kalkylen. Han räknar i liv, och en syn
+Men sannolikheten att vinna är inte hela kalkylen. Han räknar spelvärde, och en syn
 som slår fel kan kosta mer än ett liv: är påståendet Meier, eller visar
 tärningarna Meier, kostar den två.
-Han synar bara när synen är värd mer i liv än att bära påståendet vidare, och
+Han synar bara när synen har högre spelvärde än att bära påståendet vidare, och
 han tror att påståendet håller så ofta tärningarna når upp till det. Undantaget
 är omgångens första påstående. Där går tron inte att räkna fram ur tärningarna,
 för nivån är ett fritt val, och Axel räknar med att en öppning är sann. Därför
@@ -693,7 +693,7 @@ matchen. Och han bluffar aldrig för nöjes skull, bara när regeln tvingar hono
 - En match – spelarna spelar mot varandra, ett steg i taget eller
   hela matchen. Loggen visar varje påstående, varje syn och vem som förlorade
   liv, och under varje svar står varför spelaren valde det: vad synen, att skicka
-  vidare och att slå var värda i liv. När matchen är slut kommer en
+  vidare och att slå hade för spelvärde. När matchen är slut kommer en
   slutbedömning där de spelare som bedömer de andra säger vad de kom fram till.
 - Matchserie – kör många matcher och få statistik. Per serie väljer du om
   LLM:en ska välja dragen och om den ska sköta bedömningen av

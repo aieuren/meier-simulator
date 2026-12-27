@@ -324,7 +324,7 @@ def svarsmotivering(entry: LogEntry) -> str:
         return ""
 
     lista = ", ".join(f"{a} {_tal(per[a]['base'])}" for a in ordning[:-1])
-    lista += f" och {ordning[-1]} {_tal(per[ordning[-1]]['base'])} liv"
+    lista += f" och {ordning[-1]} {_tal(per[ordning[-1]]['base'])} i spelvärde"
 
     valt_namn = _SVARSNAMN[entry.action]
     bästa = max((a for a in ordning if a != entry.action), key=lambda a: per[a]["base"])
@@ -341,7 +341,7 @@ def svarsmotivering(entry: LogEntry) -> str:
         # svaret kan väga lättare än det bästa.
         skillnad = _tal(per[bästa]["base"] - valt["base"])
         slut = (
-            f"{valt_namn.capitalize()} vägde {skillnad} liv lättare, "
+            f"{valt_namn.capitalize()} vägde {skillnad} lägre, "
             "men slumpen avgjorde."
         )
     return f"Motivering: {lista}. {slut}"

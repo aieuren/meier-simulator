@@ -218,9 +218,9 @@ Sådant hen alltid gör i vissa lägen, utan att räkna.
 
 Helt utan försprång skulle de syna först från 64.
 
-### Beteende-attribut: svaj_i_liv
+### Beteende-attribut: svaj_i_spelvärde
 
-**Betydelse:** Hur mycket slumpen som mest får rubba spelarens uträkning. Mäts i liv, så med svaj_i_liv=0,3 kan ett svar se upp till 0,3 liv bättre eller sämre ut än det är.
+**Betydelse:** Hur mycket slumpen som mest får rubba spelarens uträkning. Mäts i liv, så med svaj_i_spelvärde=0,3 kan ett svar se upp till 0,3 liv bättre eller sämre ut än det är.
 
 **Varför den finns:** En spelare som alltid följer uträkningen gör samma sak varje gång i samma läge, och då är hen lätt att genomskåda. Svajet gör att hen ibland väljer ett annat svar som är nästan lika bra.
 

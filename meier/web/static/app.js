@@ -242,7 +242,7 @@ function renderTaktik(data) {
     regler.textContent = taktikregler.length
       ? "Taktikregler: " +
         taktikregler.map((r) => `om ${r.om} → ${r.gör}`).join("; ")
-      : "Inga taktikregler i filen, alltså inget svar där priset räknas på " +
+      : "Inga taktikregler i filen, alltså inget svar där spelvärdet räknas på " +
         "annat sätt. En LLM-spelare väljer sina drag själv och räknar inte alls.";
   }
 }
