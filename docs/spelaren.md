@@ -1,5 +1,29 @@
 # Så fungerar en spelare i Meier-simulatorn
 
+## Innehåll
+
+Först vad talen mäter, sedan profilens värden och speltaktikens.
+
+- [Spelvärde](#spelvärde) – vad talen mäter, och varför ett värde kan vara
+  negativt
+- [Profil](#profil) och [speltaktik](#speltaktik) – vad som hör till vem
+
+Profilerna värden: [försiktighet](#profil-värde-försiktighet) ·
+[oförutsägbarhet](#profil-värde-oförutsägbarhet) ·
+[motståndarprofilering](#profil-värde-motståndarprofilering) ·
+[statistiktilltro](#profil-värde-statistiktilltro) ·
+[förutseende](#profil-värde-förutseende) · [minne](#profil-värde-minne)
+
+Speltaktikernas värden: [risken att bli synad](#antaganden-synrisk_lägst-och-synrisk_högst) ·
+[bluff i öppningen](#antagande-bluff_oppning) ·
+[värdet av andras liv](#beteende-attribut-annans_liv_vikt) ·
+[synförsprång](#beteende-attribut-synförsprång) ·
+[svaj](#beteende-attribut-svaj_i_spelvärde) ·
+[avstå titt](#beteende-attribut-avstå_titt_andel) ·
+[bluffkliv](#beteende-attribut-bluffkliv) ·
+[klivvikt](#beteende-attribut-klivvikt-med-kliv_ett-kliv_mellan-och-kliv_stort) ·
+[taktikregler](#taktikregler-1)
+
 ## Profil och speltaktik
 
 En spelare försöker varje gång att göra ett så bra val som möjligt mellan valen att syna ett påstående, skicka vidare tärningarna orörda eller slå om tärningarna. Spelarna gör det på lite olika sätt utifrån sin profil och den speltaktik spelaren använder och genom att ge de olika valen var sitt spelvärde.
