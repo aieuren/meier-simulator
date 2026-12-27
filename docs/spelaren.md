@@ -32,15 +32,12 @@ Här kommer alltså spelaren att skicka vidare, eftersom spelvärdet för skicka
 
 ### Profil
 
-Profilen beskriver grundläggande egenskaper i hur spelaren spelar vid bordet. Den har fyra värden:
+Profilen beskriver grundläggande egenskaper i hur spelaren spelar vid bordet. Den har sex värden:
 
 - **Försiktighet:** hur ogärna hen chansar på en syn.
 - **Oförutsägbarhet:** hur mycket slumpen får bestämma.
 - **Motståndarprofilering:** hur mycket bilden av en motståndare får påverka.
 - **Statistiktilltro:** hur mycket hen litar på tärningarnas odds framför det som hänt vid bordet.
-
-Den har också två förmågor. De följer med personen även när hen byter speltaktik:
-
 - **Förutseende:** hur mycket hen tänker på vilka som sitter efter.
 - **Minne:** hur långt tillbaka hen minns vad andra avslöjats med.
 
@@ -66,7 +63,9 @@ Speltaktiken säger hur spelaren väger sina svar. Den har tre delar.
 
 Sådant hen alltid gör i vissa lägen, utan att räkna.
 
-## Profil-värde: försiktighet
+## Profilerna värden 
+
+### Profil-värde: försiktighet
 
 **Betydelse:** Hur ogärna spelaren chansar på en syn. Anges från 0 till 1, där 0 är helt orädd och 1 är helt försiktig.
 
@@ -76,7 +75,7 @@ Sådant hen alltid gör i vissa lägen, utan att räkna.
 
 **Exempel:** Två spelare har samma speltaktik med synförsprång=0,3. Den helt orädda synar höjningar från 61 och uppåt, den helt försiktiga först från 64.
 
-## Profil-värde: oförutsägbarhet
+### Profil-värde: oförutsägbarhet
 
 **Betydelse:** Hur mycket spelaren låter slumpen vara med och bestämma. Anges från 0 till 1, där 0 är att alltid spela likadant och 1 är så ojämnt som speltaktiken tillåter.
 
@@ -95,7 +94,7 @@ Sådant hen alltid gör i vissa lägen, utan att räkna.
 | 0,5 | 68 % | 75 % |
 | 1 | 51 % | 50 % |
 
-## Profil-värde: motståndarprofilering
+### Profil-värde: motståndarprofilering
 
 **Betydelse:** Hur mycket spelaren låter sin bild av en motståndare påverka svaret. Anges från 0 till 1, där 0 är att behandla alla lika.
 
@@ -111,7 +110,7 @@ Sådant hen alltid gör i vissa lägen, utan att räkna.
 | 0,5 | 61 | 64 |
 | 1 | 54 | 65 |
 
-## Profil-värde: statistiktilltro
+### Profil-värde: statistiktilltro
 
 **Betydelse:** Hur mycket spelaren litar på tärningarnas odds i stället för på det som hänt vid bordet. Anges från 0 till 1, där 1 är bara tärningarna och 0 är bara det hen sett. Skillnaden mot motståndarprofilering är att den handlar om personen mitt emot, medan den här handlar om odds mot erfarenhet.
 
@@ -127,7 +126,7 @@ Sådant hen alltid gör i vissa lägen, utan att räkna.
 | 0,5 | 61 | 64 |
 | 1 | 63 | 63 |
 
-## Profil-värde: förutseende
+### Profil-värde: förutseende
 
 **Betydelse:** Hur mycket spelaren tänker på vilka som sitter efter, innan hen skickar vidare. Anges från 0 till 1.
 
@@ -143,7 +142,7 @@ Sådant hen alltid gör i vissa lägen, utan att räkna.
 | 0,25 | −0,20 | synar |
 | 0,5 | −0,31 | synar |
 
-## Profil-värde: minne
+### Profil-värde: minne
 
 **Betydelse:** Hur långt tillbaka spelaren minns vad varje motståndare har avslöjats med. Anges i antal, så minne=20 betyder de 20 senaste gångerna någon synade och tärningarna visades. Utelämnas det minns spelaren hela serien.
 
@@ -158,7 +157,9 @@ Sådant hen alltid gör i vissa lägen, utan att räkna.
 | hela serien | 11 bluffar av 30 (37 %) | bluffar ibland |
 | 10 | 8 bluffar av 10 (80 %) | bluffar nästan jämt |
 
-## Antaganden: synrisk_lägst och synrisk_högst
+## Speltaktikernas värden
+
+### Antaganden: synrisk_lägst och synrisk_högst
 
 **Betydelse:** Hur ofta spelaren räknar med att ett påstående blir synat. synrisk_lägst gäller det lägsta påståendet, 31, och synrisk_högst gäller Meier. Däremellan stiger risken jämnt. Anges från 0 till 1, så 0,3 betyder ungefär 3 gånger av 10.
 
@@ -173,7 +174,7 @@ Sådant hen alltid gör i vissa lägen, utan att räkna.
 | 0,3 | −0,06 | −0,09 | skickar vidare |
 | 0,8 | −0,13 | −0,09 | synar |
 
-## Antagande: bluff_oppning
+### Antagande: bluff_oppning
 
 **Betydelse:** Hur ofta spelaren räknar med att omgångens första påstående är en bluff. Anges från 0 till 1, där 0 är att alltid tro på öppningen.
 
@@ -189,7 +190,7 @@ Sådant hen alltid gör i vissa lägen, utan att räkna.
 | 0,3 | 0,04 | −0,52 | skickar vidare |
 | 0,7 | −0,20 | 0,14 | synar |
 
-## Beteende-attribut: annans_liv_vikt
+### Beteende-attribut: annans_liv_vikt
 
 **Betydelse:** Vad någon annans liv är värt i förhållande till ett eget.
 
@@ -199,7 +200,7 @@ Sådant hen alltid gör i vissa lägen, utan att räkna.
 
 **Exempel:** En spelare har annans_liv_vikt=0,5 och synar, med sina övriga tal, höjningar från 63 och uppåt. Med 1 i stället skulle hen syna redan från exvis 61.
 
-## Beteende-attribut: synförsprång
+### Beteende-attribut: synförsprång
 
 **Betydelse:** Hur mycket extra en syn som mest kan vara värd jämfört med att slå och skicka vidare, när spelaren jämför sina möjliga svar. Mäts i liv, så synförsprång=0,1 ger synen upp till en tiondels liv extra i värde.
 
@@ -217,7 +218,7 @@ Sådant hen alltid gör i vissa lägen, utan att räkna.
 
 Helt utan försprång skulle de syna först från 64.
 
-## Beteende-attribut: svaj_i_liv
+### Beteende-attribut: svaj_i_liv
 
 **Betydelse:** Hur mycket slumpen som mest får rubba spelarens uträkning. Mäts i liv, så med svaj_i_liv=0,3 kan ett svar se upp till 0,3 liv bättre eller sämre ut än det är.
 
@@ -235,7 +236,7 @@ Helt utan försprång skulle de syna först från 64.
 
 Vid 66 är synen klart bäst, och då synar alla tre varje gång.
 
-## Beteende-attribut: avstå_titt_andel
+### Beteende-attribut: avstå_titt_andel
 
 **Betydelse:** Hur stor chansen som mest är att spelaren slår om och påstår något utan att titta på tärningarna. Anges från 0 till 1, så avstå_titt_andel=0,5 betyder högst varannan gång.
 
@@ -251,7 +252,7 @@ Vid 66 är synen klart bäst, och då synar alla tre varje gång.
 | 0,2 | 1 gång av 10 |
 | 0,5 | 1 gång av 4 |
 
-## Beteende-attribut: bluffkliv
+### Beteende-attribut: bluffkliv
 
 **Betydelse:** Hur spelaren höjer när hen måste bluffa. Det är inget tal utan ett val mellan två sätt: minsta eller tärning.
 
@@ -266,7 +267,7 @@ Vid 66 är synen klart bäst, och då synar alla tre varje gång.
 | minsta | alltid 62 |
 | tärning | 62 (10 %), 63–65 (47 %), ett par (37 %) eller Meier (6 %) |
 
-## Beteende-attribut: klivvikt, med kliv_ett, kliv_mellan och kliv_stort
+### Beteende-attribut: klivvikt, med kliv_ett, kliv_mellan och kliv_stort
 
 **Betydelse:** Hur mycket storleken på en höjning får säga om den är en bluff. kliv_ett, kliv_mellan och kliv_stort är spelarens antaganden om hur ofta en höjning på ett steg, två till tre steg och fyra steg eller mer är en bluff. klivvikt är hur mycket spelaren går på det. Alla anges från 0 till 1, och med klivvikt=0 används de inte.
 
@@ -284,7 +285,7 @@ Vid 66 är synen klart bäst, och då synar alla tre varje gång.
 
 Med klivvikt=0 tror spelaren 58 % oavsett höjningens storlek, och synar alla tre.
 
-## Speltaktik: taktikregler
+### Taktikregler
 
 **Betydelse:** Fasta regler som går före uträkningen, på formen ”om det här gäller, gör så här”. Spelaren läser dem uppifrån och ner, och den första som stämmer avgör. Stämmer ingen räknar hen som vanligt.
 
