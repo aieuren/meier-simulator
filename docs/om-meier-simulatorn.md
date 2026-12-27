@@ -441,10 +441,9 @@ påstående på 31 är nästan alltid sant och ett på Meier nästan alltid fals
 är ett faktum om reglerna, och det är den enda bild som inte är en gissning om
 hur motståndaren väljer nivå.
 
-Bilden är alltså inte platt över nivåerna. Den var det tidigare — fyra av tio
-överallt — och det var fel åt båda hållen: för godtrogen på höga påståenden, där
-tärningarna säger nio av tio, och för misstänksam på låga, där påståendet nästan
-alltid håller.
+Bilden är alltså inte platt över nivåerna: 31 och Meier ligger långt ifrån
+varandra. Varför den tidigare var platt, och varför det var fel, står i
+[bluffbilden](bluffbilden.md).
 
 Vad tärningarna inte kan säga är hur en spelare väljer nivå: om hen höjer ett
 steg eller flera, om hen säger mindre än hen vet, om hen bluffar frivilligt. Det
