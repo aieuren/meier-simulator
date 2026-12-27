@@ -139,42 +139,18 @@ förlorar den som synade. Synaren vinner när tärningarna visar lägre.
 
 ## Spelarna
 
-Spelarens egen profil sitter i fyra parametrar, inte i namnet. Varje parameter
-går från 0 till 1.
-
-- `caution` – försiktighet: hur gärna spelaren undviker risk. Hög försiktighet
-  ger färre synar
-- `statistics_trust` – statistiktilltro: hur mycket spelaren litar på
-  tärningarna framför bordets bild
-- `unpredictability` – oförutsägbarhet: hur mycket spelaren varierar sitt spel
-  för att vara svår att genomskåda
-- `opponent_profiling` – motståndarprofilering: hur mycket spelaren låter information om andras
-  tidigare spel styra
+Spelarens egen profil sitter i sex värden, inte i namnet: fem andelar mellan 0
+och 1 — försiktighet, statistiktilltro, oförutsägbarhet, motståndarprofilering
+och förutseende — och minnet, som anges i antal avslöjanden. Vad varje värde gör
+står i [spelaren.md](spelaren.md).
 
 Bluffandet är ingen parameter. I Meier måste den som slår alltid höja över det
 som står, och då blir en del påståenden bluffar vad spelaren än vill. Bluffen är
 ett nödvändigt ont i spelet, inte en egenskap att skruva på.
 
-| Spelare | försiktighet | statistik | oförutsägbarhet | bedömning | LLM | Profil |
-|---|---:|---:|---:|---:|---|---|
-| **Axel** | 0,50 | 0,50 | 0,20 | 0,00 | nej | Grundtaktik. Referens utan LLM. |
-| **Berit** | 0,50 | 0,50 | 0,20 | 0,00 | ja | Samma taktik som Axel, men med LLM. |
-| **Cecilia** | 0,80 | 0,50 | 0,20 | 0,50 | ja | Lyfter försiktigheten. |
-| **David** | 0,50 | 0,20 | 0,20 | 0,80 | ja | Läser bordet: låg statistiktilltro, hög profilering. |
-| **Elsa** | 0,50 | 0,50 | 0,80 | 0,50 | ja | Lyfter oförutsägbarheten. |
-| **Filip** | 0,502 | 0,479 | 0,318 | 0,42 | ja | Egen taktik, beräknande. |
-| **Görel** | 0,4964 | 0,4842 | 0,3942 | 0,4028 | ja | Filips speltaktik. |
-| **Helge** | 0,35 | 0,40 | 0,10 | 0,05 | ja | Beräknande. Talen kommer ur en simuleringsstudie. |
-| **Inga** | 0,35 | 0,40 | 0,10 | 0,05 | ja | Helges tal, men taktiken lägger bluffen där en ärlig höjning skulle ligga. |
-| **Johan** | 0,50 | 0,20 | 0,20 | 0,80 | ja | Davids tal och taktik, men minnet sträcker sig bara över de senaste avslöjandena. |
-| **Slumpen 1** | 0,50 | 0,50 | 0,50 | 0,50 | ja | Slumpspelare. Allt dras om vid spel. |
-| **Slumpen 2** | 0,50 | 0,50 | 0,50 | 0,50 | ja | Slumpspelare. Allt dras om vid spel. |
-| **Slumpen 3** | 0,50 | 0,50 | 0,50 | 0,50 | ja | Slumpspelare. Allt dras om vid spel. |
-| **Slumpen 4** | 0,50 | 0,50 | 0,50 | 0,50 | ja | Slumpspelare. Allt dras om vid spel. |
-
-Tabellen visar de fyra andelarna. De två sista profilvärdena står inte i den:
-förutseende och minne, som följer med personen även när hen byter speltaktik.
-Alla har förutseende 0,0, och alla minns hela serien utom Johan.
+Talen för var och en står i tabellen i [README](../README.md), som räknas om ur
+registret av ett test. Där står också vem som saknar LLM och vem som delar taktik
+med vem.
 
 Slumpspelarnas rad är en mall, inte en profil: talen och taktiken dras om
 varje gång de spelar. En match drar nytt varje gång; en serie drar en gång i
@@ -204,7 +180,7 @@ Tre begrepp:
 
 | Begrepp | Vad det är |
 |---|---|
-| **Egen profil** | Spelarens egna fyra parametrar. Känd för spelaren själv. |
+| **Egen profil** | Spelarens egna sex profilvärden. Känd för spelaren själv. |
 | **Motståndarprofil** | Spelarens gissning om en annan spelares benägenhet att syna och att bluffa, och hur förutsägbar hen är. Byggd enbart på offentligt beteende. |
 | **Motståndartyp** | Kort etikett som sammanfattar hur motståndaren spelar, till exempel "bluffbenägen". En speltyp, inte spelarens egna parametrar. |
 
@@ -441,10 +417,9 @@ påstående på 31 är nästan alltid sant och ett på Meier nästan alltid fals
 är ett faktum om reglerna, och det är den enda bild som inte är en gissning om
 hur motståndaren väljer nivå.
 
-Bilden är alltså inte platt över nivåerna. Den var det tidigare — fyra av tio
-överallt — och det var fel åt båda hållen: för godtrogen på höga påståenden, där
-tärningarna säger nio av tio, och för misstänksam på låga, där påståendet nästan
-alltid håller.
+Bilden är alltså inte platt över nivåerna: 31 och Meier ligger långt ifrån
+varandra. Varför den tidigare var platt, och varför det var fel, står i
+[bluffbilden](bluffbilden.md).
 
 Vad tärningarna inte kan säga är hur en spelare väljer nivå: om hen höjer ett
 steg eller flera, om hen säger mindre än hen vet, om hen bluffar frivilligt. Det
@@ -687,7 +662,7 @@ matchen. Och han bluffar aldrig för nöjes skull, bara när regeln tvingar hono
 ## Vad du kan göra i webbappen
 
 - Om simulatorn – vad simulatorn är, del för del, för den som är ny.
-- Profilen – de fyra parametrarna, och talen de sju spelarna har i dag.
+- Profilen – värdena, och talen spelarna har i dag.
 - Speltaktiken – hur en spelare väljer bland de tre svaren, med talen för den
   spelare du väljer, och varför.
 - Spelarna – de sju spelarna, deras profiler, och en kryssruta för vilka som ska
