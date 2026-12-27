@@ -274,8 +274,8 @@ def test_response_picks_the_best_available_option():
 # -- Fullt varv utan syn (beslut 4) -------------------------------------------
 
 def test_forced_choice_is_titta_or_unseen(base):
-    # Vid Meier finns inget högre påstående; då återstår bara att syna (motorn slår
-    # annars om och startar en ny omgång). För alla andra påståenden är valet titta eller inte titta.
+    # Vid Meier finns inget högre påstående: motorn slår om och startar en ny
+    # omgång utan att fråga, så valet gäller bara påståenden som går att höja.
     for claim in rules.RANKING:
         if rules.is_meier(claim):
             continue
@@ -705,3 +705,27 @@ def test_utan_oforutsagbarhet_ar_svaret_detsamma_varje_gang():
     for claim in rules.RANKING:
         svar = {pol.decide_response(claim).action for _ in range(5)}
         assert len(svar) == 1
+
+def test_slaget_varderas_med_platsen():
+    """Platsen gäller även ``slå``: den som slår blir den som bär påståendet.
+
+    Förut värderades höjningen alltid med bordets medelvärde, så en spelare med
+    ``förutseende`` över 0 slog för ofta — de som sitter efter kan syna.
+    """
+
+    def slåväg(p, **kw):
+        beslut = p.decide_response(62, **kw)
+        return next(o["base"] for o in beslut.options if o["action"] == "slå")
+
+    blind = BasePolicy(AgentParams(förutseende=0.0, unpredictability=0.0))
+    assert slåväg(blind, svar_kvar=3) == slåväg(blind), (
+        "utan förutseende ska platsen inte nå formeln"
+    )
+
+    vaket = BasePolicy(AgentParams(förutseende=1.0, unpredictability=0.0))
+    assert slåväg(vaket, svar_kvar=3) < slåväg(vaket), (
+        "en spelare som ser att fler kan syna ska värdera slaget lägre"
+    )
+    assert slåväg(vaket, svar_kvar=1) == slåväg(vaket), (
+        "sist i varvet är det bara den förra bäraren som kan svara, alltså bordets synchans"
+    )

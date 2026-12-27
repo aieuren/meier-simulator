@@ -586,9 +586,9 @@ testas om det är falskt, och om det är sant. Med `svar_kvar = 1` och en motspe
 som tittat blir den första 1 och den andra 0. Utan uppgift om platsen faller båda
 tillbaka på bordets synchans, alltså dagens värdering.
 
-Höjningen som `slå` värderas mot räknas fortfarande med bordets medelvärde. Den
-som slår blir själv den som sätter påståendet, och den platsen — hur många som kan
-svara efter mig — är inte inkopplad än.
+Höjningen som `slå` värderas mot räknas med platsen: den som slår blir själv den
+som sätter påståendet, så en spelare mer kan syna innan bägaren är tillbaka hos
+mig, och slaget sker utan titt.
 
 Hur mycket av platsen spelaren tar in är profilens `förutseende`. Noll betyder
 att spelaren inte tänker på vem som får bägaren och värderar passet som bordets

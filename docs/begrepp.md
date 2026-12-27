@@ -91,6 +91,7 @@ här står bara termen och en rad om vad den är.
 | Underlag (`UNDERLAG`) | Det en taktikregel får läsa vid ett beslut, utan tärningarna. |
 | Underspel | Ett påstående under spelarens egna tärningar: sant, men svagare än handen. |
 | Varv | Bägarens väg laget runt med samma påstående. |
+| Värdet av annans liv (`annans_liv_vikt`) | Vad en motståndares förlorade liv räknas som i spelvärdet, i andel av ett eget. |
 | Öppna omgången | Att säga det första påståendet i en omgång. |
 
 ## Ord vi inte använder

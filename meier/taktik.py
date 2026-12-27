@@ -569,7 +569,7 @@ MENINGAR: dict[str, tuple[str, str, str]] = {
         "ibland för att vara svår att genomskåda: chansen är oförutsägbarheten gånger {p} %.",
     ),
     "annans_liv_vikt": (
-        "Annans liv väger",
+        "Värdet av annans liv",
         "andel",
         "Ett liv som en motståndare förlorar räknas som {p} % av ett eget.",
     ),
