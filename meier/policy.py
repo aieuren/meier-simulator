@@ -465,7 +465,16 @@ class BasePolicy:
 
         shake = self.decide_raise(claim)
         if shake.action == "slå" and shake.claim is not None:
-            shake_ev = self._hold_value(shake.claim, self.belief(shake.claim, opponent_q))
+            # Ett slag gör mig till den som bär påståendet, så platsen gäller även
+            # slaget: spelarna fram till den förra bäraren kan syna innan bägaren
+            # är tillbaka hos mig. Hela bordet syns inte här, för antalet spelare
+            # finns inte i formeln (se docs/att-gora.md). Slaget sker utan titt.
+            shake_ev = self._hold_value(
+                shake.claim,
+                self.belief(shake.claim, opponent_q),
+                svar_kvar=svar_kvar,
+                tittade=False,
+            )
             options.append(("slå", shake.claim, shake_ev, shake_ev + self.jitter()))
 
         action, _, _, value = max(options, key=lambda opt: opt[3])
@@ -690,9 +699,10 @@ class BasePolicy:
         Att titta är tryggare: då kan spelaren påstå något tärningarna faktiskt
         bär. Att påstå utan att titta döljer informationen för bordet. En försiktig spelare
         väljer det trygga, en oförutsägbar väljer ibland det som inte går att läsa.
+
+        Vid Meier finns inget att välja: motorn ser att inget högre påstående finns
+        och slår om i stället, så metoden frågas aldrig där.
         """
-        if not rules.higher_options(claim):
-            return Decision("syna", reason="Meier är högst; kan inte höja.")
         if self.avstår_titten():
             return Decision("unseen", reason="Oförutsägbar profil: påstår utan att titta.")
         return Decision("titta", reason="Försiktig profil: tittar på tärningarna.")

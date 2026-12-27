@@ -16,7 +16,7 @@ Profilerna värden: [försiktighet](#profil-värde-försiktighet) ·
 
 Speltaktikernas värden: [risken att bli synad](#antaganden-synrisk_lägst-och-synrisk_högst) ·
 [bluff i öppningen](#antagande-bluff_oppning) ·
-[värdet av andras liv](#beteende-attribut-annans_liv_vikt) ·
+[värdet av annans liv](#beteende-attribut-värdet-av-annans-liv) ·
 [synförsprång](#beteende-attribut-synförsprång) ·
 [svaj](#beteende-attribut-svaj_i_spelvärde) ·
 [avstå titt](#beteende-attribut-avstå_titt_andel) ·
@@ -36,7 +36,7 @@ Beskrivningen gäller spelare som räknar fram sina svar. Man kan också låta e
 
 Varje gång en spelare ska välja mellan att syna, skicka vidare och slå om räknar hen ut ett **spelvärde** för varje val, och tar det som har högst. Spelvärdet säger hur bra ett val är för spelaren i snitt.
 
-Skalan bygger på liv, eftersom det är liv som avgör en match. Att förlora ett eget liv är −1. När någon annan förlorar ett liv är det ett plus, och hur stort bestäms av "Värdet av andras liv" i speltaktiken. I exemplen här är Värdet av andras liv satt till +0,5. Alltså är någon annans liv, och förlusten av det, i exemplen hälften så mycket som ett eget liv.
+Skalan bygger på liv, eftersom det är liv som avgör en match. Att förlora ett eget liv är −1. När någon annan förlorar ett liv är det ett plus, och hur stort bestäms av "Värdet av annans liv" i speltaktiken. I exemplen här är Värdet av annans liv satt till +0,5. Alltså är någon annans liv, och förlusten av det, i exemplen hälften så mycket som ett eget liv.
 
 **Syna:** Säg att spelaren tror att påståendet är falskt 4 gånger av 10.
 
@@ -80,7 +80,7 @@ Speltaktiken säger hur spelaren väger sina svar. Den har tre delar.
 
 #### Beteende
 
-- **Värdet av andras liv:** hur mycket det lockar att någon annan förlorar ett liv.
+- **Värdet av annans liv:** hur mycket det lockar att någon annan förlorar ett liv.
 - **Synlust:** hur mycket extra en syn är värd för hen.
 - **Svaj:** hur mycket slumpen som mest kan rubba uträkningen.
 - **Höja utan att titta:** hur ofta hen som mest låter bli att titta på tärningarna.
@@ -160,7 +160,7 @@ Sådant hen alltid gör i vissa lägen, utan att räkna.
 
 **Varför den finns:** Den som skickar vidare tar över ansvaret för påståendet. Hur farligt det är beror på vilka som får bägaren sedan. Farligast är att sitta sist i varvet, för då går bägaren tillbaka till den som sa påståendet. Har den spelaren tittat vet hen om det är sant, och synar om det är falskt. Vissa spelare tänker på det, andra inte.
 
-**Vad den påverkar:** Bara värdet av att skicka vidare. Med 0 är det värt lika mycket var man än sitter. Ju högre förutseende, desto mer räknar spelaren med vilka som sitter efter och desto mer sällan skickar hen vidare när det är farligt.
+**Vad den påverkar:** Värdet av att skicka vidare och av att slå, men inte av att syna. Med 0 är det värt lika mycket var man än sitter. Ju högre förutseende, desto mer räknar spelaren med vilka som sitter efter och desto mer sällan skickar hen vidare när det är farligt.
 
 **Exempel:** Tre spelare sitter sist i varvet när påståendet är 62, och den som sa det har tittat. De har i övrigt samma tal.
 
@@ -218,15 +218,15 @@ Sådant hen alltid gör i vissa lägen, utan att räkna.
 | 0,3 | 0,04 | −0,52 | skickar vidare |
 | 0,7 | −0,20 | 0,14 | synar |
 
-### Beteende-attribut: annans_liv_vikt
+### Beteende-attribut: Värdet av annans liv
 
-**Betydelse:** Vad någon annans liv är värt i förhållande till ett eget.
+**Betydelse:** Vad någon annans liv är värt i förhållande till ett eget. Nyckeln i taktikfilen heter `annans_liv_vikt`.
 
 **Varför den finns:** I Meier är det bara dina egna liv som håller dig kvar i matchen. Att någon annan förlorar ett liv är bra för dig, men sällan lika viktigt som att behålla ditt eget. Talet säger hur mycket det är värt: 0,5 betyder hälften av ett eget liv, 1 betyder lika mycket.
 
-**Vad den påverkar:** Spelaren väger hela tiden vad hen kan vinna mot vad hen kan förlora. Ju högre annans_liv_vikt är, desto mer lockar det att ta ett liv av någon annan, dvs desto lägre påståenden synar spelaren. Med ett lågt tal skickar hen oftare vidare.
+**Vad den påverkar:** Spelaren väger hela tiden vad hen kan vinna mot vad hen kan förlora. Ju högre Värdet av annans liv är, desto mer lockar det att ta ett liv av någon annan, dvs desto lägre påståenden synar spelaren. Med ett lågt tal skickar hen oftare vidare.
 
-**Exempel:** En spelare har annans_liv_vikt=0,5 och synar, med sina övriga tal, höjningar från 63 och uppåt. Med 1 i stället skulle hen syna redan från exvis 61.
+**Exempel:** En spelare har Värdet av annans liv=0,5 och synar, med sina övriga tal, höjningar från 63 och uppåt. Med 1 i stället skulle hen syna redan från exvis 61.
 
 ### Beteende-attribut: synförsprång
 

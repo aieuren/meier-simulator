@@ -164,9 +164,9 @@ Fyra saker som är lätta att få fel, och som därför står uttryckligen:
    i varvet och får bägaren tillbaka, och om den tittade vet den om påståendet
    håller: då synar den ett falskt påstående alltid och höjer över ett sant. Ett
    pass från sista platsen är därför ett vad, inte en gratis väg ut. Utan uppgift
-   om platsen gäller `synchans` för båda grenarna, precis som förut. Höjningen som
-   `slå` värderas mot räknas fortfarande med bordets medelvärde — den som slår
-   blir själv den som sätter påståendet, och den platsen är inte inkopplad än.
+   om platsen gäller `synchans` för båda grenarna, precis som förut. Höjningen
+   som `slå` värderas mot räknas också med platsen: den som slår blir själv den som
+   sätter påståendet, alltså en spelare mer som kan syna, och slaget sker utan titt.
 
 ### Flaggan `bluffkliv`
 
@@ -534,6 +534,13 @@ eftersom `ingen` är standard.
     skillnad kvar. David och Johan delar nu `oberäknelig` och skiljs åt bara av
     profilens `minne`. En taktikfil som skriver in något av de två avvisas.
 
+14. `slå` värderas med platsen (2026-11-26). Höjningen som ett slag leder till
+    räknades förut med bordets medelvärde, så en spelare med `förutseende` över 0
+    slog för ofta: de som sitter efter kan syna den nya höjningen. Nu får slaget
+    samma plats som passet, och eftersom slaget sker utan titt mäts det med
+    bordets synchans. Med `förutseende` 0 är spelet oförändrat, och alla profiler
+    står på 0, så ingen serie före eller efter bytet skiljer sig.
+
 13. `svaj_i_liv` heter nu `svaj_i_spelvärde` (2026-11-26). Enheten är
     oförändrad: talet mäts i liv, och enhetskolumnen säger `liv`. Det nya är
     ordet för **storheten**. Skälet är att det som jämförs är ett värde, inte
@@ -542,4 +549,6 @@ eftersom `ingen` är standard.
 
 ## 17. Öppna frågor
 
-Står i [att-gora.md](att-gora.md), punkterna 15 och 16.
+Står i [att-gora.md](att-gora.md): **Villkor på fler saker i taktikreglerna** och
+**Ska `spelregler:` vara en daterad etikett eller en hash av regeltexten?**. Hänvisa
+till punktens namn, inte till numret — numren flyttar när en punkt byggs.

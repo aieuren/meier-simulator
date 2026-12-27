@@ -945,7 +945,8 @@ LLM players are not perfectly comparable.
 When you change a player parameter, a measured statistic, or the dice weights,
 update the affected files and let the tests tell you what else broke. The
 tests read the markdown as text and compare against `ROSTER`, `describe_params`
-and `FACE_WEIGHTS`. They caught real drift already: the README described roles
+and `FACE_WEIGHTS`: `test_docs.py` for README and the two companion docs,
+`test_spelaren.py` for every table and anchor in `docs/spelaren.md`. They caught real drift already: the README described roles
 that had been deleted, the companion doc claimed a claim the policy never makes,
 and it called a round "always ending in a life loss" when the Meier full loop
 ends one without.
