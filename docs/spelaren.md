@@ -2,7 +2,7 @@
 
 ## Profil och speltaktik
 
-En spelare består av två saker: en profil och en speltaktik.
+En spelare försöker varje gång att göra ett så bra val som möjligt mellan valen att syna ett påstående, skicka vidare tärningarna orörda eller slå om tärningarna. Spelarna gör det på lite olika sätt utifrån sin profil och den speltaktik spelaren använder och genom att ge de olika valen var sitt spelvärde.
 
 De två hänger ofta ihop: profilen säger hur mycket, och taktiken hur stor skillnad det som mest kan göra.
 
@@ -10,7 +10,7 @@ Beskrivningen gäller spelare som räknar fram sina svar. Man kan också låta e
 
 ### Spelvärde
 
-Varje gång en spelare ska välja mellan att syna, skicka vidare och slå räknar hen ut ett **spelvärde** för varje val, och tar det som har högst. Spelvärdet säger hur bra ett val är för spelaren i snitt.
+Varje gång en spelare ska välja mellan att syna, skicka vidare och slå om räknar hen ut ett **spelvärde** för varje val, och tar det som har högst. Spelvärdet säger hur bra ett val är för spelaren i snitt.
 
 Skalan bygger på liv, eftersom det är liv som avgör en match. Att förlora ett eget liv är −1. När någon annan förlorar ett liv är det ett plus, och hur stort bestäms av "Värdet av andras liv" i speltaktiken. I exemplen här är Värdet av andras liv satt till +0,5. Alltså är någon annans liv, och förlusten av det, i exemplen hälften så mycket som ett eget liv.
 
