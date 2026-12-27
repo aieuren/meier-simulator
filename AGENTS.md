@@ -125,10 +125,10 @@ bytt ut ska inte tillbaka, och nya ord ska in i listan.
   inte skicka vidare: den måste syna eller höja (regel 2026-12-21). Ett Meier-varv
   är när den spelaren väljer att slå om i stället — det avslutar omgången utan att
   kosta liv.
-- En **profil** är parametrarna (`caution`, `statistics_trust`, `unpredictability`,
-  `opponent_profiling`) plus en **speltaktik**: en mall och dess tal. "Persona" och
-  "personlighet" är bortlagda ord (2026-12-03), och `personality.py` heter nu
-  `profile_text.py`.
+- En **profil** är de sex profilvärdena (`caution`, `statistics_trust`,
+  `unpredictability`, `opponent_profiling`, `förutseende`, `minne`) plus en
+  **speltaktik**: en mall och dess tal. "Persona" och "personlighet" är bortlagda
+  ord (2026-12-03), och `personality.py` heter nu `profile_text.py`.
 - Profilen gäller hela matchen och hela serien. Parametrar och speltaktik får
   ändras för en spelare, men bara som en **konfiguration** mellan serier —
   aldrig under en match eller en pågående serie.
