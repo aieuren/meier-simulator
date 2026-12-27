@@ -4,7 +4,7 @@
 
 En spelare försöker varje gång att göra ett så bra val som möjligt mellan valen att syna ett påstående, skicka vidare tärningarna orörda eller slå om tärningarna. Spelarna gör det på lite olika sätt utifrån sin profil och den speltaktik spelaren använder och genom att ge de olika valen var sitt spelvärde.
 
-De två hänger ofta ihop: profilen säger hur mycket, och taktiken hur stor skillnad det som mest kan göra.
+Profilen och speltaktiken samverkar ibland. Speltaktiken kan till exempel tillåta att spelaren höjer utan att titta högst varannan gång. En helt oförutsägbar spelare gör det då så ofta, en halvt oförutsägbar hälften så ofta och en helt förutsägbar aldrig. Två spelare med samma speltaktik kan därför spela olika.
 
 Beskrivningen gäller spelare som räknar fram sina svar. Man kan också låta en AI (LLM) spela. Då läser AI:n om profilen och en del av talen, men väljer svar själv i stället för att räkna.
 
