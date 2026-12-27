@@ -139,6 +139,10 @@ bytt ut ska inte tillbaka, och nya ord ska in i listan.
   statistiken över tid. Lägg inte till `--seed` eller ett `seed`-fält i
   protokollet, inte ens för testbarhetens skull — testerna använder skriptade
   agenter i stället.
+- Ordlistan är satt: skickat vidare och fullt varv, omgång betyder spel fram till
+  en syn eller ett Meier-varv, bluff i stället för lögn, och bordet i stället för
+  population eller global. Utgångsvärdet är det valda talet, bordets nivå är vad
+  bordet visat, och bordets summa är antalet gånger något hänt.
 - Regel-PDF:en är ett externt dokument och redigeras inte. Den använder inga av
   de bortlagda orden (kontrollerat 2026-11-26), så den står kvar som den är.
 
@@ -1324,8 +1328,8 @@ sina egna anrop och visar en uppskattning i stället för en tom rad.
   "Motståndarbilder" när matchen är klar, så samma sak inte står två gånger.
 - `OpponentProfile.describe()` hoppar över etiketten när `kind == "okänd"`; förut
   blev rubriken "Okänd:" med tomt innehåll.
-- Frågan om bilden ska låsas under matchen ligger i `docs/att-gora.md` § 3. I
-  dag räknas bilden om så fort nytt offentligt bevis tillkommit.
+- Bilden räknas om så fort nytt offentligt bevis tillkommit. Att låsa den under
+  matchen är inte byggt.
 
 ## Spelarvalet (fliken Spelarna)
 
@@ -2083,7 +2087,7 @@ gone — replaced by four neutral-named players in `meier/agents/roster.py`:
   covers *reveals* only: claims, answers and call outcomes stay cumulative,
   because they are the table's public count, not a reading of honesty. Do not
   turn this into a "recency" weight — a window is not an ordering, and ordering
-  is still under *Inte nu* in `docs/att-gora.md`.
+  is still an open idea in `docs/att-gora.md`.
 - Monkeypatch seam: `play_match` builds agents through `match._new_agents` (any
   switch on) or `match._new_agents_no_llm` (both off). Tests patch `_new_agents`
   and `_new_agents_no_llm`. `tests/test_analysis.py` patches `_new_agents` in an

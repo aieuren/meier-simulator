@@ -335,7 +335,7 @@ Cecilia `(0,8, 0,5, 0,2, 0,5)`, David `(0,5, 0,2, 0,2, 0,8)`, Elsa
 `profiler/`.
 
 Filen äger namn, beskrivning, parametrar och taktikval. **Valet av LLM hör inte
-hit** — det görs per serie, som `decide_with_llm` i `docs/att-gora.md`.
+hit** — det görs per serie, som `decide_with_llm` i `docs/agent-model.md`.
 
 Reglerna för filen:
 
@@ -474,7 +474,7 @@ avgöra för ett enskilt drag, eftersom ingen vet vad som hade hänt annars.
 
 ## 13. Medvetet uppskjutet
 
-Står i [att-gora.md](att-gora.md), under **Inte nu**.
+Står i [att-gora.md](att-gora.md), som idéer bland de andra.
 
 ## 14. Vad som byggs nu
 
@@ -576,5 +576,4 @@ eftersom `ingen` är standard.
 
 ## 17. Öppna frågor
 
-Står i [att-gora.md](att-gora.md), under **Förslag att titta på**, punkt 18
-och 19.
+Står i [att-gora.md](att-gora.md), punkterna 15 och 16.
