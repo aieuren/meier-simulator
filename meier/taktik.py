@@ -482,8 +482,8 @@ PROFIL_NYCKLAR = {
     "motståndarprofilering": "opponent_profiling",
 }
 
-#: Profilens två förmågor. De är valfria, för standarden är "inget förutseende"
-#: och "hela serien i minnet".
+#: De två profilvärden som inte är andelar: förutseendet 0–1 och minnet i antal.
+#: De är valfria, för standarden är "inget förutseende" och "hela serien i minnet".
 PROFIL_FÖRMÅGOR = ("förutseende", "minne")
 
 
@@ -491,10 +491,10 @@ def ladda_profilfil(path: str | Path) -> dict:
     """Läs en profilfil. Parameternamnen översätts till kodens engelska.
 
     Filnamnet är profilens identitet; registret bygger sökvägen ur nyckeln.
-    ``profil:`` är de fyra talen, och alla fyra måste finnas: ett block som
-    finns ska vara komplett. Förmågorna ``förutseende`` och ``minne`` får stå
-    där också, men behöver inte: utan dem spelar profilen utan förutseende och
-    minns hela serien.
+    ``profil:`` bär profilens sex värden. De fyra som mäts från 0 till 1 måste
+    finnas alla fyra: ett block som finns ska vara komplett. ``förutseende`` och
+    ``minne`` får stå där också, men behöver inte: utan dem spelar profilen utan
+    förutseende och minns hela serien.
     """
     path = Path(path)
     data = _läs_yaml(path)

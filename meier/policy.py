@@ -134,7 +134,7 @@ CALL_ODDS: dict[int, CallOdds] = {value: _call_odds(value) for value in rules.RA
 
 @dataclass(frozen=True)
 class AgentParams:
-    """En agents profil: fyra tal på skalan 0–1 och två förmågor.
+    """En agents profil: sex värden, fem på skalan 0–1 och minnet som antal.
 
     ``caution``            – hur gärna agenten undviker risk och låter andra ta
                              besluten. Hög försiktighet höjer tröskeln för att syna.

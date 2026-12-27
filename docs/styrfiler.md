@@ -343,18 +343,19 @@ Reglerna för filen:
   registret bygger sökvägen ur nyckeln och filen behöver ingen egen nyckel.
 - `spelarnamn` krävs, och namnen måste vara unika i registret. Det är det som
   avslöjar en fil som kopierats till fel namn.
-- `profil:` är ett block med de fyra talen, och alla fyra måste finnas. Ett
-  block som finns ska vara komplett; det finns ingen ärvd standard.
-- Namnen inuti blocket är en sluten mängd, talen ligger mellan 0 och 1, och
-  `true` avvisas som tal.
+- `profil:` är ett block med profilens sex värden, och de fyra andelarna måste
+  finnas alla fyra. Ett block som finns ska vara komplett; det finns ingen ärvd
+  standard.
+- Namnen inuti blocket är en sluten mängd. Andelarna ligger mellan 0 och 1,
+  `minne` anges i antal, och `true` avvisas som tal.
 - `speltaktik` står utanför blocket, för det är ett val och inte ett tal.
   Utelämnas det blir det `default`.
 
-### Två förmågor
+### Förutseendet och minnet
 
-Två av profilens värden är inte smak utan förmåga: den som minns kort och den som
-tänker ett steg längre tar det med sig vilken speltaktik hen än spelar. De står i
-samma block som de fyra talen, men är valfria.
+Två av de sex värdena är inte andelar: den som minns kort och den som tänker ett
+steg längre tar det med sig vilken speltaktik hen än spelar. De står i samma
+block som de fyra andelarna, men är valfria.
 
 ```yaml
 profil:
@@ -387,7 +388,7 @@ varv väger noll i båda fallen, se `REVEAL_WEIGHTS` i `meier/reading.py`.
 
 Bordet håller som mest `MAX_RECENT_REVEALS` avslöjanden per spelare. Frågar en
 profil efter fler får den allt som finns sparat. Noll och negativa tal avvisas:
-en bild utan minne är inte samma sak som ingen bild. Båda förmågorna är valfria;
+en bild utan minne är inte samma sak som ingen bild. Båda är valfria;
 utan dem gäller `förutseende` 0 och hela serien i minnet.
 
 Filen bytte form 2026-12-21. Dessförinnan stod `profil: axel` och `namn: Axel`

@@ -209,7 +209,8 @@ längd) och fyra slumpspelare:
 | `slump3` | Slumpen 3 | 0,50 | 0,50 | 0,50 | 0,50 | ja | Slumpspelare; drar om allt |
 | `slump4` | Slumpen 4 | 0,50 | 0,50 | 0,50 | 0,50 | ja | Slumpspelare; drar om allt |
 
-Tabellen visar de fyra talen. Förmågorna står i samma block och är valfria:
+Tabellen visar de fyra andelarna. De två sista profilvärdena står i samma block
+och är valfria:
 alla har `förutseende` 0,0, och alla minns hela serien utom Johan, som minns de
 senaste 20 avslöjandena per motståndare.
 

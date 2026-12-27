@@ -63,7 +63,11 @@ Profilen beskriver grundläggande egenskaper i hur spelaren spelar vid bordet. D
 - **Motståndarprofilering:** hur mycket bilden av en motståndare får påverka.
 - **Statistiktilltro:** hur mycket hen litar på tärningarnas odds framför det som hänt vid bordet.
 - **Förutseende:** hur mycket hen tänker på vilka som sitter efter.
-- **Minne:** hur långt tillbaka hen minns vad andra avslöjats med.
+- **Minne:** hur långt tillbaka hen minns vad andra avslöjats med, angivet i antal.
+
+Alla sex hör till personen och följer med även när hen byter speltaktik. Det som
+skiljer dem åt är enheten: fem mäts mellan 0 och 1, och minnet anges i antal
+avslöjanden.
 
 ### Speltaktik
 

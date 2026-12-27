@@ -64,7 +64,7 @@ här står bara termen och en rad om vad den är.
 | Omgång (`round`) | Från första påståendet till syn, eller till ett Meier-varv. |
 | Partiell pooling (`POOL_STRENGTH`) | Att dra spelarens eget tal mot bordets med en vikt som växer med antalet facit. |
 | Plats | Var i varvet spelaren sitter när den svarar på ett påstående. |
-| Profil (`profile`) | Talen, förmågorna och speltaktiken; gäller hela matchen och hela serien. |
+| Profil (`profile`) | De sex värdena och speltaktiken; gäller hela matchen och hela serien. |
 | Protokoll (`protocol`) | Den loggade redogörelsen för en match. |
 | Påstående (`claim`) | Det en spelare säger att tärningarna visar. |
 | Påståendeband (`LEVEL_BANDS`) | Fyra grupper av påståenden efter rang, som bär var sin bluff-frekvens. |

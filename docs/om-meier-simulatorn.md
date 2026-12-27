@@ -17,11 +17,15 @@ Du kan sitta bredvid och titta, mata in ett tärningsslag själv och se vad en
 spelare skulle svara, eller låta dem spela hundratals matcher i följd och sedan
 ställa frågor om materialet.
 
-- **Sex spelare med var sin profil.** Profilen sitter i fyra tal mellan 0 och 1:
+- **Sex spelare med var sin profil.** Profilen har sex värden. Fem mäts mellan 0
+  och 1:
   - hur försiktig spelaren är
   - hur mycket den räknar på sannolikheter
   - hur mycket den varierar sitt spel
-  - hur mycket den bedömer motståndarna.
+  - hur mycket den bedömer motståndarna
+  - hur mycket den tänker på dem som sitter efter.
+
+  Det sjätte är minnet, som anges i antal avslöjanden.
 - **Spelarna bedömer varandra.** Alla håller reda på hur de andra synar, hur
   ofta de bluffar och hur lätta de är att genomskåda. Bedömningen är byggd på vad
   alla spelare kan se och höra under spelet. Den styr de egna dragen bara hos den
@@ -168,9 +172,9 @@ ett nödvändigt ont i spelet, inte en egenskap att skruva på.
 | **Slumpen 3** | 0,50 | 0,50 | 0,50 | 0,50 | ja | Slumpspelare. Allt dras om vid spel. |
 | **Slumpen 4** | 0,50 | 0,50 | 0,50 | 0,50 | ja | Slumpspelare. Allt dras om vid spel. |
 
-Tabellen visar de fyra talen. Profilen har också två förmågor, som följer med
-personen även när hen byter speltaktik: förutseende och minne. Alla har
-förutseende 0,0, och alla minns hela serien utom Johan.
+Tabellen visar de fyra andelarna. De två sista profilvärdena står inte i den:
+förutseende och minne, som följer med personen även när hen byter speltaktik.
+Alla har förutseende 0,0, och alla minns hela serien utom Johan.
 
 Slumpspelarnas rad är en mall, inte en profil: talen och taktiken dras om
 varje gång de spelar. En match drar nytt varje gång; en serie drar en gång i

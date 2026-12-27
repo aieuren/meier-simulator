@@ -570,6 +570,18 @@ sektionen av `docs/begrepp.md`. Nyckeln heter `svaj_i_spelvärde` (hette
 `svaj_i_liv` till 2026-11-26), och loggraden säger "i spelvärde" och "vägde 0,30
 lägre".
 
+## Sex profilvärden (ordbeslut 2026-11-26)
+
+Profilen beskrivs som **sex värden**: `caution`, `statistics_trust`,
+`unpredictability`, `opponent_profiling`, `förutseende` och `minne`. Fem mäts
+från 0 till 1, och `minne` anges i antal avslöjanden. Säg inte "fyra tal och två
+förmågor": det räknar sex värden som fyra plus ett tillägg, och det var just den
+räkningen som fick `spelaren.md` och resten av dokumenten att säga olika saker.
+
+"De fyra andelarna" får stå kvar där texten räknar tabellkolumner eller talar om
+vad en simulering drar, för det är vad tabellen och dragningen visar. Där texten
+beskriver profilen är det sex.
+
 ## Slå = a fresh shake, not a peek (gotcha)
 
 The three choices are: slå (shake the cup again and name a higher claim

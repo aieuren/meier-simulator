@@ -1040,8 +1040,9 @@ explicita parametrar, aldrig av namnet.
 | Inga | `inga` | 0,35 | 0,40 | 0,10 | 0,05 | ja | Helges tal; taktiken `listig` döljer klivet |
 | Johan | `johan` | 0,50 | 0,20 | 0,20 | 0,80 | ja | Davids tal och taktik; profilens `minne` 20 korta minnet |
 
-Tabellen visar de fyra talen. Förmågorna står i samma block i filen och är
-valfria: alla har `förutseende` 0,0, och alla minns hela serien utom Johan.
+Tabellen visar de fyra andelarna. De två sista profilvärdena står i samma
+block i filen och är valfria: alla har `förutseende` 0,0, och alla minns hela
+serien utom Johan.
 
 Axel är basmodellen (BASE): utan motståndarbild och utan LLM. Han är referensen — de
 andra jämförs mot honom, och han får förlora ofta. Han är avsiktligt "good
@@ -1091,7 +1092,7 @@ fast, och därför går seriens siffror att läsa som en egenskap hos ett drag. 
 serie vars profil ändå byttes mitt i syns i sammanställningen: `setup.stable`
 blir falskt, och kvittot skriver ut vilka spelare det gällde.
 
-Varje post i protokollet bär spelarens fyra tal och förmågorna
+Varje post i protokollet bär spelarens sex profilvärden
 (`players[].params`; `minne` skrivs bara ut när det är kortat), taktikens namn
 (`players[].taktik`), taktikens egna tal (`players[].taktik_tal`) och en flagga
 för att profilen drogs (`players[].slump`). Taktikens tal loggas för att
@@ -1134,8 +1135,8 @@ profil samvariera, och serien kunde inte säga vilken av dem som gjorde jobbet.
 Vad spelaren tror om ett påstående — och varför det inte är en fast andel
 bluffar — står i [bluffbilden](bluffbilden.md).
 
-Profilen bor i `profiler/<nyckel>.yaml`: namn, beskrivning, de fyra talen,
-förmågorna `förutseende` och `minne` och taktikvalet. Valet av LLM hör inte dit;
+Profilen bor i `profiler/<nyckel>.yaml`: namn, beskrivning, de sex värdena och
+taktikvalet. Valet av LLM hör inte dit;
 det görs per serie.
 
 Formeln gäller båda beslutsmotorerna, men på olika sätt. För en regelspelare
