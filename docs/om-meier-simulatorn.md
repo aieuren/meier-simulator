@@ -665,8 +665,8 @@ matchen. Och han bluffar aldrig för nöjes skull, bara när regeln tvingar hono
 - Profilen – värdena, och talen spelarna har i dag.
 - Speltaktiken – hur en spelare väljer bland de tre svaren, med talen för den
   spelare du väljer, och varför.
-- Spelarna – de sju spelarna, deras profiler, och en kryssruta för vilka som ska
-  vara med.
+- Spelarna – spelarna i registret, deras profiler, och en kryssruta för vilka
+  som ska vara med.
 - Enskild spelare – skriv in två tärningar och se vad en spelare svarar, eller
   låt spelaren möta ett påstående och se vad hen gör då.
 - En match – spelarna spelar mot varandra, ett steg i taget eller

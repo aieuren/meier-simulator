@@ -857,7 +857,7 @@ en spelare utan bild får en rad — annars ser det ut som att hen glömts bort.
 ## Spelarvalet (flikarna Spelarna och Enskild spelare)
 
 Urvalet ligger i processminnet (`app._active`) och nollställs vid omstart till
-`STANDARD_SPELARE` (de tio fasta spelarna). Slumpspelarna står i registret men är
+`STANDARD_SPELARE` (de fasta spelarna). Slumpspelarna står i registret men är
 **inte** i standardurvalet. **Klienten skickar alltid `roles`** i anropet: annars
 spelar serien standardbordet medan fliken visar användarens kryss.
 
@@ -906,6 +906,12 @@ code, and `tests/test_docs.py` enforces it:
 | `docs/att-gora.md` | anyone asking what is left | the idea list, no statuses |
 | `docs/regler/granskning.md` | anyone doubting the engine | rule-by-rule audit with measurements |
 | `docs/begrepp.md` | whoever writes code, docs or prompts | the terms we use, and the words we do not |
+
+**Antalet är en parameter.** Hur många spelare som sitter vid bordet, och
+vilka, väljer användaren i fliken Spelarna; `STANDARD_SPELARE` är bara
+startvärdet. Skriv därför inget antal spelare i prosa — registret, urvalet och
+appen svarar, och ett tal i texten blir fel nästa gång någon lägger till eller
+drar ifrån en spelare. Samma sak gäller antalet profiler och speltaktiker.
 
 **One fact, one place.** Spelarnas tal står i README, vad talen betyder i
 `docs/spelaren.md`, hur filerna ser ut i `docs/styrfiler.md`, och historien bakom

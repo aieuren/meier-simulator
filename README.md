@@ -32,7 +32,7 @@ roller kan spela hela spel mot varandra.
   - Om simulatorn – vad simulatorn är, del för del.
   - Profilen – värdena, och talen spelarna har i dag.
   - Speltaktiken – hur regelspelaren väljer bland de tre svaren.
-  - Spelarna – de nio spelarna och valet av vilka som är med.
+  - Spelarna – spelarna i registret och valet av vilka som är med.
   - Enskild spelare – skriv in tärningsutfallet (två tärningar) och se spelarens svar.
   - En match – spelarna spelar mot varandra i ett fullt flöde fram till en syn.
   - Matchserie – kör många matcher och få statistik + ett JSONL-protokoll för analys.
@@ -190,7 +190,7 @@ Registret (`ROSTER`) sätter värdena. Det är två baslinjer (Axel, Berit), tre
 varianter som skiljer sig i en dimension var (Cecilia, David, Elsa), två beräknande
 (Filip, Görel), en profil vid det uppmätta optimumet (Helge), två par som skiljer
 sig i en enda sak (Inga från Helge i bluffens väg, Johan från David i minnets
-längd) och fyra slumpspelare:
+längd) och slumpspelarna:
 
 | Nyckel | Namn | Försiktighet | Statistiktilltro | Oförutsägbarhet | Motståndarprofilering | LLM | Profil |
 |---|---|---:|---:|---:|---:|---|---|
@@ -227,7 +227,7 @@ statistiktilltro kring 0,4, låg oförutsägbarhet och nästan ingen
 motståndarprofilering. Han spelar Filips och Görels speltaktik, så det som
 skiljer honom från dem är talen.
 
-Bilden byggs åt alla elva, även åt Axel och Berit. Vikten 0 betyder att bilden
+Bilden byggs åt alla, även åt Axel och Berit. Vikten 0 betyder att bilden
 aldrig lämnas till spelaren — den finns i loggen och i analysen, men spelet är
 oförändrat.
 
@@ -311,7 +311,7 @@ drogs (`slump`). Kvittot — fliken En match och fliken Matchserie — skriver u
 samma sak som ren text, att kopiera och spara.
 
 Slumpspelarna är inte med när appen startar. De klickas i i fliken Spelarna,
-så att en serie inte blir ett bord på tretton spelare utan att någon bett om det.
+så att en serie inte blir fullt bord utan att någon bett om det.
 
 Axel har ingen LLM med flit — han är referensen som de andra mäts mot. Hans
 taktik innehåller ingen LLM. Däremot behöver hans enskilda drag inte
