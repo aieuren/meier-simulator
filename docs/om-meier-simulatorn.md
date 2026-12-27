@@ -180,7 +180,7 @@ Tre begrepp:
 
 | Begrepp | Vad det är |
 |---|---|
-| **Egen profil** | Spelarens egna fyra parametrar. Känd för spelaren själv. |
+| **Egen profil** | Spelarens egna sex profilvärden. Känd för spelaren själv. |
 | **Motståndarprofil** | Spelarens gissning om en annan spelares benägenhet att syna och att bluffa, och hur förutsägbar hen är. Byggd enbart på offentligt beteende. |
 | **Motståndartyp** | Kort etikett som sammanfattar hur motståndaren spelar, till exempel "bluffbenägen". En speltyp, inte spelarens egna parametrar. |
 
@@ -662,7 +662,7 @@ matchen. Och han bluffar aldrig för nöjes skull, bara när regeln tvingar hono
 ## Vad du kan göra i webbappen
 
 - Om simulatorn – vad simulatorn är, del för del, för den som är ny.
-- Profilen – de fyra parametrarna, och talen de sju spelarna har i dag.
+- Profilen – värdena, och talen spelarna har i dag.
 - Speltaktiken – hur en spelare väljer bland de tre svaren, med talen för den
   spelare du väljer, och varför.
 - Spelarna – de sju spelarna, deras profiler, och en kryssruta för vilka som ska

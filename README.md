@@ -30,7 +30,7 @@ roller kan spela hela spel mot varandra.
 
 - Webbapp med tio flikar:
   - Om simulatorn – vad simulatorn är, del för del.
-  - Profilen – de fyra parametrarna, och talen spelarna har i dag.
+  - Profilen – värdena, och talen spelarna har i dag.
   - Speltaktiken – hur regelspelaren väljer bland de tre svaren.
   - Spelarna – de nio spelarna och valet av vilka som är med.
   - Enskild spelare – skriv in tärningsutfallet (två tärningar) och se spelarens svar.
@@ -145,8 +145,8 @@ python -m meier.cli summarize matches.jsonl
 
 ### Roller
 
-Spelarens egen profil bor i fyra parametrar, inte i namnet. Skalan är 0–1.
-Namnen på parametrarna är korta; här är vad de står för:
+Spelarens egen profil bor i sex värden, inte i namnet. Fem mäts på skalan 0–1,
+och minnet anges i antal. Namnen är korta; här är vad de står för:
 
 | Parameter | Enkelt namn | Betydelse |
 |---|---|---|
@@ -157,10 +157,10 @@ Namnen på parametrarna är korta; här är vad de står för:
 | `förutseende` | Förutseende | Hur mycket av platsen som vägs in: att den som sitter efter kan veta om påståendet håller |
 | `minne` | Minne | Hur många avslöjade påståenden bakåt motståndarbilden byggs på; tomt = hela serien |
 
-Spelarna själva står i `profiler/<nyckel>.yaml`: namn, beskrivning, de fyra
-talen, förmågorna `förutseende` och `minne`, och vilken speltaktik de följer.
-Förmågorna hör till personen och följer med när hen byter speltaktik; de är
-valfria, och utan dem spelar profilen utan förutseende och minns hela serien. Speltaktiken står i
+Spelarna själva står i `profiler/<nyckel>.yaml`: namn, beskrivning, de sex
+värdena och vilken speltaktik de följer. Värdena hör till personen och följer med
+när hen byter speltaktik; `förutseende` och `minne` är valfria, och utan dem
+spelar profilen utan förutseende och minns hela serien. Speltaktiken står i
 `taktiker/<namn>.yaml`, bastaktiken i `taktiker/default.yaml`, och där ligger
 också de tal som styr uträkningen och flaggan `bluffkliv`. Ändrar du ett tal
 där ändras spelet vid nästa serie, utan kodändring; räkneregeln själv bor i
@@ -174,7 +174,7 @@ vad spelaren än vill.
 
 Skilj på tre saker:
 
-- Egen profil — spelarens egna fyra parametrar.
+- Egen profil — spelarens egna sex profilvärden.
 - Motståndarprofil — spelarens *gissning* om en annan spelares benägenhet att
   syna och att bluffa, byggd enbart på offentligt beteende
   (`OpponentProfile`).
@@ -726,8 +726,8 @@ LLM-spelaren får en systemprompt och en användarprompt per beslut.
 
 Systemprompten (`meier/agents/rules_text.py` och `profile_text.py`):
 
-1. **Roll och spelstil.** Profilens fyra parametrar som löpande text, plus en rad
-   per parameter om vad den betyder för draget ("Syna: …").
+1. **Roll och spelstil.** Profilens sex profilvärden som löpande text, plus en rad
+   per värde om vad det betyder för draget ("Syna: …").
 2. **Regler.** Ordningen, att par slår singlar, ett varvs fyra steg och vad
    spelaren inte ser.
 3. **Så fattar du beslut.** Vad ett drag är värt: matchen före omgången, synen
