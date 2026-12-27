@@ -149,6 +149,10 @@ vinstsannolikhet exakt kräver att man modellerar hela resten av matchen
 (framtida motståndare, framtida tärningar). Det är en senare förbättring; fas 1
 använder förväntade liv, vilket är monotont relaterat till överlevnad.
 
+Samma skala ligger bakom spelvärdet: när en spelare väger tre svar mot varandra
+är det förväntade överskottet i den skalan som kallas spelvärde. Att förlora ett
+eget liv är −1, och någon annans liv väger `annans_liv_vikt`.
+
 ---
 
 ## 3. Exakt sannolikhetsmodell
@@ -392,7 +396,7 @@ Policy:
 syna om   P(bluff | B) · L_win(B)  >  (1 − P(bluff | B)) · L_lose(B)
 ```
 
-Det vill säga: syna när förväntade livsöverskottet är positivt. Med den fasta
+Det vill säga: syna när spelvärdet är positivt. Med den fasta
 tron `P(bluff | B) = q` blir villkoret exakt `q > q*(B)` (tabellen i 3.1).
 `caution` höjer tröskeln (synar mer sällan); `opponent_profiling` ersätter `q` med den
 motståndarspecifika uppskattningen (avsnitt 6).
@@ -539,8 +543,7 @@ förlorat ett liv.
 BASE har ingen regel som tvingar fram en syn på Meier. Valet är ett vanligt
 EV-val bland de tre lagliga svaren. Att Meier ändå syns i praktiken beror på
 priset: att bära påståendet är dyrt, eftersom tärningarna oftast visar lägre och
-den som bär det då förlorar två liv. Värdet av att bära Meier ligger kring −0,92
-liv.
+den som bär det då förlorar två liv. Spelvärdet av att bära Meier ligger kring −0,92.
 Att skicka vidare är alltså inte förbjudet — det är bara sämre.
 
 Det är skillnaden mellan en regel och en konsekvens, och den är
@@ -564,7 +567,7 @@ spelare). En agent som väger in bilden (högre `opponent_profiling`) kan slå B
 rätt per motståndare.
 
 BASE svarar alltså på ett påstående med tre lagliga val — syna, skicka vidare eller
-slå — och värderar dem på samma skala (mitt förväntade livsöverskott). Vilket som
+slå — och värderar dem på samma skala (mitt spelvärde). Vilket som
 vinner beror på påståendet: låga påståenden inbjuder till att slå, mellanpåståenden till
 att skicka vidare, höga påståenden till att syna. Det är spelets egen textur, inte en
 pålagd regel.
@@ -1037,8 +1040,9 @@ explicita parametrar, aldrig av namnet.
 | Inga | `inga` | 0,35 | 0,40 | 0,10 | 0,05 | ja | Helges tal; taktiken `listig` döljer klivet |
 | Johan | `johan` | 0,50 | 0,20 | 0,20 | 0,80 | ja | Davids tal och taktik; profilens `minne` 20 korta minnet |
 
-Tabellen visar de fyra talen. Förmågorna står i samma block i filen och är
-valfria: alla har `förutseende` 0,0, och alla minns hela serien utom Johan.
+Tabellen visar de fyra andelarna. De två sista profilvärdena står i samma
+block i filen och är valfria: alla har `förutseende` 0,0, och alla minns hela
+serien utom Johan.
 
 Axel är basmodellen (BASE): utan motståndarbild och utan LLM. Han är referensen — de
 andra jämförs mot honom, och han får förlora ofta. Han är avsiktligt "good
@@ -1088,7 +1092,7 @@ fast, och därför går seriens siffror att läsa som en egenskap hos ett drag. 
 serie vars profil ändå byttes mitt i syns i sammanställningen: `setup.stable`
 blir falskt, och kvittot skriver ut vilka spelare det gällde.
 
-Varje post i protokollet bär spelarens fyra tal och förmågorna
+Varje post i protokollet bär spelarens sex profilvärden
 (`players[].params`; `minne` skrivs bara ut när det är kortat), taktikens namn
 (`players[].taktik`), taktikens egna tal (`players[].taktik_tal`) och en flagga
 för att profilen drogs (`players[].slump`). Taktikens tal loggas för att
@@ -1102,7 +1106,7 @@ Speltaktiken är tre saker:
 - **Formeln** — hur draget räknas fram. Den bor i koden. Dagens `BasePolicy` är
   bastaktiken `default`: den väger syna, skicka och slå mot varandra.
 - **Talen** — elva tal som styr formeln, i `taktiker/<namn>.yaml`. Nio är
-  andelar, två är liv. Ändra ett tal och
+  andelar, två mäts i liv. Ändra ett tal och
   spelet ändras, utan kodändring. Ett uttrycksspråk i filen sköts upp: det finns
   bara en formel, och en parser för en formel kostar mer än den ger.
 - **Flaggan** — `bluffkliv` väljer hur en tvingad bluffhöjning läggs, som
@@ -1131,8 +1135,8 @@ profil samvariera, och serien kunde inte säga vilken av dem som gjorde jobbet.
 Vad spelaren tror om ett påstående — och varför det inte är en fast andel
 bluffar — står i [bluffbilden](bluffbilden.md).
 
-Profilen bor i `profiler/<nyckel>.yaml`: namn, beskrivning, de fyra talen,
-förmågorna `förutseende` och `minne` och taktikvalet. Valet av LLM hör inte dit;
+Profilen bor i `profiler/<nyckel>.yaml`: namn, beskrivning, de sex värdena och
+taktikvalet. Valet av LLM hör inte dit;
 det görs per serie.
 
 Formeln gäller båda beslutsmotorerna, men på olika sätt. För en regelspelare
@@ -1158,7 +1162,7 @@ kopieras. Tre lägen är tänkta — `ingen` (bara de lagliga dragen, som i dag)
 instruktionen att följa rekommendationen). `följ` är ombedd, inte tvingad: tvingar
 motorn fram draget följer modellen det per konstruktion, och då mäter läget
 ingenting. Avvikelsen mäts i värde — skillnaden mellan valt och rekommenderat
-drags förväntade liv — inte i utfall, eftersom ingen vet vad som hade hänt annars.
+drags spelvärde — inte i utfall, eftersom ingen vet vad som hade hänt annars.
 
 Lägena är beslutade men inte byggda; `ingen` är dagens beteende.
 

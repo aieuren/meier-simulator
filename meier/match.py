@@ -197,7 +197,7 @@ def _player_stats(log: list[LogEntry], names: list[str]) -> dict[str, dict[str, 
 class GameRecord:
     """Ett strukturerat protokoll för en spelad match.
 
-    ``players`` bär varje spelares fyra förmågor (``params``), så att en serie
+    ``players`` bär varje spelares sex profilvärden (``params``), så att en serie
     kan kopplas till den uppsättning som spelade. ``lives_per_player`` anger
     startvillkoret, eftersom ``lives`` bara är vad som återstår vid slutet.
     """
@@ -376,7 +376,7 @@ def play_match(
 
 
 def params_dict(agent: Any) -> dict[str, float] | None:
-    """Agentens fyra förmågor som tal, eller ``None`` för en agent utan profil.
+    """Agentens profilvärden som tal, eller ``None`` för en agent utan profil.
 
     Detta är postens viktigaste fält för efteranalys: utan det går det inte att
     säga vilken uppsättning som spelade, och då kan två serier inte jämföras.

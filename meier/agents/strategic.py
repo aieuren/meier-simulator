@@ -257,7 +257,7 @@ class StrategicAgent(Agent):
 
     @staticmethod
     def _odds_note(claim: int) -> str:
-        """Vad en syn på påståendet är värd: tärningarna, liven och brytpunkten."""
+        """Vad en syn på påståendet är värd: tärningarna, liven som står på spel och brytpunkten."""
         odds = CALL_ODDS[claim]
         if odds.p_win <= 0.0:
             return (

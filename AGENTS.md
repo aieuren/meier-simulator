@@ -118,17 +118,17 @@ bytt ut ska inte tillbaka, och nya ord ska in i listan.
   Rader stryks aldrig.
 - `tests/test_begrepp.py` vaktar formen och de entydiga orden (språkmodell,
   utvärderingsläge, läsförmåga, läsanrop, läsa/läsare/läsning om motståndare,
-  hållare, blint, brytare, lättläst, runda, persona/personlighet) i dokument,
-  kod, gränssnitt och tester.
+  hållare, blint, brytare, lättläst, runda, persona/personlighet, livsöverskott
+  och livsvärde) i dokument, kod, gränssnitt och tester.
 - Omgång är enheten. Ett varv är bara att bägaren går laget runt med samma
   påstående. Kommer bägaren ett helt varv tillbaka får den som satte påståendet
   inte skicka vidare: den måste syna eller höja (regel 2026-12-21). Ett Meier-varv
   är när den spelaren väljer att slå om i stället — det avslutar omgången utan att
   kosta liv.
-- En **profil** är parametrarna (`caution`, `statistics_trust`, `unpredictability`,
-  `opponent_profiling`) plus en **speltaktik**: en mall och dess tal. "Persona" och
-  "personlighet" är bortlagda ord (2026-12-03), och `personality.py` heter nu
-  `profile_text.py`.
+- En **profil** är de sex profilvärdena (`caution`, `statistics_trust`,
+  `unpredictability`, `opponent_profiling`, `förutseende`, `minne`) plus en
+  **speltaktik**: en mall och dess tal. "Persona" och "personlighet" är bortlagda
+  ord (2026-12-03), och `personality.py` heter nu `profile_text.py`.
 - Profilen gäller hela matchen och hela serien. Parametrar och speltaktik får
   ändras för en spelare, men bara som en **konfiguration** mellan serier —
   aldrig under en match eller en pågående serie.
@@ -539,11 +539,48 @@ Följden är lätt att vända fel, och det har hänt tre gånger:
   hittar något högre (31 → 95 % chans till ett sant påstående ovanför). Ett
   högt påstående är svårt att slå över men synas oftare (`p_called` stiger med
   nivån: 31 → 10 %, 66 → 38 %, Meier → 50 %).
-- **Livsvärdet, inte vinstchansen, avgör draget.** En förlorad syn kan kosta
+- **Spelvärdet, inte vinstchansen, avgör draget.** En förlorad syn kan kosta
   två liv vid Meier, så "synen vinner oftast" räcker inte som skäl.
 
 `test_axel_section_says_calls_get_easier_on_higher_claims` låser riktningen i
 texten. Skriv aldrig "chansen faller ju högre påståendet är".
+
+## Spelvärde, inte liv (ordbeslut 2026-11-26)
+
+Det spelaren räknar fram för varje svar heter **spelvärde**, inte "liv". Det är
+ett värde som maximeras, alltså positivt när draget är bra, och det kan vara
+negativt. Användaren bytte ordet när `docs/spelaren.md` skrevs om, och samma ord
+gäller i kod, gränssnitt och dokumentation.
+
+Gränsen går mellan storhet och enhet: storheten är **spelvärde**, enheten är
+**liv**.
+
+- **spelvärde** är storheten. Ordet står där det talas om värdet: "spelvärdet är
+  −0,4", "högst spelvärde", "slå −0,21 i spelvärde". Aldrig som enhet efter en
+  siffra.
+- **liv** är enheten och spelets valuta. Ett tal skrivs "0,26 liv", tabell-
+  rubriken säger "(liv)", och enhetsfältet i `meier/taktik.py` är `"liv"`. Liv
+  står också kvar där det handlar om liv: tre liv, livsförlust, "ett liv kvar",
+  Meier kostar två liv, `lives`, `lives_lost`, `l_lose`/`l_win`,
+  `annans_liv_vikt`. Skalan är ankrad i liv: att förlora ett eget liv är −1, och
+  någon annans liv väger `annans_liv_vikt`.
+
+Bortlagda ord är `livsöverskott`, `livsvärde` och "värt i liv"; de står i andra
+sektionen av `docs/begrepp.md`. Nyckeln heter `svaj_i_spelvärde` (hette
+`svaj_i_liv` till 2026-11-26), och loggraden säger "i spelvärde" och "vägde 0,30
+lägre".
+
+## Sex profilvärden (ordbeslut 2026-11-26)
+
+Profilen beskrivs som **sex värden**: `caution`, `statistics_trust`,
+`unpredictability`, `opponent_profiling`, `förutseende` och `minne`. Fem mäts
+från 0 till 1, och `minne` anges i antal avslöjanden. Säg inte "fyra tal och två
+förmågor": det räknar sex värden som fyra plus ett tillägg, och det var just den
+räkningen som fick `spelaren.md` och resten av dokumenten att säga olika saker.
+
+"De fyra andelarna" får stå kvar där texten räknar tabellkolumner eller talar om
+vad en simulering drar, för det är vad tabellen och dragningen visar. Där texten
+beskriver profilen är det sex.
 
 ## Slå = a fresh shake, not a peek (gotcha)
 
@@ -857,7 +894,7 @@ går mellan tal om bordet och trösklar i formeln:
   `avstå_titt_andel`, `annans_liv_vikt`, plus taktikens egen `beskrivning`.
   Meningarna är samma som taktikfliken visar (`MENINGAR`), så gränssnitt och
   prompt kan inte säga olika saker.
-- `BARA_MEKANIK` — `synförsprång`, `svaj_i_liv`.
+- `BARA_MEKANIK` — `synförsprång`, `svaj_i_spelvärde`.
   Som text blir de regler modellen följer i stället för att spela; läggskepnaden
   står redan i `DIN SPELSTIL` med ord.
 - `taktikregler` når aldrig prompten. De är färdiga beslut.
@@ -868,7 +905,7 @@ eller utelämnat med skäl, så ett nytt tal inte kan smyga in eller ut i tysthe
 ## Loggraden för ett svar
 
 Regelspelarens rad skriver ut alla tre alternativen i fast ordning, med det valda
-sist markerat i meningen: `Motivering: syna 1,04, skicka 0,12 och slå −0,21 liv.
+sist markerat i meningen: `Motivering: syna 1,04, skicka 0,12 och slå −0,21 i spelvärde.
 Synen vägde tyngst.` Avgjorde slumpen sägs det rakt ut. En LLM-spelare har inga
 värden; där står i stället `Kunde välja: syna, skicka eller slå.` — och vid Meier
 bara två, eftersom Meier inte kan slås över.

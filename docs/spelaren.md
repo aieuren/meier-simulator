@@ -1,5 +1,29 @@
 # Så fungerar en spelare i Meier-simulatorn
 
+## Innehåll
+
+Först vad talen mäter, sedan profilens värden och speltaktikens.
+
+- [Spelvärde](#spelvärde) – vad talen mäter, och varför ett värde kan vara
+  negativt
+- [Profil](#profil) och [speltaktik](#speltaktik) – vad som hör till vem
+
+Profilerna värden: [försiktighet](#profil-värde-försiktighet) ·
+[oförutsägbarhet](#profil-värde-oförutsägbarhet) ·
+[motståndarprofilering](#profil-värde-motståndarprofilering) ·
+[statistiktilltro](#profil-värde-statistiktilltro) ·
+[förutseende](#profil-värde-förutseende) · [minne](#profil-värde-minne)
+
+Speltaktikernas värden: [risken att bli synad](#antaganden-synrisk_lägst-och-synrisk_högst) ·
+[bluff i öppningen](#antagande-bluff_oppning) ·
+[värdet av andras liv](#beteende-attribut-annans_liv_vikt) ·
+[synförsprång](#beteende-attribut-synförsprång) ·
+[svaj](#beteende-attribut-svaj_i_spelvärde) ·
+[avstå titt](#beteende-attribut-avstå_titt_andel) ·
+[bluffkliv](#beteende-attribut-bluffkliv) ·
+[klivvikt](#beteende-attribut-klivvikt-med-kliv_ett-kliv_mellan-och-kliv_stort) ·
+[taktikregler](#taktikregler-1)
+
 ## Profil och speltaktik
 
 En spelare försöker varje gång att göra ett så bra val som möjligt mellan valen att syna ett påstående, skicka vidare tärningarna orörda eller slå om tärningarna. Spelarna gör det på lite olika sätt utifrån sin profil och den speltaktik spelaren använder och genom att ge de olika valen var sitt spelvärde.
@@ -39,7 +63,11 @@ Profilen beskriver grundläggande egenskaper i hur spelaren spelar vid bordet. D
 - **Motståndarprofilering:** hur mycket bilden av en motståndare får påverka.
 - **Statistiktilltro:** hur mycket hen litar på tärningarnas odds framför det som hänt vid bordet.
 - **Förutseende:** hur mycket hen tänker på vilka som sitter efter.
-- **Minne:** hur långt tillbaka hen minns vad andra avslöjats med.
+- **Minne:** hur långt tillbaka hen minns vad andra avslöjats med, angivet i antal.
+
+Alla sex hör till personen och följer med även när hen byter speltaktik. Det som
+skiljer dem åt är enheten: fem mäts mellan 0 och 1, och minnet anges i antal
+avslöjanden.
 
 ### Speltaktik
 
@@ -218,9 +246,9 @@ Sådant hen alltid gör i vissa lägen, utan att räkna.
 
 Helt utan försprång skulle de syna först från 64.
 
-### Beteende-attribut: svaj_i_liv
+### Beteende-attribut: svaj_i_spelvärde
 
-**Betydelse:** Hur mycket slumpen som mest får rubba spelarens uträkning. Mäts i liv, så med svaj_i_liv=0,3 kan ett svar se upp till 0,3 liv bättre eller sämre ut än det är.
+**Betydelse:** Hur mycket slumpen som mest får rubba spelarens uträkning. Mäts i liv, så med svaj_i_spelvärde=0,3 kan ett svar se upp till 0,3 liv bättre eller sämre ut än det är.
 
 **Varför den finns:** En spelare som alltid följer uträkningen gör samma sak varje gång i samma läge, och då är hen lätt att genomskåda. Svajet gör att hen ibland väljer ett annat svar som är nästan lika bra.
 

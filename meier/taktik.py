@@ -109,7 +109,7 @@ BETEENDE = (
     "avstå_titt_andel",
     "annans_liv_vikt",
     "synförsprång",
-    "svaj_i_liv",
+    "svaj_i_spelvärde",
     "klivvikt",
 )
 
@@ -118,8 +118,9 @@ BETEENDE = (
 class Tal:
     """De elva tal som styr :class:`~meier.policy.BasePolicy`.
 
-    Nio är andelar mellan 0 och 1. Två är liv: ett förväntat livsöverskott, där
-    bara skillnaden mellan två drag betyder något — nollpunkten är godtycklig.
+    Nio är andelar mellan 0 och 1. Två är spelvärden, mätta i liv: ett förväntat
+    överskott, där bara skillnaden mellan två drag betyder något — nollpunkten
+    är godtycklig.
     Standardvärdet är dagens spel, så en fil som utelämnar ett tal beter sig som
     förut.
 
@@ -130,7 +131,7 @@ class Tal:
     synförsprång: float = 0.26
     synrisk_lägst: float = 0.10
     synrisk_högst: float = 0.50
-    svaj_i_liv: float = 0.15
+    svaj_i_spelvärde: float = 0.15
     avstå_titt_andel: float = 0.5
     annans_liv_vikt: float = 0.5
     bluff_oppning: float = 0.0
@@ -481,8 +482,8 @@ PROFIL_NYCKLAR = {
     "motståndarprofilering": "opponent_profiling",
 }
 
-#: Profilens två förmågor. De är valfria, för standarden är "inget förutseende"
-#: och "hela serien i minnet".
+#: De två profilvärden som inte är andelar: förutseendet 0–1 och minnet i antal.
+#: De är valfria, för standarden är "inget förutseende" och "hela serien i minnet".
 PROFIL_FÖRMÅGOR = ("förutseende", "minne")
 
 
@@ -490,10 +491,10 @@ def ladda_profilfil(path: str | Path) -> dict:
     """Läs en profilfil. Parameternamnen översätts till kodens engelska.
 
     Filnamnet är profilens identitet; registret bygger sökvägen ur nyckeln.
-    ``profil:`` är de fyra talen, och alla fyra måste finnas: ett block som
-    finns ska vara komplett. Förmågorna ``förutseende`` och ``minne`` får stå
-    där också, men behöver inte: utan dem spelar profilen utan förutseende och
-    minns hela serien.
+    ``profil:`` bär profilens sex värden. De fyra som mäts från 0 till 1 måste
+    finnas alla fyra: ett block som finns ska vara komplett. ``förutseende`` och
+    ``minne`` får stå där också, men behöver inte: utan dem spelar profilen utan
+    förutseende och minns hela serien.
     """
     path = Path(path)
     data = _läs_yaml(path)
@@ -604,10 +605,10 @@ MENINGAR: dict[str, tuple[str, str, str]] = {
         "En syn får högst {v} liv i försprång, vid försiktighet 0. "
         "Halva vid försiktighet 0,5, inget vid 1.",
     ),
-    "svaj_i_liv": (
-        "Svaj i liv",
+    "svaj_i_spelvärde": (
+        "Svaj i spelvärde",
         "liv",
-        "Priserna får svaja {v} liv när oförutsägbarheten är full.",
+        "Spelvärdena får svaja {v} liv när oförutsägbarheten är full.",
     ),
 }
 
@@ -616,10 +617,10 @@ def svenskt_tal(värde: float, enhet: str) -> str:
     """Talet som en svensk skriver det, med enhet."""
     if enhet == "andel":
         return f"{round(värde * 100)} %"
-    return f"{värde:.2f}".replace(".", ",") + " liv"
+    return f"{värde:.2f}".replace(".", ",") + f" {enhet}"
 
 
-#: Presentationsordningen: andelarna först, sedan liven, i den ordning
+#: Presentationsordningen: andelarna först, sedan spelvärdena, i den ordning
 #: beslutet fattas. Gränssnittet visar talen i den här ordningen.
 ORDNING = ANTAGANDEN + BETEENDE
 
@@ -663,7 +664,7 @@ BARA_MEKANIK = {
     "kliv_mellan": "en andel i tron, inte en regel modellen följer",
     "kliv_stort": "en andel i tron, inte en regel modellen följer",
     "synförsprång": "försprång i formeln, inte en egenskap modellen kan resonera om",
-    "svaj_i_liv": "slumpens storlek i liv; modellen värderar inte i liv",
+    "svaj_i_spelvärde": "slumpens storlek i spelvärde; modellen räknar inte spelvärde",
 }
 
 

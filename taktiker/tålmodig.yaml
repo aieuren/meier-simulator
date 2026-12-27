@@ -21,7 +21,7 @@ beteende:
   avstå_titt_andel:               0.25    # andel av oförutsägbarheten som styr chansen att avstå titten
   annans_liv_vikt:                0.35    # en motståndares liv väger mindre än ett eget
   synförsprång:                   0.08    # största försprånget, vid försiktighet 0; högre värde ger fler synar
-  svaj_i_liv:                     0.08    # så mycket får värderingarna svaja vid full oförutsägbarhet
+  svaj_i_spelvärde:               0.08    # så mycket får spelvärdena svaja vid full oförutsägbarhet
 
 taktikregler:
   # Bägaren tillbaka efter ett helt varv: jag vet om påståendet var sant.
