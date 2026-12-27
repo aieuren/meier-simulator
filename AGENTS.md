@@ -139,6 +139,10 @@ bytt ut ska inte tillbaka, och nya ord ska in i listan.
   statistiken över tid. Lägg inte till `--seed` eller ett `seed`-fält i
   protokollet, inte ens för testbarhetens skull — testerna använder skriptade
   agenter i stället.
+- Ordlistan är satt: skickat vidare och fullt varv, omgång betyder spel fram till
+  en syn eller ett Meier-varv, bluff i stället för lögn, och bordet i stället för
+  population eller global. Utgångsvärdet är det valda talet, bordets nivå är vad
+  bordet visat, och bordets summa är antalet gånger något hänt.
 - Regel-PDF:en är ett externt dokument och redigeras inte. Den använder inga av
   de bortlagda orden (kontrollerat 2026-11-26), så den står kvar som den är.
 
