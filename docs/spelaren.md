@@ -8,8 +8,27 @@ De två hänger ofta ihop: profilen säger hur mycket, och taktiken hur stor ski
 
 Beskrivningen gäller spelare som räknar fram sina svar. Man kan också låta en AI (LLM) spela. Då läser AI:n om profilen och en del av talen, men väljer svar själv i stället för att räkna.
 
-### Liv
-När spelaren ska svara på ett påstående uppskattar hen vad varje svar är värt i liv och tar det bästa. Ofta är alla lite dåliga, och då tar hen det minst dåliga. Är ett svar värt −0,09 liv betyder det att det i snitt kostar knappt en tiondels liv.
+### Spelvärde
+
+Varje gång en spelare ska välja mellan att syna, skicka vidare och slå räknar hen ut ett **spelvärde** för varje val, och tar det som har högst. Spelvärdet säger hur bra ett val är för spelaren i snitt.
+
+Skalan bygger på liv, eftersom det är liv som avgör en match. Att förlora ett eget liv är −1. När någon annan förlorar ett liv är det ett plus, och hur stort bestäms av "Värdet av andras liv" i speltaktiken. I exemplen här är Värdet av andras liv satt till +0,5. Alltså är någon annans liv, och förlusten av det, i exemplen hälften så mycket som ett eget liv.
+
+**Syna:** Säg att spelaren tror att påståendet är falskt 4 gånger av 10.
+
+- 4 gånger har då spelaren rätt, och någon annan förlorar ett liv: 4 × 0,5 = +2.
+- 6 gånger har spelaren alltså fel, och förlorar själv ett liv: 6 × −1 = −6.
+- Tillsammans −4 på 10 gånger. Spelvärdet är **−0,4**.
+
+**Skicka vidare:** Nu är det spelaren som står för samma påstående, men det händer bara något om någon synar. Säg att spelaren bedömer att påståendet synas 5 gånger av 10.
+
+- 3 av de 5 är påståendet sant, säger vi, och den som synade förlorar ett liv: 3 × 0,5 = +1,5.
+- 2 av de 5 är det falskt, och spelaren förlorar själv ett liv: 2 × −1 = −2.
+- Tillsammans −0,5 på 10 gånger. Spelvärdet är **−0,05**.
+
+**Slå:** Räknas ut som skicka vidare, men nu för ett högre påstående eftersom man alltid måste höja i Meier. Det är oftare falskt och synas oftare, så spelvärdet blir ofta lägre. Säg **−0,1**.
+
+Här kommer alltså spelaren att skicka vidare, eftersom spelvärdet för skicka (−0,05) var det högsta av de tre. 
 
 ### Profil
 
