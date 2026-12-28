@@ -109,58 +109,54 @@ spelaren ojämnare, inte klokare.
    - Kräver: talen får var sin uppgift: statistiktilltro väger tärningarna mot bordets erfarenhet, motståndarprofilering väger in den enskilda motståndaren ovanpå
    - Läge i dag: inget. `BasePolicy.belief` väger ihop allt med ett tal.
 
-17. **Låt flera spelare dela profil, som de redan kan dela speltaktik.** En spelare blir då ett namn som pekar på en profil och en speltaktik. Samma profil kan prövas med olika taktiker, och tvärtom.
-   - Kräver: att profilvärdena får egna filer som spelarna pekar på, och att "profil" bara betyder de sex värdena, inte värdena plus speltaktiken. Profilens namn ska inte skickas till LLM:en, så att den inte spelar en karikatyr
-   - Läge i dag: inget. Varje spelare har sina egna värden i sin fil, och `begrepp.md` räknar speltaktiken till profilen.
-
-18. **Två bildtabeller går inte att låsa än.** `spelaren.md` har nu ett lås: `tests/test_spelaren.py` räknar om nio av tabellerna och innehållsförteckningens länkar. Kvar är tröskeltabellerna för motståndarprofilering och statistiktilltro, som inte går att räkna om ur en enda kodväg: `belief` har ett tal och profileringen sitter i bedömaren, så de tabellerna är skolboksexempel.
+17. **Två bildtabeller går inte att låsa än.** `spelaren.md` har nu ett lås: `tests/test_spelaren.py` räknar om nio av tabellerna och innehållsförteckningens länkar. Kvar är tröskeltabellerna för motståndarprofilering och statistiktilltro, som inte går att räkna om ur en enda kodväg: `belief` har ett tal och profileringen sitter i bedömaren, så de tabellerna är skolboksexempel.
    - Kräver: att talen får var sin uppgift, så att tabellerna får en kodväg och kan låsas som de andra. Se **Statistiktilltro överlappar motståndarprofilering**.
    - Läge i dag: delvis: nio tabeller och ankarna är låsta, de två spegelbilderna inte.
 
-19. **Klivtalen räknas som antaganden i koden men som beteende i `spelaren.md`.** `kliv_ett`, `kliv_mellan` och `kliv_stort` ligger under `antaganden:` i filen, och `styrfiler.md` säger "kurvan är ett antagande om bordet, vikten ett beteende". `spelaren.md` kallar dem allihop beteende, och översikten räknar bara upp två antaganden.
+18. **Klivtalen räknas som antaganden i koden men som beteende i `spelaren.md`.** `kliv_ett`, `kliv_mellan` och `kliv_stort` ligger under `antaganden:` i filen, och `styrfiler.md` säger "kurvan är ett antagande om bordet, vikten ett beteende". `spelaren.md` kallar dem allihop beteende, och översikten räknar bara upp två antaganden.
    - Kräver: att översikten under Antaganden tar upp klivkurvan, och att avsnittet om klivvikt delas så att kurvan står som antagande och `klivvikt` som beteende.
    - Läge i dag: inget. `ANTAGANDEN` i `meier/taktik.py` har de tre; översikten i `spelaren.md` beskriver 8 punkter för 11 tal och en flagga.
 
-20. **Ett liv är inte alltid −1.** Spelvärdet mäts i liv, och `spelaren.md` säger att ett eget liv är −1. Koden räknar med den förväntade livsförlusten, och `l_lose` ligger på 1,03–1,67 för vanliga påståenden eftersom Meier kan komma upp och kostar två liv. Dokumentets egen tabell visar `syna −1,02`, alltså mindre än ett liv.
+19. **Ett liv är inte alltid −1.** Spelvärdet mäts i liv, och `spelaren.md` säger att ett eget liv är −1. Koden räknar med den förväntade livsförlusten, och `l_lose` ligger på 1,03–1,67 för vanliga påståenden eftersom Meier kan komma upp och kostar två liv. Dokumentets egen tabell visar `syna −1,02`, alltså mindre än ett liv.
    - Kräver: att Spelvärde-avsnittet säger att ett liv kostar två vid Meier och att tabellerna räknar med förväntad livsförlust — eller att texten håller sig till idealet och säger att den gör det.
    - Läge i dag: inget. `lives_lost` ger 2 när Meier är med på endera sidan, och `CALL_ODDS` viktar in det per påstående.
 
-21. **"Varje gång" i Spelvärde-avsnittet är för brett.** Meningen säger att spelaren varje gång räknar ut ett spelvärde för varje val och tar det högsta. Tre undantag står i samma dokument: en taktikregel prövas före uträkningen, vid Meier finns bara två val, och en LLM-spelare räknar inget.
+20. **"Varje gång" i Spelvärde-avsnittet är för brett.** Meningen säger att spelaren varje gång räknar ut ett spelvärde för varje val och tar det högsta. Tre undantag står i samma dokument: en taktikregel prövas före uträkningen, vid Meier finns bara två val, och en LLM-spelare räknar inget.
    - Kräver: att meningen säger "när ingen taktikregel gäller" och att den nämner att Meier har två val.
    - Läge i dag: inget. `decide_response` returnerar taktikregeln innan alternativen värderas, och `slå` finns inte när påståendet är Meier.
 
-22. **Två tabeller som är spegelbilder.** Avsnitten om motståndarprofilering och statistiktilltro säger att talen handlar om olika saker, men tabellerna ger samma trösklar när 0 byts mot 1: 63/63, 61/64 och 54/65.
+21. **Två tabeller som är spegelbilder.** Avsnitten om motståndarprofilering och statistiktilltro säger att talen handlar om olika saker, men tabellerna ger samma trösklar när 0 byts mot 1: 63/63, 61/64 och 54/65.
    - Kräver: att texten säger att talen vrider samma axel tills talen får var sin uppgift, eller att tabellerna får olika svar när talen får var sin uppgift.
    - Läge i dag: inget. `belief` väger ihop dem, se **Statistiktilltro överlappar motståndarprofilering**.
 
-23. **Småfel i `spelaren.md` och `begrepp.md`.** "exvis" i exemplet under `annans_liv_vikt` (troligen "till exempel"), "Den har tre delar" som inte nämner fältet `beskrivning`, glosan Spelvärde som säger "per svar" fast Meier har två val och en taktikregel kan avgöra utan uträkning, rubriken "Taktikregler" som finns två gånger (den andra får ankaret `#taktikregler-1`), och ett mellanslag sist i "## Profilerna värden ".
+22. **Småfel i `spelaren.md` och `begrepp.md`.** "exvis" i exemplet under `annans_liv_vikt` (troligen "till exempel"), "Den har tre delar" som inte nämner fältet `beskrivning`, glosan Spelvärde som säger "per svar" fast Meier har två val och en taktikregel kan avgöra utan uträkning, rubriken "Taktikregler" som finns två gånger (den andra får ankaret `#taktikregler-1`), och ett mellanslag sist i "## Profilerna värden ".
    - Kräver: en genomläsning av de tre ställena, med ett ordval som håller när **"Varje gång" i Spelvärde-avsnittet är för brett** är byggd.
    - Läge i dag: inget. Funna 2026-11-26 vid genomgången av filen.
 
-24. **Två taktiker till.** `troskel` synar när tron går över en tröskel, och `min_hojning` höjer alltid minsta lagliga. Med dem behövs en andra formel, och först då är det värt att bygga ett uttrycksspråk i filen.
+23. **Två taktiker till.** `troskel` synar när tron går över en tröskel, och `min_hojning` höjer alltid minsta lagliga. Med dem behövs en andra formel, och först då är det värt att bygga ett uttrycksspråk i filen.
    - Kräver: att de två taktikerna finns, och en formel som går att skriva i taktikfilen
    - Läge i dag: inget. Talen är tal, och formeln bor i koden.
 
-25. **Promptarna blir filer.** En delad regeltext som ett test vaktar mot `legality.py`, och `{spelstil}` renderat ur profilvärdena.
+24. **Promptarna blir filer.** En delad regeltext som ett test vaktar mot `legality.py`, och `{spelstil}` renderat ur profilvärdena.
    - Kräver: att prompttexten flyttar ur koden, och att ett test jämför den med `legality.py`
    - Läge i dag: inget. Prompten byggs i koden.
 
-26. **Ordningen i historiken.** Bedömaren ser summor, inte i vilken ordning sakerna hände, så en motståndare som bluffade tidigt och skärpte sig sent ser likadan ut som en som gjorde tvärtom. Ett fönster över de senaste avslöjandena är inte samma sak: inom fönstret väger allt lika.
+25. **Ordningen i historiken.** Bedömaren ser summor, inte i vilken ordning sakerna hände, så en motståndare som bluffade tidigt och skärpte sig sent ser likadan ut som en som gjorde tvärtom. Ett fönster över de senaste avslöjandena är inte samma sak: inom fönstret väger allt lika.
    - Kräver: att bedömaren väger efter när sakerna hände
    - Läge i dag: inget. `OpponentStats` summerar, och `windowed` klipper bara bort det gamla.
 
-27. **`nära` som spelrum.** Taktikens rekommendation plus de drag som ligger inom en marginal.
+26. **`nära` som spelrum.** Taktikens rekommendation plus de drag som ligger inom en marginal.
    - Kräver: att spelrummet finns (se **Spelrum per serie**) och att marginalen mäts
    - Läge i dag: inget. Uppskjutet tills `visa` och `följ` är mätta.
 
-28. **Spelrum per serie: `visa` och `följ`.** I dag finns bara `ingen`, som är dagens beteende. `visa` ger modellen dragen och taktikens rekommendation, `följ` samma sak med instruktionen att följa den. `följ` är ombedd, inte tvingad: tvingar motorn fram draget mäter läget inget. Se `agent-model.md` 9.3.
+27. **Spelrum per serie: `visa` och `följ`.** I dag finns bara `ingen`, som är dagens beteende. `visa` ger modellen dragen och taktikens rekommendation, `följ` samma sak med instruktionen att följa den. `följ` är ombedd, inte tvingad: tvingar motorn fram draget mäter läget inget. Se `agent-model.md` 9.3.
    - Kräver: att serien kan slås på med ett spelrum, och att valet loggas
    - Läge i dag: inget. Ingen `spelrum` finns i koden.
 
-29. **Motståndarens liv väger olika på olika bord.** `annans_liv_vikt` är ett fast tal per speltaktik, men det rätta talet beror på bordet: min andel av bordets återstående liv är `mina liv / motståndarnas liv`, alltså 0,33 vid fyra spelare med fulla liv, 0,50 vid tre och 1,00 i duellen, där hans förlust och min vinst är samma sak. Standardens 0,5 är trespelarbordets tal.
+28. **Motståndarens liv väger olika på olika bord.** `annans_liv_vikt` är ett fast tal per speltaktik, men det rätta talet beror på bordet: min andel av bordets återstående liv är `mina liv / motståndarnas liv`, alltså 0,33 vid fyra spelare med fulla liv, 0,50 vid tre och 1,00 i duellen, där hans förlust och min vinst är samma sak. Standardens 0,5 är trespelarbordets tal.
    - Kräver: att motorn skickar motståndarnas liv till policyn
    - Läge i dag: inget. Varje väntevärde i spelet ändras, så serier före och efter går inte att jämföra. Samma lucka syns i `l_lose`: formeln vet inte att ett liv kan vara det sista, så en syn som eliminerar kostar lika mycket som en som sårar.
 
-30. **`synförsprång` har ett annat namn i en lista.** Översikten under Beteende kallar talet "Synlust", medan avsnittet, tabellen, gränssnittet och `begrepp.md` säger synförsprång. Samma sorts glidning som Värdet av annans liv hade.
+29. **`synförsprång` har ett annat namn i en lista.** Översikten under Beteende kallar talet "Synlust", medan avsnittet, tabellen, gränssnittet och `begrepp.md` säger synförsprång. Samma sorts glidning som Värdet av annans liv hade.
    - Kräver: ett beslut om ordet, sannolikt synförsprång som resten av filen, och en rad i listan som säger det.
    - Läge i dag: inget. "Synlust" finns bara i den listan.

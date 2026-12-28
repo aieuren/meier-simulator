@@ -73,12 +73,15 @@ class StrategicAgent(Agent):
         llm: LLMClient | None = None,
         reader: OpponentReader | None = None,
         taktik: Taktik | None = None,
+        profile_key: str = "",
     ):
         self.role = role
         self.llm = llm
         self.params = params
         #: Taktiken som underlag. Modellen får läsa den, men aldrig överta den.
         self.taktik = taktik
+        #: Profilens filnyckel, för protokollet. Tom när spelaren inte har någon.
+        self.profile_key = profile_key
         self.tracker = tracker
         self.policy = policy or BasePolicy(
             params, bluffkliv=taktik.bluffkliv if taktik else "minsta"

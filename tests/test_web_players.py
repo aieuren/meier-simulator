@@ -76,6 +76,16 @@ def test_choose_two_players_keeps_roster_order():
     assert client.get("/api/players").json()["active"] == ["axel", "cecilia"]
 
 
+def test_roles_endpoint_tells_which_profile_a_player_uses():
+    """Gränssnittet ska kunna visa att två spelare delar profil."""
+    from meier.agents import ROSTER
+
+    roles = {r["key"]: r for r in _client().get("/api/roles").json()["roles"]}
+    for nyckel, roll in roles.items():
+        assert roll["profil"] == ROSTER[nyckel].profile_key
+    assert roles["axel"]["profil"] == roles["berit"]["profil"] == "grund"
+
+
 def test_roles_endpoint_marks_active_players():
     client = _client()
     client.put("/api/players", json={"roles": ["axel", "berit"]})

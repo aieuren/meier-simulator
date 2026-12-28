@@ -52,7 +52,16 @@ def test_readme_parameters_match_the_roster():
         )
         assert row is not None, f"README saknar tabellrad för {profile.name}"
         cells = [c.strip() for c in row.split("|")[1:-1]]
-        shown = cells[2:6]
+        # Kolumnerna är nyckel, namn, profil, speltaktik och sedan de fyra talen.
+        assert cells[2] == f"`{profile.profile_key}`", (
+            f"{profile.name}: README visar profilen {cells[2]}, "
+            f"koden har {profile.profile_key}"
+        )
+        assert cells[3] == f"`{profile.taktik.namn}`", (
+            f"{profile.name}: README visar speltaktiken {cells[3]}, "
+            f"koden har {profile.taktik.namn}"
+        )
+        shown = cells[4:8]
         expected = [
             profile.params.caution,
             profile.params.statistics_trust,

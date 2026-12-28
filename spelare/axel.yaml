@@ -1,0 +1,7 @@
+# Grundtaktiken: regelstyrd, ingen LLM, bedömer men använder inte bilden.
+# LLM-valet hör till serien och står därför inte här.
+spelarnamn: Axel
+beskrivning: >
+  Grundtaktiken. Regelstyrd utan LLM, bedömer men använder inte bilden.
+profil: grund
+speltaktik: default

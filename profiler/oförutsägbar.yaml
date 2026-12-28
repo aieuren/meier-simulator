@@ -1,0 +1,10 @@
+# Varianternas profil med oförutsägbarheten lyft ett steg.
+namn: Oförutsägbar
+beskrivning: >
+  Oförutsägbarheten ett steg över mitten, med profileringen kvar på 0,5.
+
+talen:
+  försiktighet:           0.5       # hur dyrt det känns att förlora ett liv
+  statistiktilltro:       0.5       # hur mycket jag litar på tärningarna framför bordet
+  oförutsägbarhet:        0.8       # hur ofta jag gör något annat än det bästa draget
+  motståndarprofilering:  0.5       # hur mycket jag väger in vad jag lärt mig om de andra

@@ -257,6 +257,7 @@ function renderProfiler(data) {
     const tr = document.createElement("tr");
     for (const text of [
       r.name,
+      r.profil || "",
       pct(p.caution),
       pct(p.statistics_trust),
       pct(p.unpredictability),

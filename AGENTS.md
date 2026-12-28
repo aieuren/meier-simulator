@@ -125,11 +125,14 @@ bytt ut ska inte tillbaka, och nya ord ska in i listan.
   inte skicka vidare: den måste syna eller höja (regel 2026-12-21). Ett Meier-varv
   är när den spelaren väljer att slå om i stället — det avslutar omgången utan att
   kosta liv.
-- En **profil** är de sex profilvärdena (`caution`, `statistics_trust`,
-  `unpredictability`, `opponent_profiling`, `förutseende`, `minne`) plus en
-  **speltaktik**: en mall och dess tal. "Persona" och "personlighet" är bortlagda
-  ord (2026-12-03), och `personality.py` heter nu `profile_text.py`.
-- Profilen gäller hela matchen och hela serien. Parametrar och speltaktik får
+- En **spelare** är ett namn, en beskrivning och två pekare: en till en
+  **profil** och en till en **speltaktik**. Profilen är de sex profilvärdena
+  (`caution`, `statistics_trust`, `unpredictability`, `opponent_profiling`,
+  `förutseende`, `minne`) och ingenting annat; speltaktiken är en mall och dess
+  tal. De två är oberoende, och en delad profil är ett giltigt val. "Persona" och
+  "personlighet" är bortlagda ord (2026-12-03), och `personality.py` heter nu
+  `profile_text.py`.
+- Spelaren gäller hela matchen och hela serien. Parametrar och speltaktik får
   ändras för en spelare, men bara som en **konfiguration** mellan serier —
   aldrig under en match eller en pågående serie.
 - Speltaktiken gäller båda motorerna: för en regelspelare räknar mallen fram
@@ -434,7 +437,7 @@ lägre".
 Profilen har **sex** värden, inte "fyra tal och två förmågor": fem andelar på
 0–1 (`caution`, `statistics_trust`, `unpredictability`, `opponent_profiling`,
 `förutseende`) och `minne` i **antal** avslöjanden. Talen bor i
-`profiler/*.yaml`; se `docs/spelaren.md`.
+`profiler/*.yaml`, under `talen:`; se `docs/spelaren.md`.
 
 ## Slå = a fresh shake, not a peek (gotcha)
 
@@ -602,8 +605,10 @@ link out for detail.
 `taktiker/default.yaml` owns the numbers that steer `BasePolicy` — split into
 `antaganden` (beliefs about the table, measurable against the record) and
 `beteende` (the dials of the formula, a matter of taste) — plus the
-`taktikregler` list. `profiler/<nyckel>.yaml` owns name, description, the four
-parameters, the two abilities (`förutseende`, `minne`) and the tactic choice. The formula stays in `meier/policy.py`, and
+`taktikregler` list. `spelare/<nyckel>.yaml` owns name, description and the two
+pointers; `profiler/<nyckel>.yaml` owns the four parameters and the two abilities
+(`förutseende`, `minne`), and nothing about tactics — a profile file that writes
+`speltaktik` is rejected (2026-11-26). The formula stays in `meier/policy.py`, and
 that is deliberate: a parser for a single formula costs more than it gives.
 Do not move the formula into the file without a second formula to justify it.
 
@@ -724,8 +729,9 @@ Två saker som är lätta att ha sönder:
 
 ## Vad som styr prompten när en profil konfigureras om
 
-`profiler/<namn>.yaml` läses en gång vid import (`ROSTER = _bygg_roster()`), så en
-ändrad profil slår igenom först när appen startas om.
+`spelare/<nyckel>.yaml`, `profiler/<nyckel>.yaml` och `taktiker/<nyckel>.yaml`
+läses en gång vid import (`ROSTER = _bygg_roster()`), så en ändrad fil slår
+igenom först när appen startas om.
 
 Automatiskt, utan kodändring:
 
@@ -1149,9 +1155,10 @@ och aktiverar.
 
 Fyra platser vid bordet där profilen inte är bestämd i förväg.
 
-- `profiler/slump1.yaml`–`slump4.yaml` har `slump: true`. Talen i filen är en
-  mall; `meier/slump.py` drar de fyra talen jämnt mellan 0 och 1 (två
-  decimaler) och väljer en taktik ur `taktiker/` med samma sannolikhet.
+- `spelare/slump1.yaml`–`slump4.yaml` har `slump: true` och pekar på profilen
+  `slump`, vars tal är en mall. `meier/slump.py` drar de fyra talen jämnt mellan
+  0 och 1 (två decimaler) och väljer en taktik ur `taktiker/` med samma
+  sannolikhet. I protokollet står `players[].profil` då som `dragen`.
 - **En match** drar nytt varje gång. **En serie** drar en gång, före första
   matchen, och behåller värdena. Seriens siffror ska beskriva ett drag, inte
   ett medelvärde över slumpade profiler.

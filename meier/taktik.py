@@ -1,4 +1,4 @@
-"""Speltaktik och profiler som filer.
+"""Speltaktik, profiler och spelare som filer.
 
 Talen i en taktikfil styr :class:`~meier.policy.BasePolicy`; räkneregeln bor i
 koden. Taktikreglerna är en platt lista som prövas före formeln. Formatet
@@ -21,6 +21,7 @@ from . import rules
 
 ROT = Path(__file__).resolve().parent.parent
 PROFILER = ROT / "profiler"
+SPELARE = ROT / "spelare"
 TAKTIKER = ROT / "taktiker"
 
 #: Spelregelversionen som taktikfilerna är skrivna mot. Ändras regeltexten ska
@@ -487,39 +488,17 @@ PROFIL_NYCKLAR = {
 PROFIL_FÖRMÅGOR = ("förutseende", "minne")
 
 
-def ladda_profilfil(path: str | Path) -> dict:
-    """Läs en profilfil. Parameternamnen översätts till kodens engelska.
-
-    Filnamnet är profilens identitet; registret bygger sökvägen ur nyckeln.
-    ``profil:`` bär profilens sex värden. De fyra som mäts från 0 till 1 måste
-    finnas alla fyra: ett block som finns ska vara komplett. ``förutseende`` och
-    ``minne`` får stå där också, men behöver inte: utan dem spelar profilen utan
-    förutseende och minns hela serien.
-    """
-    path = Path(path)
-    data = _läs_yaml(path)
-    _kräv_kända(
-        data,
-        {"spelarnamn", "beskrivning", "profil", "speltaktik", "slump"},
-        path,
-        "profilen",
-    )
-    saknade = {"spelarnamn", "profil"} - set(data)
-    if saknade:
-        raise TaktikFel(f"{path}: profilen saknar {', '.join(sorted(saknade))}")
-    namn = data["spelarnamn"]
-    if not isinstance(namn, str) or not namn.strip():
-        raise TaktikFel(f"{path}: spelarnamn ska vara ett namn, inte {namn!r}")
-    block = data["profil"]
+def _ladda_profilblock(block: Any, path: Path) -> dict[str, float | int]:
+    """Profilens tal: de fyra andelarna och de två valfria förmågorna."""
     if not isinstance(block, dict):
         raise TaktikFel(
-            f"{path}: profil ska vara ett block med de fyra talen under sig"
+            f"{path}: talen ska vara ett block med de fyra talen under sig"
         )
     _kräv_kända(block, set(PROFIL_NYCKLAR) | set(PROFIL_FÖRMÅGOR), path, "profilen")
     params: dict[str, float | int] = {}
     for svensk, engelsk in PROFIL_NYCKLAR.items():
         if svensk not in block:
-            raise TaktikFel(f"{path}: profil saknar {svensk}")
+            raise TaktikFel(f"{path}: talen saknar {svensk}")
         värde = block[svensk]
         if isinstance(värde, bool) or not isinstance(värde, (int, float)):
             raise TaktikFel(f"{path}: {svensk} ska vara ett tal, inte {värde!r}")
@@ -540,11 +519,68 @@ def ladda_profilfil(path: str | Path) -> dict:
         if värde <= 0:
             raise TaktikFel(f"{path}: minne måste vara större än 0, fick {värde!r}")
         params["minne"] = värde
+    return params
+
+
+def ladda_profilfil(path: str | Path) -> dict:
+    """Läs en profilfil: namn, beskrivning och talen.
+
+    Profilen är bara en **talkropp**. Vilken speltaktik spelaren har hör inte
+    hit; det står i spelarfilen. Filnamnet är profilens identitet, och spelarna
+    pekar på det.
+
+    ``talen:`` bär de fyra andelarna 0–1, som alla måste finnas: ett block som
+    finns ska vara komplett. ``förutseende`` och ``minne`` får stå där också, men
+    behöver inte — utan dem spelar profilen utan förutseende och minns hela
+    serien.
+    """
+    path = Path(path)
+    data = _läs_yaml(path)
+    _kräv_kända(data, {"namn", "beskrivning", "talen"}, path, "profilen")
+    namn = data.get("namn")
+    if not isinstance(namn, str) or not namn.strip():
+        raise TaktikFel(f"{path}: profilen ska ha ett namn, inte {namn!r}")
     return {
         "namn": namn.strip(),
         "beskrivning": str(data.get("beskrivning") or "").strip(),
-        "params": params,
-        "taktik": str(data.get("speltaktik") or "default"),
+        "params": _ladda_profilblock(data.get("talen"), path),
+    }
+
+
+def ladda_spelarfil(path: str | Path) -> dict:
+    """Läs en spelarfil: namn, beskrivning och pekarna.
+
+    ``profil:`` pekar på en fil i ``profiler/`` och ``speltaktik:`` på en fil i
+    ``taktiker/``, båda med filnamnet som nyckel. Pekarna prövas när registret
+    byggs, för det är först då som alla tre filslagen läses tillsammans.
+    """
+    path = Path(path)
+    data = _läs_yaml(path)
+    _kräv_kända(
+        data,
+        {"spelarnamn", "beskrivning", "profil", "speltaktik", "slump"},
+        path,
+        "spelaren",
+    )
+    saknade = {"spelarnamn", "profil"} - set(data)
+    if saknade:
+        raise TaktikFel(f"{path}: spelaren saknar {', '.join(sorted(saknade))}")
+    namn = data["spelarnamn"]
+    if not isinstance(namn, str) or not namn.strip():
+        raise TaktikFel(f"{path}: spelarnamn ska vara ett namn, inte {namn!r}")
+    pekare: dict[str, str] = {}
+    for nyckel, standard in (("profil", None), ("speltaktik", "default")):
+        värde = data.get(nyckel, standard)
+        if not isinstance(värde, str) or not värde.strip():
+            raise TaktikFel(
+                f"{path}: {nyckel} ska vara nyckeln till en fil, inte {värde!r}"
+            )
+        pekare[nyckel] = värde.strip()
+    return {
+        "namn": namn.strip(),
+        "beskrivning": str(data.get("beskrivning") or "").strip(),
+        "profil": pekare["profil"],
+        "taktik": pekare["speltaktik"],
         "slump": bool(data.get("slump", False)),
     }
 

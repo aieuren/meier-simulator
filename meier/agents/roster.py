@@ -1,4 +1,11 @@
-"""Spelarregistret: profilerna som möts i matcherna.
+"""Spelarregistret: spelarna som möts i matcherna.
+
+En **spelare** är ett namn, en beskrivning, en **profil** och en **speltaktik**.
+De tre slagen ligger i var sin fil: ``spelare/<nyckel>.yaml`` pekar på
+``profiler/<nyckel>.yaml`` och ``taktiker/<nyckel>.yaml``. Pekarna är fria: två
+spelare kan dela profil, och samma taktik kan spelas med olika tal. Profilen är
+bara en talkropp, alltså fyra parametrar med två valfria förmågor — inget om
+speltaktik.
 
 Spelarens egen profil bor i **parametrarna** (``caution``, ``statistics_trust``,
 ``unpredictability``, ``opponent_profiling``), inte i namnet. Namnen är neutrala med flit.
@@ -8,27 +15,27 @@ och då spelar den en karikatyr i stället för att spela spelet.
 Registret har **två baslinjer, tre varianter, två beräknande, en profil vid det
 uppmätta optimumet och en som skiljer sig från den i en enda sak**:
 
-- **Axel** är grundtaktiken: utan LLM, med ``opponent_profiling = 0``. Han är den fasta
+- **Axel** är grundtaktiken: profilen `grund`, utan LLM. Han är den fasta
   mätstickan de andra jämförs mot.
-- **Berit** har exakt samma parametrar som Axel men använder LLM. Skillnaden
-  mellan dem visar effekten av att byta beslutsmotor från regler till
-  LLM — inget annat skiljer dem.
-- **Cecilia**, **David** och **Elsa** skiljer sig från baslinjen i en dimension
-  var: försiktighet, statistiktilltro respektive oförutsägbarhet. Alla tre har
-  motståndarprofilering över noll, alltså en bild de använder. De jämförs med
-  varandra, inte med baslinjen, eftersom de skiljer sig i två avseenden (den
-  dimensionen *och* motståndarprofileringen). David har profilering 0,8 och de
-  andra 0,5, och statistiktilltro 0,2 mot deras 0,5: profileringen biter bara
-  genom statistiktilltron, så det är hos honom bilden väger tyngst.
-- **Filip** har alla fyra talen nära mitten och en egen speltaktik,
-  `beräknande`, byggd för dem.
-- **Görel** spelar samma speltaktik som Filip, med egna tal.
-- **Helge** ligger på det optimum som simuleringsstudien pekade ut: lägre
-  försiktighet än baslinjen, statistiktilltron strax under mitten och nästan
-  ingen motståndarbild. Han spelar Filips och Görels speltaktik.
-- **Inga** har Helges tal och skiljer sig bara i en sak: speltaktiken `listig`
+- **Berit** har samma profil som Axel men använder LLM. Paret visar effekten av
+  att byta beslutsmotor; speltaktiken skiljer dem också åt, `tålmodig` mot
+  `default`.
+- **Cecilia**, **David** och **Elsa** har var sin variantprofil som skiljer sig
+  från grunden i en dimension: försiktighet, statistiktilltro respektive
+  oförutsägbarhet. Alla tre har motståndarprofilering över noll, alltså en bild
+  de använder. De jämförs med varandra, inte med baslinjen, eftersom de skiljer
+  sig i två avseenden (den dimensionen *och* motståndarprofileringen). David
+  väger bilden tyngst: statistiktilltro 0,8 mot profilering 0,2 gör att
+  profileringen biter genom statistiktilltron.
+- **Filip** och **Görel** spelar samma speltaktik, `beräknande`, med var sin
+  profil: `studie` och `studie_variation`.
+- **Helge** spelar profilen `optimum`, det optimum som simuleringsstudien pekade
+  ut, med Filips och Görels speltaktik.
+- **Inga** har Helges profil och skiljer sig bara i en sak: speltaktiken `listig`
   lägger en tvingad bluff där en ärlig höjning skulle ligga, i stället för på
   minsta klivet. Paret Helge/Inga mäter alltså vad klivet är värt att dölja.
+- **Johan** har Davids profil och taktik, med ett enda tillägg: profilen
+  `kortminne` minns bara de senaste avslöjandena.
 
 ``opponent_profiling = 0`` betyder att agenten inte använder motståndarnas
 historik alls. Det är därför Axel och Berit får ``opponent_profiling = 0``.
@@ -50,13 +57,22 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from ..policy import AgentParams, BasePolicy
-from ..taktik import TAKTIKER, PROFILER, Taktik, ladda_profilfil, ladda_taktik
+from ..taktik import (
+    PROFILER,
+    SPELARE,
+    TAKTIKER,
+    Taktik,
+    TaktikFel,
+    ladda_profilfil,
+    ladda_spelarfil,
+    ladda_taktik,
+)
 from .base import Role
 
 
 @dataclass(frozen=True)
 class Profile:
-    """En spelares identitet: namn, parametrar, speltaktik och LLM-val.
+    """En spelare: namn, beskrivning, parametrar, speltaktik och LLM-val.
 
     Namn, beskrivning, parametrar och taktikval läses ur ``profiler/<nyckel>.yaml``.
     Valet av LLM står kvar i koden: det hör till serien, inte till profilen.
@@ -67,6 +83,8 @@ class Profile:
     description: str
     params: AgentParams
     taktik: Taktik
+    #: Profilens filnyckel. Två spelare med samma nyckel delar talkropp.
+    profile_key: str = ""
     uses_llm: bool = True
     slump: bool = False
 
@@ -116,19 +134,21 @@ _USES_LLM = {"axel": False}
 def _bygg_roster() -> dict[str, Profile]:
     ut: dict[str, Profile] = {}
     for nyckel in _ORDNING:
-        data = ladda_profilfil(PROFILER / f"{nyckel}.yaml")
+        spelare = ladda_spelarfil(SPELARE / f"{nyckel}.yaml")
+        profil = _läs_pekad_profil(spelare["profil"], nyckel)
+        taktik = _läs_pekad_taktik(spelare["taktik"], nyckel)
         ut[nyckel] = Profile(
             key=nyckel,
-            name=data["namn"],
-            description=data["beskrivning"],
-            params=AgentParams(**data["params"]),
-            taktik=ladda_taktik(TAKTIKER / f"{data['taktik']}.yaml"),
+            name=spelare["namn"],
+            description=spelare["beskrivning"],
+            params=AgentParams(**profil["params"]),
+            taktik=taktik,
+            profile_key=spelare["profil"],
             uses_llm=_USES_LLM.get(nyckel, True),
-            slump=data["slump"],
+            slump=spelare["slump"],
         )
-    # Filnamnet är profilens identitet, så en fil som kopierats till fel namn
-    # fälls inte längre av en jämförelse mot filen själv. Två spelare med samma
-    # namn är det som avslöjar en sådan kopia.
+    # Två spelare med samma namn är en kopia, oavsett vad filerna heter. Ett
+    # delat talkropp däremot är ett giltigt val, så bara namnen prövas.
     namn = [profil.name for profil in ut.values()]
     dubbletter = sorted({n for n in namn if namn.count(n) > 1})
     if dubbletter:
@@ -136,6 +156,28 @@ def _bygg_roster() -> dict[str, Profile]:
             "spelarnamnen måste vara unika; dubblett: " + ", ".join(dubbletter)
         )
     return ut
+
+
+def _läs_pekad_profil(profilnyckel: str, spelarnyckel: str) -> dict:
+    """Profilen som spelaren pekar på, med spelarfilen angiven i felet."""
+    try:
+        return ladda_profilfil(PROFILER / f"{profilnyckel}.yaml")
+    except TaktikFel as fel:
+        raise TaktikFel(
+            f"spelare/{spelarnyckel}.yaml pekar på profilen "
+            f"{profilnyckel!r}, som inte går att läsa: {fel}"
+        ) from None
+
+
+def _läs_pekad_taktik(taktiknyckel: str, spelarnyckel: str) -> Taktik:
+    """Speltaktiken som spelaren pekar på, med spelarfilen angiven i felet."""
+    try:
+        return ladda_taktik(TAKTIKER / f"{taktiknyckel}.yaml")
+    except TaktikFel as fel:
+        raise TaktikFel(
+            f"spelare/{spelarnyckel}.yaml pekar på speltaktiken "
+            f"{taktiknyckel!r}, som inte går att läsa: {fel}"
+        ) from None
 
 
 ROSTER: dict[str, Profile] = _bygg_roster()
@@ -182,6 +224,7 @@ def make_player(key: str, *, llm=None, profile: Profile | None = None):
             profile.params,
             policy=profile.policy(),
             taktik=profile.taktik,
+            profile_key=profile.profile_key,
         )
 
     if llm is None:
@@ -195,6 +238,7 @@ def make_player(key: str, *, llm=None, profile: Profile | None = None):
         policy=profile.policy(),
         llm=llm,
         taktik=profile.taktik,
+        profile_key=profile.profile_key,
     )
 
 
@@ -213,6 +257,7 @@ def make_rule_player(key: str, *, profile: Profile | None = None):
         profile.params,
         policy=profile.policy(),
         taktik=profile.taktik,
+        profile_key=profile.profile_key,
     )
 
 

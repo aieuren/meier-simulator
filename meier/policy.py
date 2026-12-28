@@ -189,9 +189,9 @@ class AgentParams:
             )
 
 
-#: Spelarna och deras egna profiler bor i ``meier/agents/roster.py``.
-#: Parametrarna är den enda platsen profilen får bo — inte i ett namn. Se
-#: registret för värdena och motiveringen.
+#: Spelarna och deras profiler bor i ``spelare/`` och ``profiler/``, och
+#: ``meier/agents/roster.py`` läser dem. Parametrarna är den enda platsen
+#: profilen får bo — inte i ett namn. Se registret för värdena och motiveringen.
 
 
 # -- Beslut -----------------------------------------------------------------

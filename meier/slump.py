@@ -45,7 +45,11 @@ def är_slump(keys) -> bool:
 
 
 def drag_profil(profil: Profile, *, rng: random.Random | None = None) -> Profile:
-    """Samma spelare med dragna tal och dragen taktik."""
+    """Samma spelare med dragna tal och dragen taktik.
+
+    Den dragna profilen pekar inte på någon fil: talen finns bara i den här
+    matchen, så ``profile_key`` blir ``dragen`` i stället för spelarens pekare.
+    """
     rng = rng or random
     tal = {namn: round(rng.uniform(0.0, 1.0), 2) for namn in TAL}
     return Profile(
@@ -54,6 +58,7 @@ def drag_profil(profil: Profile, *, rng: random.Random | None = None) -> Profile
         description=profil.description,
         params=AgentParams(**tal),
         taktik=rng.choice(taktikerna()),
+        profile_key="dragen",
         uses_llm=profil.uses_llm,
         slump=True,
     )

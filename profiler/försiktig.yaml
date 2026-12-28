@@ -1,0 +1,11 @@
+# Varianternas profil med försiktigheten lyft ett steg. Profileringen 0,5
+# är den varianterna delar.
+namn: Försiktig
+beskrivning: >
+  Försiktigheten ett steg över mitten. Motståndarprofileringen är 0,5, som hos varianterna.
+
+talen:
+  försiktighet:           0.8       # hur dyrt det känns att förlora ett liv
+  statistiktilltro:       0.5       # hur mycket jag litar på tärningarna framför bordet
+  oförutsägbarhet:        0.2       # hur ofta jag gör något annat än det bästa draget
+  motståndarprofilering:  0.5       # hur mycket jag väger in vad jag lärt mig om de andra
