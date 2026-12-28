@@ -80,10 +80,12 @@ inte att räkna fram ur tärningarna. Det är ett tal, ``bluff_oppning``, och
 bastaktiken sätter det till noll — den säger sanningen när den öppnar och räknar
 inte med annat av andra.
 
-Ett högre påstående har ett pris: synchansen stiger med nivån, 4,6 fall av 100
-vid 32 och 73 vid 65. En bluff vid öppningen måste därför tjäna igen det priset
-på något annat sätt — till exempel genom att pressa nästa spelare att slå och
-själv bli tvungen att bluffa. Det är en avvägning, inte en omöjlighet.
+Ett högre påstående har ett pris, och priset har två delar. Synen vinner oftare
+ju högre påståendet är: 4,6 fall av 100 vid 32 och 73 vid 65. Och synrisken
+stiger med nivån, eftersom ett högre påstående är billigare att syna. En bluff
+vid öppningen måste därför tjäna igen båda på något annat sätt — till exempel
+genom att pressa nästa spelare att slå och själv bli tvungen att bluffa. Det är
+en avvägning, inte en omöjlighet.
 
 Det gäller även när bordet har statistik. Talen i modellen räknas per nivå, inte
 per situation, så de säger ingenting om just öppningar — och då flyttar de inte
