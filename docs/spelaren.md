@@ -18,7 +18,7 @@ Speltaktikernas värden: [risken att bli synad](#antaganden-synrisk_lägst-och-s
 [bluff i öppningen](#antagande-bluff_oppning) ·
 [värdet av annans liv](#beteende-attribut-värdet-av-annans-liv) ·
 [synförsprång](#beteende-attribut-synförsprång) ·
-[svaj](#beteende-attribut-svaj_i_spelvärde) ·
+[slumpmarginal för spelvärde](#beteende-attribut-slumpmarginal-för-spelvärde) ·
 [avstå titt](#beteende-attribut-avstå_titt_andel) ·
 [bluffkliv](#beteende-attribut-bluffkliv) ·
 [klivvikt](#beteende-attribut-klivvikt-med-kliv_ett-kliv_mellan-och-kliv_stort) ·
@@ -82,7 +82,7 @@ Speltaktiken säger hur spelaren väger sina svar. Den har tre delar.
 
 - **Värdet av annans liv:** hur mycket det lockar att någon annan förlorar ett liv.
 - **Synlust:** hur mycket extra en syn är värd för hen.
-- **Svaj:** hur mycket slumpen som mest kan rubba uträkningen.
+- **Slumpmarginal för spelvärde:** hur mycket slumpen som mest kan rubba uträkningen.
 - **Höja utan att titta:** hur ofta hen som mest låter bli att titta på tärningarna.
 - **Sätt att bluffa:** om hen höjer så lite som möjligt eller efter vad som är troligt.
 - **Misstro mot små höjningar:** hur mycket höjningens storlek får avslöja en bluff.
@@ -246,15 +246,15 @@ Sådant hen alltid gör i vissa lägen, utan att räkna.
 
 Helt utan försprång skulle de syna först från 64.
 
-### Beteende-attribut: svaj_i_spelvärde
+### Beteende-attribut: Slumpmarginal för spelvärde
 
-**Betydelse:** Hur mycket slumpen som mest får rubba spelarens uträkning. Mäts i liv, så med svaj_i_spelvärde=0,3 kan ett svar se upp till 0,3 liv bättre eller sämre ut än det är.
+**Betydelse:** Hur mycket slumpen som mest får rubba spelarens uträkning. Mäts i liv, så med en slumpmarginal på 0,3 kan ett svar se upp till 0,3 liv bättre eller sämre ut än det är. Nyckeln i taktikfilen heter `svaj_i_spelvärde`.
 
-**Varför den finns:** En spelare som alltid följer uträkningen gör samma sak varje gång i samma läge, och då är hen lätt att genomskåda. Svajet gör att hen ibland väljer ett annat svar som är nästan lika bra.
+**Varför den finns:** En spelare som alltid följer uträkningen gör samma sak varje gång i samma läge, och då är hen lätt att genomskåda. Slumpmarginalen gör att hen ibland väljer ett annat svar som är nästan lika bra.
 
-**Vad den påverkar:** Varje gång spelaren ska svara på ett påstående rubbas värdena lite av slumpen innan hen väljer. Hur mycket beror på oförutsägbarheten i profilen: en helt förutsägbar spelare får inget svaj, en helt oförutsägbar får hela. När två svar är nästan lika bra kan svajet avgöra. När ett svar är klart bäst ändrar det sällan något.
+**Vad den påverkar:** Varje gång spelaren ska svara på ett påstående rubbas värdena lite av slumpen innan hen väljer. Hur mycket beror på oförutsägbarheten i profilen: en helt förutsägbar spelare får ingen marginal, en helt oförutsägbar får hela. När två svar är nästan lika bra kan marginalen avgöra. När ett svar är klart bäst ändrar det sällan något.
 
-**Exempel:** Tre spelare har svaj_i_liv=0,3 och i övrigt samma tal, men olika oförutsägbarhet. Någon har höjt till 63, där inget svar är klart bäst.
+**Exempel:** Tre spelare har en slumpmarginal på 0,3 och i övrigt samma tal, men olika oförutsägbarhet. Någon har höjt till 63, där inget svar är klart bäst.
 
 | Oförutsägbarhet | Synar | Skickar vidare | Slår |
 | --: | --: | --: | --: |

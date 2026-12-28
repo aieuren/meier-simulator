@@ -1103,7 +1103,7 @@ av samma sak:
 | `misstänksam` | Cecilia | Utgår från att en höjning är en bluff och synar tidigt |
 | `oberäknelig` | David och Johan | Svår att läsa: påstår ibland utan att titta och värderar ojämnt |
 | `kallhamrad` | Elsa | Räknar utan känslor; motståndarens liv väger som ett eget |
-| `beräknande` | Filip, Görel och Helge | Tålmodig som tålmodig, men motståndarens liv väger mer och svajet är litet: få syner, och de ska fällas på underlaget |
+| `beräknande` | Filip, Görel och Helge | Tålmodig som tålmodig, men motståndarens liv väger mer och slumpmarginalen är litet: få syner, och de ska fällas på underlaget |
 | `listig` | Inga | Beräknande som `beräknande`, men en tvingad bluff läggs där en ärlig höjning skulle ligga: klivet avslöjar inte handen |
 
 Taktikerna är parade med spelarna i rollordning, inte efter parametrar. Skälet är

@@ -435,7 +435,7 @@ class BasePolicy:
         andra, och ``syna`` får ett försprång, så en syn nära break-even väljs
         framför att skicka vidare. ``unpredictability`` lägger ett litet inslag
         av slump i värdena, så nästan lika bra drag ibland byts ut. Varje svar
-        drar sitt eget tal, så svajet kan avgöra också mellan syna och slå.
+        drar sitt eget tal, så slumpmarginalen kan avgöra också mellan syna och slå.
 
         ``svar_kvar`` och ``tittade`` är platsen: hur många som kan svara innan
         bägaren går tillbaka till den som satte påståendet, och om den spelaren

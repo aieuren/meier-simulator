@@ -337,7 +337,7 @@ def svarsmotivering(entry: LogEntry) -> str:
         )
     else:
         # Skillnaden skrivs med samma avrundning som talen ovan, så raden inte
-        # säger "jämnt" om ett gap som syns. Svajet dras per svar, så det valda
+        # säger "jämnt" om ett gap som syns. Slumpmarginalen dras per svar, så det valda
         # svaret kan väga lättare än det bästa.
         skillnad = _tal(per[bästa]["base"] - valt["base"])
         slut = (

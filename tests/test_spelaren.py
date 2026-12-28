@@ -81,7 +81,7 @@ def _policy(**val) -> BasePolicy:
     """Standardtaktiken med de tal och profilvärden testet varierar."""
     params = {k: v for k, v in val.items() if k in AgentParams.__dataclass_fields__}
     tal = {k: v for k, v in val.items() if k in Tal.__dataclass_fields__}
-    # Tabellerna är räknade utan svaj: slumpen hör till exemplen om svajet.
+    # Tabellerna är räknade utan marginal: slumpen hör till exemplet om marginalen.
     params.setdefault("unpredictability", 0.0)
     return BasePolicy(
         params=AgentParams(**params),
@@ -179,9 +179,9 @@ def test_vardet_av_annans_liv_flyttar_troskeln():
     assert rules.name(_synar_från(helt)) == "61"
 
 
-def test_svajet_ger_fordelningen_i_tabellen():
-    """Svajet avgör bara när två svar är nästan lika bra — som vid 63."""
-    rader = _tabell("### Beteende-attribut: svaj_i_spelvärde")
+def test_slumpmarginalen_ger_fordelningen_i_tabellen():
+    """Slumpmarginalen avgör bara när två svar är nästan lika bra — som vid 63."""
+    rader = _tabell("### Beteende-attribut: Slumpmarginal för spelvärde")
 
     def fördelning(oförutsägbarhet: float, claim: int = 63) -> dict[str, int]:
         p = _policy(unpredictability=oförutsägbarhet, svaj_i_spelvärde=0.3)

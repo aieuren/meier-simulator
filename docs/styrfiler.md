@@ -134,19 +134,19 @@ svaj     = likformig(-1, 1) * oförutsägbarhet * svaj_i_spelvärde   # en dragn
 De tre svaren värderas som spelarens eget spelvärde:
 
 ```
-syna    = q * l_win - (1 - q) * l_lose + försprång + svaj
+syna    = q * l_win - (1 - q) * l_lose + försprång + slumpmarginal
 skicka  = p_sant * (1 - vinstchans) * l_lose * annans_liv_vikt
         - p_falskt * vinstchans * l_win
-        + svaj
-slå     = hållvärdet för den höjning som slå-valet avser       + svaj
+        + slumpmarginal
+slå     = hållvärdet för den höjning som slå-valet avser       + slumpmarginal
 ```
 
 Fyra saker som är lätta att få fel, och som därför står uttryckligen:
 
-1. **Svajet är en egen dragning per svar, och läggs alltid till.** Varje svar
+1. **Slumpmarginalen är en egen dragning per svar, och läggs alltid till.** Varje svar
    drar sitt eget tal ur samma fördelning. Ett gemensamt tal kan bara flytta
    hela fältet uppåt eller nedåt, aldrig avgöra mellan två svar; med ett tal var
-   kan svajet lyfta ett nästan lika bra svar förbi det bästa, vilket det än är.
+   kan marginalen lyfta ett nästan lika bra svar förbi det bästa, vilket det än är.
 2. **Höjningen som `slå` värderas mot följer `bluffkliv`.** Med `minsta` värderas
    slå alltid mot den minsta lagliga höjningen, med `tärning` mot ett tärningslikt
    påstående. Det påverkar både värdet av att slå och påståendet spelaren sedan
@@ -181,7 +181,7 @@ Den står därför i `beteende:` men har ingen rad i tabellerna.
 
 Flaggan styr också slaget utan titt: den som skakar och inte tittar lägger sitt
 påstående på samma sätt, så att ett slag utan titt inte går att skilja från ett
-med. Oförutsägbarheten rör den inte alls — den styr svajet i värderingarna och
+med. Oförutsägbarheten rör den inte alls — den styr slumpmarginalen i värderingarna och
 chansen att avstå titten.
 
 De fyra `kliv`-talen är den svarandes tro, inte höjarens regel. En spelare som vet
@@ -505,9 +505,9 @@ eftersom `ingen` är standard.
    värderingen som fanns innan platsen byggdes; ett betyder att platsen syns
    fullt ut. **Alla taktikfiler står på 0**, så formeln räknar ingen plats i dag.
    Platsen finns kvar i underlaget och kan fortfarande användas i en taktikregel.
-9. Svajet dras en gång per svar (2026-11-28), inte en gång per beslut. Förut
+9. Slumpmarginalen dras en gång per svar (2026-11-28), inte en gång per beslut. Förut
    fick `syna` och `slå` samma tal och `skicka` samma tal med omvänt tecken, så
-   svajet kunde aldrig avgöra mellan just syna och slå. Storleken är oförändrad.
+   marginalen kunde aldrig avgöra mellan just syna och slå. Storleken är oförändrad.
    **Alla spelare med oförutsägbarhet över 0 spelar lite annorlunda**, så serier
    före och efter går inte att jämföra.
 10. Spelaren får avstå titten också när den slår (2026-11-28). Förut tittade den
@@ -546,6 +546,12 @@ eftersom `ingen` är standard.
     ordet för **storheten**. Skälet är att det som jämförs är ett värde, inte
     ett antal liv: liv är spelets valuta, och spelvärdet är vad ett drag är värt
     i den. En fil som skriver `svaj_i_liv` avvisas som okänd nyckel.
+
+15. `svaj` heter nu **Slumpmarginal för spelvärde** i text och gränssnitt
+    (2026-11-26). Nyckeln `svaj_i_spelvärde` och enheten `liv` är oförändrade; det
+    är ordet för storheten som byts, för att det ska gå att läsa raden i
+    taktikfliken utan att gissa. En taktikfil som skriver `svaj` avvisas som
+    okänd nyckel, som förut.
 
 ## 17. Öppna frågor
 

@@ -571,8 +571,8 @@ def test_sista_platsen_gor_passen_dyrare(framatblick):
 def test_platsen_kan_valta_ett_beslut(framatblick):
     """Påstående 61 skickas vidare i dag; sist i varvet är det inte värt det.
 
-    Svajet är avstängt, för utan det avgör slumpen: marginalen mellan "skicka"
-    och "slå" vid 61 är mindre än svajet. Den robusta delen — att platsen sänker
+    Marginalen är avstängd, för utan den avgör slumpen: gapet mellan "skicka"
+    och "slå" vid 61 är mindre än marginalen. Den robusta delen — att platsen sänker
     passets värde med en halv liv — prövas i test_sista_platsen_gor_passen_dyrare.
     """
     pol = BasePolicy(AgentParams(unpredictability=0.0, förutseende=1.0))
@@ -640,7 +640,7 @@ def test_alla_profiler_tanker_inte_pa_platsen():
         assert profil.params.förutseende == 0.0, nyckel
 
 
-# -- Svajet: ett tal per svar -------------------------------------------------
+# -- Slumpmarginalen: ett tal per svar ----------------------------------------
 
 
 class _SkriptadSlump:
@@ -682,10 +682,10 @@ def test_varje_svar_drar_sitt_eget_slumptal():
     assert delta["slå"] == pytest.approx(0.0)
 
 
-def test_svajet_kan_avgora_mellan_syna_och_sla():
-    """På 63 skiljer 0,13 liv mellan syna och slå, och svajet är som mest 0,15.
+def test_marginalen_kan_avgora_mellan_syna_och_sla():
+    """På 63 skiljer 0,13 liv mellan syna och slå, och marginalen är som mest 0,15.
 
-    Med ett gemensamt tal för alla svar står skillnaden still, och då kan svajet
+    Med ett gemensamt tal för alla svar står skillnaden still, och då kan marginalen
     aldrig avgöra just den jämförelsen. Med ett tal per svar kan slå lyftas förbi.
     """
     assert _med_slump(0.0, 0.0, 0.0).decide_response(63).action == "syna"

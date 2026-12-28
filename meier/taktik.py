@@ -606,9 +606,9 @@ MENINGAR: dict[str, tuple[str, str, str]] = {
         "Halva vid försiktighet 0,5, inget vid 1.",
     ),
     "svaj_i_spelvärde": (
-        "Svaj i spelvärde",
+        "Slumpmarginal för spelvärde",
         "liv",
-        "Spelvärdena får svaja {v} liv när oförutsägbarheten är full.",
+        "Slumpen kan rubba spelvärdena med upp till {v} liv när oförutsägbarheten är full.",
     ),
 }
 
