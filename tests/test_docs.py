@@ -690,9 +690,9 @@ def test_axel_section_tables_match_the_policy():
     # Svaren: tabellen delar in påståendena i syna / skicka / slå.
     for claim in (21, 11, 22, 33, 44, 55, 66, 65, 64, 63):
         assert axel.decide_response(claim).action == "syna", f"koden synar inte {rules.name(claim)}"
-    for claim in (62, 61, 54, 53, 52, 51, 43, 42, 41, 32):
+    for claim in (62, 61, 54, 53, 52, 51, 43, 42, 41):
         assert axel.decide_response(claim).action == "skicka", f"koden skickar inte {rules.name(claim)}"
-    for claim in (31,):
+    for claim in (32, 31):
         assert axel.decide_response(claim).action == "slå", f"koden slår inte på {rules.name(claim)}"
 
     # Slag utan att titta: alltid minsta lagliga höjning.

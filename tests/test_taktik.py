@@ -381,14 +381,16 @@ def test_tva_profiler_med_samma_spelarnamn_faller(tmp_path, monkeypatch):
         roster._bygg_roster()
 
 
-def test_synchansen_ar_samma_som_golv_och_lutning_gav():
-    """Två ändpunkter ska ge exakt den chans som golv + lutning gjorde förut."""
+def test_synrisken_ar_en_rat_linje_mellan_andpunkterna():
+    """Två ändpunkter i taktikfilen ger chansen för en motståndare, rät linje emellan."""
     pol = policy.BasePolicy(AXELS_PARAMS)
+    lägst, högst = pol.tal.synrisk_lägst, pol.tal.synrisk_högst
     for claim in rules.RANKING:
-        förväntat = 0.10 + 0.40 * policy._strength(claim)
+        förväntat = lägst + (högst - lägst) * policy._strength(claim)
         assert pol._p_called(claim) == pytest.approx(förväntat)
-    assert pol._p_called(rules.RANKING[-1]) == pytest.approx(0.10)
-    assert pol._p_called(rules.MEIER) == pytest.approx(0.50)
+    assert pol._p_called(rules.RANKING[-1]) == pytest.approx(lägst)
+    assert pol._p_called(rules.MEIER) == pytest.approx(högst)
+    assert lägst < högst, "kurvan ska luta uppåt: högre påståenden synas oftare"
 
 
 def test_synchanserna_far_inte_byta_plats(tmp_path):
@@ -415,7 +417,7 @@ def test_varje_tal_har_en_mening():
     försprång = f"{Tal().synförsprång:.2f}".replace(".", ",")
     assert rad["synförsprång"]["visas"] == f"{försprång} liv"
     assert f"{försprång} liv" in rad["synförsprång"]["mening"]
-    assert rad["synrisk_lägst"]["visas"] == "10 %"
+    assert rad["synrisk_lägst"]["visas"] == f"{round(Tal().synrisk_lägst * 100)} %"
     assert rad["annans_liv_vikt"]["visas"] == "50 %"
 
 

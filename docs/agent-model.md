@@ -523,6 +523,15 @@ som val, inte mätta:
 De prövas beteendemässigt, inte mot en mätning. Ändras spelet när de ändras är
 det en upptäckt, inte ett fel.
 
+Samma regel gäller speltaktikens egna antaganden. `synrisk_lägst` och
+`synrisk_högst` är spelarens gissning om **en** motståndare, och värdena i
+`taktiker/*.yaml` är satta som val — inget av dem är hämtat ur en spelad serie.
+Att kurvan lutar uppåt kommer ur spelets egen aritmetik: ett högre påstående är
+billigare att syna, och på det lägsta påståendet kan en rationell synare aldrig
+tjäna något. Ett platt antagande är det ärligaste "vi vet inget", men det gör
+samtidigt `slå` nästan ospelbart: att ta över bägaren lönar sig bara om ett högre
+påstående verkligen synas oftare.
+
 ### 5.2 Meier — ett dyrt påstående, inte ett påtvingat
 
 Ett Meier-påstående har en egenhet i spelets mekanik: om ingen synar går bägaren ett
@@ -583,21 +592,24 @@ offentlig och hör hemma i underlaget, till skillnad från motståndarens tärni
 
 `_p_testad` delar därför passets värde i två grenar: chansen att påståendet
 testas om det är falskt, och om det är sant. Med `svar_kvar = 1` och en motspelare
-som tittat blir den första 1 och den andra 0. Utan uppgift om platsen faller båda
-tillbaka på bordets synchans, alltså dagens värdering.
+som tittat blir den första 1 och den andra 0.
 
-Höjningen som `slå` värderas mot räknas med platsen: den som slår blir själv den
-som sätter påståendet, så en spelare mer kan syna innan bägaren är tillbaka hos
-mig, och slaget sker utan titt.
+Antalet svarare vägs in i båda grenarna och gäller alla spelare, eftersom
+`synrisk_*` är ett antagande om **en** motståndare: chansen att någon synar är
+`1 - (1 - p) ** svar_kvar`. Det är ren sannolikhet, inte en platsfråga.
 
-Hur mycket av platsen spelaren tar in är profilens `förutseende`. Noll betyder
-att spelaren inte tänker på vem som får bägaren och värderar passet som bordets
-medelvärde; ett betyder att den ser platsen fullt ut. Talet finns för att två
-spelare i samma ställning ska kunna svara olika utan att någon av dem räknar fel:
-den ene hör varningen, den andre hör den inte.
+Höjningen som `slå` värderas mot får samma `svar_kvar`, och slaget sker utan titt.
+Siffran är en underskattning: efter ett slag bär spelaren själv påståendet, och då
+kan hela bordet utom en syna, men formeln känner bara avståndet fram till den förra
+bäraren.
 
-Alla taktikfiler står på 0 i dag. Formeln räknar alltså ingen plats just nu, och
-passet värderas som före 2026-11-28. Platsen finns kvar i underlaget, så en
+Vad spelaren tar in av **titten** är profilens `förutseende`. Noll betyder att
+spelaren räknar med antalet men inte med vad den sista spelaren vet; ett betyder
+att den hör varningen fullt ut. Talet finns för att två spelare i samma ställning
+ska kunna svara olika utan att någon av dem räknar fel.
+
+Alla taktikfiler står på 0 i dag. Titten syns alltså inte i värderingen just nu,
+medan antalet svarare alltid gör det. Platsen finns kvar i underlaget, så en
 taktikregel kan fortfarande använda den, och en taktik som sätter talet över 0
 slår på räkningen igen.
 

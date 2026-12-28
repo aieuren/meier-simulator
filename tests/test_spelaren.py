@@ -180,10 +180,10 @@ def test_vardet_av_annans_liv_flyttar_troskeln():
 
 
 def test_slumpmarginalen_ger_fordelningen_i_tabellen():
-    """Slumpmarginalen avgör bara när två svar är nästan lika bra — som vid 63."""
+    """Slumpmarginalen avgör bara när två svar är nästan lika bra — som vid 62."""
     rader = _tabell("### Beteende-attribut: Slumpmarginal för spelvärde")
 
-    def fördelning(oförutsägbarhet: float, claim: int = 63) -> dict[str, int]:
+    def fördelning(oförutsägbarhet: float, claim: int = 62) -> dict[str, int]:
         p = _policy(unpredictability=oförutsägbarhet, svaj_i_spelvärde=0.3)
         drag = Counter(p.decide_response(claim).action for _ in range(20000))
         ut = {namn: round(100 * drag[namn] / 20000) for namn in ("syna", "skicka", "slå")}
@@ -312,11 +312,11 @@ def test_fortseendetabellen_visar_platsen_sist_i_varvet():
     for förutseende, värde, svar in rader:
         p = _policy(förutseende=_andel(förutseende))
         q = p.belief(62)
-        beräknat = p._hold_value(62, q, svar_kvar=0, tittade=True)
+        beräknat = p._hold_value(62, q, svar_kvar=1, tittade=True)
         assert round(beräknat, 2) == _tal(värde), (
             f"förutseende {förutseende}: skicka är värt {beräknat:.2f}"
         )
-        beslut = p.decide_response(62, svar_kvar=0, tittade=True)
+        beslut = p.decide_response(62, svar_kvar=1, tittade=True)
         assert beslut.action == _svar(svar), (
             f"förutseende {förutseende}: koden väljer {beslut.action}"
         )

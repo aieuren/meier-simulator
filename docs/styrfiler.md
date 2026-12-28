@@ -90,8 +90,8 @@ Vad ett tal betyder, vad det påverkar och hur det rör siffrorna står i
 
 | Tal | Block | Enhet | I dag | Koden | Rimligt |
 |---|---|---|---:|---|---|
-| `synrisk_lägst` | antagande | andel | 0,10 | 0–1, högst `synrisk_högst` | 0,02–0,30 |
-| `synrisk_högst` | antagande | andel | 0,50 | 0–1, minst `synrisk_lägst` | 0,30–0,80 |
+| `synrisk_lägst` | antagande | andel | 0,05 | 0–1, högst `synrisk_högst` | 0–0,30 |
+| `synrisk_högst` | antagande | andel | 0,45 | 0–1, minst `synrisk_lägst` | 0,10–0,80 |
 | `bluff_oppning` | antagande | andel | 0,0 | 0–1 | 0–0,5 |
 | `kliv_ett` | antagande | andel | 0,0 | 0–1 | 0,5–0,95 |
 | `kliv_mellan` | antagande | andel | 0,0 | 0–1 | 0–0,3 |
@@ -111,7 +111,7 @@ ligger i olika block: kurvan är ett antagande om bordet, vikten ett beteende. �
 **Koden** är den spärr som finns i dag. **Rimligt** är en ledtråd för den som
 skriver en taktik, inte en spärr: taken följer av hur stora väntevärdena är och
 flyttar upp när `annans_liv_vikt` höjs. Koden avvisar bara det som är meningslöst
-i sig: negativa tal, andelar över 1, omkastade synchanser och en motståndares liv
+i sig: negativa tal, andelar över 1, omkastade riskvärden och en motståndares liv
 som väger noll.
 
 ## 5. Formeln, som koden äger
@@ -123,11 +123,11 @@ påståendets plats i ordningen (Meier = 1,0, lägst = 0,0).
 ```
 försprång = synförsprång * (1 - försiktighet)   # hela talet vid 0, inget vid 1
 q        = statistik * nivå + (1 - statistik) * tärningarna   # utan bedömning: q = tärningarna
-synchans = synrisk_lägst + (synrisk_högst - synrisk_lägst) * styrka(påståendet)
-andra    = (1 - synchans) ** (svar_kvar - 1)      # alla utom den som satte påståendet
-p_falskt, p_sant = (1, 1 - andra)                 # om den spelaren tittade
-                   (1 - (1 - synchans) * andra)   # annars, båda grenarna
-p_*      = synchans + förutseende * (p_* - synchans)  # profilens tal: 0 = platsen syns inte, 1 = fullt ut
+p_motst  = synrisk_lägst + (synrisk_högst - synrisk_lägst) * styrka(påståendet)  # en motståndare
+ring     = 1 - (1 - p_motst) ** svar_kvar         # chansen att någon av dem som kan svara synar
+sista    = (1, 1 - (1 - p_motst) ** (svar_kvar - 1))  # om den som satte påståendet tittade
+           (ring, ring)                               # annars, båda grenarna
+p_*      = ring + förutseende * (sista - ring)    # 0 = titten syns inte, 1 = fullt ut
 svaj     = likformig(-1, 1) * oförutsägbarhet * svaj_i_spelvärde   # en dragning per svar
 ```
 
@@ -159,14 +159,17 @@ Fyra saker som är lätta att få fel, och som därför står uttryckligen:
    taktikens tal gånger profilens, inte profilen ensam. Påståendet läggs sedan
    som `bluffkliv` säger. Den som öppnar en omgång har redan sett tärningarna
    och väljer inget.
-4. **Platsen delar `skicka` i två grenar, och `förutseende` avgör hur mycket av
-   den spelaren tar in.** Den som satte påståendet sitter kvar
-   i varvet och får bägaren tillbaka, och om den tittade vet den om påståendet
-   håller: då synar den ett falskt påstående alltid och höjer över ett sant. Ett
-   pass från sista platsen är därför ett vad, inte en gratis väg ut. Utan uppgift
-   om platsen gäller `synchans` för båda grenarna, precis som förut. Höjningen
-   som `slå` värderas mot räknas också med platsen: den som slår blir själv den som
-   sätter påståendet, alltså en spelare mer som kan syna, och slaget sker utan titt.
+4. **Antalet som kan svara räknas alltid in, och `förutseende` avgör hur mycket
+   av titten spelaren tar in.** `synrisk_*` gäller en motståndare, så chansen att
+   *någon* synar är `1 - (1 - p) ** svar_kvar`. Det är ren sannolikhet och gäller
+   alla spelare. `förutseende` styr det som inte är sannolikhet: att den som satte
+   påståendet sitter kvar i varvet och, om den tittade, synar ett falskt påstående
+   alltid och höjer över ett sant. Ett pass från sista platsen är därför ett vad,
+   inte en gratis väg ut, i den mån spelaren hör varningen. Höjningen som `slå`
+   värderas mot får samma tal, och slaget sker utan titt. Där är siffran en
+   underskattning: efter ett slag är det spelaren själv som bär påståendet, och då
+   kan hela bordet utom en syna — men formeln känner bara avståndet fram till den
+   förra bäraren, inte bordets storlek.
 
 ### Flaggan `bluffkliv`
 
@@ -335,7 +338,7 @@ profil:
 
 | Förmåga | Enhet | I dag | Vad den betyder |
 |---|---|---|---|
-| `förutseende` | andel | 0,0 | Hur mycket av platsen som vägs in i passet: att den som sitter efter kan veta om påståendet håller. 0 = bara bordets synchans. Hela spannet är meningsfullt |
+| `förutseende` | andel | 0,0 | Hur mycket av titten som vägs in i passet: att den som sitter efter kan veta om påståendet håller. 0 = antalet svarare räknas, men inte titten. Hela spannet är meningsfullt |
 | `minne` | antal | hela serien | Hur många avslöjade påståenden bakåt motståndarbilden läses |
 
 `minne` är ett antal och inte en andel, för andelen skulle kräva en definition av
@@ -552,6 +555,16 @@ eftersom `ingen` är standard.
     är ordet för storheten som byts, för att det ska gå att läsa raden i
     taktikfliken utan att gissa. En taktikfil som skriver `svaj` avvisas som
     okänd nyckel, som förut.
+
+16. `synrisk_*` gäller en motståndare, och antalet svarare räknas alltid in
+    (2026-11-26). Förut lästes talet som bordets chans, och antalet spelare nådde
+    formeln bara genom `förutseende`. Nu är chansen att någon synar
+    `1 - (1 - p) ** svar_kvar` för alla spelare, och `förutseende` styr bara om
+    spelaren tar in att den sista kan ha tittat. Talens värden är samtidigt satta
+    om till deklarerade antaganden i stället för siffror hämtade ur tidigare
+    matcher: standard 0,05/0,45 och de sex andra taktikerna kring det.
+    **Spelet ändras**, mest vid bord med fler än tre spelare, så serier före och
+    efter går inte att jämföra. Axel svarar nu `slå` även på 32.
 
 ## 17. Öppna frågor
 
