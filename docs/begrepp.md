@@ -75,6 +75,7 @@ här står bara termen och en rad om vad den är.
 | Simulering (`simulering`) | En serie matcher med ny dragning av slumpspelarnas profiler. |
 | Skicka vidare | Att ta över påståendet utan att höja. |
 | Slump (`jitter`) | Oförutsägbarheten som kan flytta en värdering; loggen säger att slumpen avgjorde. |
+| Slumpmarginal för spelvärde (`svaj_i_spelvärde`) | Hur mycket slumpen som mest får rubba spelvärdet, mätt i liv. |
 | Slå | Att skaka en ny bägare. |
 | Spelarnamn (`spelarnamn`) | Spelarens namn i profilfilen. Filnamnet är nyckeln, namnet är det som syns. |
 | Speltaktik (`tactic`) | Hur spelaren väljer drag: formeln bor i koden, talen och reglerna i taktikfilen. |

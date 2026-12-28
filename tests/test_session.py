@@ -1212,7 +1212,7 @@ def test_chance_is_named_when_it_decided():
 
 
 def test_chance_names_the_gap_it_bridged():
-    # Svajet dras per svar och kan lyfta vilket svar som helst, även syna över
+    # Marginalen dras per svar och kan lyfta vilket svar som helst, även syna över
     # slå. Raden ska då inte kalla ett gap på 0,13 för jämnt.
     _, internal = describe_entry(
         _entry(
