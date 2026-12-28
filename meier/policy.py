@@ -69,9 +69,9 @@ def lives_lost(claim: int, shown: int) -> int:
 def _strength(value: int) -> float:
     """Hur högt ett värde är i rangordningen, 0 (31) till 1 (Meier).
 
-    Proxy för hur attraktivt ett påstående är att syna: ju högre påstående, desto billigare
-    är synen och desto oftare syns den (empiriskt: Meier 46 %, 66 46 %, låga påståenden
-    aldrig).
+    Proxy för hur attraktivt ett påstående är att syna: ju högre påstående, desto
+    billigare är synen, eftersom synaren vinner oftare och Meier kostar två liv. Det
+    är spelets egen ordning, inte en mätning av tidigare matcher.
     """
     return 1.0 - rules.rank(value) / (len(rules.RANKING) - 1)
 
@@ -439,8 +439,8 @@ class BasePolicy:
 
         ``svar_kvar`` och ``tittade`` är platsen: hur många som kan svara innan
         bägaren går tillbaka till den som satte påståendet, och om den spelaren
-        tittade. Utan dem värderas passen som bordets medelvärde — det är vad
-        spelaren vet när den inte ser sin plats.
+        tittade. Utan ``svar_kvar`` räknas antagandet för en enda motståndare — det
+        är vad spelaren vet när den inte ser sin plats.
         """
         odds = CALL_ODDS[claim]
         q = self.belief(claim, opponent_q, situation, kliv=kliv)
@@ -536,29 +536,35 @@ class BasePolicy:
     ) -> tuple[float, float]:
         """Hur ofta påståendet blir synat, om det är falskt respektive sant.
 
-        Varje spelare som sitter kvar före den som satte påståendet kan syna med
-        bordets synchans för påståendet. Den som satte påståendet är annorlunda:
-        tittade den synar den ett falskt påstående alltid, och ett sant aldrig —
-        den höjer i stället.
+        Chansen att *någon* synar är antagandet för en motståndare räknat över dem
+        som kan svara: med ``k`` svarare blir det ``1 - (1 - p)**k``. Antalet spelare
+        vägs alltid in; det är ren sannolikhet, inte en platsfråga. Utan ``svar_kvar``
+        finns ingen ring att räkna på, och då gäller antagandet för en enda motståndare.
 
-        Utan ``svar_kvar`` finns ingen plats att räkna på, och då gäller bordets
-        synchans för båda grenarna.
-
-        ``förutseende`` avgör hur mycket av platsen spelaren tar in. Noll ger
-        bordets synchans för båda grenarna — spelaren tänker inte på vem som får
-        bägaren. Ett ger platsen fullt ut. Däremellan hörs varningen svagare.
+        ``förutseende`` styr det som **inte** är ren sannolikhet: att den som satte
+        påståendet sitter kvar i varvet och, om den tittade, synar ett falskt
+        påstående alltid och höjer över ett sant. Noll betyder att spelaren räknar
+        med antalet men inte med vad den sista spelaren vet; ett betyder att den
+        hör varningen fullt ut.
         """
         p = self._p_called(claim)
         if svar_kvar is None:
-            return p, p
-        andra = (1.0 - p) ** max(0, int(svar_kvar) - 1)
-        if tittade:
-            falskt, sant = 1.0, 1.0 - andra
+            ring_falskt = ring_sant = p
+            sista_falskt = sista_sant = p
         else:
-            gemensam = 1.0 - (1.0 - p) * andra
-            falskt = sant = gemensam
+            kvar = max(0, int(svar_kvar))
+            gemensam = 1.0 - (1.0 - p) ** kvar
+            ring_falskt = ring_sant = gemensam
+            if tittade:
+                andra = (1.0 - p) ** max(0, kvar - 1)
+                sista_falskt, sista_sant = 1.0, 1.0 - andra
+            else:
+                sista_falskt = sista_sant = gemensam
         vikt = self.params.förutseende
-        return p + vikt * (falskt - p), p + vikt * (sant - p)
+        return (
+            ring_falskt + vikt * (sista_falskt - ring_falskt),
+            ring_sant + vikt * (sista_sant - ring_sant),
+        )
 
     # -- Beslut 2: slå (ser tärningarna, om spelaren inte väljer bort det) ----
     def decide_raise(self, claim: int) -> Decision:
@@ -681,13 +687,20 @@ class BasePolicy:
         )[0]
 
     def _p_called(self, claim: int) -> float:
-        """Uppskattad sannolikhet att ett påstående blir synat.
+        """Speltaktikens antagande: så ofta synar **en** motståndare påståendet.
 
-        Fryst heuristik, kalibrerad mot empirin: högre påståenden synas oftare eftersom
-        de är billigare att syna (synaren vinner oftare). Talen är två ändpunkter —
-        chansen för det lägsta påståendet och för Meier — och däremellan vägs de
-        linjärt. Låga påståenden synas sällan men aldrig *aldrig*; utan ett golv ser
-        ett lågt påstående ut att vara gratis att bära, och agenten underskattar risken.
+        Det är spelarens **antagande** om bordet, inte en mätning av tidigare
+        matcher. Talen i taktikfilen är två ändpunkter — det lägsta påståendet och
+        Meier — och däremellan vägs de linjärt, på samma sätt som klivkurvan.
+
+        Att kurvan lutar uppåt följer av spelet självt: ett högre påstående är
+        billigare att syna, för synaren vinner oftare och Meier kostar två liv. Ett
+        lågt påstående kan en rationell synare aldrig tjäna på — synen kräver en
+        bluffchans över 1,0 — så golvet ligger nära noll. Toppen säger hur
+        misstänkt bordet antas vara.
+
+        Antalet som kan svara vägs in i :meth:`_p_testad`. Ett tal här gäller alltså
+        en spelare, inte hela bordet, och betyder samma sak vid två som vid åtta.
         """
         lägst = self.tal.synrisk_lägst
         return lägst + (self.tal.synrisk_högst - lägst) * _strength(claim)

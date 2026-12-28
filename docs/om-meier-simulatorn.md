@@ -533,8 +533,8 @@ väger han tre svar mot varandra och tar det som har högst spelvärde:
 | Påståendet han får | Han gör |
 |---|---|
 | 21, 11, 22, 33, 44, 55, 66, 65, 64, 63 | **syna** |
-| 62, 61, 54, 53, 52, 51, 43, 42, 41, 32 | **skicka vidare** |
-| 31 | **slå** |
+| 62, 61, 54, 53, 52, 51, 43, 42, 41 | **skicka vidare** |
+| 32, 31 | **slå** |
 
 Han synar helst de **höga** påståendena, för nästan varje slag ligger under
 dem.
@@ -626,10 +626,11 @@ noll; med 0,2 tar han ibland ett annat, nästan lika bra drag.
    syna.** Där ligger tärningarna under påståendet oftare än inte, och då är
    synen värd priset. Undantaget är omgångens första påstående: där skickar du
    vidare, för du ljuger inte själv när du inte måste.
-3. **Får du 62, 61, 54, 53, 52, 51, 43, 42, 41 eller 32, skicka vidare.** Där
+3. **Får du 62, 61, 54, 53, 52, 51, 43, 42 eller 41, skicka vidare.** Där
    håller påståendet oftast, och en syn är bara en kostnad.
-4. **Får du 31, slå.** En syn kan aldrig gå hem på 31, för tärningarna når
-   alltid dit.
+4. **Får du 31 eller 32, slå.** En syn går nästan aldrig hem där: tärningarna
+   når 31 alltid och 32 i 95 fall av 100, så den som bär påståendet har oftast
+   rätt. Då är det bättre att ta över bägaren.
 5. **Bluffade du? Då var du tvingad.** Den som måste höja över ett påstående som
    tärningarna inte täcker har inget val. Höj då bara ett steg, aldrig mer.
 6. **Får du bägaren tillbaka och vet att du bluffade: syna.** Då betalar den som

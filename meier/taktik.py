@@ -129,8 +129,8 @@ class Tal:
     """
 
     synförsprång: float = 0.26
-    synrisk_lägst: float = 0.10
-    synrisk_högst: float = 0.50
+    synrisk_lägst: float = 0.05
+    synrisk_högst: float = 0.45
     svaj_i_spelvärde: float = 0.15
     avstå_titt_andel: float = 0.5
     annans_liv_vikt: float = 0.5
@@ -555,12 +555,12 @@ MENINGAR: dict[str, tuple[str, str, str]] = {
     "synrisk_lägst": (
         "Synrisk, lägst",
         "andel",
-        "Spelaren räknar med att det lägsta påståendet blir synat i {p} % av fallen.",
+        "Spelaren räknar med att en motståndare synar det lägsta påståendet i {p} % av fallen.",
     ),
     "synrisk_högst": (
         "Synrisk, högst",
         "andel",
-        "Spelaren räknar med att Meier blir synat i {p} % av fallen.",
+        "Spelaren räknar med att en motståndare synar Meier i {p} % av fallen.",
     ),
     "avstå_titt_andel": (
         "Avstå titt, andel",

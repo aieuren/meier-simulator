@@ -718,14 +718,21 @@ def test_slaget_varderas_med_platsen():
         return next(o["base"] for o in beslut.options if o["action"] == "slå")
 
     blind = BasePolicy(AgentParams(förutseende=0.0, unpredictability=0.0))
-    assert slåväg(blind, svar_kvar=3) == slåväg(blind), (
-        "utan förutseende ska platsen inte nå formeln"
+    # Antalet som kan svara är ren sannolikhet och räknas alltid in.
+    assert slåväg(blind, svar_kvar=3) < slåväg(blind), (
+        "fler som kan svara ska göra slaget mindre värt, även utan förutseende"
+    )
+    # Men vad den sista spelaren vet hör till förutseendet.
+    assert slåväg(blind, svar_kvar=3, tittade=True) == slåväg(blind, svar_kvar=3), (
+        "utan förutseende ska titten inte flytta värdet"
     )
 
     vaket = BasePolicy(AgentParams(förutseende=1.0, unpredictability=0.0))
-    assert slåväg(vaket, svar_kvar=3) < slåväg(vaket), (
-        "en spelare som ser att fler kan syna ska värdera slaget lägre"
+    q = vaket.belief(63)
+    tittat = vaket._hold_value(63, q, svar_kvar=3, tittade=True)
+    otittat = vaket._hold_value(63, q, svar_kvar=3, tittade=False)
+    assert tittat < otittat, (
+        "en spelare som hör varningen värderar bärandet lägre när den sista spelaren tittat"
     )
-    assert slåväg(vaket, svar_kvar=1) == slåväg(vaket), (
-        "sist i varvet är det bara den förra bäraren som kan svara, alltså bordets synchans"
-    )
+    # Ett slag sker utan titt, så det egna påståendet värderas alltid som otittat.
+    assert slåväg(vaket, svar_kvar=3, tittade=True) == slåväg(vaket, svar_kvar=3)

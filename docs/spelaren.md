@@ -44,7 +44,7 @@ Skalan bygger på liv, eftersom det är liv som avgör en match. Att förlora et
 - 6 gånger har spelaren alltså fel, och förlorar själv ett liv: 6 × −1 = −6.
 - Tillsammans −4 på 10 gånger. Spelvärdet är **−0,4**.
 
-**Skicka vidare:** Nu är det spelaren som står för samma påstående, men det händer bara något om någon synar. Säg att spelaren bedömer att påståendet synas 5 gånger av 10.
+**Skicka vidare:** Nu är det spelaren som står för samma påstående, men det händer bara något om någon synar. Säg att spelaren bedömer att någon synar påståendet 5 gånger av 10.
 
 - 3 av de 5 är påståendet sant, säger vi, och den som synade förlorar ett liv: 3 × 0,5 = +1,5.
 - 2 av de 5 är det falskt, och spelaren förlorar själv ett liv: 2 × −1 = −2.
@@ -160,15 +160,15 @@ Sådant hen alltid gör i vissa lägen, utan att räkna.
 
 **Varför den finns:** Den som skickar vidare tar över ansvaret för påståendet. Hur farligt det är beror på vilka som får bägaren sedan. Farligast är att sitta sist i varvet, för då går bägaren tillbaka till den som sa påståendet. Har den spelaren tittat vet hen om det är sant, och synar om det är falskt. Vissa spelare tänker på det, andra inte.
 
-**Vad den påverkar:** Värdet av att skicka vidare och av att slå, men inte av att syna. Med 0 är det värt lika mycket var man än sitter. Ju högre förutseende, desto mer räknar spelaren med vilka som sitter efter och desto mer sällan skickar hen vidare när det är farligt.
+**Vad den påverkar:** Värdet av att skicka vidare och av att slå, men inte av att syna. Med 0 räknar spelaren med hur många som kan svara, men inte med vad den som satte påståendet vet. Ju högre förutseende, desto mer räknar spelaren med att bägaren går tillbaka till en som kan ha tittat, och desto mer sällan skickar hen vidare när det är farligt.
 
 **Exempel:** Tre spelare sitter sist i varvet när påståendet är 62, och den som sa det har tittat. De har i övrigt samma tal.
 
 | Förutseende | Skicka vidare är värt (liv) | Spelaren |
 | --: | --: | --- |
-| 0 | −0,09 | skickar vidare |
-| 0,25 | −0,20 | synar |
-| 0,5 | −0,31 | synar |
+| 0 | −0,07 | skickar vidare |
+| 0,25 | −0,19 | synar |
+| 0,5 | −0,30 | synar |
 
 ### Profil-värde: minne
 
@@ -189,18 +189,20 @@ Sådant hen alltid gör i vissa lägen, utan att räkna.
 
 ### Antaganden: synrisk_lägst och synrisk_högst
 
-**Betydelse:** Hur ofta spelaren räknar med att ett påstående blir synat. synrisk_lägst gäller det lägsta påståendet, 31, och synrisk_högst gäller Meier. Däremellan stiger risken jämnt. Anges från 0 till 1, så 0,3 betyder ungefär 3 gånger av 10.
+**Betydelse:** Hur ofta spelaren räknar med att **en motståndare** synar påståendet. synrisk_lägst gäller det lägsta påståendet, 31, och synrisk_högst gäller Meier. Däremellan stiger risken jämnt. Anges från 0 till 1, så 0,3 betyder ungefär 3 gånger av 10.
 
-**Varför de finns:** Den som skickar vidare eller slår får stå för ett påstående, men förlorar bara liv om någon synar. Spelaren måste därför gissa hur stor risken är. Höga påståenden synas oftare än låga, och därför behövs två tal.
+Talet gäller alltså en spelare, inte hela bordet, och betyder samma sak vid två som vid åtta. Hur farligt påståendet är beror sedan på hur många som kan svara: med tre svarare blir risken att någon synar `1 − (1 − p)³`, alltså klart högre än p. Det är ren sannolikhet, inte ett antagande.
+
+**Varför de finns:** Den som skickar vidare eller slår får stå för ett påstående, men förlorar bara liv om någon synar. Spelaren måste därför gissa hur stor risken är. Höga påståenden synas oftare än låga, eftersom de är billigare att syna, och därför behövs två tal. Talen är spelarens antagande om bordet — inte en mätning av tidigare matcher.
 
 **Vad de påverkar:** Värdet av att skicka vidare och av att slå, men inte värdet av att syna. Ju större risk spelaren räknar med, desto farligare blir det att stå för ett högt påstående, och desto hellre synar hen själv. För låga påståenden är det tvärtom: de är oftast sanna, så där är det bra att bli synad.
 
-**Exempel:** Två spelare har synrisk_lägst=0,1 och i övrigt samma tal. Påståendet är 62.
+**Exempel:** Två spelare har samma tal utom synrisk_högst: 0,45 och 0,65. Påståendet är 62.
 
 | synrisk_högst | Skicka vidare är värt (liv) | Syna är värt (liv) | Spelaren |
 | --: | --: | --: | --- |
-| 0,3 | −0,06 | −0,09 | skickar vidare |
-| 0,8 | −0,13 | −0,09 | synar |
+| 0,45 | −0,07 | −0,09 | skickar vidare |
+| 0,65 | −0,10 | −0,09 | synar |
 
 ### Antagande: bluff_oppning
 
@@ -214,9 +216,9 @@ Sådant hen alltid gör i vissa lägen, utan att räkna.
 
 | bluff_oppning | Skicka vidare är värt (liv) | Syna är värt (liv) | Spelaren |
 | --: | --: | --: | --- |
-| 0 | 0,22 | −1,02 | skickar vidare |
-| 0,3 | 0,04 | −0,52 | skickar vidare |
-| 0,7 | −0,20 | 0,14 | synar |
+| 0 | 0,19 | −1,02 | skickar vidare |
+| 0,3 | 0,03 | −0,52 | skickar vidare |
+| 0,7 | −0,17 | 0,14 | synar |
 
 ### Beteende-attribut: Värdet av annans liv
 
@@ -240,9 +242,9 @@ Sådant hen alltid gör i vissa lägen, utan att räkna.
 
 | Försiktighet | Försprånget blir | Synar höjningar från |
 | --: | --: | --: |
-| 0,2 | 0,24 | 61 |
-| 0,5 | 0,15 | 62 |
-| 0,8 | 0,06 | 63 |
+| 0,2 | 0,24 | 62 |
+| 0,5 | 0,15 | 63 |
+| 0,9 | 0,03 | 64 |
 
 Helt utan försprång skulle de syna först från 64.
 
@@ -254,13 +256,13 @@ Helt utan försprång skulle de syna först från 64.
 
 **Vad den påverkar:** Varje gång spelaren ska svara på ett påstående rubbas värdena lite av slumpen innan hen väljer. Hur mycket beror på oförutsägbarheten i profilen: en helt förutsägbar spelare får ingen marginal, en helt oförutsägbar får hela. När två svar är nästan lika bra kan marginalen avgöra. När ett svar är klart bäst ändrar det sällan något.
 
-**Exempel:** Tre spelare har en slumpmarginal på 0,3 och i övrigt samma tal, men olika oförutsägbarhet. Någon har höjt till 63, där inget svar är klart bäst.
+**Exempel:** Tre spelare har en slumpmarginal på 0,3 och i övrigt samma tal, men olika oförutsägbarhet. Någon har höjt till 62, där inget svar är klart bäst: synen är värd −0,09 liv med försprånget inräknat, och att skicka vidare −0,07. Skillnaden är två hundradelar, alltså långt mindre än marginalen.
 
 | Oförutsägbarhet | Synar | Skickar vidare | Slår |
 | --: | --: | --: | --: |
-| 0 | alltid | aldrig | aldrig |
-| 0,2 | 97 % | 3 % | aldrig |
-| 0,5 | 68 % | 22 % | 10 % |
+| 0 | aldrig | alltid | aldrig |
+| 0,2 | 25 % | 52 % | 23 % |
+| 0,5 | 31 % | 40 % | 29 % |
 
 Vid 66 är synen klart bäst, och då synar alla tre varje gång.
 
