@@ -328,6 +328,7 @@ def list_roles() -> dict:
                 "key": p.key,
                 "name": p.name,
                 "description": p.description,
+                "profil": p.profile_key,
                 "uses_llm": p.uses_llm,
                 "slump": p.slump,
                 "active": p.key in active,

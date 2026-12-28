@@ -20,18 +20,22 @@ uttrycksspråk för en enda formel kostar mer än det ger, och det kan växa til
 programspråk som vi sedan måste underhålla. När en andra formel behövs är det
 dags att ta frågan igen.
 
-## 2. Tre sorters filer
+## 2. Fyra sorters filer
 
 | Fil | Svarar på | Exempel |
 |---|---|---|
-| Profil | Vem spelaren är: namn, beskrivning, parametrar, taktik | `profiler/axel.yaml` |
-| Speltaktik | Vilka tal som styr, och taktikreglerna | `taktiker/default.yaml` |
+| Spelare | Vem som sitter vid bordet: namn, beskrivning, och pekare till profil och speltaktik | `spelare/axel.yaml` |
+| Profil | Vilka tal spelaren har | `profiler/grund.yaml` |
+| Speltaktik | Vilka taktikens tal som styr, och taktikreglerna | `taktiker/default.yaml` |
 | Prompt | Hur en LLM-spelare talar (bara LLM) | `prompts/profiler/cecilia.md` |
 
-Profil och speltaktik byts bara mellan serier, aldrig under en match eller en
-pågående serie. Taktikens namn säger vad den gör (`default` är bastaktiken som
-nya taktiker jämförs mot), inte vem som använder
-den.
+Spelarfilen pekar på de andra två, och pekarna är fria: två spelare kan dela
+profil, och samma speltaktik kan spelas med olika tal. Profilen innehåller
+därför ingen speltaktik.
+
+Alla tre byts bara mellan serier, aldrig under en match eller en pågående serie.
+Taktikens namn säger vad den gör (`default` är bastaktiken som nya taktiker
+jämförs mot), inte vem som använder den.
 
 ## 3. Taktikfilen
 
@@ -281,53 +285,80 @@ Båda namnen är 0 utanför svarsbesluten, där det inte finns någon plats att 
 om. De ger heller ingen frihet att slå: över Meier finns inget att höja, så en
 regel med `gör: slå` måste binda påståendet även här.
 
-## 7. Profilfilen
+## 7. Profilfilen och spelarfilen
+
+En **profil** är en talkropp: fyra parametrar och två valfria förmågor. En
+**spelare** är ett namn, en beskrivning och två pekare — en till profilen och en
+till speltaktiken. Profilfilen vet därför ingenting om speltaktik, och
+spelarfilen ingenting om talen.
+
+### Profilfilen
+
+```yaml
+namn: Grundprofilen
+beskrivning: >
+  Baslinjen: allt på mitten utom oförutsägbarheten, och ingen vikt på
+  motståndarbilden.
+
+talen:
+  försiktighet:          0.5   # hur dyrt det känns att förlora ett liv
+  statistiktilltro:      0.5   # hur mycket jag litar på tärningarna framför bordet
+  oförutsägbarhet:       0.2   # hur ofta jag gör något annat än det bästa draget
+  motståndarprofilering: 0.0   # hur mycket jag väger in vad jag lärt mig om de andra
+```
+
+Några av profilerna, i ordningen försiktighet, statistiktilltro,
+oförutsägbarhet och motståndarprofilering: `grund` `(0,5, 0,5, 0,2, 0)`,
+`försiktig` `(0,8, 0,5, 0,2, 0,5)`, `bordsläsare` `(0,5, 0,2, 0,2, 0,8)`,
+`oförutsägbar` `(0,5, 0,5, 0,8, 0,5)`. De övriga har egna skäl till sina tal och
+står i `profiler/`.
+
+Reglerna för filen:
+
+- **Filnamnet är identiteten.** `profiler/grund.yaml` är profilen `grund`;
+  spelarna pekar på nyckeln, och filen behöver ingen egen nyckel i koden.
+- `namn` krävs. Det syns i gränssnittet och i loggen, men inte i spelet:
+  modellen ser aldrig en annan spelares profilnamn.
+- `talen:` är ett block med profilens fyra andelar, och alla fyra måste finnas.
+  Ett block som finns ska vara komplett; det finns ingen ärvd standard.
+- Namnen inuti blocket är en sluten mängd. Andelarna ligger mellan 0 och 1,
+  `minne` anges i antal, och `true` avvisas som tal.
+- `speltaktik` får inte stå här. Taktiken är ett val, och valet hör till
+  spelarfilen; en profilfil som skriver `speltaktik` avvisas som okänd nyckel.
+
+### Spelarfilen
 
 ```yaml
 spelarnamn: Axel
 beskrivning: >
   Grundtaktiken. Regelstyrd utan LLM, bedömer men använder inte bilden.
-
-profil:
-  försiktighet:          0.5   # hur dyrt det känns att förlora ett liv
-  statistiktilltro:      0.5   # hur mycket jag litar på tärningarna framför bordet
-  oförutsägbarhet:       0.2   # hur ofta jag gör något annat än det bästa draget
-  motståndarprofilering: 0.0   # hur mycket jag väger in vad jag lärt mig om de andra
-
+profil: grund
 speltaktik: default
 ```
 
-Några av profilerna, i ordningen försiktighet, statistiktilltro,
-oförutsägbarhet och motståndarprofilering: Axel och Berit `(0,5, 0,5, 0,2, 0)`,
-Cecilia `(0,8, 0,5, 0,2, 0,5)`, David `(0,5, 0,2, 0,2, 0,8)`, Elsa
-`(0,5, 0,5, 0,8, 0,5)`. De övriga har egna skäl till sina tal och står i
-`profiler/`.
-
-Filen äger namn, beskrivning, parametrar och taktikval. **Valet av LLM hör inte
-hit** — det görs per serie, som `decide_with_llm` i `docs/agent-model.md`.
-
 Reglerna för filen:
 
-- **Filnamnet är identiteten.** `profiler/axel.yaml` är spelaren `axel`;
+- **Filnamnet är identiteten.** `spelare/axel.yaml` är spelaren `axel`;
   registret bygger sökvägen ur nyckeln och filen behöver ingen egen nyckel.
 - `spelarnamn` krävs, och namnen måste vara unika i registret. Det är det som
-  avslöjar en fil som kopierats till fel namn.
-- `profil:` är ett block med profilens sex värden, och de fyra andelarna måste
-  finnas alla fyra. Ett block som finns ska vara komplett; det finns ingen ärvd
-  standard.
-- Namnen inuti blocket är en sluten mängd. Andelarna ligger mellan 0 och 1,
-  `minne` anges i antal, och `true` avvisas som tal.
-- `speltaktik` står utanför blocket, för det är ett val och inte ett tal.
-  Utelämnas det blir det `default`.
+  avslöjar en fil som kopierats till fel namn. En **delad** profil är däremot
+  ett giltigt val, så bara namnen prövas.
+- `profil` krävs och är nyckeln till en fil i `profiler/`, utan `.yaml`.
+  `speltaktik` är nyckeln till en fil i `taktiker/` på samma sätt, och utelämnad
+  blir den `default`.
+- Pekarna prövas när registret byggs, och felet namnger spelarfilen: en pekare
+  till en profil som inte finns säger vilken spelare som pekade.
+- **Valet av LLM hör inte hit** — det görs per serie, som `decide_with_llm` i
+  `docs/agent-model.md`.
 
 ### Förutseendet och minnet
 
 Två av de sex värdena är inte andelar: den som minns kort och den som tänker ett
-steg längre tar det med sig vilken speltaktik hen än spelar. De står i samma
-block som de fyra andelarna, men är valfria.
+steg längre tar det med sig vilken speltaktik hen än spelar. De står i
+profilens block tillsammans med de fyra andelarna, men är valfria.
 
 ```yaml
-profil:
+talen:
   försiktighet:          0.5
   statistiktilltro:      0.5
   oförutsägbarhet:       0.2
@@ -360,8 +391,9 @@ profil efter fler får den allt som finns sparat. Noll och negativa tal avvisas:
 en bild utan minne är inte samma sak som ingen bild. Båda är valfria;
 utan dem gäller `förutseende` 0 och hela serien i minnet.
 
-Filen bytte form 2026-12-21. Dessförinnan stod `profil: axel` och `namn: Axel`
-som nycklar på toppnivå, och de fyra talen låg bredvid dem utan block.
+Filen har bytt form två gånger. 2026-12-21 flyttade de fyra talen in under
+`profil:`, och 2026-11-26 delades filen: talen blev en egen profilfil och
+spelaren fick två pekare i stället.
 
 `statistiktilltro` gör ingenting när `motståndarprofilering` är 0: då finns
 ingen `nivå` att blanda in, och `q` är tärningarna. Det gäller Axel och Berit,
@@ -413,7 +445,8 @@ Filen laddar inte om något är fel:
   hör till fel block avvisas, så att filen inte kan ljuga om vad talet är.
 - `taktikregler` med kända namn i delstegets underlag, kända operatorer, och ett
   drag som är lagligt i den beslutspunkten (prövat mot `legality.py`).
-- `speltaktik` i profilen pekar på en fil som finns.
+- `profil` och `speltaktik` i spelarfilen pekar på filer som finns; felet
+  namnger spelarfilen som pekade.
 - `spelregler:` jämförs med simulatorns egen version. Ändras regeltexten tvingas
   varje taktikfil granskas i stället för att tolkas tyst mot nya regler.
 
@@ -565,8 +598,15 @@ eftersom `ingen` är standard.
     matcher: standard 0,05/0,45 och de sex andra taktikerna kring det.
     **Spelet ändras**, mest vid bord med fler än tre spelare, så serier före och
     efter går inte att jämföra. Axel svarar nu `slå` även på 32.
+17. Profil och speltaktik är åtskilda (2026-11-26). Spelaren är en egen fil,
+    `spelare/<nyckel>.yaml`, som pekar på en profil i `profiler/` och en
+    speltaktik i `taktiker/`. Profilfilen bär bara talen, under `talen:`, och
+    ingen speltaktik; en profilfil som skriver `speltaktik` avvisas som okänd
+    nyckel. Talkroppar som var identiska delas nu: Axel och Berit pekar på
+    `grund`, Helge och Inga på `optimum`, slumpspelarna på `slump`. Spelet är
+    oförändrat — talen och taktikerna är desamma, bara filerna är det inte.
 
-## 17. Öppna frågor
+## 18. Öppna frågor
 
 Står i [att-gora.md](att-gora.md): **Villkor på fler saker i taktikreglerna** och
 **Ska `spelregler:` vara en daterad etikett eller en hash av regeltexten?**. Hänvisa

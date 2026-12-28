@@ -159,9 +159,10 @@ klickas i i fliken Spelarna.
 
 Upplägget är två baslinjer, tre varianter och en sammansättning. Axel är referensen: han har ingen
 LLM utan spelar en fast räkneregel, och han använder ingen bild av motståndarna.
-Berit har exakt samma parametrar som Axel. Skillnaden mellan dem är bara
-beslutsmotorn, regler mot LLM. Varje spelare har sin egen profil, även när talen
-sammanfaller med en annans: profilen hör till rollen, inte till siffrorna.
+Berit har exakt samma parametrar som Axel, och de delar därför profilen `grund`:
+en profil är en talkropp, inte en person. Skillnaden mellan dem är beslutsmotorn,
+regler mot LLM, och speltaktiken. Två spelare kan alltså dela profil, och samma
+speltaktik kan spelas med olika tal.
 Cecilia, David och Elsa skiljer sig från baslinjen i en dimension var, och
 alla tre använder en motståndarbild. David väger den tyngst (0,8 mot 0,5), för
 hans statistiktilltro är 0,2 och de andras 0,5. Profileringen biter bara genom
@@ -664,6 +665,7 @@ matchen. Och han bluffar aldrig för nöjes skull, bara när regeln tvingar hono
 
 - Om simulatorn – vad simulatorn är, del för del, för den som är ny.
 - Profilen – värdena, och talen spelarna har i dag.
+- Spelarna – vem som pekar på vilken profil och vilken speltaktik.
 - Speltaktiken – hur en spelare väljer bland de tre svaren, med talen för den
   spelare du väljer, och varför.
 - Spelarna – spelarna i registret, deras profiler, och en kryssruta för vilka

@@ -1066,16 +1066,22 @@ Värdena är startpunkter. De kalibreras när vi utvärderar tillsammans.
 
 ### 9.1 Profil och speltaktik
 
-En **profil** är spelarens sex profilvärden tillsammans med en **speltaktik**.
-Profilen
-gäller hela matchen och hela serien. Parametrar och speltaktik får ändras för en
-spelare, men det är en **konfiguration**: den görs mellan serier, aldrig under en
-match eller en pågående serie. Skälet är mätningen — en serie ska svara på hur
-profilen spelar, inte på när den ändrades.
+En **spelare** pekar på en **profil** och en **speltaktik**, och de två är
+oberoende av varandra: profilen är talkroppen, speltaktiken är sättet att räkna.
+Två spelare kan dela profil, och samma speltaktik kan spelas med olika tal.
+Pekarna står i `spelare/<nyckel>.yaml`, talen i `profiler/<nyckel>.yaml` och
+räkningen i `taktiker/<nyckel>.yaml`; formatet står i
+[styrfiler.md](styrfiler.md).
+
+Spelaren gäller hela matchen och hela serien. Parametrar och speltaktik får
+ändras för en spelare, men det är en **konfiguration**: den görs mellan serier,
+aldrig under en match eller en pågående serie. Skälet är mätningen — en serie ska
+svara på hur spelaren spelar, inte på när den ändrades.
 
 Undantaget är **slumpspelarna** (Slumpen 1–4, `meier/slump.py`). Deras profil är
 inte konfigurerad: de fyra talen dras jämnt mellan 0 och 1, med två decimaler, och
-en av taktikerna väljs med samma sannolikhet. En enskild match drar nytt varje
+en av taktikerna väljs med samma sannolikhet. I protokollet står deras
+`players[].profil` därför som `dragen`. En enskild match drar nytt varje
 gång; en serie drar **en gång** innan första matchen och behåller värdena hela
 serien. Det är samma regel som ovan, läst baklänges: inom en serie är profilen
 fast, och därför går seriens siffror att läsa som en egenskap hos ett drag. En
@@ -1083,9 +1089,10 @@ serie vars profil ändå byttes mitt i syns i sammanställningen: `setup.stable`
 blir falskt, och kvittot skriver ut vilka spelare det gällde.
 
 Varje post i protokollet bär spelarens sex profilvärden
-(`players[].params`; `minne` skrivs bara ut när det är kortat), taktikens namn
-(`players[].taktik`), taktikens egna tal (`players[].taktik_tal`) och en flagga
-för att profilen drogs (`players[].slump`). Taktikens tal loggas för att
+(`players[].params`; `minne` skrivs bara ut när det är kortat), profilens
+filnyckel (`players[].profil`), taktikens namn (`players[].taktik`), taktikens
+egna tal (`players[].taktik_tal`) och en flagga för att profilen drogs
+(`players[].slump`). Filnyckeln är det som visar att två spelare delade profil. Taktikens tal loggas för att
 en serie ska gå att läsa i efterhand: filen kan ha ändrats sedan matchen
 spelades, och då säger namnet inget om hur räkningen var inställd. Kvittot (`meier/kvitto.py`) skriver ut samma sak som ren
 text — en tabell med profilen och resultatet — så att en match eller en serie går

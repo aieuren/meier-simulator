@@ -423,6 +423,7 @@ def _player_entry(index: int, agent: Any, lives: int) -> dict[str, Any]:
         "model": getattr(getattr(client, "config", None), "model", None),
         "style": getattr(role, "style", None),
         "params": params_dict(agent),
+        "profil": getattr(agent, "profile_key", None) or None,
         "taktik": getattr(getattr(agent, "taktik", None), "namn", None),
         "taktik_tal": taktik_tal_dict(agent),
         "slump": getattr(role, "slump", False),

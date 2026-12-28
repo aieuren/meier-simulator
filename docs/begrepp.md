@@ -64,7 +64,7 @@ här står bara termen och en rad om vad den är.
 | Omgång (`round`) | Från första påståendet till syn, eller till ett Meier-varv. |
 | Partiell pooling (`POOL_STRENGTH`) | Att dra spelarens eget tal mot bordets med en vikt som växer med antalet facit. |
 | Plats | Var i varvet spelaren sitter när den svarar på ett påstående. |
-| Profil (`profile`) | De sex värdena och speltaktiken; gäller hela matchen och hela serien. |
+| Profil (`profile`) | De sex värdena, utan speltaktik; spelaren pekar på en profil. |
 | Protokoll (`protocol`) | Den loggade redogörelsen för en match. |
 | Påstående (`claim`) | Det en spelare säger att tärningarna visar. |
 | Påståendeband (`LEVEL_BANDS`) | Fyra grupper av påståenden efter rang, som bär var sin bluff-frekvens. |
@@ -77,6 +77,7 @@ här står bara termen och en rad om vad den är.
 | Slump (`jitter`) | Oförutsägbarheten som kan flytta en värdering; loggen säger att slumpen avgjorde. |
 | Slumpmarginal för spelvärde (`svaj_i_spelvärde`) | Hur mycket slumpen som mest får rubba spelvärdet, mätt i liv. |
 | Slå | Att skaka en ny bägare. |
+| Spelare (`player`) | Ett namn, en beskrivning och en pekare till en profil och en speltaktik. |
 | Spelarnamn (`spelarnamn`) | Spelarens namn i profilfilen. Filnamnet är nyckeln, namnet är det som syns. |
 | Speltaktik (`tactic`) | Hur spelaren väljer drag: formeln bor i koden, talen och reglerna i taktikfilen. |
 | Spelvärde (`value`) | Storheten: talet spelaren räknar fram per svar, mätt i liv, och väljer det högsta av. |

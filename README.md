@@ -157,15 +157,18 @@ och minnet anges i antal. Namnen är korta; här är vad de står för:
 | `förutseende` | Förutseende | Hur mycket av platsen som vägs in: att den som sitter efter kan veta om påståendet håller |
 | `minne` | Minne | Hur många avslöjade påståenden bakåt motståndarbilden byggs på; tomt = hela serien |
 
-Spelarna själva står i `profiler/<nyckel>.yaml`: namn, beskrivning, de sex
-värdena och vilken speltaktik de följer. Värdena hör till personen och följer med
-när hen byter speltaktik; `förutseende` och `minne` är valfria, och utan dem
-spelar profilen utan förutseende och minns hela serien. Speltaktiken står i
-`taktiker/<namn>.yaml`, bastaktiken i `taktiker/default.yaml`, och där ligger
-också de tal som styr uträkningen och flaggan `bluffkliv`. Ändrar du ett tal
-där ändras spelet vid nästa serie, utan kodändring; räkneregeln själv bor i
-`meier/policy.py`. Ett test kräver att filen och koden ger samma beslut, så att
-de inte kan glida isär.
+Spelarna står i `spelare/<nyckel>.yaml`: namn, beskrivning och två pekare, en
+till en **profil** och en till en **speltaktik**. Profilen i
+`profiler/<nyckel>.yaml` bär bara talen: de fyra andelarna och de två valfria
+förmågorna `förutseende` och `minne`. Utan dem spelar profilen utan förutseende
+och minns hela serien. Pekarna är fria — två spelare kan dela profil, och samma
+speltaktik kan spelas med olika tal.
+
+Speltaktiken står i `taktiker/<namn>.yaml`, bastaktiken i
+`taktiker/default.yaml`, och där ligger också de tal som styr uträkningen och
+flaggan `bluffkliv`. Ändrar du ett tal där ändras spelet vid nästa serie, utan
+kodändring; räkneregeln själv bor i `meier/policy.py`. Ett test kräver att filen
+och koden ger samma beslut, så att de inte kan glida isär.
 
 Bluffandet är **inte** en parameter, och grundtaktiken bluffar inte alls. Den
 säger vad tärningarna visar. Bluffar förekommer bara när regeln tvingar fram dem:
@@ -192,30 +195,32 @@ varianter som skiljer sig i en dimension var (Cecilia, David, Elsa), två beräk
 sig i en enda sak (Inga från Helge i bluffens väg, Johan från David i minnets
 längd) och slumpspelarna:
 
-| Nyckel | Namn | Försiktighet | Statistiktilltro | Oförutsägbarhet | Motståndarprofilering | LLM | Profil |
-|---|---|---:|---:|---:|---:|---|---|
-| `axel` | Axel | 0,50 | 0,50 | 0,20 | 0,00 | nej | Grundtaktiken; referens utan LLM |
-| `berit` | Berit | 0,50 | 0,50 | 0,20 | 0,00 | ja | Samma taktik som Axel, men med LLM |
-| `cecilia` | Cecilia | 0,80 | 0,50 | 0,20 | 0,50 | ja | Lyfter försiktigheten |
-| `david` | David | 0,50 | 0,20 | 0,20 | 0,80 | ja | Läser bordet: låg statistiktilltro, hög profilering |
-| `elsa` | Elsa | 0,50 | 0,50 | 0,80 | 0,50 | ja | Lyfter oförutsägbarheten |
-| `filip` | Filip | 0,502 | 0,479 | 0,318 | 0,42 | ja | Egen taktik (`beräknande`) |
-| `görel` | Görel | 0,4964 | 0,4842 | 0,3942 | 0,4028 | ja | Filips speltaktik (`beräknande`) |
-| `helge` | Helge | 0,35 | 0,40 | 0,10 | 0,05 | ja | Det uppmätta optimumet; `beräknande` |
-| `inga` | Inga | 0,35 | 0,40 | 0,10 | 0,05 | ja | Helges tal; `listig` lägger bluffen där en ärlig höjning skulle ligga |
-| `johan` | Johan | 0,50 | 0,20 | 0,20 | 0,80 | ja | Davids tal och taktik; `minne` 20 korta minnet |
-| `slump1` | Slumpen 1 | 0,50 | 0,50 | 0,50 | 0,50 | ja | Slumpspelare; drar om allt |
-| `slump2` | Slumpen 2 | 0,50 | 0,50 | 0,50 | 0,50 | ja | Slumpspelare; drar om allt |
-| `slump3` | Slumpen 3 | 0,50 | 0,50 | 0,50 | 0,50 | ja | Slumpspelare; drar om allt |
-| `slump4` | Slumpen 4 | 0,50 | 0,50 | 0,50 | 0,50 | ja | Slumpspelare; drar om allt |
+| Nyckel | Namn | Profil | Speltaktik | Försiktighet | Statistiktilltro | Oförutsägbarhet | Motståndarprofilering | LLM | Roll |
+|---|---|---|---:|---:|---:|---:|---|---|
+| `axel` | Axel | `grund` | `default` | 0,50 | 0,50 | 0,20 | 0,00 | nej | Grundtaktiken; referens utan LLM |
+| `berit` | Berit | `grund` | `tålmodig` | 0,50 | 0,50 | 0,20 | 0,00 | ja | Samma tal som Axel, men med LLM |
+| `cecilia` | Cecilia | `försiktig` | `misstänksam` | 0,80 | 0,50 | 0,20 | 0,50 | ja | Lyfter försiktigheten |
+| `david` | David | `bordsläsare` | `oberäknelig` | 0,50 | 0,20 | 0,20 | 0,80 | ja | Läser bordet: låg statistiktilltro, hög profilering |
+| `elsa` | Elsa | `oförutsägbar` | `kallhamrad` | 0,50 | 0,50 | 0,80 | 0,50 | ja | Lyfter oförutsägbarheten |
+| `filip` | Filip | `studie` | `beräknande` | 0,502 | 0,479 | 0,318 | 0,42 | ja | Studiens beräknande tal |
+| `görel` | Görel | `studie_variation` | `beräknande` | 0,4964 | 0,4842 | 0,3942 | 0,4028 | ja | Samma studie, med mer variation |
+| `helge` | Helge | `optimum` | `beräknande` | 0,35 | 0,40 | 0,10 | 0,05 | ja | Det uppmätta optimumet |
+| `inga` | Inga | `optimum` | `listig` | 0,35 | 0,40 | 0,10 | 0,05 | ja | Helges tal; `listig` lägger bluffen där en ärlig höjning skulle ligga |
+| `johan` | Johan | `kortminne` | `oberäknelig` | 0,50 | 0,20 | 0,20 | 0,80 | ja | Davids tal och taktik; `minne` 20 korta minnet |
+| `slump1` | Slumpen 1 | `slump` | `default` | 0,50 | 0,50 | 0,50 | 0,50 | ja | Slumpspelare; drar om allt |
+| `slump2` | Slumpen 2 | `slump` | `default` | 0,50 | 0,50 | 0,50 | 0,50 | ja | Slumpspelare; drar om allt |
+| `slump3` | Slumpen 3 | `slump` | `default` | 0,50 | 0,50 | 0,50 | 0,50 | ja | Slumpspelare; drar om allt |
+| `slump4` | Slumpen 4 | `slump` | `default` | 0,50 | 0,50 | 0,50 | 0,50 | ja | Slumpspelare; drar om allt |
 
-Tabellen visar de fyra andelarna. De två sista profilvärdena står i samma block
-och är valfria:
+Tabellen visar de fyra andelarna. De två sista profilvärdena står i profilens
+block och är valfria:
 alla har `förutseende` 0,0, och alla minns hela serien utom Johan, som minns de
 senaste 20 avslöjandena per motståndare.
 
-Axel och Berit har exakt samma parametrar. Skillnaden mellan dem är bara
-beslutsmotorn: regler mot LLM. Alla tre varianterna använder en motståndarbild,
+Fyra av profilerna delas: Axel och Berit pekar båda på `grund`, Helge och Inga på
+`optimum`, och alla fyra slumpspelarna på `slump`. Axel och Berit har alltså
+exakt samma parametrar; de skiljer sig i beslutsmotorn (regler mot LLM) och i
+speltaktik (`default` mot `tålmodig`). Alla tre varianterna använder en motståndarbild,
 men David väger den tyngst: statistiktilltro 0,20 och profilering 0,80, alltså
 0,80 på bilden mot 0,50 hos de andra. Profileringen biter bara genom
 statistiktilltron: ju mer spelaren litar på tärningarna, desto mindre hörs
@@ -279,9 +284,9 @@ Samma tabell i klartext, som webbappen visar den:
   motståndarprofilering 50 %).
   Vid spel är det de dragna talen som gäller, inte mallens.
 
-Slumpspelarnas rad i tabellen är en **mall**, inte en profil. Talen och
-taktiken står där för att filen ska vara komplett; vid spel dras de om (se
-nedan), och då är det de dragna värdena som gäller.
+Profilen `slump` är en **mall**, inte en talkropp som spelas. Talen står där för
+att filen ska vara komplett; vid spel dras de om (se nedan), och då är det de
+dragna värdena som gäller.
 
 Klartexten räknas fram ur siffrorna av `describe_params()`. Den är en
 presentation av tabellen, inte en egen sanning: ändrar du en parameter ändras
@@ -771,10 +776,10 @@ meier/
   kvitto.py           Kvittot: profilerna och resultatet som ren text
   legality.py         Reglerna: vilka påståenden och svar som är lagliga
   policy.py           Räkneregeln för regelspelaren (Axels läge)
-  taktik.py           Läser och prövar profiler/ och taktiker/
+  taktik.py           Läser och prövar spelare/, profiler/ och taktiker/
   agents/
     base.py           Agent-grundklass och roll
-    roster.py         De nio spelarna, inlästa ur profiler/
+    roster.py         De nio spelarna, inlästa ur spelare/, profiler/ och taktiker/
     strategic.py      Spelaren: LLM:en väljer bland lagliga drag
     profile_text.py   Profilen som text till prompten
     reader.py         Bedömer motståndarna med LLM
@@ -782,7 +787,8 @@ meier/
   web/
     app.py            FastAPI-app
     static/           Frontend (HTML/CSS/JS)
-profiler/             En fil per spelare: parametrar och taktikval
+spelare/              En fil per spelare: namn, beskrivning och två pekare
+profiler/             En fil per talkropp: de fyra andelarna och förmågorna
 taktiker/             Speltaktik: talen och taktikreglerna
 tests/                Enhetstester
 ```

@@ -5,7 +5,7 @@ import json
 from meier import analysis, match, rules
 from meier.agents.base import Role
 from meier.agents.reader import OpponentReader
-from meier.agents.roster import make_rule_player
+from meier.agents.roster import ROSTER, make_rule_player
 from meier.agents.player import MeierPlayerAgent
 
 
@@ -472,6 +472,8 @@ def test_record_carries_player_params(monkeypatch):
             "förutseende",
         }
         assert p["lives_at_start"] == 3
+        # Profilens filnyckel står i posten, så en delad profil syns i loggen.
+        assert p["profil"] == ROSTER[p["role"]].profile_key
 
 
 def test_record_carries_the_tactic_numbers(monkeypatch):

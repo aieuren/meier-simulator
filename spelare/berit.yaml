@@ -1,0 +1,8 @@
+# Samma profil som Axel, men besluten fattas av en LLM. Speltaktiken är
+# tålmodig, inte Axels default, så paret skiljer sig i två saker: motorn och
+# taktiken.
+spelarnamn: Berit
+beskrivning: >
+  Samma parametrar som Axel, men besluten fattas av en LLM.
+profil: grund
+speltaktik: tålmodig

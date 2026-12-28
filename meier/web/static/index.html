@@ -168,15 +168,18 @@
         på.
       </p>
       <p>
-        Speltaktiken är profilens andra halva och beskrivs i fliken
-        Speltaktiken. De tio vanliga spelarna har var sin; slumpspelarnas rader
-        nedan är en mall, för de drar om både talen och taktiken när de spelar.
+        En spelare pekar på en profil och en speltaktik, och de två filslagen är
+        oberoende av varandra: två spelare kan dela profil, och samma taktik kan
+        spelas med olika tal. Speltaktiken beskrivs i fliken Speltaktiken.
+        Slumpspelarnas rader nedan är en mall, för de drar om både talen och
+        taktiken när de spelar.
       </p>
       <h3>Spelarnas profiler i dag</h3>
       <table class="stat-table profil-tabell">
         <thead>
           <tr>
             <th scope="col">Spelare</th>
+            <th scope="col">Profil</th>
             <th scope="col">Försiktighet</th>
             <th scope="col">Statistiktilltro</th>
             <th scope="col">Oförutsägbarhet</th>
@@ -186,8 +189,8 @@
         <tbody id="profilRader"></tbody>
       </table>
       <p class="hint">
-        Axel och Berit har samma tal; skillnaden är att Berit kan låta en LLM
-        fatta besluten. Alla spelare bedömer motståndarna, men bara den med en
+        Axel och Berit har samma profil; skillnaden är att Berit kan låta en LLM
+        fatta besluten, och att de spelar olika speltaktik. Alla spelare bedömer motståndarna, men bara den med en
         vikt över noll använder bilden. David väger den tyngst (0,8), Cecilia
         och Elsa 0,5, Filip 0,42, Görel 0,40, Axel och Berit inte alls.
       </p>

@@ -16,11 +16,13 @@ from meier import policy, rules
 from meier.agents.roster import ROSTER
 from meier.taktik import (
     PROFILER,
+    SPELARE,
     SPELREGLER,
     TAKTIKER,
     Tal,
     TaktikFel,
     ladda_profilfil,
+    ladda_spelarfil,
     ladda_taktik,
 )
 
@@ -50,20 +52,23 @@ def test_den_medfoljande_taktiken_ger_dagens_tal():
 
 
 def test_profilerna_kommer_ur_filerna():
-    """Registret ska läsa samma tal som filerna, och LLM-valet ur koden."""
+    """Registret ska läsa namn och pekare ur spelarfilen, talen ur profilen."""
     for nyckel, profil in ROSTER.items():
-        data = ladda_profilfil(PROFILER / f"{nyckel}.yaml")
+        spelare = ladda_spelarfil(SPELARE / f"{nyckel}.yaml")
+        tal = ladda_profilfil(PROFILER / f"{spelare['profil']}.yaml")
         assert profil.key == nyckel
-        assert profil.name == data["namn"]
-        assert profil.description == data["beskrivning"]
-        assert profil.params.caution == data["params"]["caution"]
-        assert profil.params.statistics_trust == data["params"]["statistics_trust"]
-        assert profil.params.unpredictability == data["params"]["unpredictability"]
-        assert profil.params.opponent_profiling == data["params"]["opponent_profiling"]
+        assert profil.name == spelare["namn"]
+        assert profil.description == spelare["beskrivning"]
+        assert profil.profile_key == spelare["profil"]
+        assert profil.params.caution == tal["params"]["caution"]
+        assert profil.params.statistics_trust == tal["params"]["statistics_trust"]
+        assert profil.params.unpredictability == tal["params"]["unpredictability"]
+        assert profil.params.opponent_profiling == tal["params"]["opponent_profiling"]
         # Förmågorna hör också till profilen, och standard är "inget" och "allt".
-        assert profil.params.förutseende == data["params"].get("förutseende", 0.0)
-        assert profil.params.minne == data["params"].get("minne")
-        assert profil.taktik.namn == data["taktik"]
+        assert profil.params.förutseende == tal["params"].get("förutseende", 0.0)
+        assert profil.params.minne == tal["params"].get("minne")
+        assert profil.taktik.namn == spelare["taktik"]
+        assert profil.slump == spelare["slump"]
     assert ROSTER["axel"].uses_llm is False
     assert ROSTER["berit"].uses_llm is True
 
@@ -301,8 +306,14 @@ def _profil(tmp_path, text: str):
     return ladda_profilfil(path)
 
 
-def test_profilfilen_lases_som_spelarnamn_och_fyra_tal(tmp_path):
-    data = _profil(tmp_path, f"spelarnamn: X\nprofil:\n{PROFILTAL}")
+def _spelare(tmp_path, text: str):
+    path = tmp_path / "spelare.yaml"
+    path.write_text(text, encoding="utf-8")
+    return ladda_spelarfil(path)
+
+
+def test_profilfilen_lases_som_namn_och_fyra_tal(tmp_path):
+    data = _profil(tmp_path, f"namn: X\ntalen:\n{PROFILTAL}")
     assert data["namn"] == "X"
     assert data["params"] == {
         "caution": 0.5,
@@ -310,31 +321,38 @@ def test_profilfilen_lases_som_spelarnamn_och_fyra_tal(tmp_path):
         "unpredictability": 0.2,
         "opponent_profiling": 0.0,
     }
-    # Taktiken är ett eget val utanför profilblocket, och standard är default.
-    assert data["taktik"] == "default"
+    # Profilen är bara tal. Speltaktiken hör till spelaren.
+    assert "taktik" not in data
 
 
-def test_profil_med_okand_parameter_faller(tmp_path):
-    text = f"spelarnamn: X\nprofil:\n{PROFILTAL}  modighet: 0.5\n"
+def test_profilen_ager_ingen_speltaktik(tmp_path):
+    """Taktiken står i spelarfilen, så en taktik i profilfilen ska fällas."""
+    text = f"namn: X\nspeltaktik: default\ntalen:\n{PROFILTAL}"
     with pytest.raises(TaktikFel, match="okända nycklar"):
         _profil(tmp_path, text)
 
 
-def test_profil_utan_spelarnamn_faller(tmp_path):
-    with pytest.raises(TaktikFel, match="spelarnamn"):
-        _profil(tmp_path, f"profil:\n{PROFILTAL}")
+def test_profil_med_okand_parameter_faller(tmp_path):
+    text = f"namn: X\ntalen:\n{PROFILTAL}  modighet: 0.5\n"
+    with pytest.raises(TaktikFel, match="okända nycklar"):
+        _profil(tmp_path, text)
 
 
-def test_profil_utan_block_faller(tmp_path):
-    """De fyra talen ska ligga under profil:, inte bredvid."""
-    text = "spelarnamn: X\nförsiktighet: 0.5\n"
-    with pytest.raises(TaktikFel, match="profil"):
+def test_profil_utan_namn_faller(tmp_path):
+    with pytest.raises(TaktikFel, match="namn"):
+        _profil(tmp_path, f"talen:\n{PROFILTAL}")
+
+
+def test_profil_utan_talen_faller(tmp_path):
+    """De fyra talen ska ligga under talen:, inte bredvid."""
+    text = "namn: X\nförsiktighet: 0.5\n"
+    with pytest.raises(TaktikFel, match="talen"):
         _profil(tmp_path, text)
 
 
 def test_profil_som_saknar_ett_tal_faller(tmp_path):
     text = (
-        "spelarnamn: X\nprofil:\n"
+        "namn: X\ntalen:\n"
         "  försiktighet: 0.5\n"
         "  statistiktilltro: 0.5\n"
         "  oförutsägbarhet: 0.2\n"
@@ -345,7 +363,7 @@ def test_profil_som_saknar_ett_tal_faller(tmp_path):
 
 def test_profil_med_parameter_utanfor_skalan_faller(tmp_path):
     text = (
-        "spelarnamn: X\nprofil:\n"
+        "namn: X\ntalen:\n"
         "  försiktighet: 1.5\n"
         "  statistiktilltro: 0.5\n"
         "  oförutsägbarhet: 0.2\n"
@@ -357,7 +375,7 @@ def test_profil_med_parameter_utanfor_skalan_faller(tmp_path):
 
 def test_profil_med_sant_som_tal_faller(tmp_path):
     text = (
-        "spelarnamn: X\nprofil:\n"
+        "namn: X\ntalen:\n"
         "  försiktighet: true\n"
         "  statistiktilltro: 0.5\n"
         "  oförutsägbarhet: 0.2\n"
@@ -367,18 +385,78 @@ def test_profil_med_sant_som_tal_faller(tmp_path):
         _profil(tmp_path, text)
 
 
-def test_tva_profiler_med_samma_spelarnamn_faller(tmp_path, monkeypatch):
-    """Filnamnet är identiteten, så en kopia av en fil avslöjas av namnet."""
+def test_spelarfilen_pekar_pa_profil_och_speltaktik(tmp_path):
+    data = _spelare(
+        tmp_path,
+        "spelarnamn: X\nbeskrivning: >\n  En spelare.\n"
+        "profil: grund\nspeltaktik: listig\n",
+    )
+    assert data["namn"] == "X"
+    assert data["beskrivning"] == "En spelare."
+    assert data["profil"] == "grund"
+    assert data["taktik"] == "listig"
+    assert data["slump"] is False
+
+
+def test_spelarfilen_har_default_taktik(tmp_path):
+    data = _spelare(tmp_path, "spelarnamn: X\nprofil: grund\n")
+    assert data["taktik"] == "default"
+
+
+def test_spelarfil_utan_profil_faller(tmp_path):
+    with pytest.raises(TaktikFel, match="profil"):
+        _spelare(tmp_path, "spelarnamn: X\nspeltaktik: default\n")
+
+
+def test_spelarfil_med_tal_i_stallet_for_pekare_faller(tmp_path):
+    """Talen hör till profilen, så en andel i spelarfilen ska fällas."""
+    text = f"spelarnamn: X\nprofil:\n{PROFILTAL}"
+    with pytest.raises(TaktikFel, match="nyckeln till en fil"):
+        _spelare(tmp_path, text)
+
+
+def test_pekare_till_saknad_profil_namnger_spelarfilen(tmp_path, monkeypatch):
+    from meier.agents import roster
+
+    (tmp_path / "axel.yaml").write_text(
+        "spelarnamn: Axel\nprofil: finnsinte\n", encoding="utf-8"
+    )
+    monkeypatch.setattr(roster, "SPELARE", tmp_path)
+    monkeypatch.setattr(roster, "_ORDNING", ("axel",))
+    with pytest.raises(TaktikFel, match="spelare/axel.yaml pekar på profilen"):
+        roster._bygg_roster()
+
+
+def test_tva_spelare_med_samma_spelarnamn_faller(tmp_path, monkeypatch):
+    """Namnet är spelarens identitet, så en kopia av en fil avslöjas av namnet."""
     from meier.agents import roster
 
     for nyckel in ("axel", "berit"):
         (tmp_path / f"{nyckel}.yaml").write_text(
-            f"spelarnamn: Axel\nprofil:\n{PROFILTAL}", encoding="utf-8"
+            "spelarnamn: Axel\nprofil: grund\n", encoding="utf-8"
         )
-    monkeypatch.setattr(roster, "PROFILER", tmp_path)
+    monkeypatch.setattr(roster, "SPELARE", tmp_path)
     monkeypatch.setattr(roster, "_ORDNING", ("axel", "berit"))
     with pytest.raises(ValueError, match="unika"):
         roster._bygg_roster()
+
+
+def test_tva_spelare_kan_dela_profil(tmp_path, monkeypatch):
+    """En delad profil är ett giltigt val: samma tal, olika speltaktik."""
+    from meier.agents import roster
+
+    (tmp_path / "ena.yaml").write_text(
+        "spelarnamn: Ena\nprofil: grund\nspeltaktik: default\n", encoding="utf-8"
+    )
+    (tmp_path / "andra.yaml").write_text(
+        "spelarnamn: Andra\nprofil: grund\nspeltaktik: listig\n", encoding="utf-8"
+    )
+    monkeypatch.setattr(roster, "SPELARE", tmp_path)
+    monkeypatch.setattr(roster, "_ORDNING", ("ena", "andra"))
+    byggd = roster._bygg_roster()
+    assert byggd["ena"].profile_key == byggd["andra"].profile_key == "grund"
+    assert byggd["ena"].params == byggd["andra"].params
+    assert byggd["ena"].taktik.namn != byggd["andra"].taktik.namn
 
 
 def test_synrisken_ar_en_rat_linje_mellan_andpunkterna():
@@ -423,19 +501,19 @@ def test_varje_tal_har_en_mening():
 
 def test_minne_lases_ur_profilen(tmp_path):
     """``minne`` är ett antal avslöjade påståenden, inte en andel."""
-    data = _profil(tmp_path, f"spelarnamn: X\nprofil:\n{PROFILTAL}  minne: 12\n")
+    data = _profil(tmp_path, f"namn: X\ntalen:\n{PROFILTAL}  minne: 12\n")
     assert data["params"]["minne"] == 12
 
 
 def test_utan_minne_minns_hela_serien(tmp_path):
-    data = _profil(tmp_path, f"spelarnamn: X\nprofil:\n{PROFILTAL}")
+    data = _profil(tmp_path, f"namn: X\ntalen:\n{PROFILTAL}")
     assert "minne" not in data["params"]
 
 
 @pytest.mark.parametrize("varde", ["0", "-3", "2.5", "tolv", "true"])
 def test_minne_maste_vara_ett_heltal_over_noll(tmp_path, varde):
     with pytest.raises(TaktikFel, match="minne"):
-        _profil(tmp_path, f"spelarnamn: X\nprofil:\n{PROFILTAL}  minne: {varde}\n")
+        _profil(tmp_path, f"namn: X\ntalen:\n{PROFILTAL}  minne: {varde}\n")
 
 
 def test_taktikregeln_kan_lasa_om_paståendet_var_spelarens_eget(tmp_path):
@@ -567,6 +645,6 @@ def test_taktikfilen_ager_inte_formedlorna(tmp_path, nyckel):
 
 
 def test_forutseende_utanfor_skalan_faller(tmp_path):
-    text = f"spelarnamn: X\nprofil:\n{PROFILTAL}  förutseende: 1.5\n"
+    text = f"namn: X\ntalen:\n{PROFILTAL}  förutseende: 1.5\n"
     with pytest.raises(TaktikFel, match="förutseende"):
         _profil(tmp_path, text)
