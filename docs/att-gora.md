@@ -157,6 +157,23 @@ spelaren ojämnare, inte klokare.
    - Kräver: att motorn skickar motståndarnas liv till policyn
    - Läge i dag: inget. Varje väntevärde i spelet ändras, så serier före och efter går inte att jämföra. Samma lucka syns i `l_lose`: formeln vet inte att ett liv kan vara det sista, så en syn som eliminerar kostar lika mycket som en som sårar.
 
+30. **Taktikregler för slumpspelare.** I dag dras bara talen: alla slumpspelare
+    spelar de regler som taktikfilerna har, utan dubbletter (`gemensamma_regler()`
+    i `meier/slump.py`), och bara `bluffkliv` lottas. Reglerna är alltså en
+    gemensam nämnare i stället för en del av draget.
+   - Kräver: ett beslut om reglerna ska hållas fasta, lottas som `bluffkliv`,
+     eller dras ur filerna som en uppsättning
+   - Läge i dag: fasta. Fyra unika regler, och `misstänksam`s regel om svag
+     styrka gäller därför alla slumpspelare.
+
+31. **Taktikens tal syns inte i simuleringsraden.** Matchprotokollet bär
+    `players[].taktik_tal`, men simuleringsraden (`simulering._spelare`) sparar
+    bara taktikens namn. Dras talen står det `dragen` om alla slumpspelare, och då
+    går det inte att i Simuleringsanalys fråga vilka taktittal som vann.
+   - Kräver: att `taktik_tal` skrivs i `sim_player`-raden och blir en frågbar
+     kolumn i `simanalys`
+   - Läge i dag: inget. Namnet räcker så länge taktiken är en fil.
+
 29. **`synförsprång` har ett annat namn i en lista.** Översikten under Beteende kallar talet "Synlust", medan avsnittet, tabellen, gränssnittet och `begrepp.md` säger synförsprång. Samma sorts glidning som Värdet av annans liv hade.
    - Kräver: ett beslut om ordet, sannolikt synförsprång som resten av filen, och en rad i listan som säger det.
    - Läge i dag: inget. "Synlust" finns bara i den listan.
