@@ -45,11 +45,12 @@ RÄKNARSPELARE = "axel"
 
 
 def bordet() -> list[str]:
-    """Rollerna som spelar: räkneregelspelaren och alla slumpspelare.
+    """Standardbordet: räkneregelspelaren och alla slumpspelare.
 
-    Bordet väljs inte i gränssnittet. Simuleringen jämför dragna profiler, och då
-    ska bordet vara detsamma från körning till körning: Axel mot slumpspelarna,
-    som får nya profiler inför varje simulering.
+    Bordet är detsamma från körning till körning om ingen väljer ett annat, så
+    att siffrorna går att jämföra: Axel mot slumpspelarna, som får nya profiler
+    inför varje simulering. Gränssnittet kan skicka ett eget bord, och då gäller
+    det i stället.
     """
     return [RÄKNARSPELARE] + [
         key
@@ -133,15 +134,18 @@ def kör_simuleringar(
     liv: int = 3,
     decide_with_llm: bool = False,
     read_with_llm: bool = False,
+    roller: list[str] | None = None,
     on_progress: Progress | None = None,
 ) -> Iterator[dict]:
     """Spela ``simuleringar`` simuleringar om ``matcher`` matcher och ge en rad per simulering.
 
-    Bordet är :func:`bordet`, alltså Axel och slumpspelarna. Profilerna dras om
-    för varje simulering, eftersom varje simulering är ett eget anrop till
-    :func:`~meier.match.run_matches`. En simulering som kastar fel avbryter inte
-    de följande: matcher som faller bort räknas i raden som ``bortfall``.
+    Bordet är ``roller`` om det ges, annars :func:`bordet`, alltså Axel och
+    slumpspelarna. Profilerna dras om för varje simulering, eftersom varje
+    simulering är ett eget anrop till :func:`~meier.match.run_matches`. En
+    simulering som kastar fel avbryter inte de följande: matcher som faller bort
+    räknas i raden som ``bortfall``.
     """
+    bord = list(roller) if roller else bordet()
 
     def _framsteg(nr: int, match_nr: int, antal: int) -> None:
         if on_progress is not None:
@@ -152,7 +156,7 @@ def kör_simuleringar(
         records = [
             rec.to_dict()
             for rec in run_matches(
-                bordet(),
+                bord,
                 matcher,
                 lives=liv,
                 decide_with_llm=decide_with_llm,

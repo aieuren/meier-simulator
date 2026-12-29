@@ -487,6 +487,12 @@
         verkar löna sig.
       </p>
 
+      <p class="hint bord-rad">
+        Vid bordet:
+        <span id="matchPlayersList" class="bord-namn"></span>
+        <button type="button" class="lank-knapp" id="matchPlayersEdit">Ändra i Spelarna</button>
+      </p>
+
       <div class="match-controls">
         <label>Antal matcher
           <input type="number" id="matchCount" min="1" max="2000" value="5" />
@@ -651,6 +657,21 @@
         detaljnivån finns i Matchserie.
       </p>
 
+      <fieldset class="bord-val">
+        <legend>Vilka spelar</legend>
+        <div id="simPlayerPick" class="bord-pick"></div>
+        <p class="hint">
+          Slumpspelarna får ny profil inför varje simulering, övriga spelar sin
+          fasta profil. Valet gäller bara simuleringen, inte fliken Spelarna.
+        </p>
+        <p class="hint bord-varn" id="simPlayerWarn" hidden></p>
+      </fieldset>
+      <p class="hint bord-rad">
+        Vid bordet:
+        <span id="simPlayersList" class="bord-namn"></span>
+        <button type="button" class="lank-knapp" id="simPlayersReset">Standardbordet</button>
+      </p>
+
       <div class="match-controls">
         <label>Antal simuleringar
           <input type="number" id="simCount" min="1" max="200" value="5" />
@@ -675,10 +696,6 @@
         LLM-rutorna fungerar som i Matchserie: av som standard, då väljer
         grundtaktiken dragen och sekreterarens aritmetik räknar bilden, och en
         simulering går på sekunder utan kvotförbrukning.
-      </p>
-      <p class="hint">
-        Bordet är alltid Axel och de fyra simuleringsspelarna, Slumpen 1 till 4.
-        Valet i fliken Spelarna gäller inte här.
       </p>
       <div id="simStatus" class="session-status" hidden></div>
 

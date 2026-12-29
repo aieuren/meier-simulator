@@ -21,7 +21,15 @@ function fieldError(d) {
   return JSON.stringify(d);
 }
 
-let state = { role: "cecilia", ranking: [], active: [], rolesData: null };
+let state = {
+  role: "cecilia",
+  ranking: [],
+  active: [],
+  rolesData: null,
+  // Simuleringen har sitt eget bord, skilt från valet i fliken Spelarna.
+  simBord: [],
+  simStandard: [],
+};
 
 async function boot() {
   setupTabs();
@@ -43,6 +51,7 @@ async function boot() {
   state.ranking = data.ranking;
   state.rolesData = data;
   state.active = data.active || (data.roles || []).filter((r) => r.active).map((r) => r.key);
+  await laddaSimBord();
 
   renderPlayers(data);
   renderProfiler(data);
@@ -297,6 +306,7 @@ function renderPlayers(data) {
       `en riktig spelare skulle ha, och repliken byggs lokalt ur draget.`;
   }
   renderActiveLine();
+  renderSimPick();
 }
 
 // Rollistan i fliken Enskild spelare visar bara dem som är med.
@@ -1893,10 +1903,106 @@ const MAX_SIMULATIONS = 200;
 //: senaste syns först och en rad man fällt upp inte ritas om varannan sekund.
 let _simRendered = 0;
 
+// -- Bordet i Matchserie och Spelarsimulering ---------------------------------
+//
+// Matchserien spelar valet från fliken Spelarna. Simuleringen har ett eget bord:
+// den drar om slumpspelarnas profiler och kan därför inte följa ett val som
+// gäller sessioner och serier. Standardbordet är detsamma som förut,
+// räknarspelaren och slumpspelarna.
+
+async function laddaSimBord() {
+  try {
+    const res = await fetch("/api/sim/bord");
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = await res.json();
+    state.simStandard = data.bord || [];
+  } catch (e) {
+    state.simStandard = [];
+  }
+  if (!state.simBord.length) state.simBord = [...state.simStandard];
+}
+
+function namnLista(keys) {
+  const data = state.rolesData;
+  if (!data) return "";
+  return (data.roles || [])
+    .filter((r) => keys.includes(r.key))
+    .map((r) => r.name)
+    .join(", ");
+}
+
+// Raden "Vid bordet: …" i båda flikarna.
+function renderBordLines() {
+  const match = $("matchPlayersList");
+  if (match) match.textContent = namnLista(state.active);
+  const sim = $("simPlayersList");
+  if (sim) sim.textContent = namnLista(state.simBord);
+}
+
+function renderSimPick() {
+  const box = $("simPlayerPick");
+  if (!box || !state.rolesData) return;
+  box.innerHTML = "";
+  for (const r of state.rolesData.roles || []) {
+    const label = document.createElement("label");
+    label.className = "bord-kryss";
+    const input = document.createElement("input");
+    input.type = "checkbox";
+    input.value = r.key;
+    input.checked = state.simBord.includes(r.key);
+    input.onchange = () => valjSimSpelare(r.key, input);
+    label.appendChild(input);
+    const namn = document.createElement("span");
+    namn.textContent = r.name;
+    label.appendChild(namn);
+    if (r.slump) {
+      const mark = document.createElement("span");
+      mark.className = "bord-mark";
+      mark.textContent = "slump";
+      label.appendChild(mark);
+    }
+    box.appendChild(label);
+  }
+  renderBordLines();
+}
+
+function visaSimVarn(text) {
+  const box = $("simPlayerWarn");
+  if (!box) return;
+  box.hidden = !text;
+  box.textContent = text || "";
+}
+
+function valjSimSpelare(key, input) {
+  const next = input.checked
+    ? [...state.simBord, key]
+    : state.simBord.filter((k) => k !== key);
+  if (next.length < 2) {
+    input.checked = true;
+    visaSimVarn("Minst två spelare måste vara med.");
+    return;
+  }
+  visaSimVarn("");
+  state.simBord = next;
+  renderBordLines();
+}
+
 function setupSim() {
   const btn = $("simRunBtn");
   if (!btn) return;
   btn.onclick = runSim;
+  const edit = $("matchPlayersEdit");
+  if (edit) {
+    edit.onclick = () => document.querySelector('.tab[data-tab="tab-spelarna"]').click();
+  }
+  const reset = $("simPlayersReset");
+  if (reset) {
+    reset.onclick = () => {
+      state.simBord = [...state.simStandard];
+      visaSimVarn("");
+      renderSimPick();
+    };
+  }
   resumeSim();
 }
 
@@ -1942,6 +2048,12 @@ async function runSim() {
     status.textContent = `Högst ${MAX_MATCHES} matcher per simulering.`;
     return;
   }
+  if (state.simBord.length < 2) {
+    status.className = "session-status warn";
+    status.hidden = false;
+    status.textContent = "Minst två spelare måste vara med.";
+    return;
+  }
 
   btn.disabled = true;
   clearSimResults();
@@ -1959,6 +2071,8 @@ async function runSim() {
         lives,
         decide_with_llm: $("simDecideWithLlm").checked,
         read_with_llm: $("simReadWithLlm").checked,
+        // Bordet följer med, inte serverns minne, som en omstart kan nollställa.
+        roles: state.simBord,
       }),
     });
     if (!res.ok) {

@@ -1459,6 +1459,13 @@ class SimRequest(BaseModel):
     read_with_llm: bool = Field(
         False, description="Låt modellen bedöma motståndarna. Annars räknas bilden."
     )
+    roles: list[str] | None = Field(
+        None,
+        description=(
+            "Spelarna vid bordet. Utan den spelas standardbordet: "
+            "räkneregelspelaren och slumpspelarna."
+        ),
+    )
 
 
 class _SimJob:
@@ -1471,12 +1478,14 @@ class _SimJob:
         lives: int,
         decide_with_llm: bool,
         read_with_llm: bool,
+        roles: list[str] | None = None,
     ):
         self.simulations = simulations
         self.matches = matches
         self.lives = lives
         self.decide_with_llm = decide_with_llm
         self.read_with_llm = read_with_llm
+        self.roles = list(roles) if roles else simulering.bordet()
         self.rows: list[dict] = []
         self.done = 0
         self.error: str | None = None
@@ -1510,6 +1519,7 @@ class _SimJob:
                     liv=self.lives,
                     decide_with_llm=self.decide_with_llm,
                     read_with_llm=self.read_with_llm,
+                    roller=self.roles,
                     on_progress=self._on_progress,
                 ):
                     fh.write(json.dumps(row, ensure_ascii=False) + "\n")
@@ -1562,14 +1572,27 @@ class _SimJob:
 _sim_job: _SimJob | None = None
 
 
+@app.get("/api/sim/bord")
+def sim_bord() -> dict:
+    """Standardbordet för simuleringen, och alla spelare som går att välja."""
+    return {"bord": simulering.bordet(), "all": role_keys(), "min": 2}
+
+
 @app.post("/api/sim/run")
 def sim_run(req: SimRequest) -> dict:
     """Starta en simuleringskörning i bakgrunden. Följ den med /api/sim/status.
 
-    Bordet är fast (``simulering.bordet()``): Axel och slumpspelarna. Valet i
-    fliken Spelarna styr alltså inte simuleringen.
+    Bordet är ``req.roles`` om det ges, annars :func:`meier.simulering.bordet`:
+    Axel och slumpspelarna. Valet i fliken Spelarna styr inte simuleringen; den
+    har sitt eget bord.
     """
     global _sim_job
+    roles = req.roles if req.roles else simulering.bordet()
+    for key in roles:
+        if key not in ROSTER:
+            raise HTTPException(status_code=400, detail=f"Okänd roll: {key}")
+    if len(roles) < 2:
+        raise HTTPException(status_code=400, detail="Minst två roller krävs")
     if _sim_job is not None and _sim_job.running:
         raise HTTPException(status_code=409, detail="En simulering kör redan.")
 
@@ -1579,6 +1602,7 @@ def sim_run(req: SimRequest) -> dict:
         req.lives,
         req.decide_with_llm,
         req.read_with_llm,
+        roles,
     )
     _sim_job.thread.start()
     return _sim_job.status()

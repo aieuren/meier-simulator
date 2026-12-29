@@ -3,7 +3,8 @@
 Jobbet går i en bakgrundstråd, så testet väntar tills det är klart och
 kontrollerar sedan raderna, filen på disk och nedladdningen. Simuleringen
 checkas inte in i loggrepet; filen ligger i den lokala katalogen. Bordet är
-fast — spelarvalet i fliken Spelarna styr inte simuleringen.
+standardbordet om inget annat skickas, och spelarvalet i fliken Spelarna styr
+inte simuleringen.
 """
 
 from __future__ import annotations
@@ -100,8 +101,8 @@ def test_run_simulations_and_read_rows(monkeypatch):
     assert [r["simulering"] for r in rader] == [1, 2]
 
 
-def test_the_board_is_fixed_and_ignores_roles(monkeypatch):
-    """Spelarvalet i fliken Spelarna ska inte styra simuleringen."""
+def test_the_chosen_board_plays(monkeypatch):
+    """Ett bord som skickas med spelar i stället för standardbordet."""
     client = _client(monkeypatch)
     res = client.post(
         "/api/sim/run",
@@ -110,7 +111,38 @@ def test_the_board_is_fixed_and_ignores_roles(monkeypatch):
     assert res.status_code == 200
 
     data = _wait_done(client)
-    assert [s["roll"] for s in data["rows"][0]["spelare"]] == simulering.bordet()
+    assert [s["roll"] for s in data["rows"][0]["spelare"]] == ["berit", "cecilia"]
+
+
+def test_bord_endpoint_gives_the_standard_board(monkeypatch):
+    """Gränssnittet bygger krysslistan ur samma svar, med standardbordet förvalt."""
+    client = _client(monkeypatch)
+    data = client.get("/api/sim/bord").json()
+
+    assert data["bord"] == simulering.bordet()
+    assert data["min"] == 2
+    assert set(data["bord"]) <= set(data["all"])
+    assert "cecilia" in data["all"]
+
+
+def test_unknown_role_is_rejected(monkeypatch):
+    client = _client(monkeypatch)
+    res = client.post(
+        "/api/sim/run",
+        json={"simulations": 1, "matches": 1, "roles": ["berit", "nobody"]},
+    )
+    assert res.status_code == 400
+    assert "nobody" in res.json()["detail"]
+
+
+def test_one_player_is_rejected(monkeypatch):
+    client = _client(monkeypatch)
+    res = client.post(
+        "/api/sim/run",
+        json={"simulations": 1, "matches": 1, "roles": ["berit"]},
+    )
+    assert res.status_code == 400
+    assert web_app._sim_job is None
 
 
 def test_status_after_restart_reads_the_file(monkeypatch):

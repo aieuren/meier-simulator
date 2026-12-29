@@ -35,10 +35,12 @@ roller kan spela hela spel mot varandra.
   - Spelarna – spelarna i registret och valet av vilka som är med.
   - Enskild spelare – skriv in tärningsutfallet (två tärningar) och se spelarens svar.
   - En match – spelarna spelar mot varandra i ett fullt flöde fram till en syn.
-  - Matchserie – kör många matcher och få statistik + ett JSONL-protokoll för analys.
+  - Matchserie – kör många matcher och få statistik + ett JSONL-protokoll för
+    analys. Fliken visar vilka som sitter vid bordet; valet görs i Spelarna.
   - Matchanalys – välj bland matchloggarna och ställ frågor mot materialet.
   - Spelarsimulering – många serier i följd, med ny dragning av slumpspelarna
-    i varje. Bara profilen och nyckeltalen sparas.
+    i varje. Bara profilen och nyckeltalen sparas. Bordet kryssas för i fliken,
+    med räknarspelaren och slumpspelarna förvalda.
   - Simuleringsanalys – välj bland simuleringskörningarna och ställ frågor mot
     dem. Båda analysflikarna svarar med en LLM och kan rita diagram (stapel,
     linje eller tabell). De har också ett frågeverktyg där du kör frågan själv,

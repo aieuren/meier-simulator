@@ -565,6 +565,47 @@ footer { text-align: center; color: var(--muted); font-size: 0.82rem; padding: 1
 .match-controls label.check { flex-direction: row; align-items: center; gap: 0.45rem; max-width: 16rem; }
 .match-controls label.check input { width: auto; }
 
+/* Vilka som sitter vid bordet: en rad namn, och i simuleringen en krysslista.
+   Namnen står som en kommaseparerad lista, så att bordet går att läsa i en rad
+   utan att ta plats från siffrorna. */
+.bord-rad { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.25rem 0.6rem; margin: 0 0 1rem; }
+.bord-namn { color: var(--text); }
+.lank-knapp {
+  background: none;
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+  color: var(--accent);
+  font: inherit;
+  font-size: 0.9rem;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+.lank-knapp:hover { color: var(--text); }
+.bord-val {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 0.8rem 1rem;
+  margin: 0 0 1rem;
+}
+.bord-val legend { padding: 0 0.4rem; font-size: 0.8rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; }
+.bord-val .hint { margin: 0.6rem 0 0; }
+.bord-pick { display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; }
+.bord-kryss {
+  display: inline-flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.92rem;
+  color: var(--text);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.bord-kryss input { width: auto; margin: 0; accent-color: var(--good); cursor: pointer; }
+.bord-mark { font-size: 0.68rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; }
+.bord-varn { color: var(--bad); }
+
 .match-summary { margin-top: 1.2rem; }
 .stat-table { width: 100%; border-collapse: collapse; margin-top: 0.8rem; font-size: 0.9rem; }
 .stat-table th, .stat-table td { padding: 0.45rem 0.6rem; text-align: right; border-bottom: 1px solid var(--line); }

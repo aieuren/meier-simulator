@@ -3,7 +3,7 @@
 Simuleringen skiljer sig från matchserien på två punkter, och det är dem
 testerna vaktar: profilerna dras om inför **varje** simulering, och det som
 sparas är profilen med taktik plus nyckeltalen — inte matcherna. Bordet är
-fast: Axel och slumpspelarna.
+Axel och slumpspelarna om ingen väljer ett annat.
 """
 
 from __future__ import annotations
@@ -14,8 +14,28 @@ from meier import simulering, slump
 
 
 def test_bordet_ar_axel_och_slumpspelarna():
-    """Bordet väljs inte i gränssnittet, utan är räkneregelspelaren och slumpspelarna."""
+    """Standardbordet är räkneregelspelaren och slumpspelarna."""
     assert simulering.bordet() == ["axel", "slump1", "slump2", "slump3", "slump4"]
+
+
+def test_valt_bord_spelas_i_stallet_for_standardbordet():
+    """Ett eget bord går före standardbordet, och raden namnger dem som spelade."""
+    rows = list(
+        simulering.kör_simuleringar(
+            simuleringar=1, matcher=2, roller=["berit", "cecilia"]
+        )
+    )
+
+    assert len(rows) == 1
+    assert [s["roll"] for s in rows[0]["spelare"]] == ["berit", "cecilia"]
+    assert [s["namn"] for s in rows[0]["spelare"]] == ["Berit", "Cecilia"]
+
+
+def test_tomt_bord_faller_tillbaka_pa_standardbordet():
+    """Utan val spelas standardbordet, så en körning utan val beter sig som förut."""
+    rows = list(simulering.kör_simuleringar(simuleringar=1, matcher=1, roller=[]))
+
+    assert [s["roll"] for s in rows[0]["spelare"]] == simulering.bordet()
 
 
 def test_profilerna_dras_om_for_varje_simulering(monkeypatch):
