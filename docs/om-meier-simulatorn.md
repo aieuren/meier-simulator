@@ -684,7 +684,8 @@ matchen. Och han bluffar aldrig för nöjes skull, bara när regeln tvingar hono
 - Matchanalys – välj bland matchloggarna och ställ frågor om materialet. Svaren
   kommer från en LLM och kan innehålla diagram.
 - Spelarsimulering – många serier i följd, med ny dragning av slumpspelarna i
-  varje. Körningen checkas in samlad när alla simuleringar är klara, så att
+  varje. Bordet kryssas för i fliken, med räknarspelaren och slumpspelarna
+  förvalda. Körningen checkas in samlad när alla simuleringar är klara, så att
   profiler och taktiker går att jämföra över tid.
 - Simuleringsanalys – välj bland simuleringskörningarna och ställ frågor om de
   dragna profilerna, taktikerna och nyckeltalen. Samma frågespråk som
