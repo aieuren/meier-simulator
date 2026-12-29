@@ -306,6 +306,7 @@ function renderPlayers(data) {
       `en riktig spelare skulle ha, och repliken byggs lokalt ur draget.`;
   }
   renderActiveLine();
+  renderMatchPick();
   renderSimPick();
 }
 
@@ -347,19 +348,20 @@ function renderActiveLine() {
   line.textContent = `Aktiva spelare: ${head ? `${head} och ` : ""}${names[names.length - 1]}.`;
 }
 
-// Fel om valet inte går att spara, ovanför korten där blicken redan är.
-function showActiveError(msg) {
-  const box = $("playersError");
+// Fel om valet inte går att spara, i rutan där blicken redan är: kortens ruta i
+// fliken Spelarna, krysslistans ruta i Matchserie.
+function showActiveError(msg, id = "playersError") {
+  const box = $(id);
   if (!box) return;
   box.hidden = !msg;
   box.textContent = msg || "";
 }
 
-async function togglePlayer(key, on, box) {
+async function togglePlayer(key, on, box, warnId = "playersError") {
   const next = on ? [...state.active, key] : state.active.filter((k) => k !== key);
   if (next.length < 2) {
     box.checked = true;
-    showActiveError("Minst två spelare måste vara med.");
+    showActiveError("Minst två spelare måste vara med.", warnId);
     return;
   }
   try {
@@ -373,10 +375,10 @@ async function togglePlayer(key, on, box) {
     state.active = data.active;
   } catch (err) {
     box.checked = !on;
-    showActiveError(`Kunde inte spara valet: ${err.message}`);
+    showActiveError(`Kunde inte spara valet: ${err.message}`, warnId);
     return;
   }
-  showActiveError("");
+  showActiveError("", warnId);
   renderPlayers(state.rolesData);
   renderRoleCards(state.rolesData);
 }
@@ -1939,8 +1941,9 @@ function renderBordLines() {
   if (sim) sim.textContent = namnLista(state.simBord);
 }
 
-function renderSimPick() {
-  const box = $("simPlayerPick");
+// Krysslistan för ett bord. Samma upplägg i båda flikarna; det som skiljer är
+// vilka nycklar som är valda och vad ett klick gör.
+function ritaBordVal(box, keys, valj) {
   if (!box || !state.rolesData) return;
   box.innerHTML = "";
   for (const r of state.rolesData.roles || []) {
@@ -1949,8 +1952,8 @@ function renderSimPick() {
     const input = document.createElement("input");
     input.type = "checkbox";
     input.value = r.key;
-    input.checked = state.simBord.includes(r.key);
-    input.onchange = () => valjSimSpelare(r.key, input);
+    input.checked = keys.includes(r.key);
+    input.onchange = () => valj(r.key, input);
     label.appendChild(input);
     const namn = document.createElement("span");
     namn.textContent = r.name;
@@ -1963,7 +1966,21 @@ function renderSimPick() {
     }
     box.appendChild(label);
   }
+}
+
+function renderMatchPick() {
+  ritaBordVal($("matchPlayerPick"), state.active, valjMatchSpelare);
   renderBordLines();
+}
+
+function renderSimPick() {
+  ritaBordVal($("simPlayerPick"), state.simBord, valjSimSpelare);
+  renderBordLines();
+}
+
+// Matchserien spelar valet från fliken Spelarna, så kryssen här sparar dit.
+function valjMatchSpelare(key, input) {
+  togglePlayer(key, input.checked, input, "matchPlayerWarn");
 }
 
 function visaSimVarn(text) {
@@ -1991,10 +2008,6 @@ function setupSim() {
   const btn = $("simRunBtn");
   if (!btn) return;
   btn.onclick = runSim;
-  const edit = $("matchPlayersEdit");
-  if (edit) {
-    edit.onclick = () => document.querySelector('.tab[data-tab="tab-spelarna"]').click();
-  }
   const reset = $("simPlayersReset");
   if (reset) {
     reset.onclick = () => {

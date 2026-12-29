@@ -487,10 +487,18 @@
         verkar löna sig.
       </p>
 
+      <fieldset class="bord-val">
+        <legend>Vilka spelar</legend>
+        <div id="matchPlayerPick" class="bord-pick"></div>
+        <p class="hint">
+          Samma val som i fliken Spelarna: det gäller sessioner och matchserier.
+          Simuleringen har sitt eget bord.
+        </p>
+        <p class="hint bord-varn" id="matchPlayerWarn" hidden></p>
+      </fieldset>
       <p class="hint bord-rad">
         Vid bordet:
         <span id="matchPlayersList" class="bord-namn"></span>
-        <button type="button" class="lank-knapp" id="matchPlayersEdit">Ändra i Spelarna</button>
       </p>
 
       <div class="match-controls">
