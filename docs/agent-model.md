@@ -1079,9 +1079,11 @@ aldrig under en match eller en pågående serie. Skälet är mätningen — en s
 svara på hur spelaren spelar, inte på när den ändrades.
 
 Undantaget är **slumpspelarna** (Slumpen 1–4, `meier/slump.py`). Deras profil är
-inte konfigurerad: de fyra talen dras jämnt mellan 0 och 1, med två decimaler, och
-en av taktikerna väljs med samma sannolikhet. I protokollet står deras
-`players[].profil` därför som `dragen`. En enskild match drar nytt varje
+inte konfigurerad: de fyra talen dras jämnt mellan 0 och 1, och taktikens elva
+tal dras inom de rimliga intervallen i `styrfiler.md` avsnitt 4, allt med två
+decimaler. Taktikreglerna dras inte — de är taktikfilernas — och bara
+`bluffkliv` lottas. I protokollet står deras `players[].profil` därför som
+`dragen`, och taktikens namn som `dragen`. En enskild match drar nytt varje
 gång; en serie drar **en gång** innan första matchen och behåller värdena hela
 serien. Det är samma regel som ovan, läst baklänges: inom en serie är profilen
 fast, och därför går seriens siffror att läsa som en egenskap hos ett drag. En

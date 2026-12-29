@@ -1,8 +1,9 @@
 # Slumpspelaren: profilen och speltaktiken dras på nytt.
 # Pekaren nedan används aldrig i spel; den står där för att filen ska vara
-# komplett. Vid spel dras fyra tal jämnt mellan 0 och 1 och en av taktikerna i
-# taktiker/ väljs ut. En match drar nytt varje gång; en serie drar en gång i
-# början och behåller värdena hela serien.
+# komplett. Vid spel dras profilens fyra tal jämnt mellan 0 och 1, och taktikens
+# elva tal inom de rimliga intervallen i docs/styrfiler.md avsnitt 4. Reglerna är
+# taktikfilernas, och bara bluffklivet lottas. En match drar nytt varje gång; en
+# serie drar en gång i början och behåller värdena hela serien.
 spelarnamn: Slumpen 4
 beskrivning: >
   Slumpspelare. Profilvärdena och speltaktiken dras på nytt vid varje match.

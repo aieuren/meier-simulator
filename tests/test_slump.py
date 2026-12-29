@@ -8,7 +8,17 @@ en serie behåller sitt drag, och att kvittot skriver ut det som gällde.
 from meier import match
 from meier.agents.roster import ROSTER
 from meier.kvitto import av_protokoll, av_serie
-from meier.slump import TAL, drag_profil, drag_profiler, taktikerna
+from meier.slump import (
+    DRAGEN,
+    RIMLIGT,
+    TAL,
+    drag_profil,
+    drag_profiler,
+    drag_taktik,
+    gemensamma_regler,
+    taktikerna,
+)
+from meier.taktik import BLUFFKLIV
 
 SLUMPAR = ("slump1", "slump2", "slump3", "slump4")
 UTAN_LLM = {"decide_with_llm": False, "read_with_llm": False}
@@ -33,7 +43,7 @@ def test_de_fyra_slumpspelarna_finns_och_ar_markerade():
         assert ROSTER[nyckel].slump is False
 
 
-def test_dragningen_ger_tal_i_spannet_och_en_av_taktikerna():
+def test_dragningen_ger_tal_i_spannet_och_en_dragen_taktik():
     namnen = {t.namn for t in taktikerna()}
     assert namnen == {
         "beräknande",
@@ -52,7 +62,56 @@ def test_dragningen_ger_tal_i_spannet_och_en_av_taktikerna():
             assert 0.0 <= varde <= 1.0
             # Två decimaler: ett drag som går att skriva av utan att tappa något.
             assert round(varde, 2) == varde
-        assert profil.taktik.namn in namnen
+        assert profil.taktik.namn == DRAGEN
+
+
+def test_taktikens_tal_dras_inom_rimliga_intervall():
+    """Intervallen är dokumentets, inte kodens: se styrfiler.md avsnitt 4."""
+    for _ in range(50):
+        taktik = drag_taktik()
+        for namn, (låg, hög) in RIMLIGT.items():
+            varde = getattr(taktik.tal, namn)
+            assert låg <= varde <= hög, (namn, varde, låg, hög)
+            assert round(varde, 2) == varde
+        assert taktik.tal.synrisk_lägst <= taktik.tal.synrisk_högst
+
+
+def test_reglerna_ar_filernas_och_bluffklivet_lottas():
+    regler = gemensamma_regler()
+    assert set(regler) == {
+        regel for taktik in taktikerna() for regel in taktik.taktikregler
+    }
+    # Fyra unika regler i dag: bägaren tillbaka, 21 skickas, och misstänksams
+    # syn på svag styrka. En ny regel i en fil ska slå igenom här.
+    assert len(regler) == 4
+    for taktik in (drag_taktik() for _ in range(5)):
+        assert taktik.taktikregler == regler
+    assert {drag_taktik().bluffkliv for _ in range(40)} == set(BLUFFKLIV)
+
+
+def test_klivvikt_dras_over_noll_och_kurvan_foljer_med():
+    """Klivkurvan är vilande i alla filer; draget kan sätta den i spel."""
+    taktiker = [drag_taktik() for _ in range(50)]
+    assert any(t.tal.klivvikt > 0 for t in taktiker)
+    for taktik in taktiker:
+        if taktik.tal.klivvikt > 0:
+            assert taktik.tal.kliv_ett or taktik.tal.kliv_mellan or taktik.tal.kliv_stort
+
+
+def test_en_dragen_taktik_med_klivvikt_spelar_klart():
+    import random
+
+    rng = random.Random(11)
+    for _ in range(500):
+        profil = drag_profil(ROSTER["slump1"], rng=rng)
+        if profil.taktik.tal.klivvikt > 0:
+            break
+    else:
+        raise AssertionError("500 dragningar gav ingen klivvikt")
+    rec = match.play_match(
+        ["axel", "slump1"], profiles={"slump1": profil}, **UTAN_LLM
+    ).to_dict()
+    assert rec["winner"]
 
 
 def test_dragningen_ger_olika_profiler():
@@ -102,7 +161,7 @@ def test_protokollet_bar_taktikens_namn_och_slumpspar():
     spelare = {p["name"]: p for p in rec["players"]}
     assert spelare["Slumpen 1"]["slump"] is True
     assert spelare["Axel"]["slump"] is False
-    assert spelare["Slumpen 1"]["taktik"] in {t.namn for t in taktikerna()}
+    assert spelare["Slumpen 1"]["taktik"] == DRAGEN
     assert spelare["Berit"]["taktik"] == "tålmodig"
     assert spelare["Axel"]["taktik"] == "default"
 
