@@ -44,6 +44,12 @@ app = FastAPI(title="Meier-agenten", version="2.0.0")
 #: från slump. Taket finns för att en felskrivning inte ska fylla disken.
 MAX_MATCHES = 2000
 
+#: Högsta antal matcher i en simuleringskörning, räknat som simuleringar ×
+#: matcher. Utan LLM tar en match omkring 30 ms här, så 25 000 matcher är en
+#: dryg kvart. Jobbet lever bara i processen, och containern startar om då och
+#: då; en längre körning hinner inte bli klar och tappar resten.
+MAX_SIM_MATCHES = 25_000
+
 # En agent per roll, skapade på begäran så att LLM-klienten återanvänds.
 _agents: dict[str, object] = {}
 
@@ -1547,7 +1553,7 @@ class _SimJob:
             self.current = nr
             self.match_no = match_nr
 
-    def status(self) -> dict:
+    def status(self, från: int = 0) -> dict:
         with self.lock:
             rows = list(self.rows)
             return {
@@ -1560,7 +1566,7 @@ class _SimJob:
                 "match_no": self.match_no,
                 "error": self.error,
                 "file": self.file.name if self.file else None,
-                "rows": rows,
+                "rows": rows[max(0, från):],
                 "push_status": self.push_status,
                 "sim_folder": simulering.MAPPA,
                 "started_at": self.started_at,
@@ -1578,6 +1584,11 @@ def sim_bord() -> dict:
     return {"bord": simulering.bordet(), "all": role_keys(), "min": 2}
 
 
+def _tusental(tal: int) -> str:
+    """Ett heltal med vanligt mellanslag som tusentalsavgränsare."""
+    return f"{tal:,}".replace(",", " ")
+
+
 @app.post("/api/sim/run")
 def sim_run(req: SimRequest) -> dict:
     """Starta en simuleringskörning i bakgrunden. Följ den med /api/sim/status.
@@ -1593,6 +1604,16 @@ def sim_run(req: SimRequest) -> dict:
             raise HTTPException(status_code=400, detail=f"Okänd roll: {key}")
     if len(roles) < 2:
         raise HTTPException(status_code=400, detail="Minst två roller krävs")
+    totalt = req.simulations * req.matches
+    if totalt > MAX_SIM_MATCHES:
+        raise HTTPException(
+            status_code=400,
+            detail=(
+                f"Högst {_tusental(MAX_SIM_MATCHES)} matcher per körning: "
+                f"{req.simulations} × {req.matches} = {_tusental(totalt)}. "
+                "Dela upp körningen i flera."
+            ),
+        )
     if _sim_job is not None and _sim_job.running:
         raise HTTPException(status_code=409, detail="En simulering kör redan.")
 
@@ -1609,18 +1630,22 @@ def sim_run(req: SimRequest) -> dict:
 
 
 @app.get("/api/sim/status")
-def sim_status() -> dict:
+def sim_status(från: int = 0) -> dict:
     """Läget för simuleringen, och raderna från simuleringarna som är klara.
 
     Efter en omstart finns inget jobb i minnet. Då läses raderna tillbaka från
     filen via pekfilen, så att resultatet inte ser förlorat ut.
+
+    ``från`` hoppar över rader som klienten redan har. Gränssnittet frågar
+    varannan sekund och behöver bara det som är nytt; utan det bär varje svar
+    hela filen, och den växer med antalet simuleringar.
     """
     if _sim_job is not None:
-        return _sim_job.status()
-    return _sim_status_from_file()
+        return _sim_job.status(från)
+    return _sim_status_from_file(från)
 
 
-def _sim_status_from_file() -> dict:
+def _sim_status_from_file(från: int = 0) -> dict:
     info = _sim_pointer()
     path = _sim_file()
     rows: list[dict] = []
@@ -1643,7 +1668,7 @@ def _sim_status_from_file() -> dict:
         "match_no": 0,
         "error": None,
         "file": path.name if path is not None else None,
-        "rows": rows,
+        "rows": rows[max(0, från):],
         "push_status": info.get("push_status"),
         "sim_folder": simulering.MAPPA,
         "started_at": info.get("started_at"),

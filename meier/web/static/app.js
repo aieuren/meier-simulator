@@ -1901,9 +1901,23 @@ async function setupLogRepo() {
 //: Högsta antal simuleringar per körning, samma tak som servern.
 const MAX_SIMULATIONS = 200;
 
+//: Högsta antal matcher i en körning, simuleringar × matcher. Samma tak som
+//: servern (MAX_SIM_MATCHES): en match tar ungefär 30 ms utan LLM, och jobbet
+//: lever bara i processen.
+const MAX_SIM_MATCHES = 25000;
+
+//: Tusentalsavgränsare som i texten i övrigt: 25 000, inte 25000.
+function tusenTal(n) {
+  return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, " ");
+}
+
 //: Antal rader som redan är ritade. Nya simuleringar läggs till överst, så att den
 //: senaste syns först och en rad man fällt upp inte ritas om varannan sekund.
 let _simRendered = 0;
+
+//: Antal rader servern redan har skickat. Pollningen frågar bara efter resten,
+//: så att varje svar bär det som är nytt i stället för hela filen.
+let _simSeen = 0;
 
 // -- Bordet i Matchserie och Spelarsimulering ---------------------------------
 //
@@ -2040,6 +2054,7 @@ function clearSimResults() {
   $("simDownload").hidden = true;
   $("simFileHint").hidden = true;
   _simRendered = 0;
+  _simSeen = 0;
 }
 
 async function runSim() {
@@ -2059,6 +2074,14 @@ async function runSim() {
     status.className = "session-status warn";
     status.hidden = false;
     status.textContent = `Högst ${MAX_MATCHES} matcher per simulering.`;
+    return;
+  }
+  if (count * matches > MAX_SIM_MATCHES) {
+    status.className = "session-status warn";
+    status.hidden = false;
+    status.textContent =
+      `Högst ${tusenTal(MAX_SIM_MATCHES)} matcher per körning: ` +
+      `${count} × ${matches} = ${tusenTal(count * matches)}.`;
     return;
   }
   if (state.simBord.length < 2) {
@@ -2109,7 +2132,7 @@ async function pollSim() {
     await new Promise((r) => setTimeout(r, 2000));
     let data;
     try {
-      const res = await fetch("/api/sim/status");
+      const res = await fetch(`/api/sim/status?${new URLSearchParams({ från: _simSeen })}`);
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       data = await res.json();
       netFails = 0;
@@ -2129,6 +2152,7 @@ async function pollSim() {
     }
 
     renderSim(data);
+    _simSeen = data.done || 0;
     if (data.error) {
       status.className = "session-status warn";
       status.textContent = `Fel: ${data.error}`;
@@ -2157,6 +2181,7 @@ async function resumeSim() {
     return;
   }
   renderSim(data);
+  _simSeen = data.done || 0;
   if (data.running) {
     $("simStatus").hidden = false;
     $("simStatus").textContent = simProgressText(data);
