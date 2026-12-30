@@ -114,6 +114,49 @@ def test_the_chosen_board_plays(monkeypatch):
     assert [s["roll"] for s in data["rows"][0]["spelare"]] == ["berit", "cecilia"]
 
 
+def test_a_run_longer_than_the_budget_is_rejected(monkeypatch):
+    """Taket gäller matcherna, inte simuleringarna: 200 × 2000 är 400 000."""
+    client = _client(monkeypatch)
+    res = client.post("/api/sim/run", json={"simulations": 200, "matches": 2000})
+    assert res.status_code == 400
+    assert "25 000" in res.json()["detail"]
+    assert "400 000" in res.json()["detail"]
+    assert web_app._sim_job is None
+
+
+def test_the_budget_holds_a_quarter_of_an_hour():
+    """Taket är satt efter körtiden: 20 000 matcher tog tio minuter i dag.
+
+    En match kostar ungefär 30 ms utan LLM, alltså ryms en kvart med marginal,
+    och det som inte ryms avvisas. Siffrorna är tak, inte mätvärden i spelet.
+    """
+    assert 200 * 100 <= web_app.MAX_SIM_MATCHES  # 20 000 matcher, tio minuter
+    assert 5 * 20 <= web_app.MAX_SIM_MATCHES  # standardvalet
+    assert 200 * 2000 > web_app.MAX_SIM_MATCHES
+
+
+def test_status_can_return_only_the_new_rows(monkeypatch):
+    """Pollningen frågar efter det som är nytt, inte hela filen varje gång."""
+    client = _client(monkeypatch)
+    client.post("/api/sim/run", json={"simulations": 3, "matches": 1})
+    data = _wait_done(client)
+    assert data["done"] == 3
+
+    ny = client.get("/api/sim/status", params={"från": 2}).json()
+    assert ny["done"] == 3
+    assert [r["simulering"] for r in ny["rows"]] == [3]
+    assert ny["matches"] == 1  # läses ur första raden, inte ur urvalet
+
+    allt = client.get("/api/sim/status", params={"från": 0}).json()
+    assert [r["simulering"] for r in allt["rows"]] == [1, 2, 3]
+
+    # Samma sak efter en omstart, när raderna läses tillbaka ur filen.
+    monkeypatch.setattr(web_app, "_sim_job", None)
+    ur_filen = client.get("/api/sim/status", params={"från": 1}).json()
+    assert ur_filen["restored"] is True
+    assert [r["simulering"] for r in ur_filen["rows"]] == [2, 3]
+
+
 def test_bord_endpoint_gives_the_standard_board(monkeypatch):
     """Gränssnittet bygger krysslistan ur samma svar, med standardbordet förvalt."""
     client = _client(monkeypatch)
