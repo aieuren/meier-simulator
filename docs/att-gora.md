@@ -157,6 +157,9 @@ spelaren ojämnare, inte klokare.
    - Kräver: att motorn skickar motståndarnas liv till policyn
    - Läge i dag: inget. Varje väntevärde i spelet ändras, så serier före och efter går inte att jämföra. Samma lucka syns i `l_lose`: formeln vet inte att ett liv kan vara det sista, så en syn som eliminerar kostar lika mycket som en som sårar.
 
+29. **`synförsprång` har ett annat namn i en lista.** Översikten under Beteende kallar talet "Synlust", medan avsnittet, tabellen, gränssnittet och `begrepp.md` säger synförsprång. Samma sorts glidning som Värdet av annans liv hade.
+   - Kräver: ett beslut om ordet, sannolikt synförsprång som resten av filen, och en rad i listan som säger det.
+   - Läge i dag: inget. "Synlust" finns bara i den listan.
 30. **Taktikregler för slumpspelare.** I dag dras bara talen: alla slumpspelare
     spelar de regler som taktikfilerna har, utan dubbletter (`gemensamma_regler()`
     i `meier/slump.py`), och bara `bluffkliv` lottas. Reglerna är alltså en
@@ -174,6 +177,21 @@ spelaren ojämnare, inte klokare.
      kolumn i `simanalys`
    - Läge i dag: inget. Namnet räcker så länge taktiken är en fil.
 
-29. **`synförsprång` har ett annat namn i en lista.** Översikten under Beteende kallar talet "Synlust", medan avsnittet, tabellen, gränssnittet och `begrepp.md` säger synförsprång. Samma sorts glidning som Värdet av annans liv hade.
-   - Kräver: ett beslut om ordet, sannolikt synförsprång som resten av filen, och en rad i listan som säger det.
-   - Läge i dag: inget. "Synlust" finns bara i den listan.
+32. **`synrisk_lägst` ersätts med en hårdkodad nolla.** Kurvan för antagen
+    synrisk börjar i 0 i stället för i ett tal: ett så lågt påstående som 31
+    antas ingen syna. Kvar som tal blir bara `synrisk_högst`, toppen vid Meier.
+   - Kräver: att `_synrisk` i `policy.py` börjar på 0, att fältet försvinner ur
+     `Tal`, de sju taktikfilerna, gränssnittets tabell och `styrfiler.md` avsnitt
+     4, och att `RIMLIGT` i `slump.py` tappar en post (tio tal kvar att dra)
+   - Läge i dag: `synrisk_lägst` är 0,05–0,15 i filerna och utgör kurvans värde
+     vid 31. Kravet `synrisk_lägst <= synrisk_högst` försvinner med fältet.
+
+33. **Ingen borde syna 31.** 31 är det lägsta påståendet i ordningen, och en syn
+    på det vinner bara mot en bluff som nästan aldrig finns. Undantaget är den
+    som själv satte påståendet och vet att det är falskt; det avgör bägaren
+    tillbaka redan i dag.
+   - Kräver: ett beslut om det ska vara en taktikregel (`påståendet är 31 ->
+     skicka`), ett golv i formeln, eller en spärr i `decide_call`
+   - Läge i dag: inget. Spelaren kan syna 31 om formeln säger att det är det
+     minst dåliga draget, och en LLM-spelare kan göra det fritt.
+
