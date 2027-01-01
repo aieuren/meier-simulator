@@ -1106,9 +1106,9 @@ Speltaktiken är tre saker:
 
 - **Formeln** — hur draget räknas fram. Den bor i koden. Dagens `BasePolicy` är
   bastaktiken `default`: den väger syna, skicka och slå mot varandra.
-- **Talen** — elva tal som styr formeln, i `taktiker/<namn>.yaml`. Nio är
-  andelar, två mäts i liv. Ändra ett tal och
-  spelet ändras, utan kodändring. Ett uttrycksspråk i filen sköts upp: det finns
+- **Talen** — tio tal som styr formeln, i `taktiker/<namn>.yaml`. Sju är
+  andelar, två mäts i liv och ett är en justering mellan −1 och 1. Ändra ett tal
+  och spelet ändras, utan kodändring. Ett uttrycksspråk i filen sköts upp: det finns
   bara en formel, och en parser för en formel kostar mer än den ger.
 - **Flaggan** — `bluffkliv` väljer hur en tvingad bluffhöjning läggs, som
   minsta klivet eller dragen ur tärningarnas egen fördelning. Den är inte ett
