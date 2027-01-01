@@ -672,6 +672,17 @@ def test_agent_model_names_the_legality_layer():
 
 # -- Om meier-simulatorn: avsnittet om Axels speltaktik ---------------------
 
+def _axel(**val) -> "policy.BasePolicy":
+    """Axel som han spelar: hans egna tal ur taktikfilen, utan oförutsägbarhet."""
+    from meier import policy, taktik
+
+    tal = taktik.ladda_taktik(taktik.TAKTIKER / "default.yaml").tal
+    params = policy.AgentParams(
+        caution=0.5, statistics_trust=0.5, unpredictability=0.0, opponent_profiling=0.0
+    )
+    return policy.BasePolicy(params, tal=tal)
+
+
 def test_axel_section_tables_match_the_policy():
     """Tabellerna om Axels speltaktik ska visa vad koden faktiskt gör.
 
@@ -685,9 +696,7 @@ def test_axel_section_tables_match_the_policy():
         "Om meier-simulatorn saknar avsnittet om spelaren utan LLM"
     )
 
-    axel = policy.BasePolicy(
-        policy.AgentParams(caution=0.5, statistics_trust=0.5, unpredictability=0.0, opponent_profiling=0.0)
-    )
+    axel = _axel()
 
     # Öppningspåståendet: tabellen säger att agenten säger vad tärningarna visar.
     for shown in rules.RANKING:
@@ -699,9 +708,9 @@ def test_axel_section_tables_match_the_policy():
     # Svaren: tabellen delar in påståendena i syna / skicka / slå.
     for claim in (21, 11, 22, 33, 44, 55, 66, 65, 64, 63):
         assert axel.decide_response(claim).action == "syna", f"koden synar inte {rules.name(claim)}"
-    for claim in (62, 61, 54, 53, 52, 51, 43, 42, 41):
+    for claim in (62, 61, 54, 53, 52, 51, 43):
         assert axel.decide_response(claim).action == "skicka", f"koden skickar inte {rules.name(claim)}"
-    for claim in (32, 31):
+    for claim in (42, 41, 32, 31):
         assert axel.decide_response(claim).action == "slå", f"koden slår inte på {rules.name(claim)}"
 
     # Slag utan att titta: alltid minsta lagliga höjning.
@@ -722,9 +731,7 @@ def test_axel_section_says_there_is_no_voluntary_bluff():
     text = _om()
     flat = " ".join(text.split())
 
-    axel = policy.BasePolicy(
-        policy.AgentParams(caution=0.5, statistics_trust=0.5, unpredictability=0.0, opponent_profiling=0.0)
-    )
+    axel = _axel()
     for shown in rules.RANKING:
         assert axel.decide_claim(shown).claim == shown, (
             f"koden påstår inte tärningarna på {rules.name(shown)}"
@@ -874,9 +881,7 @@ def test_axel_section_puts_the_boundary_where_the_policy_puts_it():
 
     flat = " ".join(_om().split())
 
-    axel = policy.BasePolicy(
-        policy.AgentParams(caution=0.5, statistics_trust=0.5, unpredictability=0.0, opponent_profiling=0.0)
-    )
+    axel = _axel()
     assert axel.decide_response(63).action == "syna"
     assert axel.decide_response(62).action == "skicka"
     assert "Därför går gränsen mellan 63 och 62" in flat
@@ -918,11 +923,9 @@ def test_axel_section_example_part_moves_match_the_policy():
     """Varje drag i exempelpartiet ska vara det regeln faktiskt väljer."""
     from meier import policy, rules
 
-    axel = policy.BasePolicy(
-        policy.AgentParams(caution=0.5, statistics_trust=0.5, unpredictability=0.0, opponent_profiling=0.0)
-    )
+    axel = _axel()
     assert axel.decide_response(31).action == "slå"
-    assert axel.decide_response(41).action == "skicka"
+    assert axel.decide_response(43).action == "skicka"
     assert axel.decide_response(63).action == "syna"
     assert axel.decide_claim(31, previous_claim=41).claim == 42
     # Berit är tvingad att höja över 62 och säger 63; hennes tärningar ligger

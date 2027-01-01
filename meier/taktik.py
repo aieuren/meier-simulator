@@ -96,8 +96,7 @@ class TaktikFel(ValueError):
 #: Talen som säger vad spelaren antar om bordet, alltså hur ofta något händer
 #: där. De ligger under ``antaganden:`` i filen.
 ANTAGANDEN = (
-    "synrisk_lägst",
-    "synrisk_högst",
+    "synrisk_justering",
     "bluff_oppning",
     "kliv_ett",
     "kliv_mellan",
@@ -117,11 +116,12 @@ BETEENDE = (
 
 @dataclass(frozen=True)
 class Tal:
-    """De elva tal som styr :class:`~meier.policy.BasePolicy`.
+    """De tio tal som styr :class:`~meier.policy.BasePolicy`.
 
-    Nio är andelar mellan 0 och 1. Två är spelvärden, mätta i liv: ett förväntat
+    Sju är andelar mellan 0 och 1. Två är spelvärden, mätta i liv: ett förväntat
     överskott, där bara skillnaden mellan två drag betyder något — nollpunkten
-    är godtycklig.
+    är godtycklig. Ett är en justering mellan −1 och 1, det enda talet som får
+    vara negativt.
     Standardvärdet är dagens spel, så en fil som utelämnar ett tal beter sig som
     förut.
 
@@ -130,8 +130,7 @@ class Tal:
     """
 
     synförsprång: float = 0.26
-    synrisk_lägst: float = 0.05
-    synrisk_högst: float = 0.45
+    synrisk_justering: float = 0.0
     svaj_i_spelvärde: float = 0.15
     avstå_titt_andel: float = 0.5
     annans_liv_vikt: float = 0.5
@@ -160,12 +159,15 @@ class Tal:
             värde = getattr(self, fält.name)
             if isinstance(värde, bool) or not isinstance(värde, (int, float)):
                 raise TaktikFel(f"talet {fält.name!r} ska vara ett tal, inte {värde!r}")
-            if värde < 0:
+            if värde < 0 and fält.name != "synrisk_justering":
                 raise TaktikFel(f"talet {fält.name!r} får inte vara negativt")
+        if not -1.0 <= self.synrisk_justering <= 1.0:
+            raise TaktikFel(
+                "talet 'synrisk_justering' ska ligga mellan -1 och 1: -1 betyder "
+                "att ingen synar, 0 som tärningarna och 1 att fler synar"
+            )
         for namn in (
             "avstå_titt_andel",
-            "synrisk_lägst",
-            "synrisk_högst",
             "bluff_oppning",
             "klivvikt",
             "kliv_ett",
@@ -185,11 +187,6 @@ class Tal:
             raise TaktikFel(
                 "klivvikt kräver en kurva: sätt kliv_ett, kliv_mellan och "
                 "kliv_stort, annars blir varje påstående säkert sant"
-            )
-        if self.synrisk_lägst > self.synrisk_högst:
-            raise TaktikFel(
-                "synrisk_lägst får inte vara högre än synrisk_högst: "
-                "högre påståenden synas oftare, inte tvärtom"
             )
 
 
@@ -588,15 +585,12 @@ def ladda_spelarfil(path: str | Path) -> dict:
 #: Läsbart namn, enhet och en mening per tal, så att siffran går att förstå
 #: utan att läsa formeln. ``{v}`` blir talet, ``{p}`` samma tal i procent.
 MENINGAR: dict[str, tuple[str, str, str]] = {
-    "synrisk_lägst": (
-        "Synrisk, lägst",
+    "synrisk_justering": (
+        "Justering av risken att bli synad",
         "andel",
-        "Spelaren räknar med att en motståndare synar det lägsta påståendet i {p} % av fallen.",
-    ),
-    "synrisk_högst": (
-        "Synrisk, högst",
-        "andel",
-        "Spelaren räknar med att en motståndare synar Meier i {p} % av fallen.",
+        "Hur ofta nästa spelare synar följer tärningarna och justeras med {p} %. "
+        "Noll betyder som tärningarna, −100 % att ingen synar, och positiva tal "
+        "att fler synar.",
     ),
     "avstå_titt_andel": (
         "Avstå titt, andel",
@@ -652,7 +646,8 @@ MENINGAR: dict[str, tuple[str, str, str]] = {
 def svenskt_tal(värde: float, enhet: str) -> str:
     """Talet som en svensk skriver det, med enhet."""
     if enhet == "andel":
-        return f"{round(värde * 100)} %"
+        # Typografiskt minustecken: bara justeringen kan vara negativ.
+        return f"{round(värde * 100)} %".replace("-", "−")
     return f"{värde:.2f}".replace(".", ",") + f" {enhet}"
 
 
@@ -675,7 +670,7 @@ def tal_rader(tal: Tal) -> list[dict]:
                 "värde": värde,
                 "enhet": enhet,
                 "visas": svenskt_tal(värde, enhet),
-                "mening": mening.format(v=tal_text, p=round(värde * 100)),
+                "mening": mening.format(v=tal_text, p=f"{round(värde * 100)}".replace("-", "−")),
                 "block": "antaganden" if nyckel in ANTAGANDEN else "beteende",
             }
         )
@@ -685,8 +680,7 @@ def tal_rader(tal: Tal) -> list[dict]:
 #: Talen som en LLM-spelare får se. De säger något om bordet eller om vad
 #: spelaren får göra, alltså sådant modellen kan resonera om.
 TILL_PROMPTEN = (
-    "synrisk_lägst",
-    "synrisk_högst",
+    "synrisk_justering",
     "avstå_titt_andel",
     "annans_liv_vikt",
     "bluff_oppning",

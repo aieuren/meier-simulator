@@ -14,7 +14,7 @@ Profilerna värden: [försiktighet](#profil-värde-försiktighet) ·
 [statistiktilltro](#profil-värde-statistiktilltro) ·
 [förutseende](#profil-värde-förutseende) · [minne](#profil-värde-minne)
 
-Speltaktikernas värden: [risken att bli synad](#antaganden-synrisk_lägst-och-synrisk_högst) ·
+Speltaktikernas värden: [risken att bli synad](#antagande-justering-av-risken-att-bli-synad) ·
 [bluff i öppningen](#antagande-bluff_oppning) ·
 [värdet av annans liv](#beteende-attribut-värdet-av-annans-liv) ·
 [synförsprång](#beteende-attribut-synförsprång) ·
@@ -101,7 +101,7 @@ Sådant hen alltid gör i vissa lägen, utan att räkna.
 
 **Vad den påverkar:** Hur mycket av taktikens synförsprång spelaren får. En helt orädd spelare får hela och synar ofta, även när ett annat svar ser lite bättre ut. En helt försiktig får inget och synar bara när uträkningen säger att det är bäst. Har taktiken synförsprång=0 spelar försiktigheten ingen roll.
 
-**Exempel:** Två spelare har samma speltaktik med synförsprång=0,3. Den helt orädda synar höjningar från 61 och uppåt, den helt försiktiga först från 64.
+**Exempel:** Två spelare har samma speltaktik med synförsprång=0,3. Den helt orädda synar höjningar från 61 och uppåt, den helt försiktiga först från 63.
 
 ### Profil-värde: oförutsägbarhet
 
@@ -156,19 +156,19 @@ Sådant hen alltid gör i vissa lägen, utan att räkna.
 
 ### Profil-värde: förutseende
 
-**Betydelse:** Hur mycket spelaren tänker på vilka som sitter efter, innan hen skickar vidare. Anges från 0 till 1.
+**Betydelse:** Hur mycket spelaren tänker på vad **nästa** spelare vet, innan hen skickar vidare. Anges från 0 till 1.
 
-**Varför den finns:** Den som skickar vidare tar över ansvaret för påståendet. Hur farligt det är beror på vilka som får bägaren sedan. Farligast är att sitta sist i varvet, för då går bägaren tillbaka till den som sa påståendet. Har den spelaren tittat vet hen om det är sant, och synar om det är falskt. Vissa spelare tänker på det, andra inte.
+**Varför den finns:** Den som skickar vidare lämnar ansvaret för påståendet till nästa spelare. Bara hen kan fälla det — men är hen den som satte påståendet och har tittat, vet hen om det är sant: ett falskt påstående synas då, och ett sant höjs över. Alla andra som får bägaren vet inget om påståendet. Vissa spelare tänker på det, andra inte.
 
-**Vad den påverkar:** Värdet av att skicka vidare och av att slå, men inte av att syna. Med 0 räknar spelaren med hur många som kan svara, men inte med vad den som satte påståendet vet. Ju högre förutseende, desto mer räknar spelaren med att bägaren går tillbaka till en som kan ha tittat, och desto mer sällan skickar hen vidare när det är farligt.
+**Vad den påverkar:** Värdet av att skicka vidare och av att slå, men inte av att syna. Med 0 behandlas nästa spelare som alla andra. Ju högre förutseende, desto dyrare blir passet när nästa spelare är den som satte påståendet och har tittat, och desto hellre slår eller synar spelaren i stället.
 
-**Exempel:** Tre spelare sitter sist i varvet när påståendet är 62, och den som sa det har tittat. De har i övrigt samma tal.
+**Exempel:** Nästa spelare är den som satte påståendet och har tittat. Påståendet är 54. Spelarna har i övrigt samma tal.
 
 | Förutseende | Skicka vidare är värt (liv) | Spelaren |
 | --: | --: | --- |
-| 0 | −0,07 | skickar vidare |
-| 0,25 | −0,19 | synar |
-| 0,5 | −0,30 | synar |
+| 0 | −0,05 | skickar vidare |
+| 0,25 | −0,14 | slår |
+| 0,5 | −0,23 | slår |
 
 ### Profil-värde: minne
 
@@ -187,22 +187,25 @@ Sådant hen alltid gör i vissa lägen, utan att räkna.
 
 ## Speltaktikernas värden
 
-### Antaganden: synrisk_lägst och synrisk_högst
+### Antagande: Justering av risken att bli synad
 
-**Betydelse:** Hur ofta spelaren räknar med att **en motståndare** synar påståendet. synrisk_lägst gäller det lägsta påståendet, 31, och synrisk_högst gäller Meier. Däremellan stiger risken jämnt. Anges från 0 till 1, så 0,3 betyder ungefär 3 gånger av 10.
+**Betydelse:** Hur mycket spelaren flyttar antagandet om hur ofta **nästa spelare** synar påståendet. Nyckeln i taktikfilen heter `synrisk_justering` och anges från −1 till 1. Noll betyder att spelaren räknar med tärningarna: ett påstående synas lika ofta som det är falskt. −1 betyder att ingen någonsin synar, och 1 att fler synar — men aldrig säkert.
 
-Talet gäller alltså en spelare, inte hela bordet, och betyder samma sak vid två som vid åtta. Hur farligt påståendet är beror sedan på hur många som kan svara: med tre svarare blir risken att någon synar `1 − (1 − p)³`, alltså klart högre än p. Det är ren sannolikhet, inte ett antagande.
+Talet gäller alltså en spelare, den som sitter efter. Skickar spelaren vidare tar nästa spelare över ansvaret för påståendet, och då är det hen som betalar om någon längre fram synar. Därför spelar det ingen roll hur många som sitter vid bordet: bara nästa spelare kan fälla påståendet.
 
-**Varför de finns:** Den som skickar vidare eller slår får stå för ett påstående, men förlorar bara liv om någon synar. Spelaren måste därför gissa hur stor risken är. Höga påståenden synas oftare än låga, eftersom de är billigare att syna, och därför behövs två tal. Talen är spelarens antagande om bordet — inte en mätning av tidigare matcher.
+**Varför den finns:** Den som skickar vidare eller slår får stå för ett påstående, men förlorar bara liv om nästa spelare synar. Spelaren måste därför gissa hur ofta hen gör det. Tärningarna ger en utgångspunkt: ett påstående som oftast är falskt synas oftare än ett som oftast är sant, för synaren tjänar på det. Justeringen är spelarens egen tro om bordet — inte en mätning av tidigare matcher.
 
-**Vad de påverkar:** Värdet av att skicka vidare och av att slå, men inte värdet av att syna. Ju större risk spelaren räknar med, desto farligare blir det att stå för ett högt påstående, och desto hellre synar hen själv. För låga påståenden är det tvärtom: de är oftast sanna, så där är det bra att bli synad.
+Det lägsta påståendet, 31, kan tärningarna aldrig visa mindre än, och då är risken alltid noll. Meier ligger i andra ändan: nästan varje slag under det, alltså synas det hur som helst, och där gör justeringen nästan ingen skillnad.
 
-**Exempel:** Två spelare har samma tal utom synrisk_högst: 0,45 och 0,65. Påståendet är 62.
+**Vad den påverkar:** Värdet av att skicka vidare och av att slå, men inte värdet av att syna. Ju högre risk spelaren räknar med, desto farligare blir det att stå för ett högt påstående, och desto hellre synar hen själv. För låga påståenden är det tvärtom: de är oftast sanna, så där är det bra att bli synad.
 
-| synrisk_högst | Skicka vidare är värt (liv) | Syna är värt (liv) | Spelaren |
+**Exempel:** Tre spelare har samma tal utom justeringen. Påståendet är 62, som tärningarna når i 54 fall av 100, alltså är falskt i 46.
+
+| Justering | Skicka vidare är värt (liv) | Syna är värt (liv) | Spelaren |
 | --: | --: | --: | --- |
-| 0,45 | −0,07 | −0,09 | skickar vidare |
-| 0,65 | −0,10 | −0,09 | synar |
+| −0,54 | −0,07 | −0,09 | skickar vidare |
+| −0,30 | −0,11 | −0,09 | synar |
+| 0 | −0,16 | −0,09 | synar |
 
 ### Antagande: bluff_oppning
 
@@ -216,9 +219,9 @@ Talet gäller alltså en spelare, inte hela bordet, och betyder samma sak vid tv
 
 | bluff_oppning | Skicka vidare är värt (liv) | Syna är värt (liv) | Spelaren |
 | --: | --: | --: | --- |
-| 0 | 0,19 | −1,02 | skickar vidare |
-| 0,3 | 0,03 | −0,52 | skickar vidare |
-| 0,7 | −0,17 | 0,14 | synar |
+| 0 | 0,46 | −1,02 | skickar vidare |
+| 0,3 | 0,08 | −0,52 | skickar vidare |
+| 0,7 | −0,42 | 0,14 | synar |
 
 ### Beteende-attribut: Värdet av annans liv
 
@@ -228,7 +231,7 @@ Talet gäller alltså en spelare, inte hela bordet, och betyder samma sak vid tv
 
 **Vad den påverkar:** Spelaren väger hela tiden vad hen kan vinna mot vad hen kan förlora. Ju högre Värdet av annans liv är, desto mer lockar det att ta ett liv av någon annan, dvs desto lägre påståenden synar spelaren. Med ett lågt tal skickar hen oftare vidare.
 
-**Exempel:** En spelare har Värdet av annans liv=0,5 och synar, med sina övriga tal, höjningar från 63 och uppåt. Med 1 i stället skulle hen syna redan från exvis 61.
+**Exempel:** En spelare har Värdet av annans liv=0,5 och synar, med sina övriga tal, höjningar från 62 och uppåt. Med 1 i stället skulle hen syna redan från exvis 61.
 
 ### Beteende-attribut: synförsprång
 
@@ -242,11 +245,11 @@ Talet gäller alltså en spelare, inte hela bordet, och betyder samma sak vid tv
 
 | Försiktighet | Försprånget blir | Synar höjningar från |
 | --: | --: | --: |
-| 0,2 | 0,24 | 62 |
-| 0,5 | 0,15 | 63 |
-| 0,9 | 0,03 | 64 |
+| 0,2 | 0,24 | 61 |
+| 0,5 | 0,15 | 62 |
+| 0,9 | 0,03 | 63 |
 
-Helt utan försprång skulle de syna först från 64.
+Helt utan försprång skulle de syna först från 63.
 
 ### Beteende-attribut: Slumpmarginal för spelvärde
 
@@ -256,13 +259,13 @@ Helt utan försprång skulle de syna först från 64.
 
 **Vad den påverkar:** Varje gång spelaren ska svara på ett påstående rubbas värdena lite av slumpen innan hen väljer. Hur mycket beror på oförutsägbarheten i profilen: en helt förutsägbar spelare får ingen marginal, en helt oförutsägbar får hela. När två svar är nästan lika bra kan marginalen avgöra. När ett svar är klart bäst ändrar det sällan något.
 
-**Exempel:** Tre spelare har en slumpmarginal på 0,3 och i övrigt samma tal, men olika oförutsägbarhet. Någon har höjt till 62, där inget svar är klart bäst: synen är värd −0,09 liv med försprånget inräknat, och att skicka vidare −0,07. Skillnaden är två hundradelar, alltså långt mindre än marginalen.
+**Exempel:** Tre spelare har en slumpmarginal på 0,3 och i övrigt samma tal, men olika oförutsägbarhet. Någon har höjt till 62, där inget svar är klart bäst: synen är värd −0,09 liv med försprånget inräknat, att skicka vidare −0,16 och att slå −0,21. Skillnaden mellan de två bästa är sex hundradelar, alltså långt mindre än marginalen.
 
 | Oförutsägbarhet | Synar | Skickar vidare | Slår |
 | --: | --: | --: | --: |
-| 0 | aldrig | alltid | aldrig |
-| 0,2 | 25 % | 52 % | 23 % |
-| 0,5 | 31 % | 40 % | 29 % |
+| 0 | alltid | aldrig | aldrig |
+| 0,2 | 88 % | 12 % | aldrig |
+| 0,5 | 61 % | 27 % | 12 % |
 
 Vid 66 är synen klart bäst, och då synar alla tre varje gång.
 

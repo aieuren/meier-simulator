@@ -487,7 +487,7 @@ def test_record_carries_the_tactic_numbers(monkeypatch):
 
     for p in d["players"]:
         assert p["taktik"]
-        assert "synrisk_lägst" in p["taktik_tal"]
+        assert "synrisk_justering" in p["taktik_tal"]
         # Förutseendet hör till profilen, inte till taktiken.
         assert p["params"]["förutseende"] == 0.0
         assert "förutseende" not in p["taktik_tal"]

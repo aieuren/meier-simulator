@@ -155,27 +155,27 @@ def test_forsiktigheten_styr_synens_forsprang():
             f"försiktighet {försiktighet}: koden synar från {rules.name(_synar_från(p))}"
         )
 
-    # "Helt utan försprång skulle de syna först från 64."
+    # "Helt utan försprång skulle de syna först från 63."
     utan = _policy(caution=0.5, synförsprång=0.0)
-    assert rules.name(_synar_från(utan)) == "64"
-    assert "syna först från 64" in " ".join(text.split())
+    assert rules.name(_synar_från(utan)) == "63"
+    assert "syna först från 63" in " ".join(text.split())
 
-    # Försiktighetsavsnittets eget exempel: orädd från 61, försiktig från 64.
+    # Försiktighetsavsnittets eget exempel: orädd från 61, försiktig från 63.
     orädd = _policy(caution=0.0, synförsprång=0.3)
     försiktig = _policy(caution=1.0, synförsprång=0.3)
     assert rules.name(_synar_från(orädd)) == "61"
-    assert rules.name(_synar_från(försiktig)) == "64"
+    assert rules.name(_synar_från(försiktig)) == "63"
 
 
 def test_vardet_av_annans_liv_flyttar_troskeln():
-    """Exemplet under Värdet av annans liv: 0,5 ger 63, 1,0 ger 61."""
+    """Exemplet under Värdet av annans liv: 0,5 ger 62, 1,0 ger 61."""
     text = " ".join(_text().split())
-    assert "höjningar från 63 och uppåt" in text
+    assert "höjningar från 62 och uppåt" in text
     assert "syna redan från exvis 61" in text
 
     halvt = _policy(annans_liv_vikt=0.5)
     helt = _policy(annans_liv_vikt=1.0)
-    assert rules.name(_synar_från(halvt)) == "63"
+    assert rules.name(_synar_från(halvt)) == "62"
     assert rules.name(_synar_från(helt)) == "61"
 
 
@@ -276,16 +276,16 @@ def test_klivvikten_tabellen_foljer_kurvan():
 
 
 def test_synrisktabellen_visar_vad_skicka_och_syna_ar_värda():
-    """Två synrisktal, samma påstående: värdet av att skicka flyttar sig, inte synens."""
-    rader = _tabell("### Antaganden: synrisk_lägst och synrisk_högst")
-    for högst, skicka, syna, svar in rader:
-        p = _policy(synrisk_högst=_andel(högst))
+    """Två justeringar, samma påstående: värdet av att skicka flyttar sig, inte synens."""
+    rader = _tabell("### Antagande: Justering av risken att bli synad")
+    for justering, skicka, syna, svar in rader:
+        p = _policy(synrisk_justering=_andel(justering))
         q = p.belief(62)
         assert round(p._hold_value(62, q), 2) == _tal(skicka), (
-            f"synrisk_högst {högst}: skicka är värt {p._hold_value(62, q):.2f}"
+            f"justering {justering}: skicka är värt {p._hold_value(62, q):.2f}"
         )
         assert round(_synvärde(62, q, inertia=p.inertia()), 2) == _tal(syna), (
-            f"synrisk_högst {högst}: syna är värt {_synvärde(62, q, inertia=p.inertia()):.2f}"
+            f"justering {justering}: syna är värt {_synvärde(62, q, inertia=p.inertia()):.2f}"
         )
         assert p.decide_response(62).action == _svar(svar)
 
@@ -307,16 +307,16 @@ def test_bluffoppningstabellen_visar_oppningens_tro():
 
 
 def test_fortseendetabellen_visar_platsen_sist_i_varvet():
-    """Sist i varvet går bägaren tillbaka till den som tittat — då är passet dyrt."""
+    """Nästa spelare är den som tittat — då är passet dyrt."""
     rader = _tabell("### Profil-värde: förutseende")
     for förutseende, värde, svar in rader:
         p = _policy(förutseende=_andel(förutseende))
-        q = p.belief(62)
-        beräknat = p._hold_value(62, q, svar_kvar=1, tittade=True)
+        q = p.belief(54)
+        beräknat = p._hold_value(54, q, svar_kvar=1, tittade=True)
         assert round(beräknat, 2) == _tal(värde), (
             f"förutseende {förutseende}: skicka är värt {beräknat:.2f}"
         )
-        beslut = p.decide_response(62, svar_kvar=1, tittade=True)
+        beslut = p.decide_response(54, svar_kvar=1, tittade=True)
         assert beslut.action == _svar(svar), (
             f"förutseende {förutseende}: koden väljer {beslut.action}"
         )

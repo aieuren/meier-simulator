@@ -85,7 +85,7 @@ här står bara termen och en rad om vad den är.
 | Svar (`response`) | Det spelaren svarar på ett påstående med: syna, skicka vidare eller slå. |
 | Syna (`decide_call`) | Att ifrågasätta påståendet; den som har fel tappar liv. |
 | Synförsprång (`synförsprång`) | Synens största försprång i spelvärde, vid försiktighet 0. Försiktigheten skalar det. |
-| Synrisk (`synrisk_lägst`, `synrisk_högst`) | Antagandet om hur ofta en motståndare synar; antalet svarare räknas in. |
+| Synrisk (`synrisk_justering`) | Hur mycket spelaren flyttar antagandet om hur ofta nästa spelare synar. |
 | Taktikregel (`taktikregel`) | Regel i taktikfilen som prövas före formeln; första träffen gäller. |
 | Titta | Att lyfta på locket och se sina egna tärningar. |
 | Tolka | Att LLM:en gör en bild av sammanställningen. |

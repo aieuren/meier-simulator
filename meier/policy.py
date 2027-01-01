@@ -516,9 +516,9 @@ class BasePolicy:
         ``q`` är samma bild som synen döms med: hur ofta påståendet är falskt.
         Synarens liv vägs med ``annans_liv_vikt``, mitt eget med full vikt.
 
-        Sannolikheterna kommer ur :meth:`_p_testad`. De två grenarna skiljer sig
-        åt när den som satte påståendet sitter kvar i varvet och tittade: då synas
-        ett falskt påstående alltid, och ett sant aldrig av den spelaren.
+        Sannolikheterna kommer ur :meth:`_p_testad`. Bara nästa spelare kan
+        fälla mig, så de två grenarna är lika — utom när nästa spelare är den
+        som satte påståendet och hen har tittat.
         """
         odds = CALL_ODDS[claim]
         p_falskt, p_sant = self._p_testad(claim, svar_kvar=svar_kvar, tittade=tittade)
@@ -536,35 +536,17 @@ class BasePolicy:
     ) -> tuple[float, float]:
         """Hur ofta påståendet blir synat, om det är falskt respektive sant.
 
-        Chansen att *någon* synar är antagandet för en motståndare räknat över dem
-        som kan svara: med ``k`` svarare blir det ``1 - (1 - p)**k``. Antalet spelare
-        vägs alltid in; det är ren sannolikhet, inte en platsfråga. Utan ``svar_kvar``
-        finns ingen ring att räkna på, och då gäller antagandet för en enda motståndare.
-
-        ``förutseende`` styr det som **inte** är ren sannolikhet: att den som satte
-        påståendet sitter kvar i varvet och, om den tittade, synar ett falskt
-        påstående alltid och höjer över ett sant. Noll betyder att spelaren räknar
-        med antalet men inte med vad den sista spelaren vet; ett betyder att den
-        hör varningen fullt ut.
+        Bara nästa spelare kan fälla mig, så de två grenarna är lika — se
+        :meth:`_p_called`. Undantaget är när nästa spelare är den som satte
+        påståendet och hen har tittat: då vet hen svaret, synar ett falskt
+        påstående alltid och ett sant aldrig. ``svar_kvar == 1`` är just det
+        läget, och ``förutseende`` avgör hur tungt det väger.
         """
         p = self._p_called(claim)
-        if svar_kvar is None:
-            ring_falskt = ring_sant = p
-            sista_falskt = sista_sant = p
-        else:
-            kvar = max(0, int(svar_kvar))
-            gemensam = 1.0 - (1.0 - p) ** kvar
-            ring_falskt = ring_sant = gemensam
-            if tittade:
-                andra = (1.0 - p) ** max(0, kvar - 1)
-                sista_falskt, sista_sant = 1.0, 1.0 - andra
-            else:
-                sista_falskt = sista_sant = gemensam
-        vikt = self.params.förutseende
-        return (
-            ring_falskt + vikt * (sista_falskt - ring_falskt),
-            ring_sant + vikt * (sista_sant - ring_sant),
-        )
+        if svar_kvar == 1 and tittade:
+            vikt = self.params.förutseende
+            return (p + vikt * (1.0 - p), p * (1.0 - vikt))
+        return (p, p)
 
     # -- Beslut 2: slå (ser tärningarna, om spelaren inte väljer bort det) ----
     def decide_raise(self, claim: int) -> Decision:
@@ -687,23 +669,29 @@ class BasePolicy:
         )[0]
 
     def _p_called(self, claim: int) -> float:
-        """Speltaktikens antagande: så ofta synar **en** motståndare påståendet.
+        """Speltaktikens antagande: så ofta synar **nästa** spelare påståendet.
 
-        Det är spelarens **antagande** om bordet, inte en mätning av tidigare
-        matcher. Talen i taktikfilen är två ändpunkter — det lägsta påståendet och
-        Meier — och däremellan vägs de linjärt, på samma sätt som klivkurvan.
+        Bara nästa spelare kan fälla mig. Skickar jag vidare tar hen över
+        ansvaret för påståendet, och då är det hen som betalar om en senare
+        spelare synar. Platsen i varvet spelar därför ingen roll, och antalet
+        som kan svara vägs inte in: talet gäller en spelare.
 
-        Att kurvan lutar uppåt följer av spelet självt: ett högre påstående är
-        billigare att syna, för synaren vinner oftare och Meier kostar två liv. Ett
-        lågt påstående kan en rationell synare aldrig tjäna på — synen kräver en
-        bluffchans över 1,0 — så golvet ligger nära noll. Toppen säger hur
-        misstänkt bordet antas vara.
+        Risken följer hur ofta påståendet är falskt enligt tärningarna. Det är
+        den bild en synare utan egna tärningar har av påståendet, alltså också
+        det rimliga antagandet om hur ofta hen synar. Det lägsta påståendet, 31,
+        kan tärningarna aldrig visa mindre än, så där är risken alltid noll.
 
-        Antalet som kan svara vägs in i :meth:`_p_testad`. Ett tal här gäller alltså
-        en spelare, inte hela bordet, och betyder samma sak vid två som vid åtta.
+        ``synrisk_justering`` flyttar kurvan. Noll lämnar den vid tärningarnas
+        egen sannolikhet. Under noll dras den ner linjärt, så att −1 ger noll.
+        Över noll lyfts den mot ett, men aldrig förbi: ett påstående som nästan
+        alltid är falskt synas hur som helst, och då gör justeringen nästan
+        ingen skillnad.
         """
-        lägst = self.tal.synrisk_lägst
-        return lägst + (self.tal.synrisk_högst - lägst) * _strength(claim)
+        falskt = CALL_ODDS[claim].p_win
+        justering = self.tal.synrisk_justering
+        if justering >= 0.0:
+            return falskt * (1.0 + justering * (1.0 - falskt))
+        return falskt * (1.0 + justering)
 
     # -- Beslut 4: fullt varv utan syn (titta eller inte titta) ------------------
     def decide_full_lap(self, claim: int) -> Decision:

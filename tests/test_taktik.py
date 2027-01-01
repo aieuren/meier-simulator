@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import random
 import re
+from dataclasses import replace
 
 import pytest
 
@@ -42,7 +43,8 @@ def _taktik(tmp_path, text: str):
 def test_den_medfoljande_taktiken_ger_dagens_tal():
     """default.yaml ska vara dagens spel, inte ett ungefär."""
     taktik = ladda_taktik(TAKTIKER / "default.yaml")
-    assert taktik.tal == Tal()
+    # default.yaml bär bordets egna tal; ``Tal()`` är formelns nolläge.
+    assert taktik.tal == replace(Tal(), synrisk_justering=-0.54)
     assert taktik.spelregler == SPELREGLER
     # Bastaktiken äger varvslutet: syna sitt eget falska påstående, slå det sanna.
     assert [(r.text, r.gör) for r in taktik.taktikregler] == [
@@ -73,11 +75,11 @@ def test_profilerna_kommer_ur_filerna():
     assert ROSTER["berit"].uses_llm is True
 
 
-def test_filen_ger_samma_beslut_som_dagens_konstanter():
-    """Samma slumpsvit ska ge beslut för beslut identiskt, för alla påståenden."""
+def test_filen_ger_samma_beslut_som_samma_tal_i_koden():
+    """En fil som skriver samma tal som koden ska ge exakt samma beslut."""
     taktik = ladda_taktik(TAKTIKER / "default.yaml")
     for claim in rules.RANKING:
-        gammal = policy.BasePolicy(AXELS_PARAMS, rng=random.Random(11))
+        gammal = policy.BasePolicy(AXELS_PARAMS, rng=random.Random(11), tal=taktik.tal)
         ny = policy.BasePolicy(AXELS_PARAMS, rng=random.Random(11), tal=taktik.tal)
         assert gammal.decide_response(claim).to_dict() == ny.decide_response(claim).to_dict()
 
@@ -132,7 +134,7 @@ def test_okant_tal_faller(tmp_path):
 
 
 def test_talet_maste_vara_ett_tal(tmp_path):
-    text = "namn: default\nantaganden:\n  synrisk_lägst: mycket\n"
+    text = "namn: default\nantaganden:\n  synrisk_justering: mycket\n"
     with pytest.raises(TaktikFel, match="ska vara ett tal"):
         _taktik(tmp_path, text)
 
@@ -459,24 +461,23 @@ def test_tva_spelare_kan_dela_profil(tmp_path, monkeypatch):
     assert byggd["ena"].taktik.namn != byggd["andra"].taktik.namn
 
 
-def test_synrisken_ar_en_rat_linje_mellan_andpunkterna():
-    """Två ändpunkter i taktikfilen ger chansen för en motståndare, rät linje emellan."""
-    pol = policy.BasePolicy(AXELS_PARAMS)
-    lägst, högst = pol.tal.synrisk_lägst, pol.tal.synrisk_högst
+def test_synrisken_foljer_tarningarna():
+    """Risken är hur ofta påståendet är falskt, gånger spelarens justering."""
+    pol = policy.BasePolicy(AXELS_PARAMS, tal=replace(Tal(), synrisk_justering=-0.5))
     for claim in rules.RANKING:
-        förväntat = lägst + (högst - lägst) * policy._strength(claim)
+        förväntat = policy.CALL_ODDS[claim].p_win * 0.5
         assert pol._p_called(claim) == pytest.approx(förväntat)
-    assert pol._p_called(rules.RANKING[-1]) == pytest.approx(lägst)
-    assert pol._p_called(rules.MEIER) == pytest.approx(högst)
-    assert lägst < högst, "kurvan ska luta uppåt: högre påståenden synas oftare"
-
-
-def test_synchanserna_far_inte_byta_plats(tmp_path):
-    text = (
-        "namn: default\nantaganden:\n"
-        "  synrisk_lägst: 0.6\n  synrisk_högst: 0.3\n"
+    assert pol._p_called(rules.RANKING[-1]) == 0.0, "31 kan aldrig vara falskt"
+    assert pol._p_called(rules.MEIER) > pol._p_called(rules.RANKING[-2]), (
+        "Meier är nästan alltid falskt, alltså synas det oftast"
     )
-    with pytest.raises(TaktikFel, match="högre påståenden synas oftare"):
+
+
+@pytest.mark.parametrize("varde", ["-1.5", "1.2", "-3"])
+def test_justeringen_har_en_egen_grans(tmp_path, varde):
+    """Justeringen får vara negativ, men bara ner till −1."""
+    text = f"namn: default\nantaganden:\n  synrisk_justering: {varde}\n"
+    with pytest.raises(TaktikFel, match="mellan -1 och 1"):
         _taktik(tmp_path, text)
 
 
@@ -495,7 +496,8 @@ def test_varje_tal_har_en_mening():
     försprång = f"{Tal().synförsprång:.2f}".replace(".", ",")
     assert rad["synförsprång"]["visas"] == f"{försprång} liv"
     assert f"{försprång} liv" in rad["synförsprång"]["mening"]
-    assert rad["synrisk_lägst"]["visas"] == f"{round(Tal().synrisk_lägst * 100)} %"
+    assert rad["synrisk_justering"]["namn"] == "Justering av risken att bli synad"
+    assert rad["synrisk_justering"]["visas"] == "0 %"
     assert rad["annans_liv_vikt"]["visas"] == "50 %"
 
 

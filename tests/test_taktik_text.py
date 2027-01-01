@@ -10,7 +10,6 @@ from meier.agents.roster import Role, get_profile, make_player, make_rule_player
 from meier.policy import AgentParams
 from meier.taktik import (
     BARA_MEKANIK,
-    MENINGAR,
     ORDNING,
     TILL_PROMPTEN,
     Taktik,
@@ -18,6 +17,7 @@ from meier.taktik import (
     Taktikregel,
     Villkor,
     taktik_text,
+    tal_rader,
 )
 
 
@@ -26,12 +26,8 @@ def _default() -> Taktik:
 
 
 def _mening(nyckel: str, tal: Tal) -> str:
-    """Meningen med talet ifyllt, oavsett om den räknar i andel eller i liv."""
-    mall = MENINGAR[nyckel][2]
-    varde = getattr(tal, nyckel)
-    if "{p}" in mall:
-        return mall.format(p=round(varde * 100))
-    return mall.format(v=f"{varde:.2f}".replace(".", ","))
+    """Meningen som gränssnittet visar för talet."""
+    return next(r["mening"] for r in tal_rader(tal) if r["nyckel"] == nyckel)
 
 
 def test_varje_tal_ar_antingen_med_i_prompten_eller_utelamnat_med_skal():
@@ -85,15 +81,16 @@ def test_en_annan_taktik_ger_en_annan_prompt():
     snål = Taktik(
         namn="snål",
         beskrivning="Spelar försiktigt.",
-        tal=Tal(synrisk_lägst=0.02, synrisk_högst=0.20, bluff_oppning=0.25),
+        tal=Tal(synrisk_justering=-0.25, bluff_oppning=0.25),
     )
     spelare = make_rule_player("berit")
     fore = spelare.system_prompt()
     spelare.taktik = snål
     efter = spelare.system_prompt()
     assert fore != efter
-    assert "2 %" in efter and "20 %" in efter and "25 %" in efter
-    assert "10 %" not in efter
+    assert "−25 %" in efter or "-25 %" in efter
+    assert "25 %" in efter
+    assert "-54 %" not in efter, "default-filens justering ska inte läcka in"
 
 
 def test_en_spelare_utan_taktik_har_inget_avsnitt():

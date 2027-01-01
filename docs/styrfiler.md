@@ -50,8 +50,7 @@ beskrivning: >
 
 antaganden:
   # Vad jag antar om bordet: hur ofta något händer där.
-  synrisk_lägst:                 0.10
-  synrisk_högst:                 0.50
+  synrisk_justering:            -0.54
   bluff_oppning:                 0.0
 
 beteende:
@@ -94,8 +93,7 @@ Vad ett tal betyder, vad det påverkar och hur det rör siffrorna står i
 
 | Tal | Block | Enhet | I dag | Koden | Rimligt |
 |---|---|---|---:|---|---|
-| `synrisk_lägst` | antagande | andel | 0,05 | 0–1, högst `synrisk_högst` | 0–0,30 |
-| `synrisk_högst` | antagande | andel | 0,45 | 0–1, minst `synrisk_lägst` | 0,10–0,80 |
+| `synrisk_justering` | antagande | andel | −0,54 | −1 till 1 | −0,8–1,0 |
 | `bluff_oppning` | antagande | andel | 0,0 | 0–1 | 0–0,5 |
 | `kliv_ett` | antagande | andel | 0,0 | 0–1 | 0,5–0,95 |
 | `kliv_mellan` | antagande | andel | 0,0 | 0–1 | 0–0,3 |
@@ -127,11 +125,12 @@ påståendets plats i ordningen (Meier = 1,0, lägst = 0,0).
 ```
 försprång = synförsprång * (1 - försiktighet)   # hela talet vid 0, inget vid 1
 q        = statistik * nivå + (1 - statistik) * tärningarna   # utan bedömning: q = tärningarna
-p_motst  = synrisk_lägst + (synrisk_högst - synrisk_lägst) * styrka(påståendet)  # en motståndare
-ring     = 1 - (1 - p_motst) ** svar_kvar         # chansen att någon av dem som kan svara synar
-sista    = (1, 1 - (1 - p_motst) ** (svar_kvar - 1))  # om den som satte påståendet tittade
-           (ring, ring)                               # annars, båda grenarna
-p_*      = ring + förutseende * (sista - ring)    # 0 = titten syns inte, 1 = fullt ut
+f        = hur ofta påståendet är falskt enligt tärningarna   # 0 vid 31, 0,46 vid 62
+p_nästa  = f * (1 + justering)                    # justering under 0: linjärt, 0 vid −1
+         = f * (1 + justering * (1 - f))          # justering över 0: mot 1, aldrig förbi
+p_*      = (p_nästa, p_nästa)                     # falskt respektive sant, samma tal
+         = (p_nästa + förutseende * (1 - p_nästa),   # när nästa spelare satte påståendet
+            p_nästa * (1 - förutseende))             # och hen har tittat
 svaj     = likformig(-1, 1) * oförutsägbarhet * svaj_i_spelvärde   # en dragning per svar
 ```
 
@@ -163,17 +162,17 @@ Fyra saker som är lätta att få fel, och som därför står uttryckligen:
    taktikens tal gånger profilens, inte profilen ensam. Påståendet läggs sedan
    som `bluffkliv` säger. Den som öppnar en omgång har redan sett tärningarna
    och väljer inget.
-4. **Antalet som kan svara räknas alltid in, och `förutseende` avgör hur mycket
-   av titten spelaren tar in.** `synrisk_*` gäller en motståndare, så chansen att
-   *någon* synar är `1 - (1 - p) ** svar_kvar`. Det är ren sannolikhet och gäller
-   alla spelare. `förutseende` styr det som inte är sannolikhet: att den som satte
-   påståendet sitter kvar i varvet och, om den tittade, synar ett falskt påstående
-   alltid och höjer över ett sant. Ett pass från sista platsen är därför ett vad,
-   inte en gratis väg ut, i den mån spelaren hör varningen. Höjningen som `slå`
-   värderas mot får samma tal, och slaget sker utan titt. Där är siffran en
-   underskattning: efter ett slag är det spelaren själv som bär påståendet, och då
-   kan hela bordet utom en syna — men formeln känner bara avståndet fram till den
-   förra bäraren, inte bordets storlek.
+4. **Bara nästa spelare kan fälla påståendet, och `förutseende` avgör hur mycket
+   spelaren tar in av vad hen vet.** Den som skickar vidare lämnar ansvaret för
+   påståendet till nästa spelare; synar någon längre fram är det hen som betalar.
+   Antalet som sitter vid bordet räknas därför aldrig in. `synrisk_justering`
+   flyttar antagandet om hur ofta nästa spelare synar, och grunden i antagandet är
+   hur ofta påståendet är falskt enligt tärningarna. `förutseende` styr det som
+   inte är sannolikhet: att nästa spelare är den som satte påståendet och, om hen
+   tittat, synar ett falskt påstående alltid och höjer över ett sant. Ett pass från
+   sista platsen är därför ett vad, inte en gratis väg ut, i den mån spelaren hör
+   varningen. Höjningen som `slå` värderas mot sker utan titt, så där slår den
+   grenen aldrig till.
 
 ### Flaggan `bluffkliv`
 
@@ -611,3 +610,17 @@ eftersom `ingen` är standard.
 Står i [att-gora.md](att-gora.md): **Villkor på fler saker i taktikreglerna** och
 **Ska `spelregler:` vara en daterad etikett eller en hash av regeltexten?**. Hänvisa
 till punktens namn, inte till numret — numren flyttar när en punkt byggs.
+
+17. `synrisk_lägst` och `synrisk_högst` ersätts av `synrisk_justering`
+    (2026-11-26). Risken att bli synad följer nu tärningarna — hur ofta
+    påståendet är falskt — och justeras med ett tal mellan −1 och 1. Noll lämnar
+    kurvan vid tärningarna, −1 betyder att ingen någonsin synar, och positiva tal
+    lyfter den mot 1 men aldrig förbi. Antalet svarare räknas inte längre in, för
+    bara nästa spelare kan fälla påståendet. Startvärdena är satta så att Meier
+    synas som förut: −0,54 i `default`, −0,59 i `beräknande`, `listig` och
+    `tålmodig`, −0,48 i `kallhamrad` och `oberäknelig`, −0,33 i `misstänksam`.
+    Slumpspelarna drar mellan −0,8 och 1,0, alltså aldrig lägre än att någon kan
+    syna. **Spelet ändras** vid nästan alla andra påståenden än Meier, så serier
+    före och efter går inte att jämföra. Axel synar fortfarande först från 63, men
+    slår nu även på 42 och 41. En fil som skriver in något av de gamla talen
+    avvisas som okänd nyckel.

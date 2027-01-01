@@ -750,7 +750,7 @@ En sak ändras inte av en profil:
 Speltaktiken når också prompten, via `taktik_text()` i `DIN SPELTAKTIK`. Gränsen
 går mellan tal om bordet och trösklar i formeln:
 
-- `TILL_PROMPTEN` — `synrisk_lägst`, `synrisk_högst`, `bluff_oppning`,
+- `TILL_PROMPTEN` — `synrisk_justering`, `bluff_oppning`,
   `avstå_titt_andel`, `annans_liv_vikt`, plus taktikens egen `beskrivning`.
   Meningarna är samma som taktikfliken visar (`MENINGAR`), så gränssnitt och
   prompt kan inte säga olika saker.
