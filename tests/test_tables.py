@@ -404,3 +404,29 @@ def test_json_column_values_are_serialisable():
     for rows in data.values():
         for row in rows:
             json.dumps(row)
+
+
+def test_action_row_marks_an_own_call_after_a_full_lap():
+    """Egen synen efter ett helt varv ska gå att skilja från alla andra synar.
+
+    Utan märkningen kan frågan "hur ofta synar någon sitt eget påstående, och
+    hur går det?" inte ställas, för raden ser ut som vilken syn som helst.
+    """
+    post = _record()
+    post["events"][2]["lap_end"] = True
+    post["events"][2]["knew_false"] = True
+    påstående, syn = tables.build([post])["action"]
+    assert påstående["lap_end"] is False, "en vanlig påståenderad hör inte till varvet"
+    assert påstående["knew_false"] is None
+    assert syn["lap_end"] is True
+    assert syn["knew_false"] is True
+
+
+def test_a_blind_own_call_leaves_the_knowledge_empty():
+    """Påstod spelaren utan att titta finns ingen kunskap att bokföra."""
+    post = _record()
+    post["events"][2]["lap_end"] = True
+    post["events"][2]["knew_false"] = None
+    _, syn = tables.build([post])["action"]
+    assert syn["lap_end"] is True
+    assert syn["knew_false"] is None
