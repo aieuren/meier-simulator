@@ -12,8 +12,7 @@ beskrivning: >
 
 antaganden:
   # Vad jag antar om bordet: hur ofta något händer där.
-  synrisk_lägst:                  0.05    # så ofta en motståndare synar ett lågt påstående
-  synrisk_högst:                  0.45    # så ofta en motståndare synar Meier
+  synrisk_justering:             -0.54   # hur mycket risken att bli synad flyttas från tärningarna
   bluff_oppning:                  0.0     # så ofta en öppning är en bluff
 
 beteende:

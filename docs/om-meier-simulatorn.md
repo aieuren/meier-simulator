@@ -514,8 +514,9 @@ Och han har en statistisk syn på bordet – hur ofta en syn brukar lyckas på e
 viss nivå. Han lär sig inget om övriga spelare eller deras speltyper, varken
 under matchen eller mellan matcherna i en serie.
 
-Tabellerna nedan gäller när hans oförutsägbarhet är noll. I simulatorn är den
-0,2, så i en riktig match tar han ibland ett annat, nästan lika bra drag. Det är
+Tabellerna nedan gäller när hans oförutsägbarhet är noll och med hans egna tal,
+de som står i `taktiker/default.yaml`. I simulatorn är oförutsägbarheten 0,2, så
+i en riktig match tar han ibland ett annat, nästan lika bra drag. Det är
 avsiktligt: en motståndare ska inte kunna genomskåda honom helt.
 
 #### Omgång för omgång: så sitter han vid bordet
@@ -534,11 +535,12 @@ väger han tre svar mot varandra och tar det som har högst spelvärde:
 | Påståendet han får | Han gör |
 |---|---|
 | 21, 11, 22, 33, 44, 55, 66, 65, 64, 63 | **syna** |
-| 62, 61, 54, 53, 52, 51, 43, 42, 41 | **skicka vidare** |
-| 32, 31 | **slå** |
+| 62, 61, 54, 53, 52, 51, 43 | **skicka vidare** |
+| 42, 41, 32, 31 | **slå** |
 
 Han synar helst de **höga** påståendena, för nästan varje slag ligger under
-dem.
+dem. På de lägsta synar han aldrig: de är nästan alltid sanna. Där slår han i
+stället, för han räknar knappt med att någon synar ett lågt påstående.
 
 Säger någon 11 vinner synen i 96 fall av 100. Säger någon 22 vinner synen i 94.
 Vid 64 vinner synen fortfarande i 65 fall av 100. Vid 63 vinner den i 58.

@@ -536,17 +536,16 @@ def test_sista_platsen_synar_ett_falskt_pastende_alltid(framatblick):
     assert p_sant == 0.0
 
 
-def test_fler_svarare_delar_risken_men_den_som_satte_pastendet_gor_det_inte(
-    framatblick,
-):
-    """Varje spelare före den som satte påståendet kan syna med bordets chans.
+def test_bara_nasta_spelare_kan_falla(framatblick):
+    """Efter ett pass ligger ansvaret hos nästa spelare, inte hos hela bordet.
 
-    Den som satte påståendet kan inte: tittade hen höjer hen över ett sant.
+    Skickar jag vidare är det nästa spelare som betalar om någon synar, alltså
+    är det bara hen som kan fälla mig. Antalet som sitter efter henne ändrar
+    därför ingenting — utom när hon är den som satte påståendet och har tittat.
     """
     p = framatblick._p_called(52)
-    p_falskt, p_sant = framatblick._p_testad(52, svar_kvar=3, tittade=True)
-    assert p_falskt == 1.0
-    assert p_sant == pytest.approx(1.0 - (1.0 - p) ** 2)
+    assert framatblick._p_testad(52, svar_kvar=3, tittade=True) == (p, p)
+    assert framatblick._p_testad(52, svar_kvar=6, tittade=False) == (p, p)
 
 
 def test_utan_plats_galler_bordets_synchans_for_bada_grenarna(base):
@@ -706,11 +705,11 @@ def test_utan_oforutsagbarhet_ar_svaret_detsamma_varje_gang():
         svar = {pol.decide_response(claim).action for _ in range(5)}
         assert len(svar) == 1
 
-def test_slaget_varderas_med_platsen():
-    """Platsen gäller även ``slå``: den som slår blir den som bär påståendet.
+def test_slaget_varderas_utan_att_hela_bordet_raknas_in():
+    """Den som slår bär påståendet, men bara nästa spelare kan syna det.
 
-    Förut värderades höjningen alltid med bordets medelvärde, så en spelare med
-    ``förutseende`` över 0 slog för ofta — de som sitter efter kan syna.
+    Antalet som sitter efter får därför inte sänka slagets värde. Det var det
+    som gjorde att skicka och slå såg farligare ut än de är.
     """
 
     def slåväg(p, **kw):
@@ -718,21 +717,57 @@ def test_slaget_varderas_med_platsen():
         return next(o["base"] for o in beslut.options if o["action"] == "slå")
 
     blind = BasePolicy(AgentParams(förutseende=0.0, unpredictability=0.0))
-    # Antalet som kan svara är ren sannolikhet och räknas alltid in.
-    assert slåväg(blind, svar_kvar=3) < slåväg(blind), (
-        "fler som kan svara ska göra slaget mindre värt, även utan förutseende"
+    assert slåväg(blind, svar_kvar=6) == slåväg(blind), (
+        "bordets storlek ska inte göra slaget mindre värt"
     )
-    # Men vad den sista spelaren vet hör till förutseendet.
-    assert slåväg(blind, svar_kvar=3, tittade=True) == slåväg(blind, svar_kvar=3), (
+    assert slåväg(blind, svar_kvar=1, tittade=True) == slåväg(blind, svar_kvar=1), (
         "utan förutseende ska titten inte flytta värdet"
     )
 
+    # Vad nästa spelare vet hör till förutseendet, och gäller bara när hen är
+    # den som satte påståendet.
     vaket = BasePolicy(AgentParams(förutseende=1.0, unpredictability=0.0))
     q = vaket.belief(63)
-    tittat = vaket._hold_value(63, q, svar_kvar=3, tittade=True)
-    otittat = vaket._hold_value(63, q, svar_kvar=3, tittade=False)
+    tittat = vaket._hold_value(63, q, svar_kvar=1, tittade=True)
+    otittat = vaket._hold_value(63, q, svar_kvar=1, tittade=False)
     assert tittat < otittat, (
-        "en spelare som hör varningen värderar bärandet lägre när den sista spelaren tittat"
+        "en spelare som hör varningen värderar bärandet lägre när nästa spelare tittat"
     )
     # Ett slag sker utan titt, så det egna påståendet värderas alltid som otittat.
+    assert slåväg(vaket, svar_kvar=1, tittade=True) == slåväg(vaket, svar_kvar=1)
     assert slåväg(vaket, svar_kvar=3, tittade=True) == slåväg(vaket, svar_kvar=3)
+
+
+# -- Synrisken: nästa spelares benägenhet att syna -------------------------
+def test_synrisken_foljer_tarningarna_vid_justering_noll():
+    """Utan justering är risken hur ofta påståendet är falskt enligt tärningarna."""
+    p = BasePolicy(AgentParams(), tal=replace(Tal(), synrisk_justering=0.0))
+    for claim in (32, 41, 53, 65, 11, 22, 66, rules.MEIER):
+        assert p._p_called(claim) == pytest.approx(CALL_ODDS[claim].p_win)
+    assert p._p_called(31) == 0.0, "31 kan tärningarna aldrig visa mindre än"
+
+
+def test_justeringen_skalar_risken():
+    """Noll som tärningarna, minus ett aldrig, och över noll mot ett men inte förbi."""
+    f = CALL_ODDS[53].p_win
+    aldrig = BasePolicy(AgentParams(), tal=replace(Tal(), synrisk_justering=-1.0))
+    halv = BasePolicy(AgentParams(), tal=replace(Tal(), synrisk_justering=-0.5))
+    ingen = BasePolicy(AgentParams(), tal=replace(Tal(), synrisk_justering=0.0))
+    mera = BasePolicy(AgentParams(), tal=replace(Tal(), synrisk_justering=1.0))
+
+    assert aldrig._p_called(53) == 0.0
+    assert halv._p_called(53) == pytest.approx(f * 0.5)
+    assert ingen._p_called(53) == pytest.approx(f)
+    assert mera._p_called(53) == pytest.approx(f * (2.0 - f))
+    assert mera._p_called(53) < 1.0, "risken kan aldrig bli säker"
+
+
+def test_justeringen_gor_lite_pa_hoga_pastenden():
+    """Ett påstående som nästan alltid är falskt synas hur som helst."""
+    f_låg = CALL_ODDS[41].p_win
+    f_meier = CALL_ODDS[rules.MEIER].p_win
+    höjd = BasePolicy(AgentParams(), tal=replace(Tal(), synrisk_justering=0.5))
+
+    assert höjd._p_called(41) / f_låg > höjd._p_called(rules.MEIER) / f_meier, (
+        "samma justering lyfter ett lågt påstående mer än Meier"
+    )

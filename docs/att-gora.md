@@ -25,7 +25,8 @@ Så underhålls listan:
 
 Spelarna har i dag ett rikt språk för vad de **tror** om de andra och ett fattigt
 för vad de **gör**. Av speltaktikens tal beskriver de flesta en tro:
-`synrisk_lägst` och `synrisk_högst` (hur ofta jag räknar med att bli synad),
+`synrisk_justering` (hur mycket jag flyttar antagandet om hur ofta nästa spelare
+synar),
 `bluff_oppning` (hur ofta jag tror att en öppning är falsk) och klivtalen (hur
 klivet flyttar min bild av påståendet). Bara två beskriver en handling:
 `avstå_titt_andel` och `bluffkliv`. Minnet var den tredje, men det hör nu till
@@ -177,16 +178,7 @@ spelaren ojämnare, inte klokare.
      kolumn i `simanalys`
    - Läge i dag: inget. Namnet räcker så länge taktiken är en fil.
 
-32. **`synrisk_lägst` ersätts med en hårdkodad nolla.** Kurvan för antagen
-    synrisk börjar i 0 i stället för i ett tal: ett så lågt påstående som 31
-    antas ingen syna. Kvar som tal blir bara `synrisk_högst`, toppen vid Meier.
-   - Kräver: att `_synrisk` i `policy.py` börjar på 0, att fältet försvinner ur
-     `Tal`, de sju taktikfilerna, gränssnittets tabell och `styrfiler.md` avsnitt
-     4, och att `RIMLIGT` i `slump.py` tappar en post (tio tal kvar att dra)
-   - Läge i dag: `synrisk_lägst` är 0,05–0,15 i filerna och utgör kurvans värde
-     vid 31. Kravet `synrisk_lägst <= synrisk_högst` försvinner med fältet.
-
-33. **Ingen borde syna 31.** 31 är det lägsta påståendet i ordningen, och en syn
+32. **Ingen borde syna 31.** 31 är det lägsta påståendet i ordningen, och en syn
     på det vinner bara mot en bluff som nästan aldrig finns. Undantaget är den
     som själv satte påståendet och vet att det är falskt; det avgör bägaren
     tillbaka redan i dag.

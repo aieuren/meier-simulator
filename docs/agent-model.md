@@ -523,14 +523,17 @@ som val, inte mätta:
 De prövas beteendemässigt, inte mot en mätning. Ändras spelet när de ändras är
 det en upptäckt, inte ett fel.
 
-Samma regel gäller speltaktikens egna antaganden. `synrisk_lägst` och
-`synrisk_högst` är spelarens gissning om **en** motståndare, och värdena i
+Samma regel gäller speltaktikens egna antaganden. `synrisk_justering` är
+spelarens gissning om **nästa** spelares benägenhet att syna, och värdena i
 `taktiker/*.yaml` är satta som val — inget av dem är hämtat ur en spelad serie.
-Att kurvan lutar uppåt kommer ur spelets egen aritmetik: ett högre påstående är
-billigare att syna, och på det lägsta påståendet kan en rationell synare aldrig
-tjäna något. Ett platt antagande är det ärligaste "vi vet inget", men det gör
-samtidigt `slå` nästan ospelbart: att ta över bägaren lönar sig bara om ett högre
-påstående verkligen synas oftare.
+
+Kurvan under justeringen kommer ur spelets egen aritmetik: ett påstående synas
+lika ofta som det är falskt enligt tärningarna, för en synare utan egna tärningar
+har ingen annan bild av det. Det lägsta påståendet, 31, kan tärningarna aldrig
+visa mindre än, så där är risken noll. Meier är nästan alltid falskt, och där
+synas det hur som helst. Att kurvan lutar uppåt är alltså ingen gissning utan en
+följd av tärningarna. Justeringen flyttar kurvan och kan sänka den ända till
+noll; den kan aldrig göra en syn säker.
 
 ### 5.2 Meier — ett dyrt påstående, inte ett påtvingat
 
@@ -591,27 +594,26 @@ bordets vy av ett påstående utan titt står i klartext. Uppgiften är alltså
 offentlig och hör hemma i underlaget, till skillnad från motståndarens tärningar.
 
 `_p_testad` delar därför passets värde i två grenar: chansen att påståendet
-testas om det är falskt, och om det är sant. Med `svar_kvar = 1` och en motspelare
-som tittat blir den första 1 och den andra 0.
+testas om det är falskt, och om det är sant. De två är lika, utom i ett läge: när
+nästa spelare är den som satte påståendet och har tittat, blir den första 1 och
+den andra 0.
 
-Antalet svarare vägs in i båda grenarna och gäller alla spelare, eftersom
-`synrisk_*` är ett antagande om **en** motståndare: chansen att någon synar är
-`1 - (1 - p) ** svar_kvar`. Det är ren sannolikhet, inte en platsfråga.
+Bara nästa spelare kan fälla påståendet. Skickar spelaren vidare tar nästa
+spelare över ansvaret, och då är det hen som betalar om någon längre fram synar.
+Antalet svarare vägs därför inte in. `svar_kvar` används bara för att känna igen
+läget `1`, alltså att nästa spelare är den som satte påståendet.
 
-Höjningen som `slå` värderas mot får samma `svar_kvar`, och slaget sker utan titt.
-Siffran är en underskattning: efter ett slag bär spelaren själv påståendet, och då
-kan hela bordet utom en syna, men formeln känner bara avståndet fram till den förra
-bäraren.
+Höjningen som `slå` värderas mot sker utan titt, så tittens gren träffar aldrig
+slaget: spelarens eget påstående värderas som otittat.
 
 Vad spelaren tar in av **titten** är profilens `förutseende`. Noll betyder att
-spelaren räknar med antalet men inte med vad den sista spelaren vet; ett betyder
-att den hör varningen fullt ut. Talet finns för att två spelare i samma ställning
-ska kunna svara olika utan att någon av dem räknar fel.
+nästa spelare behandlas som alla andra; ett betyder att spelaren hör varningen
+fullt ut. Talet finns för att två spelare i samma ställning ska kunna svara olika
+utan att någon av dem räknar fel.
 
-Alla taktikfiler står på 0 i dag. Titten syns alltså inte i värderingen just nu,
-medan antalet svarare alltid gör det. Platsen finns kvar i underlaget, så en
-taktikregel kan fortfarande använda den, och en taktik som sätter talet över 0
-slår på räkningen igen.
+Alla profiler står på 0 i dag, så titten syns inte i värderingen just nu. Platsen
+finns kvar i underlaget, så en taktikregel kan fortfarande använda den, och en
+profil som sätter talet över 0 slår på räkningen igen.
 
 ---
 

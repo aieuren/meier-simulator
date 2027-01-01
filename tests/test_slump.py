@@ -73,7 +73,7 @@ def test_taktikens_tal_dras_inom_rimliga_intervall():
             varde = getattr(taktik.tal, namn)
             assert låg <= varde <= hög, (namn, varde, låg, hög)
             assert round(varde, 2) == varde
-        assert taktik.tal.synrisk_lägst <= taktik.tal.synrisk_högst
+        assert -1.0 <= taktik.tal.synrisk_justering <= 1.0
 
 
 def test_reglerna_ar_filernas_och_bluffklivet_lottas():

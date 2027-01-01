@@ -34,11 +34,10 @@ from .taktik import BLUFFKLIV, TAKTIKER, Taktik, Taktikregel, Tal, ladda_taktik
 #: De fyra talen som dras. Samma namn som i :class:`~meier.policy.AgentParams`.
 TAL = ("caution", "statistics_trust", "unpredictability", "opponent_profiling")
 
-#: Taktikens elva tal och de rimliga intervallen, ur ``docs/styrfiler.md``
+#: Taktikens tio tal och de rimliga intervallen, ur ``docs/styrfiler.md``
 #: avsnitt 4. Dokumentet är källan: ändras taken där ska de ändras här.
 RIMLIGT: dict[str, tuple[float, float]] = {
-    "synrisk_lägst": (0.0, 0.30),
-    "synrisk_högst": (0.10, 0.80),
+    "synrisk_justering": (-0.80, 1.0),
     "bluff_oppning": (0.0, 0.50),
     "kliv_ett": (0.50, 0.95),
     "kliv_mellan": (0.0, 0.30),
@@ -93,14 +92,12 @@ def är_slump(keys) -> bool:
 def drag_taktik(*, rng: random.Random | None = None) -> Taktik:
     """En taktik med dragna tal, filernas regler och lottat bluffkliv.
 
-    Talen dras var för sig inom sina intervall. ``synrisk_lägst`` dras under
-    ``synrisk_högst``, för högre påståenden synas oftare och kravet står i
-    :class:`~meier.taktik.Tal`.
+    Talen dras var för sig inom sina intervall. ``synrisk_justering`` dras
+    mellan −0,8 och 1: slumpspelaren är aldrig så misstänksam att ingen synar
+    någonsin, men kan vara mer misstänksam än någon av taktikfilerna.
     """
     rng = rng or random
     tal = {namn: round(rng.uniform(*spann), 2) for namn, spann in RIMLIGT.items()}
-    låg, tak = RIMLIGT["synrisk_lägst"]
-    tal["synrisk_lägst"] = round(rng.uniform(låg, min(tak, tal["synrisk_högst"])), 2)
     return Taktik(
         namn=DRAGEN,
         beskrivning=DRAGEN_BESKRIVNING,
