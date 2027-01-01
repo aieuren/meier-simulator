@@ -1661,3 +1661,65 @@ def test_varje_svarare_far_sin_plats_raknad_till_den_som_satte_pastendet():
 
     # Öppningen frågar ingen, så loggen börjar hos första svararen.
     assert logg == [("b", 3, True), ("c", 2, True), ("d", 1, True)]
+
+
+def test_a_call_at_the_lap_end_is_marked_as_the_players_own(monkeypatch):
+    """Egen syn efter ett helt varv ska gå att skilja från alla andra synar.
+
+    Analysen behöver veta att synaren själv satte påståendet, och om spelaren
+    hade tittat: annars går en säker syn och en chansning inte att skilja åt.
+    """
+    monkeypatch.setattr(rules, "roll", lambda rng=None: (3, 1))  # 31 under 44
+    players = [
+        make_player(k, ScriptedLLM(claims=[44], actions=["skicka"])) for k in ("a", "b")
+    ]
+    session = Session.new(players)
+    session.advance()  # påståendet 44
+    session.advance()  # motståndaren skickar vidare -> bägaren tillbaka
+    assert session.to_dict()["step_kind"] == "lap_end"
+
+    synare = session.players[session.claimer]
+    val = ActionDecision(
+        action="syna",
+        claim=None,
+        line="Jag synar.",
+        reasoning="test",
+        role=synare.role.key,
+    )
+    synare.choose_at_lap_end = lambda *a, **k: val
+    entry = session.advance()
+
+    assert entry.action == "syna"
+    assert entry.lap_end is True
+    assert entry.knew_false is True, "spelaren hade tittat och visste att 44 var falskt"
+    assert "visste att påståendet var falskt" in " ".join(entry.internal)
+
+
+def test_a_forced_raise_after_the_lap_is_marked_too(monkeypatch):
+    """Även höjningen efter ett fullt varv hör till varvet, inte till ett slag."""
+    monkeypatch.setattr(rules, "roll", lambda rng=None: (4, 4))  # 44: påståendet är sant
+    players = [
+        make_player(k, ScriptedLLM(claims=[44, 33], actions=["skicka"]))
+        for k in ("a", "b")
+    ]
+    session = Session.new(players)
+    session.advance()  # påståendet 44
+    session.advance()  # skicka -> fullt varv
+    entry = session.advance()
+
+    assert entry.action == "höja"
+    assert entry.lap_end is True
+    assert entry.knew_false is False, "spelaren tittade och visste att 44 var sant"
+
+
+def test_an_ordinary_call_carries_no_lap_end_mark():
+    """En vanlig syn är inte en egen syn, och ska inte märkas som en."""
+    players = [
+        make_player(k, ScriptedLLM(claims=[44], actions=["syna"])) for k in ("a", "b")
+    ]
+    session = Session.new(players)
+    session.advance()
+    entry = session.advance()
+    assert entry.action == "syna"
+    assert entry.lap_end is False
+    assert entry.knew_false is None

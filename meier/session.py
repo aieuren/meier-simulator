@@ -99,6 +99,12 @@ class LogEntry:
     winner_role: str | None = None  # vid game_over: vinnarens rollnyckel
     laps_in_a_row: int | None = None  # vid abort: hur många Meier-varv som tog oss dit
     reroll: bool = False  # vid roll: bägaren skakas om (inte omgångens första slag)
+    #: Vid syn eller höja: bägaren hade gått ett helt varv tillbaka till den som
+    #: satte påståendet, så det var spelarens eget påstående som avgjordes.
+    lap_end: bool = False
+    #: Vid ett fullt varv: visste spelaren att påståendet var falskt? Tomt när
+    #: påståendet lades utan att titta — då fanns ingen kunskap att agera på.
+    knew_false: bool | None = None
     # -- Vad raden visar ----------------------------------------------------
     # Loggen är delad i två: det en åskådare vid bordet ser och hör (``public``)
     # och det bara spelaren – och den som läser loggen – ser (``internal``).
@@ -154,6 +160,8 @@ class LogEntry:
             "winner_role": self.winner_role,
             "laps_in_a_row": self.laps_in_a_row,
             "reroll": self.reroll,
+            "lap_end": self.lap_end,
+            "knew_false": self.knew_false,
             "public": self.public,
             "internal": list(self.internal),
             "standings": self.standings,
@@ -347,6 +355,20 @@ def svarsmotivering(entry: LogEntry) -> str:
     return f"Motivering: {lista}. {slut}"
 
 
+def _varv_not(entry: LogEntry) -> str:
+    """Vad spelaren visste när bägaren kom tillbaka efter ett helt varv.
+
+    Kunskapen är privat: bara den som satte påståendet vet om det var sant, och
+    bara om den tittade. Raden säger därför vad spelaren hade att gå på, inte vad
+    tärningarna visade — det står i ``truth``.
+    """
+    if entry.knew_false is True:
+        return "Spelaren hade tittat och visste att påståendet var falskt."
+    if entry.knew_false is False:
+        return "Spelaren hade tittat och visste att påståendet var sant."
+    return "Spelaren hade påstått utan att titta och visste inte vad tärningarna visade."
+
+
 def _kunde_välja(entry: LogEntry) -> str:
     """Vilka svar som stod till buds, för en spelare som inte vägde tal.
 
@@ -416,8 +438,15 @@ def describe_entry(entry: LogEntry) -> tuple[str, list[str]]:
 
     if entry.action == "syna":
         # Facit visas i synrutan som följer raden; varför spelaren synade hör hit.
+        notes: list[str] = []
+        if entry.lap_end:
+            notes.append(
+                "Bägaren hade gått ett helt varv, så det var spelarens eget "
+                f"påstående. {_varv_not(entry)}"
+            )
         motivering = svarsmotivering(entry)
-        notes = [motivering] if motivering else []
+        if motivering:
+            notes.append(motivering)
         val = _kunde_välja(entry)
         if val:
             notes.append(val)
@@ -453,7 +482,7 @@ def describe_entry(entry: LogEntry) -> tuple[str, list[str]]:
     elif entry.action == "höja":
         notes.append(
             "Bägaren hade gått ett helt varv, så påståendet måste höjas över "
-            f"{_name_of_claim(entry.previous_claim)}."
+            f"{_name_of_claim(entry.previous_claim)}. {_varv_not(entry)}"
         )
 
     if entry.unseen:
@@ -1085,7 +1114,7 @@ class Session:
         return entry
 
     # -- Steg 3: fullt varv utan syn när bägaren gått ett helt varv ------------
-    def _resolve_raise(self) -> LogEntry:
+    def _resolve_raise(self, *, knew_false: bool | None = None) -> LogEntry:
         claim = self.pending_claim
         assert claim is not None
         player = self.players[self.claimer]
@@ -1112,6 +1141,8 @@ class Session:
             actor_idx=self.claimer,
             choice_line=ann.choice_line,
             choice_reasoning=ann.choice_reasoning,
+            lap_end=True,
+            knew_false=knew_false,
         )
         self.pending_dice = dice
         self.pending_claim = ann.claim
@@ -1210,10 +1241,12 @@ class Session:
             self._notify_decision(
                 player.name, "syna", claim=claim, holder=self.name_of(self.holder)
             )
-            return self._resolve_call(player, decision)
+            return self._resolve_call(
+                player, decision, at_lap_end=True, knew_false=knows_false
+            )
 
         if not rules.is_meier(claim):
-            return self._resolve_raise()
+            return self._resolve_raise(knew_false=knows_false)
 
         lap = self._log_lap()
         self.meier_laps_in_a_row += 1
@@ -1226,7 +1259,14 @@ class Session:
         return lap
 
     # -- Steg 4: synen -----------------------------------------------------
-    def _resolve_call(self, caller_agent: MeierPlayerAgent, decision=None) -> LogEntry:
+    def _resolve_call(
+        self,
+        caller_agent: MeierPlayerAgent,
+        decision=None,
+        *,
+        at_lap_end: bool = False,
+        knew_false: bool | None = None,
+    ) -> LogEntry:
         claim = self.pending_claim
         dice = self.pending_dice
         assert claim is not None and dice is not None
@@ -1262,6 +1302,8 @@ class Session:
             caller_loses=result.caller_loses,
             holder_name=self.name_of(holder_idx),
             situation=self.claim_situation,
+            lap_end=at_lap_end,
+            knew_false=knew_false if at_lap_end else None,
             **decision_fields(decision),
         )
         self._append(entry)
@@ -1342,6 +1384,8 @@ class Session:
         choice_line: str = "",
         choice_reasoning: str = "",
         decision=None,
+        lap_end: bool = False,
+        knew_false: bool | None = None,
     ) -> LogEntry:
         # Hur påståendet restes följer av draget, och gäller både raden och de
         # svar som kommer efter den.
@@ -1372,6 +1416,8 @@ class Session:
             actor_lives=self.lives[actor_idx] if actor_idx is not None else None,
             active_players=len(self._active_indices()),
             situation=self.claim_situation,
+            lap_end=lap_end,
+            knew_false=knew_false,
             **decision_fields(decision),
         )
         return self._append(entry)

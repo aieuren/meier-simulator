@@ -119,6 +119,18 @@ TABLES: dict[str, dict[str, Any]] = {
             ("active_players", "int", "spelare kvar vid tillfället"),
             ("caller_loses", "bool", "vid syn: förlorade synaren"),
             ("holder", "text", "vid syn: den som ansvarade för påståendet"),
+            (
+                "lap_end",
+                "bool",
+                "vid syn eller höja: bägaren hade gått ett helt varv tillbaka "
+                "till den som påstod",
+            ),
+            (
+                "knew_false",
+                "bool",
+                "vid fullt varv: visste att påståendet var falskt "
+                "(tomt = påstod utan att titta)",
+            ),
             ("belief", "float", "regelspelarens tro att synen vinner"),
             ("best_action", "text", "draget med högst väntevärde enligt policyn"),
             ("best_value", "float", "högsta spelvärdet"),
@@ -410,6 +422,8 @@ def _action_rows(rec: dict[str, Any], source: str) -> list[dict[str, Any]]:
                 "active_players": event.get("active_players"),
                 "caller_loses": event.get("caller_loses"),
                 "holder": event.get("holder_name"),
+                "lap_end": bool(event.get("lap_end")),
+                "knew_false": event.get("knew_false"),
                 "belief": event.get("belief"),
                 "best_action": event.get("best_action"),
                 "best_value": event.get("best_value"),
