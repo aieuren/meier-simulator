@@ -2,7 +2,7 @@
 
 En slumpspelare är en plats vid bordet där varken profilen eller speltaktiken är
 bestämd i förväg. Vid spel dras profilens fyra tal jämnt mellan 0 och 1, och
-taktikens elva tal inom de rimliga intervallen i ``docs/styrfiler.md`` avsnitt 4.
+taktikens tio tal inom de rimliga intervallen i ``docs/styrfiler.md`` avsnitt 4.
 Fyra slumpspelare ger alltså fyra oberoende spelare, inte fyra varianter av
 samma.
 

@@ -4,8 +4,9 @@ En idélista att jobba med: bara sådant vi skulle kunna göra.
 
 Att en punkt står här betyder inte att den är bestämd. Är den inte införd är den
 inte bestämd, och när den är införd försvinner den ur listan. Vad som är byggt
-står i koden och i ändringsloggerna i [styrfiler.md](styrfiler.md) och
-[agent-model.md](agent-model.md), och de stående besluten står i `AGENTS.md`.
+står i koden och i dokumentationen i [styrfiler.md](styrfiler.md) och
+[agent-model.md](agent-model.md), de stående besluten i `AGENTS.md`, och
+historiken bakom ändringarna i git-historiken.
 Filen har därför inga statusar: ingen "klart", ingen "beslutat men inte byggt".
 
 Bakåtkompatibilitet behövs inte. Loggarna kan slängas och matcherna köras om, så
