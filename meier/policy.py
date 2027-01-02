@@ -93,6 +93,9 @@ class CallOdds:
 
     ``annans_liv`` är vad en motståndares liv väger mot ett eget. Bara spelarens
     egna liv kan slå ut spelaren, så vinstsidan räknas ned med vikten.
+    ``eget_liv`` är det omvända: vad spelarens eget liv väger, alltså hur dyrt
+    det känns att förlora det. Försiktigheten sätter det, så att samma kalkyl
+    kan dömas av en orädd och en försiktig spelare.
     """
 
     claim: int
@@ -100,20 +103,25 @@ class CallOdds:
     l_win: float
     l_lose: float
 
-    def q_star(self, annans_liv: float = 1.0) -> float:
+    def q_star(self, annans_liv: float = 1.0, eget_liv: float = 1.0) -> float:
         """Minsta bluff-tro där synen ger positivt spelvärde."""
-        denom = annans_liv * self.l_win + self.l_lose
-        return self.l_lose / denom if denom else 1.0
+        förlust = eget_liv * self.l_lose
+        denom = annans_liv * self.l_win + förlust
+        return förlust / denom if denom else 1.0
 
-    def ev_call(self, q: float, annans_liv: float = 1.0) -> float:
+    def ev_call(
+        self, q: float, annans_liv: float = 1.0, eget_liv: float = 1.0
+    ) -> float:
         """Spelvärdet för synaren, givet blufftron ``q``.
 
         Positivt värde betyder att synen är lönsam i spelvärde.
         """
-        return q * annans_liv * self.l_win - (1.0 - q) * self.l_lose
+        return q * annans_liv * self.l_win - (1.0 - q) * eget_liv * self.l_lose
 
-    def call_is_profitable(self, q: float, annans_liv: float = 1.0) -> bool:
-        return self.ev_call(q, annans_liv) > 0.0
+    def call_is_profitable(
+        self, q: float, annans_liv: float = 1.0, eget_liv: float = 1.0
+    ) -> bool:
+        return self.ev_call(q, annans_liv, eget_liv) > 0.0
 
 
 def _call_odds(claim: int) -> CallOdds:
@@ -137,7 +145,9 @@ class AgentParams:
     """En agents profil: sex värden, fem på skalan 0–1 och minnet som antal.
 
     ``caution``            – hur gärna agenten undviker risk och låter andra ta
-                             besluten. Hög försiktighet höjer tröskeln för att syna.
+                             besluten. Den sätter hur tungt spelarens eget liv
+                             väger, så hög försiktighet höjer tröskeln för att
+                             syna, för att skicka vidare och för att slå.
     ``statistics_trust``   – hur mycket agenten litar på tärningarna framför
                              bilden från bordet. Ett betyder bara tärningarna,
                              noll betyder bara bilden.
@@ -336,14 +346,16 @@ class BasePolicy:
             "påståendet är sant": 1.0 if vet_sant else 0.0,
         }
 
-    def inertia(self) -> float:
-        """Försprånget en syn får.
+    def egen_liv_vikt(self) -> float:
+        """Hur tungt spelarens eget liv väger, alltså hur dyrt det känns att förlora.
 
-        Hela ``synförsprång`` vid försiktighet 0, inget vid 1. Försprånget läggs
-        till synens värde, så det ger fler synar. Försiktigheten sänker det,
-        alltså kräver en försiktig spelare att synen går ihop själv.
+        Försiktigheten sätter vikten: ett halvt liv för den orädda, ett och ett
+        halvt för den försiktiga, och ett liv för den som står mittemellan. Ett
+        liv väger alltså aldrig noll, och vikten växer med försiktigheten. Den
+        läses i synen, i att skicka vidare och i att slå, så en försiktig spelare
+        kräver mer av alla tre.
         """
-        return self.tal.synförsprång * (1.0 - self.params.caution)
+        return 0.5 + self.params.caution
 
     # -- Oförutsägbarhet ---------------------------------------------------
     def jitter(self) -> float:
@@ -379,29 +391,19 @@ class BasePolicy:
         tungt skattningen väger mot dem: 1 ger tärningarna, 0 ger skattningen.
         ``kliv`` är höjningens storlek, och flyttar tron enligt :meth:`belief`.
 
-        Synen avgörs av spelvärdet plus ett försprång: att
-        skicka vidare ger noll chans att vinna omgången, så en syn som nästan går
-        jämnt upp är värd att ta. Försprånget ger fler synar.
+        Synen tas när spelvärdet är positivt. Ett liv väger olika tungt för
+        olika spelare: försiktigheten sätter vad spelarens eget liv är värt, så
+        en försiktig spelare kräver mer av synen än en orädd.
 
         Den här metoden ser bara två val. Spelaren har tre — se
         :meth:`decide_response`, som även väger in att slå.
         """
         odds = CALL_ODDS[claim]
         q = self.belief(claim, opponent_q, kliv=kliv)
-        ev = odds.ev_call(q, self.tal.annans_liv_vikt)
-        # Synen får ett försprång: den tas även när värdet ligger litet under
-        # noll, för att skicka vidare ger noll chans att vinna omgången. Det ger
-        # fler synar, inte färre. ``caution`` sänker försprånget.
-        inertia = self.inertia()
-        if ev > -inertia:
-            return Decision(
-                "syna",
-                reason=f"P(vinst)={q:.2f}; EV={ev:+.3f} liv > −{inertia:.3f}",
-            )
-        return Decision(
-            "skicka",
-            reason=f"P(vinst)={q:.2f}; EV={ev:+.3f} liv < −{inertia:.3f}",
-        )
+        ev = odds.ev_call(q, self.tal.annans_liv_vikt, self.egen_liv_vikt())
+        if ev > 0.0:
+            return Decision("syna", reason=f"P(vinst)={q:.2f}; EV={ev:+.3f} liv > 0")
+        return Decision("skicka", reason=f"P(vinst)={q:.2f}; EV={ev:+.3f} liv < 0")
 
     # -- Beslut 3b: alla tre svar på ett påstående ------------------------------
     def decide_response(
@@ -432,8 +434,8 @@ class BasePolicy:
           Värdet är hållarvärdet för just det påståendet.
 
         Ingen av de tre tvingas fram. ``slå`` väljs bara när det slår båda
-        andra, och ``syna`` får ett försprång, så en syn nära break-even väljs
-        framför att skicka vidare. ``unpredictability`` lägger ett litet inslag
+        andra, och alla tre värderas i samma mynt: spelarens egna liv, viktade
+        med försiktigheten. ``unpredictability`` lägger ett litet inslag
         av slump i värdena, så nästan lika bra drag ibland byts ut. Varje svar
         drar sitt eget tal, så slumpmarginalen kan avgöra också mellan syna och slå.
 
@@ -453,13 +455,12 @@ class BasePolicy:
                     regel.gör, reason=f"Taktikregel: {regel.text}", belief=q
                 )
 
-        call_ev = odds.ev_call(q, self.tal.annans_liv_vikt)
-        inertia = self.inertia()
+        call_ev = odds.ev_call(q, self.tal.annans_liv_vikt, self.egen_liv_vikt())
 
         hold_ev = self._hold_value(claim, q, svar_kvar=svar_kvar, tittade=tittade)
 
         options: list[tuple[str, int | None, float, float]] = [
-            ("syna", None, call_ev + inertia, call_ev + inertia + self.jitter()),
+            ("syna", None, call_ev, call_ev + self.jitter()),
             ("skicka", claim, hold_ev, hold_ev + self.jitter()),
         ]
 
@@ -514,7 +515,8 @@ class BasePolicy:
         förlorar jag. Blir det inte synat händer ingenting i den här omgången.
 
         ``q`` är samma bild som synen döms med: hur ofta påståendet är falskt.
-        Synarens liv vägs med ``annans_liv_vikt``, mitt eget med full vikt.
+        Synarens liv vägs med ``annans_liv_vikt``, mitt eget med
+        :meth:`egen_liv_vikt`, alltså det som försiktigheten sätter.
 
         Sannolikheterna kommer ur :meth:`_p_testad`. Bara nästa spelare kan
         fälla mig, så de två grenarna är lika — utom när nästa spelare är den
@@ -524,7 +526,7 @@ class BasePolicy:
         p_falskt, p_sant = self._p_testad(claim, svar_kvar=svar_kvar, tittade=tittade)
         # Synarens förlust är någon annans liv, min egen förlust är mitt.
         win = p_sant * (1.0 - q) * odds.l_lose * self.tal.annans_liv_vikt
-        lose = p_falskt * q * odds.l_win
+        lose = p_falskt * q * odds.l_win * self.egen_liv_vikt()
         return win - lose
 
     def _p_testad(
@@ -726,9 +728,9 @@ class BasePolicy:
 
         Att syna kostar ingenting när påståendet är falskt. Efter ett helt varv är
         det den som skickade vidare sist som bär påståendet, så vinsten är någon
-        annans liv, viktat med ``annans_liv_vikt``. Samma tröskel som i
-        :meth:`decide_call` gäller: en syn som nästan går jämnt upp är värd att ta,
-        för att höja är att fortsätta bära en lögn.
+        annans liv, viktat med ``annans_liv_vikt``, och förlusten är mitt eget,
+        viktat med försiktigheten. Samma tröskel som i :meth:`decide_call`
+        gäller: synen tas när värdet är positivt.
         """
         odds = CALL_ODDS[claim]
         # Formeln vet inte vad spelaren vet. Den räknar med tärningarnas egen
@@ -754,12 +756,11 @@ class BasePolicy:
         else:
             kunskap = f"Jag lade påståendet utan att titta; P(falskt)={q:.2f}"
 
-        ev = odds.ev_call(q, self.tal.annans_liv_vikt)
-        inertia = self.inertia()
-        if ev > -inertia:
+        ev = odds.ev_call(q, self.tal.annans_liv_vikt, self.egen_liv_vikt())
+        if ev > 0.0:
             return Decision(
-                "syna", reason=f"{kunskap}; synen ger EV={ev:+.3f} liv > −{inertia:.3f}", belief=q
+                "syna", reason=f"{kunskap}; synen ger EV={ev:+.3f} liv > 0", belief=q
             )
         return Decision(
-            "slå", reason=f"{kunskap}; synen ger EV={ev:+.3f} liv < −{inertia:.3f}", belief=q
+            "slå", reason=f"{kunskap}; synen ger EV={ev:+.3f} liv < 0", belief=q
         )

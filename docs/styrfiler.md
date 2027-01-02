@@ -57,7 +57,6 @@ beteende:
   # Hur jag väger och hur mycket jag vinglar. Rattarna i formeln.
   avstå_titt_andel:              0.5
   annans_liv_vikt:               0.5
-  synförsprång:                  0.26
   svaj_i_spelvärde:              0.15
   bluffkliv:                     minsta
 
@@ -95,7 +94,6 @@ innehålla.
 | `klivvikt` | beteende | andel | 0,0 | 0–1 | 0–0,5 |
 | `avstå_titt_andel` | beteende | andel | 0,5 | 0–1 | 0–1 |
 | `annans_liv_vikt` | beteende | andel | 0,5 | över 0, högst 1 | 0,2–1,0 |
-| `synförsprång` | beteende | liv | 0,26 | minst 0 | 0–2 |
 | `svaj_i_spelvärde` | beteende | liv | 0,15 | minst 0 | 0–1 |
 
 **Koden** är den spärr som finns i dag. **Rimligt** är en ledtråd för den som
@@ -111,7 +109,7 @@ bluff, `nivå` är bordets eller motståndarens inlärda nivå, och `styrka` är
 påståendets plats i ordningen (Meier = 1,0, lägst = 0,0).
 
 ```
-försprång = synförsprång * (1 - försiktighet)   # hela talet vid 0, inget vid 1
+eget_liv = 0.5 + försiktighet                     # ett halvt liv för den orädda, ett och ett halvt för den försiktiga
 q        = statistik * tärningarna + (1 - statistik) * nivå   # utan bedömning: q = tärningarna
 f        = hur ofta påståendet är falskt enligt tärningarna   # 0 vid 31, 0,54 vid 62
 p_nästa  = f * (1 + justering)                    # justering under 0: linjärt, 0 vid −1
@@ -125,9 +123,9 @@ svaj     = likformig(-1, 1) * oförutsägbarhet * svaj_i_spelvärde   # en dragn
 De tre svaren värderas som spelarens eget spelvärde:
 
 ```
-syna    = q * annans_liv_vikt * l_win - (1 - q) * l_lose + försprång + slumpmarginal
+syna    = q * annans_liv_vikt * l_win - (1 - q) * eget_liv * l_lose + slumpmarginal
 skicka  = p_sant * (1 - q) * l_lose * annans_liv_vikt
-        - p_falskt * q * l_win
+        - p_falskt * q * l_win * eget_liv
         + slumpmarginal
 slå     = hållvärdet för den höjning som slå-valet avser       + slumpmarginal
 ```
@@ -158,6 +156,11 @@ Talens namn är tagna ur synarens perspektiv: `l_win` är vad synaren vinner och
 `l_lose` vad synaren förlorar. I `skicka` bär spelaren själv påståendet, och
 formeln vänder tecknet — därför är det viktigt att namnen säger vems liv det
 gäller.
+
+`eget_liv` är det enda i formeln som kommer ur profilen i stället för taktiken.
+Det väger spelarens egen förlust, i alla tre svaren, och det är försiktigheten som
+sätter det. Att det bara går att skilja från `annans_liv_vikt` som ett förhållande
+står i [att-gora.md](att-gora.md).
 
 ## 6. Taktikregler
 

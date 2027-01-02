@@ -61,7 +61,7 @@ Agent = LLM som spelar en person (caution, statistics, unpredictability, reading
 
 | Parameter | Intervall | Betydelse |
 |---|---:|---|
-| `caution` | 0–1 | Hur gärna agenten undviker risk. Hög försiktighet höjer tröskeln för att syna |
+| `caution` | 0–1 | Hur gärna agenten undviker risk. Den sätter hur tungt det egna livet väger (0,5 + försiktigheten), så hög försiktighet höjer tröskeln för alla tre svaren |
 | `statistics_trust` | 0–1 | Hur mycket tärningarna väger mot bordets bild. Ett ger bara tärningarna, noll bara bilden |
 | `unpredictability` | 0–1 | Hur mycket agenten varierar sitt spel för att vara svår att genomskåda |
 | `opponent_profiling` | 0–1 | Hur mycket motståndarnas tidigare beteende får styra |
@@ -561,11 +561,12 @@ dessutom ett skyddsnät som tvingar fram en syn om en omgång drar ut på tiden.
 
 ### 5.3 En ärlig konsekvens av designen
 
-Med den påståendespecifika tabellen synar BASE selektivt: låga påståenden (≤ 54) skickas
-vidare, höga påståenden (61–66) synas när EV går jämnt upp, och Meier syns eftersom
-priset att bära det är så högt. Detta är starkare än både "syna allt" och "syna
-aldrig", och BASE vinner ca 32 % mot de fyra preseterna (baslinje 25 %, fyra
-spelare). En agent som väger in bilden (högre `opponent_profiling`) kan slå BASE genom att skjuta tron
+Med den påståendespecifika tabellen svarar BASE selektivt: påståenden på 43 och
+lägre slås, de mellan 51 och 63 skickas vidare, de på 64–66 synas eftersom de är
+det minst dåliga draget, och Meier syns eftersom priset att bära det är så högt.
+Detta är starkare än både "syna allt" och "syna aldrig". Mätningen gav BASE ca
+32 % mot de fyra preseterna (baslinje 25 %, fyra spelare); den gjordes innan
+synförsprånget togs bort och är inte ommätt efter. En agent som väger in bilden (högre `opponent_profiling`) kan slå BASE genom att skjuta tron
 rätt per motståndare.
 
 BASE svarar alltså på ett påstående med tre lagliga val — syna, skicka vidare eller
@@ -1106,8 +1107,8 @@ Speltaktiken är tre saker:
 
 - **Formeln** — hur draget räknas fram. Den bor i koden. Dagens `BasePolicy` är
   bastaktiken `default`: den väger syna, skicka och slå mot varandra.
-- **Talen** — tio tal som styr formeln, i `taktiker/<namn>.yaml`. Sju är
-  andelar, två mäts i liv och ett är en justering mellan −1 och 1. Ändra ett tal
+- **Talen** — nio tal som styr formeln, i `taktiker/<namn>.yaml`. Sju är
+  andelar, ett mäts i liv och ett är en justering mellan −1 och 1. Ändra ett tal
   och spelet ändras, utan kodändring. Ett uttrycksspråk i filen sköts upp: det finns
   bara en formel, och en parser för en formel kostar mer än den ger.
 - **Flaggan** — `bluffkliv` väljer hur en tvingad bluffhöjning läggs, som

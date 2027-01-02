@@ -153,7 +153,7 @@ och minnet anges i antal. Namnen är korta; här är vad de står för:
 
 | Parameter | Enkelt namn | Betydelse |
 |---|---|---|
-| `caution` | Försiktighet | Hur gärna spelaren undviker risk. Hög försiktighet ger färre synar |
+| `caution` | Försiktighet | Hur gärna spelaren undviker risk: det egna livet väger 0,5 + försiktigheten, så hög försiktighet ger färre synar, fler pass och färre slag |
 | `statistics_trust` | Statistiktilltro | Hur mycket tärningarna väger mot bordets bild: 1 = bara tärningarna, 0 = bara bilden |
 | `unpredictability` | Oförutsägbarhet | Hur mycket spelaren varierar sitt spel för att vara svår att genomskåda: slumpmarginal i värderingarna och chansen att avstå titten |
 | `opponent_profiling` | Motståndarprofilering | Hur mycket spelaren använder information om andras tidigare spel |
@@ -304,7 +304,7 @@ dragen. Reglerna ägs av koden (`meier/legality.py`); taktiken ägs av modellen.
 
 En slumpspelare är en plats vid bordet där varken profilen eller speltaktiken
 är bestämd i förväg. Vid spel dras profilens fyra tal jämnt mellan 0 och 1, och
-taktikens tio tal inom de rimliga intervallen i `docs/styrfiler.md` avsnitt 4,
+taktikens nio tal inom de rimliga intervallen i `docs/styrfiler.md` avsnitt 4,
 allt med två decimaler (`meier/slump.py`). Taktikreglerna dras inte: alla
 slumpspelare spelar de regler som taktikfilerna har i dag, och bara `bluffkliv`
 lottas mellan de två värdena.

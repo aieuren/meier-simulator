@@ -706,9 +706,9 @@ def test_axel_section_tables_match_the_policy():
         )
 
     # Svaren: tabellen delar in påståendena i syna / skicka / slå.
-    for claim in (21, 11, 22, 33, 44, 55, 66, 65, 64, 63):
+    for claim in (21, 11, 22, 33, 44, 55, 66, 65, 64):
         assert axel.decide_response(claim).action == "syna", f"koden synar inte {rules.name(claim)}"
-    for claim in (62, 61, 54, 53, 52, 51, 43):
+    for claim in (63, 62, 61, 54, 53, 52, 51, 43):
         assert axel.decide_response(claim).action == "skicka", f"koden skickar inte {rules.name(claim)}"
     for claim in (42, 41, 32, 31):
         assert axel.decide_response(claim).action == "slå", f"koden slår inte på {rules.name(claim)}"
@@ -882,9 +882,9 @@ def test_axel_section_puts_the_boundary_where_the_policy_puts_it():
     flat = " ".join(_om().split())
 
     axel = _axel()
-    assert axel.decide_response(63).action == "syna"
-    assert axel.decide_response(62).action == "skicka"
-    assert "Därför går gränsen mellan 63 och 62" in flat
+    assert axel.decide_response(64).action == "syna"
+    assert axel.decide_response(63).action == "skicka"
+    assert "Därför går gränsen mellan 64 och 63" in flat
     # Det näst starkaste påståendet synas också, och skälet står i texten.
     assert axel.decide_response(11).action == "syna"
     assert "På 11 vinner synen nästan alltid" in flat
@@ -926,7 +926,7 @@ def test_axel_section_example_part_moves_match_the_policy():
     axel = _axel()
     assert axel.decide_response(31).action == "slå"
     assert axel.decide_response(43).action == "skicka"
-    assert axel.decide_response(63).action == "syna"
+    assert axel.decide_response(64).action == "syna"
     assert axel.decide_claim(31, previous_claim=41).claim == 42
     # Berit är tvingad att höja över 62 och säger 63; hennes tärningar ligger
     # under, så påståendet förlorar.
