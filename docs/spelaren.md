@@ -8,7 +8,7 @@ Först vad talen mäter, sedan profilens värden och speltaktikens.
   negativt
 - [Profil](#profil) och [speltaktik](#speltaktik) – vad som hör till vem
 
-Profilerna värden: [försiktighet](#profil-värde-försiktighet) ·
+Profilernas värden: [försiktighet](#profil-värde-försiktighet) ·
 [oförutsägbarhet](#profil-värde-oförutsägbarhet) ·
 [motståndarprofilering](#profil-värde-motståndarprofilering) ·
 [statistiktilltro](#profil-värde-statistiktilltro) ·
@@ -16,12 +16,12 @@ Profilerna värden: [försiktighet](#profil-värde-försiktighet) ·
 
 Speltaktikernas värden: [risken att bli synad](#antagande-justering-av-risken-att-bli-synad) ·
 [bluff i öppningen](#antagande-bluff_oppning) ·
-[värdet av annans liv](#beteende-attribut-värdet-av-annans-liv) ·
+[kliven](#antagande-kliven) · [värdet av annans liv](#beteende-attribut-värdet-av-annans-liv) ·
 [synförsprång](#beteende-attribut-synförsprång) ·
 [slumpmarginal för spelvärde](#beteende-attribut-slumpmarginal-för-spelvärde) ·
 [avstå titt](#beteende-attribut-avstå_titt_andel) ·
 [bluffkliv](#beteende-attribut-bluffkliv) ·
-[kliven](#antagande-kliven) och [klivvikt](#beteende-attribut-klivvikt) ·
+[klivvikt](#beteende-attribut-klivvikt) ·
 [taktikregler](#taktikregler-i-filen)
 
 ## Profil och speltaktik
@@ -108,7 +108,7 @@ texten och talen olika saker gäller talen.
 
 Sådant hen alltid gör i vissa lägen, utan att räkna.
 
-## Profilerna värden
+## Profilernas värden
 
 ### Profil-värde: försiktighet
 
@@ -175,9 +175,9 @@ Sådant hen alltid gör i vissa lägen, utan att räkna.
 
 **Betydelse:** Hur mycket spelaren tänker på vad **nästa** spelare vet, innan hen skickar vidare. Anges från 0 till 1.
 
-**Varför den finns:** Den som skickar vidare lämnar ansvaret för påståendet till nästa spelare. Bara hen kan fälla det — men är hen den som satte påståendet och har tittat, vet hen om det är sant: ett falskt påstående synas då, och ett sant höjs över. Alla andra som får bägaren vet inget om påståendet. Vissa spelare tänker på det, andra inte.
+**Varför den finns:** Den som skickar vidare tar över ansvaret för påståendet, och förlorar liv om nästa spelare synar och det är falskt. Bara nästa spelare kan fälla det — men är hen den som satte påståendet och har tittat, vet hen om det är sant: ett falskt påstående synas då, och ett sant höjs över. Alla andra som får bägaren vet inget om påståendet. Vissa spelare tänker på det, andra inte.
 
-**Vad den påverkar:** Värdet av att skicka vidare och av att slå, men inte av att syna. Med 0 behandlas nästa spelare som alla andra. Ju högre förutseende, desto dyrare blir passet när nästa spelare är den som satte påståendet och har tittat, och desto hellre slår eller synar spelaren i stället.
+**Vad den påverkar:** Värdet av att skicka vidare, men inte av att syna eller slå. Med 0 behandlas nästa spelare som alla andra. Ju högre förutseende, desto dyrare blir passet när nästa spelare är den som satte påståendet och har tittat, och desto hellre slår eller synar spelaren i stället.
 
 **Exempel:** Nästa spelare är den som satte påståendet och har tittat. Påståendet är 54. Spelarna har i övrigt samma tal.
 
@@ -216,7 +216,7 @@ Det lägsta påståendet, 31, kan tärningarna aldrig visa mindre än, och då �
 
 **Vad den påverkar:** Värdet av att skicka vidare och av att slå, men inte värdet av att syna. Ju högre risk spelaren räknar med, desto farligare blir det att stå för ett högt påstående, och desto hellre synar hen själv. För låga påståenden är det tvärtom: de är oftast sanna, så där är det bra att bli synad.
 
-**Exempel:** Tre spelare har samma tal utom justeringen. Påståendet är 62, som tärningarna når i 54 fall av 100, alltså är falskt i 46.
+**Exempel:** Tre spelare har samma tal utom justeringen. Påståendet är 62, som tärningarna når i 46 fall av 100, alltså är falskt i 54.
 
 | Justering | Skicka vidare är värt (liv) | Syna är värt (liv) | Spelaren |
 | --: | --: | --: | --- |
@@ -239,6 +239,21 @@ Det lägsta påståendet, 31, kan tärningarna aldrig visa mindre än, och då �
 | 0 | 0,46 | −1,02 | skickar vidare |
 | 0,3 | 0,08 | −0,52 | skickar vidare |
 | 0,7 | −0,42 | 0,14 | synar |
+
+### Antagande: Kliven
+
+**Betydelse:** Hur ofta spelaren tror att en höjning är en bluff, beroende på hur
+stor den är. `kliv_ett` gäller ett steg, `kliv_mellan` två till tre steg och
+`kliv_stort` fyra steg eller mer. Alla anges från 0 till 1.
+
+**Varför de finns:** Den som måste bluffa höjer ofta så lite som möjligt, för låga
+påståenden synas mer sällan. En liten höjning kan därför vara misstänkt, medan en
+stor oftare är sann. Kurvan är spelarens tro om hur det ligger till vid bordet,
+inte en regel för hur hen själv höjer.
+
+**Vad de påverkar:** Ingenting i sig. De vägs in genom `klivvikt`, som är ett
+beteende: med `klivvikt` 0 används kurvan inte. De används heller inte när någon
+öppnar, för då finns inget att höja över.
 
 ### Beteende-attribut: Värdet av annans liv
 
@@ -316,21 +331,6 @@ Vid 66 är synen klart bäst, och då synar alla tre varje gång.
 | --- | --- |
 | minsta | alltid 62 |
 | tärning | 62 (10 %), 63–65 (47 %), ett par (37 %) eller Meier (6 %) |
-
-### Antagande: Kliven
-
-**Betydelse:** Hur ofta spelaren tror att en höjning är en bluff, beroende på hur
-stor den är. `kliv_ett` gäller ett steg, `kliv_mellan` två till tre steg och
-`kliv_stort` fyra steg eller mer. Alla anges från 0 till 1.
-
-**Varför de finns:** Den som måste bluffa höjer ofta så lite som möjligt, för låga
-påståenden synas mer sällan. En liten höjning kan därför vara misstänkt, medan en
-stor oftare är sann. Kurvan är spelarens tro om hur det ligger till vid bordet,
-inte en regel för hur hen själv höjer.
-
-**Vad de påverkar:** Ingenting i sig. De vägs in genom `klivvikt`, som är ett
-beteende: med `klivvikt` 0 används kurvan inte. De används heller inte när någon
-öppnar, för då finns inget att höja över.
 
 ### Beteende-attribut: klivvikt
 
