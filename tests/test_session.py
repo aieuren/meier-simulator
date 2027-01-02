@@ -6,7 +6,7 @@ import pytest
 
 from meier import match, rules
 from meier.agents.base import Role
-from meier.agents.player import ActionDecision, MeierPlayerAgent
+from meier.agents.player import ActionDecision, Announcement, MeierPlayerAgent
 from meier.opponents import OpponentTracker
 from meier.session import LogEntry, Session, describe_entry
 
@@ -448,6 +448,47 @@ def test_illegal_slag_is_corrected_to_smallest_legal_raise():
     assert entry.corrected is True
     # Påståendet som står i sessionen är det korrigerade.
     assert session.to_dict()["pending"]["claim"] == 33
+
+
+def test_a_corrected_claim_is_judged_against_the_dice():
+    """Ett rättat påstående döms mot tärningarna som alla andra.
+
+    Sessionen skrev förut alltid False, så ett rättat påstående som stod sig
+    bokfördes som bluff i spelarstatistiken.
+    """
+    players = [
+        make_player(k, ScriptedLLM(claims=[44, 66], actions=["slå"], seen=False))
+        for k in ("a", "b")
+    ]
+    session = Session.new(players)
+    session.rng = _FixedRoll((2, 1))  # tärningarna visar Meier, alltså 21
+    session.advance()  # påstående 44
+    entry = session.advance()  # för lågt påstående rättas till 33
+
+    assert entry.corrected is True
+    assert entry.claim == 33
+    assert entry.shown == 21
+    assert entry.truth is True
+
+
+def test_enforced_claim_is_judged_against_the_dice():
+    """Ett påstående som sessionen själv rättar döms mot tärningarna.
+
+    ``_enforce_claim`` satte förut alltid truth=False, så ett rättat påstående
+    som stod sig bokfördes som bluff. Här säger spelaren 43 mot 44, vilket är
+    för lågt, och rättas till 33 — som är sant mot Meier.
+    """
+    players = [make_player(k, ScriptedLLM()) for k in ("a", "b")]
+    session = Session.new(players)
+    ann = Announcement(
+        dice=(2, 1), shown=21, claim=43, truth=False, line="", reasoning="", role="a"
+    )
+
+    fixed = session._enforce_claim(ann, previous_claim=44)
+
+    assert fixed.claim == 33
+    assert fixed.corrected is True
+    assert fixed.truth is True
 
 
 def test_claim_never_decreases_when_slagging():
