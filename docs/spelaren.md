@@ -21,8 +21,8 @@ Speltaktikernas värden: [risken att bli synad](#antagande-justering-av-risken-a
 [slumpmarginal för spelvärde](#beteende-attribut-slumpmarginal-för-spelvärde) ·
 [avstå titt](#beteende-attribut-avstå_titt_andel) ·
 [bluffkliv](#beteende-attribut-bluffkliv) ·
-[klivvikt](#beteende-attribut-klivvikt-med-kliv_ett-kliv_mellan-och-kliv_stort) ·
-[taktikregler](#taktikregler-1)
+[kliven](#antagande-kliven) och [klivvikt](#beteende-attribut-klivvikt) ·
+[taktikregler](#taktikregler-i-filen)
 
 ## Profil och speltaktik
 
@@ -34,9 +34,9 @@ Beskrivningen gäller spelare som räknar fram sina svar. Man kan också låta e
 
 ### Spelvärde
 
-Varje gång en spelare ska välja mellan att syna, skicka vidare och slå om räknar hen ut ett **spelvärde** för varje val, och tar det som har högst. Spelvärdet säger hur bra ett val är för spelaren i snitt.
+Varje gång en spelare ska välja mellan att syna, skicka vidare och slå om räknar hen ut ett **spelvärde** för varje val, och tar det som har högst. Spelvärdet säger hur bra ett val är för spelaren i snitt. Undantagen står längre fram: en taktikregel prövas före uträkningen, över Meier finns inget att höja, och en LLM-spelare väljer själv i stället för att räkna.
 
-Skalan bygger på liv, eftersom det är liv som avgör en match. Att förlora ett eget liv är −1. När någon annan förlorar ett liv är det ett plus, och hur stort bestäms av "Värdet av annans liv" i speltaktiken. I exemplen här är Värdet av annans liv satt till +0,5. Alltså är någon annans liv, och förlusten av det, i exemplen hälften så mycket som ett eget liv.
+Skalan bygger på liv, eftersom det är liv som avgör en match. Att förlora ett eget liv är −1. Undantaget är när påståendet eller tärningarna kan vara Meier: då kostar en förlust två liv, och spelaren räknar med den förväntade förlusten, som ligger mellan ett och två. När någon annan förlorar ett liv är det ett plus, och hur stort bestäms av "Värdet av annans liv" i speltaktiken. I exemplen här är Värdet av annans liv satt till +0,5. Alltså är någon annans liv, och förlusten av det, i exemplen hälften så mycket som ett eget liv.
 
 **Syna:** Säg att spelaren tror att påståendet är falskt 4 gånger av 10.
 
@@ -44,7 +44,7 @@ Skalan bygger på liv, eftersom det är liv som avgör en match. Att förlora et
 - 6 gånger har spelaren alltså fel, och förlorar själv ett liv: 6 × −1 = −6.
 - Tillsammans −4 på 10 gånger. Spelvärdet är **−0,4**.
 
-**Skicka vidare:** Nu är det spelaren som står för samma påstående, men det händer bara något om någon synar. Säg att spelaren bedömer att någon synar påståendet 5 gånger av 10.
+**Skicka vidare:** Nu är det spelaren som står för samma påstående, men det händer bara något om nästa spelare synar. Säg att spelaren bedömer att nästa spelare synar påståendet 5 gånger av 10.
 
 - 3 av de 5 är påståendet sant, säger vi, och den som synade förlorar ett liv: 3 × 0,5 = +1,5.
 - 2 av de 5 är det falskt, och spelaren förlorar själv ett liv: 2 × −1 = −2.
@@ -58,12 +58,15 @@ Här kommer alltså spelaren att skicka vidare, eftersom spelvärdet för skicka
 
 Profilen beskriver grundläggande egenskaper i hur spelaren spelar vid bordet. Den har sex värden:
 
-- **Försiktighet:** hur ogärna hen chansar på en syn.
-- **Oförutsägbarhet:** hur mycket slumpen får bestämma.
-- **Motståndarprofilering:** hur mycket bilden av en motståndare får påverka.
-- **Statistiktilltro:** hur mycket hen litar på tärningarnas odds framför det som hänt vid bordet.
-- **Förutseende:** hur mycket hen tänker på vilka som sitter efter.
-- **Minne:** hur långt tillbaka hen minns vad andra avslöjats med, angivet i antal.
+- **Försiktighet** (`försiktighet`): hur ogärna hen chansar på en syn.
+- **Oförutsägbarhet** (`oförutsägbarhet`): hur mycket slumpen får bestämma.
+- **Motståndarprofilering** (`motståndarprofilering`): hur mycket bilden av en
+  motståndare får påverka.
+- **Statistiktilltro** (`statistiktilltro`): hur mycket hen litar på tärningarnas
+  odds framför det som hänt vid bordet.
+- **Förutseende** (`förutseende`): hur mycket hen tänker på vad nästa spelare vet.
+- **Minne** (`minne`): hur långt tillbaka hen minns vad andra avslöjats med,
+  angivet i antal.
 
 Alla sex hör till personen och följer med även när hen byter speltaktik. Det som
 skiljer dem åt är enheten: fem mäts mellan 0 och 1, och minnet anges i antal
@@ -71,27 +74,41 @@ avslöjanden.
 
 ### Speltaktik
 
-Speltaktiken säger hur spelaren väger sina svar. Den har tre delar.
+Speltaktiken säger hur spelaren väger sina svar. Den har fyra delar.
+
+#### Beskrivning
+
+Några rader i ord om hur spelaren spelar. Beskrivningen går till LLM-spelarens
+prompt och visas i gränssnittet; regelspelarens uträkning rör den inte. Säger
+texten och talen olika saker gäller talen.
 
 #### Antaganden
 
-- **Risken att bli synad:** hur ofta hen räknar med att andra synar.
-- **Bluff i öppningen:** hur ofta hen tror att omgångens första påstående är en bluff.
+- **Risken att bli synad** (`synrisk_justering`): hur ofta hen räknar med att
+  nästa spelare synar.
+- **Bluff i öppningen** (`bluff_oppning`): hur ofta hen tror att omgångens första
+  påstående är en bluff.
+- **Kliven** (`kliv_ett`, `kliv_mellan`, `kliv_stort`): hur ofta hen tror att en
+  höjning på ett, två till tre, respektive fyra steg eller mer är en bluff.
 
 #### Beteende
 
-- **Värdet av annans liv:** hur mycket det lockar att någon annan förlorar ett liv.
-- **Synlust:** hur mycket extra en syn är värd för hen.
-- **Slumpmarginal för spelvärde:** hur mycket slumpen som mest kan rubba uträkningen.
-- **Höja utan att titta:** hur ofta hen som mest låter bli att titta på tärningarna.
-- **Sätt att bluffa:** om hen höjer så lite som möjligt eller efter vad som är troligt.
-- **Misstro mot små höjningar:** hur mycket höjningens storlek får avslöja en bluff.
+- **Värdet av annans liv** (`annans_liv_vikt`): hur mycket det lockar att någon
+  annan förlorar ett liv.
+- **Synförsprång** (`synförsprång`): hur mycket extra en syn är värd för hen.
+- **Slumpmarginal för spelvärde** (`svaj_i_spelvärde`): hur mycket slumpen som
+  mest kan rubba uträkningen.
+- **Avstå titt** (`avstå_titt_andel`): hur ofta hen som mest låter bli att titta på
+  tärningarna.
+- **Bluffkliv** (`bluffkliv`): om hen höjer så lite som möjligt eller efter vad som
+  är troligt.
+- **Klivvikt** (`klivvikt`): hur mycket höjningens storlek får avslöja en bluff.
 
 #### Taktikregler
 
 Sådant hen alltid gör i vissa lägen, utan att räkna.
 
-## Profilerna värden 
+## Profilerna värden
 
 ### Profil-värde: försiktighet
 
@@ -111,16 +128,16 @@ Sådant hen alltid gör i vissa lägen, utan att räkna.
 
 **Vad den påverkar:** Två saker, och speltaktiken avgör hur stort utslaget kan bli:
 
-- **Vilket svar spelaren väljer.** Slumpen kan göra att hen tar ett annat svar som är nästan lika bra. Styrs av svaj_i_liv.
+- **Vilket svar spelaren väljer.** Slumpen kan göra att hen tar ett annat svar som är nästan lika bra. Styrs av svaj_i_spelvärde.
 - **Om spelaren tittar på tärningarna när hen höjer.** Ju mer oförutsägbar, desto oftare låter hen bli. Styrs av avstå_titt_andel.
 
-**Exempel:** Tre spelare har samma speltaktik, med svaj_i_liv=0,3 och avstå_titt_andel=0,5.
+**Exempel:** Tre spelare har samma speltaktik, med svaj_i_spelvärde=0,3 och avstå_titt_andel=0,5.
 
 | Oförutsägbarhet | Synar en höjning till 63 | Tittar när hen höjer |
 | --: | --: | --: |
 | 0 | alltid | alltid |
-| 0,5 | 68 % | 75 % |
-| 1 | 51 % | 50 % |
+| 0,5 | 93 % | 75 % |
+| 1 | 69 % | 50 % |
 
 ### Profil-värde: motståndarprofilering
 
@@ -209,7 +226,7 @@ Det lägsta påståendet, 31, kan tärningarna aldrig visa mindre än, och då �
 
 ### Antagande: bluff_oppning
 
-**Betydelse:** Hur ofta spelaren räknar med att omgångens första påstående är en bluff. Anges från 0 till 1, där 0 är att alltid tro på öppningen.
+**Betydelse:** Hur ofta spelaren räknar med att omgångens första påstående är en bluff. Nyckeln i taktikfilen heter `bluff_oppning` och anges från 0 till 1, där 0 är att alltid tro på öppningen.
 
 **Varför den finns:** Den som öppnar behöver inte höja över någon, och kan alltid säga sanningen. En bluff där är alltså frivillig. Därför säger tärningarnas odds inget om öppningen, och spelaren behöver ett eget antagande.
 
@@ -231,7 +248,7 @@ Det lägsta påståendet, 31, kan tärningarna aldrig visa mindre än, och då �
 
 **Vad den påverkar:** Spelaren väger hela tiden vad hen kan vinna mot vad hen kan förlora. Ju högre Värdet av annans liv är, desto mer lockar det att ta ett liv av någon annan, dvs desto lägre påståenden synar spelaren. Med ett lågt tal skickar hen oftare vidare.
 
-**Exempel:** En spelare har Värdet av annans liv=0,5 och synar, med sina övriga tal, höjningar från 62 och uppåt. Med 1 i stället skulle hen syna redan från exvis 61.
+**Exempel:** En spelare har Värdet av annans liv=0,5 och synar, med sina övriga tal, höjningar från 62 och uppåt. Med 1 i stället skulle hen syna redan från till exempel 61.
 
 ### Beteende-attribut: synförsprång
 
@@ -300,13 +317,32 @@ Vid 66 är synen klart bäst, och då synar alla tre varje gång.
 | minsta | alltid 62 |
 | tärning | 62 (10 %), 63–65 (47 %), ett par (37 %) eller Meier (6 %) |
 
-### Beteende-attribut: klivvikt, med kliv_ett, kliv_mellan och kliv_stort
+### Antagande: Kliven
 
-**Betydelse:** Hur mycket storleken på en höjning får säga om den är en bluff. kliv_ett, kliv_mellan och kliv_stort är spelarens antaganden om hur ofta en höjning på ett steg, två till tre steg och fyra steg eller mer är en bluff. klivvikt är hur mycket spelaren går på det. Alla anges från 0 till 1, och med klivvikt=0 används de inte.
+**Betydelse:** Hur ofta spelaren tror att en höjning är en bluff, beroende på hur
+stor den är. `kliv_ett` gäller ett steg, `kliv_mellan` två till tre steg och
+`kliv_stort` fyra steg eller mer. Alla anges från 0 till 1.
 
-**Varför de finns:** Den som måste bluffa höjer ofta så lite som möjligt. En liten höjning kan därför vara misstänkt, medan en stor oftare är sann. Vissa spelare lägger märke till det, andra inte.
+**Varför de finns:** Den som måste bluffa höjer ofta så lite som möjligt, för låga
+påståenden synas mer sällan. En liten höjning kan därför vara misstänkt, medan en
+stor oftare är sann. Kurvan är spelarens tro om hur det ligger till vid bordet,
+inte en regel för hur hen själv höjer.
 
-**Vad de påverkar:** Hur troligt spelaren tycker att det är att en höjning är falsk, och därmed vad hen synar. De används inte när någon öppnar, för då finns inget att höja över. De är motsatsen till bluffkliv: bluffkliv styr hur spelaren själv höjer, klivvikt hur hen ser på andras höjningar.
+**Vad de påverkar:** Ingenting i sig. De vägs in genom `klivvikt`, som är ett
+beteende: med `klivvikt` 0 används kurvan inte. De används heller inte när någon
+öppnar, för då finns inget att höja över.
+
+### Beteende-attribut: klivvikt
+
+**Betydelse:** Hur mycket storleken på en höjning får säga om den är en bluff.
+Anges från 0 till 1, och med 0 används kliven inte.
+
+**Varför den finns:** Vissa spelare lägger märke till hur mycket en motståndare
+höjer, andra inte.
+
+**Vad den påverkar:** Hur troligt spelaren tycker att en höjning är falsk, och
+därmed vad hen synar. Den är motsatsen till `bluffkliv`: den flaggan styr hur
+spelaren själv höjer, `klivvikt` hur hen ser på andras höjningar.
 
 **Exempel:** En spelare har klivvikt=0,3, kliv_ett=0,8, kliv_mellan=0,5 och kliv_stort=0,2. Någon höjer till 63.
 
@@ -318,7 +354,7 @@ Vid 66 är synen klart bäst, och då synar alla tre varje gång.
 
 Med klivvikt=0 tror spelaren 58 % oavsett höjningens storlek, och synar alla tre.
 
-### Taktikregler
+### Taktikregler i filen
 
 **Betydelse:** Fasta regler som går före uträkningen, på formen ”om det här gäller, gör så här”. Spelaren läser dem uppifrån och ner, och den första som stämmer avgör. Stämmer ingen räknar hen som vanligt.
 

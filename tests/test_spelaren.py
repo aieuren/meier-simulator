@@ -25,6 +25,7 @@ from pathlib import Path
 
 from meier import policy, rules
 from meier.policy import CALL_ODDS, AgentParams, BasePolicy, Tal
+from meier.taktik import ANTAGANDEN, BETEENDE, PROFIL_FÖRMÅGOR, PROFIL_NYCKLAR
 
 SPELAREN = Path(__file__).resolve().parent.parent / "docs" / "spelaren.md"
 
@@ -171,7 +172,7 @@ def test_vardet_av_annans_liv_flyttar_troskeln():
     """Exemplet under Värdet av annans liv: 0,5 ger 62, 1,0 ger 61."""
     text = " ".join(_text().split())
     assert "höjningar från 62 och uppåt" in text
-    assert "syna redan från exvis 61" in text
+    assert "syna redan från till exempel 61" in text
 
     halvt = _policy(annans_liv_vikt=0.5)
     helt = _policy(annans_liv_vikt=1.0)
@@ -256,9 +257,7 @@ def test_bluffklivsexemplet_ger_fordelningen_i_tabellen():
 
 def test_klivvikten_tabellen_foljer_kurvan():
     """Klivet flyttar tron, och tabellens tre rader är tre klivstorlekar."""
-    rader = _tabell(
-        "### Beteende-attribut: klivvikt, med kliv_ett, kliv_mellan och kliv_stort"
-    )
+    rader = _tabell("### Beteende-attribut: klivvikt")
     p = _policy(klivvikt=0.3, kliv_ett=0.8, kliv_mellan=0.5, kliv_stort=0.2)
     for från, steg, tro, svar in rader:
         kliv = int(_tal(steg))
@@ -347,3 +346,22 @@ def test_bilden_faller_bort_nar_statistiktilltron_ar_ett():
     vanlig = _policy()
     for claim in rules.RANKING:
         assert vanlig.belief(claim) == CALL_ODDS[claim].p_win
+
+
+def test_varje_attribut_namnges_med_nyckelns_namn():
+    """Alla tal i filerna ska nämnas vid nyckelns namn, inte bara i prosa.
+
+    Dokumentet är skrivet för en människa och använder svenska ord. Nyckeln
+    måste ändå stå där, annars går raden inte att hitta i taktik- eller
+    profilfilen. Flaggan `bluffkliv` är inget tal men hör till samma lista.
+    """
+    text = _text()
+    nycklar = [
+        *ANTAGANDEN,
+        *BETEENDE,
+        "bluffkliv",
+        *PROFIL_NYCKLAR,
+        *PROFIL_FÖRMÅGOR,
+    ]
+    saknas = [namn for namn in nycklar if f"`{namn}`" not in text]
+    assert not saknas, f"spelaren.md nämner inte nyckeln: {saknas}"
