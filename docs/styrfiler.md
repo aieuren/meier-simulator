@@ -112,7 +112,7 @@ påståendets plats i ordningen (Meier = 1,0, lägst = 0,0).
 
 ```
 försprång = synförsprång * (1 - försiktighet)   # hela talet vid 0, inget vid 1
-q        = statistik * nivå + (1 - statistik) * tärningarna   # utan bedömning: q = tärningarna
+q        = statistik * tärningarna + (1 - statistik) * nivå   # utan bedömning: q = tärningarna
 f        = hur ofta påståendet är falskt enligt tärningarna   # 0 vid 31, 0,54 vid 62
 p_nästa  = f * (1 + justering)                    # justering under 0: linjärt, 0 vid −1
          = f * (1 + justering * (1 - f))          # justering över 0: mot 1, aldrig förbi
@@ -125,9 +125,9 @@ svaj     = likformig(-1, 1) * oförutsägbarhet * svaj_i_spelvärde   # en dragn
 De tre svaren värderas som spelarens eget spelvärde:
 
 ```
-syna    = q * l_win - (1 - q) * l_lose + försprång + slumpmarginal
-skicka  = p_sant * (1 - vinstchans) * l_lose * annans_liv_vikt
-        - p_falskt * vinstchans * l_win
+syna    = q * annans_liv_vikt * l_win - (1 - q) * l_lose + försprång + slumpmarginal
+skicka  = p_sant * (1 - q) * l_lose * annans_liv_vikt
+        - p_falskt * q * l_win
         + slumpmarginal
 slå     = hållvärdet för den höjning som slå-valet avser       + slumpmarginal
 ```
