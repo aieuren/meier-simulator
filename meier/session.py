@@ -1162,6 +1162,8 @@ class Session:
         ``MeierPlayerAgent._coerce_claim``), men påståendet som *står* får aldrig vara
         lägre än det förra. Minsta lagliga höjning tar över i så fall, och
         ``corrected`` markeras så att loggen visar att påståendet rättades.
+        Sant eller falskt avgörs mot tärningarna som för alla andra påståenden:
+        den minsta lagliga höjningen kan stå sig, och då är den ingen bluff.
         """
         if rules.is_valid_value(ann.claim) and rules.is_higher(ann.claim, previous_claim):
             return ann
@@ -1169,7 +1171,13 @@ class Session:
         if not higher:
             # Ingen höjning finns (påståendet är Meier) – kan inte korrigeras här.
             return ann
-        return replace(ann, claim=higher[-1], truth=False, corrected=True)
+        claim = higher[-1]
+        return replace(
+            ann,
+            claim=claim,
+            truth=rules.is_true_claim(claim, ann.shown),
+            corrected=True,
+        )
 
     def _after_claim(self, *, actor: int) -> None:
         """Efter ett påstående: gå vidare till nästa spelare – eller hela varvet runt."""
