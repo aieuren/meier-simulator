@@ -228,7 +228,7 @@ def test_the_opening_belief_is_the_tal():
     försiktig = BasePolicy(AgentParams(), tal=Tal())
     assert försiktig.belief(66, situation=OPENING) == 0.0
 
-    misstänksam = BasePolicy(AgentParams(), tal=Tal(bluffrisk_öppning=0.2))
+    misstänksam = BasePolicy(AgentParams(), tal=Tal(antagen_bluffrisk_i_öppningen=0.2))
     assert misstänksam.belief(66, situation=OPENING) == 0.2
     assert misstänksam.belief(32, situation=OPENING) == 0.2, "nivån ska inte spela roll"
 
@@ -441,7 +441,7 @@ def test_unseen_raise_is_minimum_without_the_flag():
     """Utan flaggan är slaget utan att titta alltid minsta lagliga höjning.
 
     Spelaren ser inte tärningarna, så det minsta steget är det säkraste. Det är
-    taktikens ``bluffsätt`` som lägger påståendet någon annanstans.
+    taktikens ``sätt_att_bluffa`` som lägger påståendet någon annanstans.
     """
     opts = rules.higher_options(31)
     p = BasePolicy(AgentParams(oförutsägbarhet=1.0))
@@ -453,7 +453,7 @@ def test_tärningslikt_slag_varierar_och_är_alltid_lagligt():
     opts = rules.higher_options(31)
     claims = set()
     for _ in range(40):
-        p = BasePolicy(AgentParams(), bluffsätt="trolig")
+        p = BasePolicy(AgentParams(), sätt_att_bluffa="trolig")
         claims.add(p.decide_raise(31).claim)
     assert len(claims) > 1, "höjningen ska variera mellan anrop"
     assert claims <= set(opts), "alla höjningar ska vara lagliga"
@@ -529,7 +529,7 @@ def test_regeln_slar_aven_for_den_som_nastan_inte_bryr_sig(base):
 
     policy = BasePolicy(
         AgentParams(),
-        tal=replace(base.tal, värde_annans_liv=0.01),
+        tal=replace(base.tal, värdet_av_annans_liv=0.01),
         taktikregler=ROSTER["axel"].taktik.taktikregler,
     )
     assert policy.decide_lap_end(52, lives=3, knows_false=True).action == "syna"
@@ -771,7 +771,7 @@ def test_slaget_varderas_utan_att_hela_bordet_raknas_in():
 # -- Synrisken: nästa spelares benägenhet att syna -------------------------
 def test_synrisken_foljer_tarningarna_vid_justering_noll():
     """Utan justering är risken hur ofta påståendet är falskt enligt tärningarna."""
-    p = BasePolicy(AgentParams(), tal=replace(Tal(), synrisk_justering=0.0))
+    p = BasePolicy(AgentParams(), tal=replace(Tal(), justering_av_risken_att_bli_synad=0.0))
     for claim in (32, 41, 53, 65, 11, 22, 66, rules.MEIER):
         assert p._p_called(claim) == pytest.approx(CALL_ODDS[claim].p_win)
     assert p._p_called(31) == 0.0, "31 kan tärningarna aldrig visa mindre än"
@@ -780,10 +780,10 @@ def test_synrisken_foljer_tarningarna_vid_justering_noll():
 def test_justeringen_skalar_risken():
     """Noll som tärningarna, minus ett aldrig, och över noll mot ett men inte förbi."""
     f = CALL_ODDS[53].p_win
-    aldrig = BasePolicy(AgentParams(), tal=replace(Tal(), synrisk_justering=-1.0))
-    halv = BasePolicy(AgentParams(), tal=replace(Tal(), synrisk_justering=-0.5))
-    ingen = BasePolicy(AgentParams(), tal=replace(Tal(), synrisk_justering=0.0))
-    mera = BasePolicy(AgentParams(), tal=replace(Tal(), synrisk_justering=1.0))
+    aldrig = BasePolicy(AgentParams(), tal=replace(Tal(), justering_av_risken_att_bli_synad=-1.0))
+    halv = BasePolicy(AgentParams(), tal=replace(Tal(), justering_av_risken_att_bli_synad=-0.5))
+    ingen = BasePolicy(AgentParams(), tal=replace(Tal(), justering_av_risken_att_bli_synad=0.0))
+    mera = BasePolicy(AgentParams(), tal=replace(Tal(), justering_av_risken_att_bli_synad=1.0))
 
     assert aldrig._p_called(53) == 0.0
     assert halv._p_called(53) == pytest.approx(f * 0.5)
@@ -796,7 +796,7 @@ def test_justeringen_gor_lite_pa_hoga_pastenden():
     """Ett påstående som nästan alltid är falskt synas hur som helst."""
     f_låg = CALL_ODDS[41].p_win
     f_meier = CALL_ODDS[rules.MEIER].p_win
-    höjd = BasePolicy(AgentParams(), tal=replace(Tal(), synrisk_justering=0.5))
+    höjd = BasePolicy(AgentParams(), tal=replace(Tal(), justering_av_risken_att_bli_synad=0.5))
 
     assert höjd._p_called(41) / f_låg > höjd._p_called(rules.MEIER) / f_meier, (
         "samma justering lyfter ett lågt påstående mer än Meier"

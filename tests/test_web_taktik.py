@@ -44,15 +44,15 @@ def test_filips_taktik_gar_att_se():
     assert data["spelare"] == "Filip"
     assert data["taktik"] == "beräknande"
     assert data["fil"] == "taktiker/beräknande.yaml"
-    assert "värde_annans_liv" in _tal(data)
+    assert "värdet_av_annans_liv" in _tal(data)
     assert any(u["gör"] == "skicka" for u in data["taktikregler"])
 
 
 def test_flaggan_visas_med_sin_mening():
     """Flikens tabell visar talen; flaggan visas med en mening ur taktiken."""
     data = _client().get("/api/taktik", params={"roll": "axel"}).json()
-    assert data["bluffsätt"] == "minsta"
-    assert "minsta lagliga höjningen" in data["bluffsätt_text"]
+    assert data["sätt_att_bluffa"] == "minsta"
+    assert "minsta lagliga höjningen" in data["sätt_att_bluffa_text"]
 
 
 def test_talen_kommer_fran_den_valda_taktiken():

@@ -243,7 +243,7 @@ sanningen hoppar till sina tärningar, för det är sant. Då blir storleken sj�
 ett tecken: ett kliv betyder bluff, ett stort hopp betyder sanning.
 
 Simulatorn låter taktiken välja väg, och valet står i taktikfilen som
-`bluffsätt`. En taktik kan säga att en tvingad bluff läggs som minsta klivet,
+`sätt_att_bluffa`. En taktik kan säga att en tvingad bluff läggs som minsta klivet,
 alltså den billigaste lögnen, och då avslöjar storleken handen. En annan kan
 säga att bluffen dras ur tärningarnas egen fördelning, alltså samma fördelning
 som en ärlig höjning har, och då går de två inte att skilja på storleken. Den

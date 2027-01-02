@@ -411,13 +411,13 @@ def test_om_meier_a_bluff_can_land_where_an_honest_raise_would():
                     annat += 1
         return minsta_kliv, annat
 
-    gissande = BasePolicy(params=AgentParams(), bluffsätt="trolig")
+    gissande = BasePolicy(params=AgentParams(), sätt_att_bluffa="trolig")
     _, annat_tärning = bluffs(
         lambda v: gissande.decide_claim(v, previous_claim=v).claim
     )
     assert annat_tärning > 0, "en bluff ska kunna ligga högre än minsta klivet"
 
-    försiktig = BasePolicy(params=AgentParams(), bluffsätt="minsta")
+    försiktig = BasePolicy(params=AgentParams(), sätt_att_bluffa="minsta")
     _, annat_minsta = bluffs(
         lambda v: försiktig.decide_claim(v, previous_claim=v).claim, varv=3
     )

@@ -85,7 +85,7 @@ def _policy(**val) -> BasePolicy:
         params=AgentParams(**params),
         tal=replace(Tal(), **tal),
         rng=random.Random(7),
-        bluffsätt=val.get("bluffsätt", "minsta"),
+        sätt_att_bluffa=val.get("sätt_att_bluffa", "minsta"),
     )
 
 
@@ -99,7 +99,7 @@ def _bastaktik(oförutsägbarhet: float) -> BasePolicy:
         tal=taktik.tal,
         taktikregler=taktik.taktikregler,
         rng=random.Random(7),
-        bluffsätt=taktik.bluffsätt,
+        sätt_att_bluffa=taktik.sätt_att_bluffa,
     )
 
 
@@ -167,7 +167,7 @@ def test_innehallsforteckningen_pekar_på_rubriker_som_finns():
 def test_forsiktigheten_vager_eget_liv():
     """Vikten är 0,5 + försiktigheten, och den syns i värdet och i tröskeln."""
     text = _text()
-    rader = _tabell("### Profil-värde: försiktighet")
+    rader = _tabell("### Profil-värde: Försiktighet")
     for försiktighet, vikt, synvärde, tröskel in rader:
         p = _policy(försiktighet=_andel(försiktighet))
         assert round(p.egen_liv_vikt(), 2) == _tal(vikt), (
@@ -193,15 +193,15 @@ def test_vardet_av_annans_liv_flyttar_troskeln():
     assert "höjningar från 63 och uppåt" in text
     assert "syna redan från till exempel 62" in text
 
-    halvt = _policy(värde_annans_liv=0.5)
-    helt = _policy(värde_annans_liv=1.0)
+    halvt = _policy(värdet_av_annans_liv=0.5)
+    helt = _policy(värdet_av_annans_liv=1.0)
     assert rules.name(_synar_från(halvt)) == "63"
     assert rules.name(_synar_från(helt)) == "62"
 
 
 def test_oforutsagbarheten_ger_fordelningen_i_tabellen():
     """Slumpen avgör bara när två svar är nästan lika bra — som vid 63."""
-    rader = _tabell("### Profil-värde: oförutsägbarhet")
+    rader = _tabell("### Profil-värde: Oförutsägbarhet")
     assert len(rader) == 3, f"tabellen har {len(rader)} rader"
 
     def fördelning(oförutsägbarhet: float, claim: int = 63, n: int = 20000) -> dict[str, int]:
@@ -255,11 +255,11 @@ def test_oforutsagbarheten_ger_fordelningen_i_tabellen():
 
 
 def test_avsta_titt_tabellen_ar_forutsagbarheten_ganger_andelen():
-    """Chansen att avstå är oförutsägbarheten gånger andel_utan_titt."""
+    """Chansen att avstå är oförutsägbarheten gånger andel_slag_utan_titt."""
     rader = _tabell("### Beteende-attribut: Andel slag utan titt")
     förväntat = {"0": 0.0, "0,2": 0.10, "0,5": 0.25}
     for rad in rader:
-        p = _policy(oförutsägbarhet=_andel(rad[0]), andel_utan_titt=0.5)
+        p = _policy(oförutsägbarhet=_andel(rad[0]), andel_slag_utan_titt=0.5)
         antal = sum(p.avstår_titten() for _ in range(20000))
         andel = antal / 20000
         assert abs(andel - förväntat[rad[0].strip()]) <= 0.015, (
@@ -274,7 +274,7 @@ def test_bluffsattsexemplet_ger_fordelningen_i_tabellen():
     text = " ".join(_text().split())
     assert "62 (10 %), 63–65 (47 %), ett par (37 %) eller Meier (6 %)" in text
 
-    p = _policy(bluffsätt="trolig")
+    p = _policy(sätt_att_bluffa="trolig")
     drag = Counter(p.decide_claim(43, previous_claim=61).claim for _ in range(20000))
     par = {11, 22, 33, 44, 55, 66}
 
@@ -288,14 +288,14 @@ def test_bluffsattsexemplet_ger_fordelningen_i_tabellen():
 
     # "minsta" är den billigaste lögnen, alltså alltid ett steg.
     assert "Med minsta tar spelaren alltid minsta möjliga steg" in " ".join(_text().split())
-    minst = _policy(bluffsätt="minsta")
+    minst = _policy(sätt_att_bluffa="minsta")
     for _ in range(200):
         assert minst.decide_claim(43, previous_claim=61).claim == 62
 
 
 def test_misstrotabellen_foljer_formeln():
     """Misstron höjer tron, och tabellens rader är höjningar av olika längd."""
-    rader = _tabell("### Antagande: misstro_mot_små_höjningar")
+    rader = _tabell("### Antagande: Misstro mot små höjningar")
     for rad in rader:
         höjning = rad[0].split(",")[0]
         förra, nya = (int(tal) for tal in höjning.split("→"))
@@ -321,9 +321,9 @@ def test_misstrotabellen_foljer_formeln():
 
 def test_synrisktabellen_visar_vad_skicka_och_syna_ar_värda():
     """Två justeringar, samma påstående: värdet av att skicka flyttar sig, inte synens."""
-    rader = _tabell("### Antagande: Justerad risk att bli synad")
+    rader = _tabell("### Antagande: Justering av risken att bli synad")
     for justering, skicka, syna, svar in rader:
-        p = _policy(synrisk_justering=_andel(justering))
+        p = _policy(justering_av_risken_att_bli_synad=_andel(justering))
         q = p.belief(63)
         assert round(p._hold_value(63, q), 2) == _tal(skicka), (
             f"justering {justering}: skicka är värt {p._hold_value(63, q):.2f}"
@@ -337,16 +337,16 @@ def test_synrisktabellen_visar_vad_skicka_och_syna_ar_värda():
 
 def test_bluffoppningstabellen_visar_oppningens_tro():
     """En öppning kan vara frivilligt falsk, så tärningarna säger inget om den."""
-    rader = _tabell("### Antagande: bluffrisk_öppning")
+    rader = _tabell("### Antagande: Antagen bluffrisk i öppningen")
     for andel, skicka, syna, svar in rader:
-        p = _policy(bluffrisk_öppning=_andel(andel))
+        p = _policy(antagen_bluffrisk_i_öppningen=_andel(andel))
         q = p.belief(66, situation=policy.OPENING)
         assert round(q, 2) == _andel(andel), "tron på en öppning ska vara talet självt"
         assert round(p._hold_value(66, q), 2) == _tal(skicka), (
-            f"bluffrisk_öppning {andel}: skicka är värt {p._hold_value(66, q):.2f}"
+            f"antagen_bluffrisk_i_öppningen {andel}: skicka är värt {p._hold_value(66, q):.2f}"
         )
         assert round(_synvärde(66, q, eget_liv=p.egen_liv_vikt()), 2) == _tal(syna), (
-            f"bluffrisk_öppning {andel}: syna är värt "
+            f"antagen_bluffrisk_i_öppningen {andel}: syna är värt "
             f"{_synvärde(66, q, eget_liv=p.egen_liv_vikt()):.2f}"
         )
         assert p.decide_response(66, situation=policy.OPENING).action == _svar(svar)
@@ -359,7 +359,7 @@ def test_motstandarkoll_tabellen_visar_blandningen():
     Bilden är bordets frekvens, dubblad för en bluffare och halverad för en ärlig
     motståndare; med 0 ska kolumnerna vara lika, för då spelar bara tärningarna.
     """
-    rader = _tabell("### Profil-värde: motståndarkoll")
+    rader = _tabell("### Profil-värde: Motståndarkoll")
     assert len(rader) == 3, f"tabellen har {len(rader)} rader"
     bilder = (
         ("bluffaren", START_BLUFF_LEVEL * 2.0),
@@ -435,13 +435,13 @@ def test_varje_attribut_namnges_med_nyckelns_namn():
 
     Dokumentet är skrivet för en människa och använder svenska ord. Nyckeln
     måste ändå stå där, annars går raden inte att hitta i taktik- eller
-    profilfilen. Flaggan `bluffsätt` är inget tal men hör till samma lista.
+    profilfilen. Flaggan `sätt_att_bluffa` är inget tal men hör till samma lista.
     """
     text = _text()
     nycklar = [
         *ANTAGANDEN,
         *BETEENDE,
-        "bluffsätt",
+        "sätt_att_bluffa",
         *PROFIL_ANDELAR,
         *PROFIL_FÖRMÅGOR,
     ]

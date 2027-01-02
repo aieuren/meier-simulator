@@ -44,7 +44,7 @@ def test_den_medfoljande_taktiken_ger_dagens_tal():
     """default.yaml ska vara dagens spel, inte ett ungefär."""
     taktik = ladda_taktik(TAKTIKER / "default.yaml")
     # default.yaml bär bordets egna tal; ``Tal()`` är formelns nolläge.
-    assert taktik.tal == replace(Tal(), synrisk_justering=-0.54)
+    assert taktik.tal == replace(Tal(), justering_av_risken_att_bli_synad=-0.54)
     assert taktik.spelregler == SPELREGLER
     # Bastaktiken äger varvslutet: syna sitt eget falska påstående, slå det sanna.
     assert [(r.text, r.gör) for r in taktik.taktikregler] == [
@@ -98,9 +98,9 @@ def test_filen_ger_samma_beslut_som_samma_tal_i_koden():
 
 
 def test_ett_annat_tal_ger_ett_annat_spel(tmp_path):
-    """Högre Värdet av annans liv ska syna oftare. Det är poängen med att talen bor i filen."""
+    """Ett högre värde på annans liv ska syna oftare. Det är poängen med att talen bor i filen."""
     text = re.sub(
-        r"(värde_annans_liv:\s+)\S+",
+        r"(värdet_av_annans_liv:\s+)\S+",
         r"\g<1>1.0",
         (TAKTIKER / "default.yaml").read_text(encoding="utf-8"),
     )
@@ -116,7 +116,7 @@ def test_ett_annat_tal_ger_ett_annat_spel(tmp_path):
             if pol.decide_response(claim).action == "syna"
         )
 
-    assert generös.tal.värde_annans_liv == 1.0
+    assert generös.tal.värdet_av_annans_liv == 1.0
     assert antal_syner(generös.tal) > antal_syner(bastaktik.tal)
 
 
@@ -133,7 +133,7 @@ def test_okant_tal_faller(tmp_path):
 
 
 def test_talet_maste_vara_ett_tal(tmp_path):
-    text = "namn: default\nantaganden:\n  synrisk_justering: mycket\n"
+    text = "namn: default\nantaganden:\n  justering_av_risken_att_bli_synad: mycket\n"
     with pytest.raises(TaktikFel, match="ska vara ett tal"):
         _taktik(tmp_path, text)
 
@@ -152,32 +152,32 @@ def test_borttagen_nyckel_namnges_i_felet(tmp_path):
 
 def test_dubblettnyckel_faller(tmp_path):
     """PyYAML tar annars tyst den sista, och en rad försvinner."""
-    text = "namn: default\nbeteende:\n  värde_annans_liv: 0.3\n  värde_annans_liv: 0.6\n"
+    text = "namn: default\nbeteende:\n  värdet_av_annans_liv: 0.3\n  värdet_av_annans_liv: 0.6\n"
     with pytest.raises(TaktikFel, match="dubblettnyckel"):
         _taktik(tmp_path, text)
 
 
-def test_bluffsätt_lases_ur_filen(tmp_path):
+def test_sätt_att_bluffa_lases_ur_filen(tmp_path):
     """Flaggan väljer väg för en tvingad bluff, och standarden är minsta klivet."""
-    assert _taktik(tmp_path, "namn: default\n").bluffsätt == "minsta"
-    text = "namn: default\nbeteende:\n  bluffsätt: trolig\n"
-    assert _taktik(tmp_path, text).bluffsätt == "trolig"
+    assert _taktik(tmp_path, "namn: default\n").sätt_att_bluffa == "minsta"
+    text = "namn: default\nbeteende:\n  sätt_att_bluffa: trolig\n"
+    assert _taktik(tmp_path, text).sätt_att_bluffa == "trolig"
 
 
-def test_okant_bluffsätt_faller(tmp_path):
-    text = "namn: default\nbeteende:\n  bluffsätt: slump\n"
-    with pytest.raises(TaktikFel, match="bluffsätt"):
+def test_okant_sätt_att_bluffa_faller(tmp_path):
+    text = "namn: default\nbeteende:\n  sätt_att_bluffa: slump\n"
+    with pytest.raises(TaktikFel, match="sätt_att_bluffa"):
         _taktik(tmp_path, text)
 
 
 def test_flaggan_ger_samma_spel_som_talet_gav(tmp_path):
     """En fil med flaggan ger exakt de beslut koden ger med samma flagga."""
-    taktik = _taktik(tmp_path, "namn: default\nbeteende:\n  bluffsätt: trolig\n")
+    taktik = _taktik(tmp_path, "namn: default\nbeteende:\n  sätt_att_bluffa: trolig\n")
     ur_filen = policy.BasePolicy(
-        AXELS_PARAMS, tal=taktik.tal, bluffsätt=taktik.bluffsätt, rng=random.Random(4)
+        AXELS_PARAMS, tal=taktik.tal, sätt_att_bluffa=taktik.sätt_att_bluffa, rng=random.Random(4)
     )
     direkt = policy.BasePolicy(
-        AXELS_PARAMS, tal=taktik.tal, bluffsätt="trolig", rng=random.Random(4)
+        AXELS_PARAMS, tal=taktik.tal, sätt_att_bluffa="trolig", rng=random.Random(4)
     )
     for previous in (None, *rules.RANKING):
         for shown in rules.RANKING:
@@ -454,7 +454,7 @@ def test_tva_spelare_kan_dela_profil(tmp_path, monkeypatch):
 
 def test_synrisken_foljer_tarningarna():
     """Risken är hur ofta påståendet är falskt, gånger spelarens justering."""
-    pol = policy.BasePolicy(AXELS_PARAMS, tal=replace(Tal(), synrisk_justering=-0.5))
+    pol = policy.BasePolicy(AXELS_PARAMS, tal=replace(Tal(), justering_av_risken_att_bli_synad=-0.5))
     for claim in rules.RANKING:
         förväntat = policy.CALL_ODDS[claim].p_win * 0.5
         assert pol._p_called(claim) == pytest.approx(förväntat)
@@ -467,7 +467,7 @@ def test_synrisken_foljer_tarningarna():
 @pytest.mark.parametrize("varde", ["-1.5", "1.2", "-3"])
 def test_justeringen_har_en_egen_grans(tmp_path, varde):
     """Justeringen får vara negativ, men bara ner till −1."""
-    text = f"namn: default\nantaganden:\n  synrisk_justering: {varde}\n"
+    text = f"namn: default\nantaganden:\n  justering_av_risken_att_bli_synad: {varde}\n"
     with pytest.raises(TaktikFel, match="mellan -1 och 1"):
         _taktik(tmp_path, text)
 
@@ -484,13 +484,16 @@ def test_varje_tal_har_en_mening():
     rader = tal_rader(Tal())
     assert [r["nyckel"] for r in rader] == list(ORDNING)
     rad = {r["nyckel"]: r for r in rader}
-    assert rad["synrisk_justering"]["namn"] == "Justerad risk att bli synad"
-    assert rad["synrisk_justering"]["visas"] == "0 %"
-    assert rad["värde_annans_liv"]["namn"] == "Värdet av annans liv"
-    assert rad["värde_annans_liv"]["visas"] == "50 %"
-    assert rad["andel_utan_titt"]["namn"] == "Andel slag utan titt"
-    assert rad["andel_utan_titt"]["visas"] == "50 %"
-    assert "Oförutsägbarheten avgör" in rad["andel_utan_titt"]["mening"]
+    assert (
+        rad["justering_av_risken_att_bli_synad"]["namn"]
+        == "Justering av risken att bli synad"
+    )
+    assert rad["justering_av_risken_att_bli_synad"]["visas"] == "0 %"
+    assert rad["värdet_av_annans_liv"]["namn"] == "Värdet av annans liv"
+    assert rad["värdet_av_annans_liv"]["visas"] == "50 %"
+    assert rad["andel_slag_utan_titt"]["namn"] == "Andel slag utan titt"
+    assert rad["andel_slag_utan_titt"]["visas"] == "50 %"
+    assert "Oförutsägbarheten avgör" in rad["andel_slag_utan_titt"]["mening"]
 
 
 def test_minne_lases_ur_profilen(tmp_path):

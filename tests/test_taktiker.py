@@ -52,7 +52,7 @@ def test_ingen_taktik_ar_en_kopia_av_en_annan():
     sedda: dict[tuple, str] = {}
     for path in FILER:
         taktik = ladda_taktik(path)
-        nyckel = (tuple(sorted(_tal(taktik).items())), taktik.bluffsätt)
+        nyckel = (tuple(sorted(_tal(taktik).items())), taktik.sätt_att_bluffa)
         assert nyckel not in sedda, f"{path.stem} är samma taktik som {sedda[nyckel]}"
         sedda[nyckel] = path.stem
 
@@ -93,15 +93,15 @@ def test_inga_ar_helge_med_en_enda_skillnad():
     """Paret Helge/Inga mäter flaggan och inget annat.
 
     Samma fyra tal, samma undantag, samma tal i taktiken. Det enda som skiljer är
-    ``bluffsätt``, så en serie med båda svarar på vad det är värt att dölja klivet.
+    ``sätt_att_bluffa``, så en serie med båda svarar på vad det är värt att dölja klivet.
     """
     helge, inga = ROSTER["helge"], ROSTER["inga"]
     assert helge.params == inga.params
     assert helge.taktik.namn != inga.taktik.namn
     assert _tal(helge.taktik) == _tal(inga.taktik)
     assert helge.taktik.taktikregler == inga.taktik.taktikregler
-    assert helge.taktik.bluffsätt == "minsta"
-    assert inga.taktik.bluffsätt == "trolig"
+    assert helge.taktik.sätt_att_bluffa == "minsta"
+    assert inga.taktik.sätt_att_bluffa == "trolig"
 
 
 def test_ingen_taktik_synar_sitt_eget_sanna_pastående():

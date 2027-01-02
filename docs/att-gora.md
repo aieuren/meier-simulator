@@ -26,19 +26,18 @@ Så underhålls listan:
 
 Spelarna har i dag ett rikt språk för vad de **tror** om de andra och ett fattigt
 för vad de **gör**. Av speltaktikens tal beskriver de flesta en tro:
-`synrisk_justering` (hur mycket jag flyttar antagandet om hur ofta nästa spelare
-synar),
-`bluffrisk_öppning` (hur ofta jag tror att en öppning är falsk) och
-`misstro_mot_små_höjningar` (hur misstänkt en liten höjning är). De två som
-beskriver en handling är `andel_utan_titt` och flaggan `bluffsätt`. Minnet var
-den tredje, men det hör nu till profilen.
+`justering_av_risken_att_bli_synad` (hur mycket jag flyttar antagandet om hur
+ofta nästa spelare synar), `antagen_bluffrisk_i_öppningen` (hur ofta jag tror
+att en öppning är falsk) och `misstro_mot_små_höjningar` (hur misstänkt en liten
+höjning är). De två som beskriver en handling är `andel_slag_utan_titt` och
+flaggan `sätt_att_bluffa`. Minnet var den tredje, men det hör nu till profilen.
 
 Därför känns många punkter nedan inte som vikter. Det finns tre sorter:
 
 | Sort | Vad det är | Vad det kostar |
 |---|---|---|
 | **Tal** | En vikt eller tröskel som flyttar spelaren längs en axel den redan har | Litet. En rad i taktikfilen. |
-| **Flagga** | Ett val mellan två kända vägar, som `bluffsätt` | Litet. En flagga och en gren i formeln. |
+| **Flagga** | Ett val mellan två kända vägar, som `sätt_att_bluffa` | Litet. En flagga och en gren i formeln. |
 | **Skäl** | Ett drag vars värde ligger i vad det gör med nästa spelare eller med bilden av mig | Stort. Kräver att beslutet ser något utanför spelarens egen position. |
 
 Ett skäl går inte att sätta som ett tal. Talet skulle bara säga *hur mycket* av
@@ -65,7 +64,7 @@ spelaren ojämnare, inte klokare.
 
 5. **Bluffar frivilligt, också nedåt.** Man ljuger i öppningen, eller säger mindre än man har för att lägga en fälla.
    - Kräver: att påståendet blir ett val
-   - Läge i dag: omöjligt i dag. `claim = shown` när det är lagligt, så en öppning är alltid sann och ett påstående under tärningarna finns inte. `bluffrisk_öppning` är en tro om andras öppningar, inte ett eget drag.
+   - Läge i dag: omöjligt i dag. `claim = shown` när det är lagligt, så en öppning är alltid sann och ett påstående under tärningarna finns inte. `antagen_bluffrisk_i_öppningen` är en tro om andras öppningar, inte ett eget drag.
 
 6. **Bygger ett rykte och använder det.** Man är ärlig länge och bluffar sedan när det verkligen gäller.
    - Kräver: en bild av mig i de andras huvuden, och ett val som spenderar den
@@ -77,7 +76,7 @@ spelaren ojämnare, inte klokare.
 
 8. **Har andra mål än att överleva.** Hämnd, att slå ut en viss kompis, eller en vild chans för att det är roligt.
    - Kräver: ett mål som inte är egna liv
-   - Läge i dag: inget. Allt värderas i egna liv, och `värde_annans_liv` är symmetrisk. Underlaget finns: sammanställningen vet redan vem som synat vem.
+   - Läge i dag: inget. Allt värderas i egna liv, och `värdet_av_annans_liv` är symmetrisk. Underlaget finns: sammanställningen vet redan vem som synat vem.
 
 9. **Bordets passivitet lärs inte in.** Att ett påstående gick ett helt varv utan syn är den starkaste signalen om hur passivt bordet är, och den når aldrig `_p_called`, som är en fast kurva.
    - Kräver: att sammanställningen räknar hur ofta bordet avstår
@@ -119,15 +118,15 @@ spelaren ojämnare, inte klokare.
    - Kräver: att serien kan slås på med ett spelrum, och att valet loggas
    - Läge i dag: inget. Ingen `spelrum` finns i koden.
 
-19. **Motståndarens liv väger olika på olika bord.** `värde_annans_liv` är ett fast tal per speltaktik, men det rätta talet beror på bordet: min andel av bordets återstående liv är `mina liv / motståndarnas liv`, alltså 0,33 vid fyra spelare med fulla liv, 0,50 vid tre och 1,00 i duellen, där hans förlust och min vinst är samma sak. Standardens 0,5 är trespelarbordets tal.
+19. **Motståndarens liv väger olika på olika bord.** `värdet_av_annans_liv` är ett fast tal per speltaktik, men det rätta talet beror på bordet: min andel av bordets återstående liv är `mina liv / motståndarnas liv`, alltså 0,33 vid fyra spelare med fulla liv, 0,50 vid tre och 1,00 i duellen, där hans förlust och min vinst är samma sak. Standardens 0,5 är trespelarbordets tal.
    - Kräver: att motorn skickar motståndarnas liv till policyn
    - Läge i dag: inget. Varje väntevärde i spelet ändras, så serier före och efter går inte att jämföra. Samma lucka syns i `l_lose`: formeln vet inte att ett liv kan vara det sista, så en syn som eliminerar kostar lika mycket som en som sårar.
 
 20. **Taktikregler för slumpspelare.** I dag dras bara talen: alla slumpspelare
     spelar de regler som taktikfilerna har, utan dubbletter (`gemensamma_regler()`
-    i `meier/slump.py`), och bara `bluffsätt` lottas. Reglerna är alltså en
+    i `meier/slump.py`), och bara `sätt_att_bluffa` lottas. Reglerna är alltså en
     gemensam nämnare i stället för en del av draget.
-   - Kräver: ett beslut om reglerna ska hållas fasta, lottas som `bluffsätt`,
+   - Kräver: ett beslut om reglerna ska hållas fasta, lottas som `sätt_att_bluffa`,
      eller dras ur filerna som en uppsättning
    - Läge i dag: fasta. Fyra unika regler, och `misstänksam`s regel om svag
      styrka gäller därför alla slumpspelare.
@@ -150,7 +149,7 @@ spelaren ojämnare, inte klokare.
      kan bara förlora. En LLM-spelare kan fortfarande göra det fritt.
 
 23. **Eget liv och hans liv går inte att skilja åt.** Synen, passet och slaget
-    värderas med två vikter: `värde_annans_liv` för hans liv och `0,5 +
+    värderas med två vikter: `värdet_av_annans_liv` för hans liv och `0,5 +
     försiktighet` för mitt. Bara förhållandet dem emellan avgör vad spelaren gör,
     för en gemensam faktor lyfts ut ur hela kalkylen. Två tal styr alltså en enda
     frihetsgrad, och det går inte att lära sig dem var för sig: ska profilen

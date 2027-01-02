@@ -166,7 +166,7 @@ dela profil, och samma speltaktik kan spelas med olika tal.
 
 Speltaktiken står i `taktiker/<namn>.yaml`, bastaktiken i
 `taktiker/default.yaml`, och där ligger också de tal som styr uträkningen och
-flaggan `bluffsätt`. Ändrar du ett tal där ändras spelet vid nästa serie, utan
+flaggan `sätt_att_bluffa`. Ändrar du ett tal där ändras spelet vid nästa serie, utan
 kodändring; räkneregeln själv bor i `meier/policy.py`. Ett test kräver att filen
 och koden ger samma beslut, så att de inte kan glida isär.
 
@@ -284,7 +284,7 @@ En slumpspelare är en plats vid bordet där varken profilen eller speltaktiken
 är bestämd i förväg. Vid spel dras profilens tre tal jämnt mellan 0 och 1, och
 taktikens fem tal inom de rimliga intervallen i `docs/styrfiler.md` avsnitt 4,
 allt med två decimaler (`meier/slump.py`). Taktikreglerna dras inte: alla
-slumpspelare spelar de regler som taktikfilerna har i dag, och bara `bluffsätt`
+slumpspelare spelar de regler som taktikfilerna har i dag, och bara `sätt_att_bluffa`
 lottas mellan de två värdena. Hur mycket slumpen flyttar ett spelvärde står
 däremot inte i taktiken utan i koden (0,3 liv), så en slumpspelare varierar sig
 lika mycket som en oförutsägbar spelare med vilken taktik som helst.

@@ -12,9 +12,10 @@ Profilernas värden: [försiktighet](#profil-värde-försiktighet) ·
 [oförutsägbarhet](#profil-värde-oförutsägbarhet) ·
 [motståndarkoll](#profil-värde-motståndarkoll) · [minne](#profil-värde-minne)
 
-Speltaktikernas värden: [risken att bli synad](#antagande-justerad-risk-att-bli-synad) ·
-[bluff i öppningen](#antagande-bluffrisk_öppning) ·
-[misstro mot små höjningar](#antagande-misstro_mot_små_höjningar) ·
+Speltaktikernas värden:
+[justering av risken att bli synad](#antagande-justering-av-risken-att-bli-synad) ·
+[antagen bluffrisk i öppningen](#antagande-antagen-bluffrisk-i-öppningen) ·
+[misstro mot små höjningar](#antagande-misstro-mot-små-höjningar) ·
 [värdet av annans liv](#beteende-attribut-värdet-av-annans-liv) ·
 [andel slag utan titt](#beteende-attribut-andel-slag-utan-titt) ·
 [sätt att bluffa](#beteende-attribut-sätt-att-bluffa) ·
@@ -76,20 +77,21 @@ texten och talen olika saker gäller talen.
 
 #### Antaganden
 
-- **Justerad risk att bli synad** (`synrisk_justering`): hur mycket oftare eller
-  mer sällan än tärningarna säger spelaren räknar med att nästa spelare synar.
-- **Antagen bluffrisk i öppningen** (`bluffrisk_öppning`): hur ofta spelaren tror
+- **Justering av risken att bli synad** (`justering_av_risken_att_bli_synad`): hur
+  mycket oftare eller mer sällan än tärningarna säger spelaren räknar med att
+  nästa spelare synar.
+- **Antagen bluffrisk i öppningen** (`antagen_bluffrisk_i_öppningen`): hur ofta spelaren tror
   att omgångens första påstående är en bluff.
 - **Misstro mot små höjningar** (`misstro_mot_små_höjningar`): hur mycket mer
   spelaren misstänker bluff när höjningen är liten.
 
 #### Beteende
 
-- **Värdet av annans liv** (`värde_annans_liv`): vad det är värt att någon annan
+- **Värdet av annans liv** (`värdet_av_annans_liv`): vad det är värt att någon annan
   förlorar ett liv, jämfört med att förlora ett eget.
-- **Andel slag utan titt** (`andel_utan_titt`): hur ofta spelaren som mest höjer
+- **Andel slag utan titt** (`andel_slag_utan_titt`): hur ofta spelaren som mest höjer
   utan att titta på tärningarna.
-- **Sätt att bluffa** (`bluffsätt`): om spelaren höjer så lite som möjligt eller
+- **Sätt att bluffa** (`sätt_att_bluffa`): om spelaren höjer så lite som möjligt eller
   efter vad som är troligt.
 
 #### Taktikregler
@@ -98,7 +100,7 @@ Sådant spelaren alltid gör i vissa lägen, utan att räkna.
 
 ## Profilernas värden
 
-### Profil-värde: försiktighet
+### Profil-värde: Försiktighet
 
 **Betydelse:** Hur tungt spelarens eget liv väger när spelaren räknar. Anges från 0 till 1, där 0 är helt orädd och 1 är helt försiktig. Vikten är 0,5 + försiktigheten: ett halvt liv för den helt orädda, ett liv för den som står mittemellan och ett och ett halvt för den helt försiktiga.
 
@@ -116,7 +118,7 @@ Sådant spelaren alltid gör i vissa lägen, utan att räkna.
 
 Gränsen flyttar sig bara ett steg, för vikten träffar både synen och att skicka vidare. Det som ändras är hur dyr synen känns: den mittersta spelaren synar 63 trots att värdet är negativt, för att skicka vidare är ännu sämre där.
 
-### Profil-värde: oförutsägbarhet
+### Profil-värde: Oförutsägbarhet
 
 **Betydelse:** Hur mycket spelaren låter slumpen vara med och bestämma. Anges från 0 till 1, där 0 är att alltid spela likadant och 1 är att använda hela slumptaket.
 
@@ -125,7 +127,7 @@ Gränsen flyttar sig bara ett steg, för vikten träffar både synen och att ski
 **Vad den påverkar:** Två saker:
 
 - **Vilket svar spelaren väljer.** Slumpen kan flytta ett spelvärde med högst 0,3 liv, upp eller ner, och oförutsägbarheten avgör hur mycket av det som används. En helt förutsägbar spelare flyttar ingenting, en helt oförutsägbar flyttar hela taket.
-- **Om spelaren tittar på tärningarna när spelaren höjer.** Ju mer oförutsägbar, desto oftare låter spelaren bli. Taket står i speltaktiken, som `andel_utan_titt`.
+- **Om spelaren tittar på tärningarna när spelaren höjer.** Ju mer oförutsägbar, desto oftare låter spelaren bli. Taket står i speltaktiken, som `andel_slag_utan_titt`.
 
 Taket på 0,3 liv står inte i någon fil. Det är samma för alla, för det som skiljer spelarna åt är hur mycket av taket de använder. Förut var taket ett tal i speltaktiken, och då kunde taktiken släcka profilen: de två talen multiplicerades, och en oförutsägbar spelare med en försiktig taktik blev mer förutsägbar än en förutsägbar spelare.
 
@@ -139,7 +141,7 @@ Taket på 0,3 liv står inte i någon fil. Det är samma för alla, för det som
 
 Vid 66 är synen klart bäst. Där viker bara den mest oförutsägbara av, och då i 8 fall av 100.
 
-### Profil-värde: motståndarkoll
+### Profil-värde: Motståndarkoll
 
 **Betydelse:** Hur mycket spelaren tänker på de andra. Anges från 0 till 1, där 0 är att bara spela på tärningarna och 1 är att bara spela på sin bild av motståndaren.
 
@@ -168,7 +170,7 @@ tro = (1 − motståndarkoll) × oddsen + motståndarkoll × bilden
 
 Med 0 är kolumnerna lika: bara tärningarna spelar. Ju högre motståndarkoll, desto längre ned synar spelaren en bluffare — och desto mer sällan synar spelaren en ärlig motståndare, för bilden säger att påståendet håller. Vid 0,5 synas den ärliga bara på Meier, och vid 1 aldrig.
 
-### Profil-värde: minne
+### Profil-värde: Minne
 
 **Betydelse:** Hur långt tillbaka spelaren minns vad varje motståndare har avslöjats med. Anges i antal, så minne=20 betyder de 20 senaste gångerna någon synade och tärningarna visades. Utelämnas det minns spelaren hela serien.
 
@@ -185,9 +187,9 @@ Med 0 är kolumnerna lika: bara tärningarna spelar. Ju högre motståndarkoll, 
 
 ## Speltaktikernas värden
 
-### Antagande: Justerad risk att bli synad
+### Antagande: Justering av risken att bli synad
 
-**Betydelse:** Hur mycket oftare eller mer sällan än tärningarna säger spelaren räknar med att **nästa spelare** synar påståendet. Nyckeln i taktikfilen heter `synrisk_justering` och anges från −1 till 1. Noll betyder att spelaren räknar med tärningarna: ett påstående synas lika ofta som det är falskt. −1 betyder att ingen någonsin synar, och 1 att fler synar — men aldrig säkert.
+**Betydelse:** Hur mycket oftare eller mer sällan än tärningarna säger spelaren räknar med att **nästa spelare** synar påståendet. Nyckeln i taktikfilen heter `justering_av_risken_att_bli_synad` och anges från −1 till 1. Noll betyder att spelaren räknar med tärningarna: ett påstående synas lika ofta som det är falskt. −1 betyder att ingen någonsin synar, och 1 att fler synar — men aldrig säkert.
 
 Talet gäller alltså en spelare, den som sitter efter. Skickar spelaren vidare tar nästa spelare över ansvaret för påståendet, och då är det den spelaren som betalar om någon längre fram synar. Därför spelar det ingen roll hur många som sitter vid bordet: bara nästa spelare kan fälla påståendet.
 
@@ -205,9 +207,9 @@ Det lägsta påståendet, 31, kan tärningarna aldrig visa mindre än, och då �
 | −0,30 | −0,15 | −0,16 | skickar vidare |
 | 0 | −0,21 | −0,16 | synar |
 
-### Antagande: bluffrisk_öppning
+### Antagande: Antagen bluffrisk i öppningen
 
-**Betydelse:** Hur ofta spelaren tror att omgångens första påstående är en bluff. Nyckeln i taktikfilen heter `bluffrisk_öppning` och anges från 0 till 1, där 0 är att alltid tro på öppningen.
+**Betydelse:** Hur ofta spelaren tror att omgångens första påstående är en bluff. Nyckeln i taktikfilen heter `antagen_bluffrisk_i_öppningen` och anges från 0 till 1, där 0 är att alltid tro på öppningen.
 
 **Varför den finns:** Den som öppnar behöver inte höja över någon, och kan alltid säga sanningen. En bluff där är alltså frivillig. Därför säger tärningarnas odds inget om öppningen, och spelaren behöver ett eget antagande.
 
@@ -215,13 +217,13 @@ Det lägsta påståendet, 31, kan tärningarna aldrig visa mindre än, och då �
 
 **Exempel:** Tre spelare har i övrigt samma tal. Någon öppnar med 66.
 
-| bluffrisk_öppning | Skicka vidare är värt (liv) | Syna är värt (liv) | Spelaren |
+| Antagen bluffrisk i öppningen | Skicka vidare är värt (liv) | Syna är värt (liv) | Spelaren |
 | --: | --: | --: | --- |
 | 0 | 0,46 | −1,15 | skickar vidare |
 | 0,3 | 0,08 | −0,65 | skickar vidare |
 | 0,7 | −0,42 | 0,01 | synar |
 
-### Antagande: misstro_mot_små_höjningar
+### Antagande: Misstro mot små höjningar
 
 **Betydelse:** Hur mycket mer spelaren misstänker bluff när höjningen är liten. Nyckeln i taktikfilen heter `misstro_mot_små_höjningar` och anges från 0 till 1. Med 0 går spelaren bara på oddsen. Ju högre tal, desto mer misstänkt är en höjning på ett eller två kliv. Stora hopp påverkas inte.
 
@@ -243,23 +245,23 @@ Vid m = 0,5 synar en misstänksam spelare höjningen 61 → 62, som annars skick
 
 ### Beteende-attribut: Värdet av annans liv
 
-**Betydelse:** Vad det är värt att någon annan förlorar ett liv, jämfört med att förlora ett eget. Nyckeln i taktikfilen heter `värde_annans_liv`. 0,5 betyder hälften så mycket. Det gäller vid försiktighet 0,5; en försiktigare spelare väger sitt eget liv tyngre.
+**Betydelse:** Vad det är värt att någon annan förlorar ett liv, jämfört med att förlora ett eget. Nyckeln i taktikfilen heter `värdet_av_annans_liv`. 0,5 betyder hälften så mycket. Det gäller vid försiktighet 0,5; en försiktigare spelare väger sitt eget liv tyngre.
 
 **Varför den finns:** I Meier är det bara dina egna liv som håller dig kvar i matchen. Att någon annan förlorar ett liv är bra för dig, men sällan lika viktigt som att behålla ditt eget. Talet säger hur mycket det är värt: 0,5 betyder hälften av ett eget liv, 1 betyder lika mycket.
 
-**Vad den påverkar:** Spelaren väger hela tiden vad spelaren kan vinna mot vad spelaren kan förlora. Ju högre Värdet av annans liv är, desto mer lockar det att ta ett liv av någon annan, dvs desto lägre påståenden synar spelaren. Med ett lågt tal skickar spelaren oftare vidare.
+**Vad den påverkar:** Spelaren väger hela tiden vad spelaren kan vinna mot vad spelaren kan förlora. Ju högre värdet av annans liv är, desto mer lockar det att ta ett liv av någon annan, dvs desto lägre påståenden synar spelaren. Med ett lågt tal skickar spelaren oftare vidare.
 
-**Exempel:** En spelare med försiktighet 0,5 har Värdet av annans liv=0,5 och synar, med sina övriga tal, höjningar från 63 och uppåt. Med 1 i stället skulle spelaren syna redan från till exempel 62.
+**Exempel:** En spelare med försiktighet 0,5 har värdet av annans liv 0,5 och synar, med sina övriga tal, höjningar från 63 och uppåt. Med 1 i stället skulle spelaren syna redan från till exempel 62.
 
 ### Beteende-attribut: Andel slag utan titt
 
-**Betydelse:** Hur ofta spelaren som mest höjer utan att titta på tärningarna. Nyckeln i taktikfilen heter `andel_utan_titt` och anges från 0 till 1, så 0,5 betyder högst varannan gång. Oförutsägbarheten avgör hur nära det taket spelaren kommer.
+**Betydelse:** Hur ofta spelaren som mest höjer utan att titta på tärningarna. Nyckeln i taktikfilen heter `andel_slag_utan_titt` och anges från 0 till 1, så 0,5 betyder högst varannan gång. Oförutsägbarheten avgör hur nära det taket spelaren kommer.
 
 **Varför den finns:** Den som tittar vet vad spelaren har, och kan avslöja sig genom det spelaren säger. Den som låter bli att titta har inget att avslöja, men måste chansa. Vissa spelare gör det ibland för att vara svårare att genomskåda.
 
-**Vad den påverkar:** Varje gång spelaren ska höja slår spelaren om tärningarna, och slumpen avgör om spelaren tittar innan spelaren säger något. Chansen beror också på oförutsägbarheten i profilen: en helt förutsägbar spelare tittar alltid, en helt oförutsägbar avstår så ofta som `andel_utan_titt` säger. Den som öppnar en omgång har redan sett tärningarna och väljer inget.
+**Vad den påverkar:** Varje gång spelaren ska höja slår spelaren om tärningarna, och slumpen avgör om spelaren tittar innan spelaren säger något. Chansen beror också på oförutsägbarheten i profilen: en helt förutsägbar spelare tittar alltid, en helt oförutsägbar avstår så ofta som `andel_slag_utan_titt` säger. Den som öppnar en omgång har redan sett tärningarna och väljer inget.
 
-**Exempel:** Tre spelare har `andel_utan_titt`=0,5, men olika oförutsägbarhet.
+**Exempel:** Tre spelare har `andel_slag_utan_titt`=0,5, men olika oförutsägbarhet.
 
 | Oförutsägbarhet | Avstår från att titta |
 | --: | --: |
@@ -269,15 +271,16 @@ Vid m = 0,5 synar en misstänksam spelare höjningen 61 → 62, som annars skick
 
 ### Beteende-attribut: Sätt att bluffa
 
-**Betydelse:** Hur spelaren höjer när spelaren måste bluffa. Det är inget tal utan ett val mellan två sätt, och nyckeln i taktikfilen heter `bluffsätt`. **Minsta** höjer så lite som möjligt, **trolig** väljer ett påstående efter hur vanligt det är.
+**Betydelse:** Hur spelaren höjer när spelaren måste bluffa. Det är inget tal utan ett val mellan två sätt, och nyckeln i taktikfilen heter `sätt_att_bluffa`. **Minsta** höjer så lite som möjligt, **trolig** väljer ett påstående efter hur vanligt det är.
 
 **Varför den finns:** Den som slår måste höja, även när tärningarna inte räcker till. Den billigaste bluffen är att höja så lite som möjligt, för låga påståenden synas mer sällan. Men då kan de andra ana att små höjningar är bluffar. Den som i stället höjer efter vad som är statistiskt troligt är svårare att genomskåda, men riskerar oftare att bli synad.
 
-**Vad den påverkar:** Vad spelaren säger när spelaren måste bluffa, eller när spelaren höjer utan att titta. Med minsta tar spelaren alltid minsta möjliga steg. Med trolig väljer spelaren slumpmässigt ett högre påstående, där vanliga slag väljs oftare än ovanliga. Räcker tärningarna till säger spelaren alltid vad de visar, oavsett bluffsätt.
+**Vad den påverkar:** Vad spelaren säger när spelaren måste bluffa, eller när spelaren höjer utan att titta. Med minsta tar spelaren alltid minsta möjliga steg. Med trolig väljer spelaren slumpmässigt ett högre påstående, där vanliga slag väljs oftare än ovanliga. Räcker tärningarna till säger spelaren alltid vad de visar, oavsett sätt att
+bluffa.
 
 **Exempel:** Två spelare måste höja över 61, men tärningarna visar bara 43.
 
-| bluffsätt | Spelaren säger |
+| Sätt att bluffa | Spelaren säger |
 | --- | --- |
 | minsta | alltid 62 |
 | trolig | 62 (10 %), 63–65 (47 %), ett par (37 %) eller Meier (6 %) |

@@ -33,12 +33,12 @@ HANDLINGAR = ("syna", "skicka", "slå")
 
 #: Hur en tvingad bluffhöjning läggs, alltså när tärningarna inte räcker till.
 #: ``minsta`` tar den minsta lagliga höjningen, den billigaste lögnen.
-#: ``tärning`` drar ur tärningarnas egen fördelning över de lagliga påståendena,
+#: ``trolig`` drar ur tärningarnas egen fördelning över de lagliga påståendena,
 #: alltså samma fördelning som en ärlig höjning har.
-BLUFFSÄTT = ("minsta", "trolig")
+SÄTT_ATT_BLUFFA = ("minsta", "trolig")
 
 #: Vad flaggan betyder, som en mening till gränssnittet.
-BLUFFSÄTT_MENINGAR = {
+SÄTT_ATT_BLUFFA_MENINGAR = {
     "minsta": "En tvingad bluffhöjning är den minsta lagliga höjningen, alltså "
     "den billigaste lögnen. Klivet avslöjar den.",
     "trolig": "En tvingad bluffhöjning dras ur tärningarnas egen fördelning, "
@@ -96,17 +96,17 @@ class TaktikFel(ValueError):
 #: Talen som säger vad spelaren antar om bordet, alltså hur ofta något händer
 #: där. De ligger under ``antaganden:`` i filen.
 ANTAGANDEN = (
-    "synrisk_justering",
-    "bluffrisk_öppning",
+    "justering_av_risken_att_bli_synad",
+    "antagen_bluffrisk_i_öppningen",
     "misstro_mot_små_höjningar",
 )
 
 #: Talen som säger hur spelaren väger andras liv och avstår titten, alltså
 #: rattarna i formeln.
-#: De ligger under ``beteende:`` i filen, tillsammans med flaggan ``bluffsätt``.
+#: De ligger under ``beteende:`` i filen, tillsammans med flaggan ``sätt_att_bluffa``.
 BETEENDE = (
-    "andel_utan_titt",
-    "värde_annans_liv",
+    "andel_slag_utan_titt",
+    "värdet_av_annans_liv",
 )
 
 
@@ -122,10 +122,10 @@ class Tal:
     och då är tron exakt tärningarnas odds.
     """
 
-    synrisk_justering: float = 0.0
-    andel_utan_titt: float = 0.5
-    värde_annans_liv: float = 0.5
-    bluffrisk_öppning: float = 0.0
+    justering_av_risken_att_bli_synad: float = 0.0
+    andel_slag_utan_titt: float = 0.5
+    värdet_av_annans_liv: float = 0.5
+    antagen_bluffrisk_i_öppningen: float = 0.0
     misstro_mot_små_höjningar: float = 0.0
 
     def __post_init__(self) -> None:
@@ -133,23 +133,24 @@ class Tal:
             värde = getattr(self, fält.name)
             if isinstance(värde, bool) or not isinstance(värde, (int, float)):
                 raise TaktikFel(f"talet {fält.name!r} ska vara ett tal, inte {värde!r}")
-            if värde < 0 and fält.name != "synrisk_justering":
+            if värde < 0 and fält.name != "justering_av_risken_att_bli_synad":
                 raise TaktikFel(f"talet {fält.name!r} får inte vara negativt")
-        if not -1.0 <= self.synrisk_justering <= 1.0:
+        if not -1.0 <= self.justering_av_risken_att_bli_synad <= 1.0:
             raise TaktikFel(
-                "talet 'synrisk_justering' ska ligga mellan -1 och 1: -1 betyder "
-                "att ingen synar, 0 som tärningarna och 1 att fler synar"
+                "talet 'justering_av_risken_att_bli_synad' ska ligga mellan "
+                "-1 och 1: -1 betyder att ingen synar, 0 som tärningarna och 1 "
+                "att fler synar"
             )
         for namn in (
-            "andel_utan_titt",
-            "bluffrisk_öppning",
+            "andel_slag_utan_titt",
+            "antagen_bluffrisk_i_öppningen",
             "misstro_mot_små_höjningar",
         ):
             if getattr(self, namn) > 1.0:
                 raise TaktikFel(f"talet {namn!r} ska ligga mellan 0 och 1")
-        if not 0.0 < self.värde_annans_liv <= 1.0:
+        if not 0.0 < self.värdet_av_annans_liv <= 1.0:
             raise TaktikFel(
-                "talet 'värde_annans_liv' ska vara större än 0 och högst 1: "
+                "talet 'värdet_av_annans_liv' ska vara större än 0 och högst 1: "
                 "en motståndares liv får väga mindre än ett eget, men inte noll"
             )
 
@@ -200,8 +201,8 @@ class Taktik:
     beskrivning: str = ""
     tal: Tal = field(default_factory=Tal)
     taktikregler: tuple[Taktikregel, ...] = ()
-    #: Hur en tvingad bluffhöjning läggs, en av :data:`BLUFFSÄTT`.
-    bluffsätt: str = "minsta"
+    #: Hur en tvingad bluffhöjning läggs, en av :data:`SÄTT_ATT_BLUFFA`.
+    sätt_att_bluffa: str = "minsta"
     spelregler: str = SPELREGLER
     path: Path | None = None
 
@@ -386,13 +387,14 @@ def _ladda_taktikregler(data: Any, path: Path) -> list[Taktikregel]:
     return ut
 
 
-def _ladda_bluffsätt(data: Any, path: Path) -> str:
+def _ladda_sätt_att_bluffa(data: Any, path: Path) -> str:
     if data is None:
         return "minsta"
     namn = str(data).strip().lower()
-    if namn not in BLUFFSÄTT:
+    if namn not in SÄTT_ATT_BLUFFA:
         raise TaktikFel(
-            f"{path}: bluffsätt {data!r} är okänt. Kända är: {', '.join(BLUFFSÄTT)}"
+            f"{path}: sätt_att_bluffa {data!r} är okänt. "
+            f"Kända är: {', '.join(SÄTT_ATT_BLUFFA)}"
         )
     return namn
 
@@ -422,15 +424,15 @@ def ladda_taktik(path: str | Path) -> Taktik:
         )
     antaganden = _ladda_block("antaganden", data.get("antaganden"), set(ANTAGANDEN), path)
     beteende = _ladda_block(
-        "beteende", data.get("beteende"), set(BETEENDE) | {"bluffsätt"}, path
+        "beteende", data.get("beteende"), set(BETEENDE) | {"sätt_att_bluffa"}, path
     )
-    bluffsätt = _ladda_bluffsätt(beteende.pop("bluffsätt", None), path)
+    sätt_att_bluffa = _ladda_sätt_att_bluffa(beteende.pop("sätt_att_bluffa", None), path)
     return Taktik(
         namn=str(data.get("namn") or path.stem),
         beskrivning=str(data.get("beskrivning") or "").strip(),
         tal=_ladda_tal({**antaganden, **beteende}, path),
         taktikregler=tuple(_ladda_taktikregler(data.get("taktikregler"), path)),
-        bluffsätt=bluffsätt,
+        sätt_att_bluffa=sätt_att_bluffa,
         spelregler=version,
         path=path,
     )
@@ -536,26 +538,26 @@ def ladda_spelarfil(path: str | Path) -> dict:
 #: Läsbart namn, enhet och en mening per tal, så att siffran går att förstå
 #: utan att läsa formeln. ``{v}`` blir talet, ``{p}`` samma tal i procent.
 MENINGAR: dict[str, tuple[str, str, str]] = {
-    "synrisk_justering": (
-        "Justerad risk att bli synad",
+    "justering_av_risken_att_bli_synad": (
+        "Justering av risken att bli synad",
         "andel",
         "Hur ofta nästa spelare synar följer tärningarna och justeras med {p} %. "
         "Noll betyder som tärningarna, −100 % att ingen synar, och positiva tal "
         "att fler synar.",
     ),
-    "andel_utan_titt": (
+    "andel_slag_utan_titt": (
         "Andel slag utan titt",
         "andel",
         "Spelaren höjer utan att titta på tärningarna i högst {p} % av fallen. "
         "Oförutsägbarheten avgör hur nära taket spelaren kommer.",
     ),
-    "värde_annans_liv": (
+    "värdet_av_annans_liv": (
         "Värdet av annans liv",
         "andel",
         "Ett liv som en motståndare förlorar räknas som {p} % av ett eget, vid "
         "försiktighet 0,5. En försiktigare spelare väger sitt eget liv tyngre.",
     ),
-    "bluffrisk_öppning": (
+    "antagen_bluffrisk_i_öppningen": (
         "Antagen bluffrisk i öppningen",
         "andel",
         "Spelaren räknar med att en öppning är en bluff i {p} % av fallen.",
@@ -606,10 +608,10 @@ def tal_rader(tal: Tal) -> list[dict]:
 #: Talen som en LLM-spelare får se. De säger något om bordet eller om vad
 #: spelaren får göra, alltså sådant modellen kan resonera om.
 TILL_PROMPTEN = (
-    "synrisk_justering",
-    "andel_utan_titt",
-    "värde_annans_liv",
-    "bluffrisk_öppning",
+    "justering_av_risken_att_bli_synad",
+    "andel_slag_utan_titt",
+    "värdet_av_annans_liv",
+    "antagen_bluffrisk_i_öppningen",
 )
 
 #: Talen som stannar i mekaniken, med skälet. De är trösklar och amplituder i
@@ -631,7 +633,7 @@ def taktik_text(taktik: "Taktik") -> str:
     beskrivning = " ".join(taktik.beskrivning.split())
     if beskrivning:
         delar.append(beskrivning)
-    delar.append(BLUFFSÄTT_MENINGAR[taktik.bluffsätt])
+    delar.append(SÄTT_ATT_BLUFFA_MENINGAR[taktik.sätt_att_bluffa])
     for rad in tal_rader(taktik.tal):
         if rad["nyckel"] in TILL_PROMPTEN:
             delar.append(rad["mening"])
