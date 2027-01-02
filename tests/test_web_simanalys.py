@@ -19,7 +19,7 @@ def _spelare(namn, roll, vinster, taktik="default", slump=False):
         "roll": roll,
         "namn": namn,
         "slump": slump,
-        "params": {"caution": 0.5, "statistics_trust": 0.5, "unpredictability": 0.2, "opponent_profiling": 0.0},
+        "params": {"försiktighet": 0.5, "statistiktilltro": 0.5, "oförutsägbarhet": 0.2, "motståndarkoll": 0.0},
         "taktik": taktik,
         "matcher": 3,
         "vinster": vinster,
@@ -242,7 +242,7 @@ def test_query_tool_runs_a_query_without_the_model(monkeypatch, tmp_path):
             "query": {
                 "table": "sim_player",
                 "where": [{"col": "is_random", "op": "==", "value": True}],
-                "group": [{"col": "caution", "bin": 0.1}],
+                "group": [{"col": "försiktighet", "bin": 0.1}],
                 "metrics": [{"fn": "count"}],
             }
         },
@@ -250,11 +250,11 @@ def test_query_tool_runs_a_query_without_the_model(monkeypatch, tmp_path):
 
     assert res.status_code == 200
     data = res.json()
-    assert data["columns"] == ["caution_bin", "count"]
-    # Båda dragningarna har caution 0,5, som är kolumnens största värde och
+    assert data["columns"] == ["försiktighet_bin", "count"]
+    # Båda dragningarna har försiktighet 0,5, som är kolumnens största värde och
     # ligger på en kant: det sluter det översta intervallet.
     assert data["rows"] == [["0.4–0.5", 2]]
-    assert data["text"].splitlines()[0] == "caution_bin | count"
+    assert data["text"].splitlines()[0] == "försiktighet_bin | count"
 
 
 def test_query_tool_rejects_a_bad_interval(monkeypatch, tmp_path):
@@ -264,7 +264,7 @@ def test_query_tool_rejects_a_bad_interval(monkeypatch, tmp_path):
 
     res = client.post(
         "/api/simanalysis/query",
-        json={"query": {"table": "sim_player", "group": [{"col": "caution", "bin": 0}]}},
+        json={"query": {"table": "sim_player", "group": [{"col": "försiktighet", "bin": 0}]}},
     )
 
     assert res.status_code == 400

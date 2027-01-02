@@ -144,10 +144,10 @@ function playerCard(r) {
   div.dataset.key = r.key;
   const p = r.params || {};
   const tal = [
-    `försiktighet ${Math.round((p.caution ?? 0) * 100)} %`,
-    `statistiktilltro ${Math.round((p.statistics_trust ?? 0) * 100)} %`,
-    `oförutsägbarhet ${Math.round((p.unpredictability ?? 0) * 100)} %`,
-    `motståndarprofilering ${Math.round((p.opponent_profiling ?? 0) * 100)} %`,
+    `försiktighet ${Math.round((p.försiktighet ?? 0) * 100)} %`,
+    `statistiktilltro ${Math.round((p.statistiktilltro ?? 0) * 100)} %`,
+    `oförutsägbarhet ${Math.round((p.oförutsägbarhet ?? 0) * 100)} %`,
+    `motståndarkoll ${Math.round((p.motståndarkoll ?? 0) * 100)} %`,
   ];
   // Förmågorna står bara med när de inte är standard: de hör till få spelare.
   if (p.förutseende) tal.push(`förutseende ${Math.round(p.förutseende * 100)} %`);
@@ -267,10 +267,10 @@ function renderProfiler(data) {
     for (const text of [
       r.name,
       r.profil || "",
-      pct(p.caution),
-      pct(p.statistics_trust),
-      pct(p.unpredictability),
-      pct(p.opponent_profiling),
+      pct(p.försiktighet),
+      pct(p.statistiktilltro),
+      pct(p.oförutsägbarhet),
+      pct(p.motståndarkoll),
     ]) {
       const td = document.createElement("td");
       td.textContent = text;
@@ -1495,10 +1495,10 @@ function outcomeTable(split) {
 // Vinstfrekvens per förmågenivå. Grupperat på nivå, inte på spelare, så att
 // serien svarar på vilka förmågor som lönar sig.
 const ABILITY_LABELS = {
-  caution: "Försiktighet",
-  statistics_trust: "Statistiktilltro",
-  unpredictability: "Oförutsägbarhet",
-  opponent_profiling: "Motståndarprofilering",
+  försiktighet: "Försiktighet",
+  statistiktilltro: "Statistiktilltro",
+  oförutsägbarhet: "Oförutsägbarhet",
+  motståndarkoll: "Motståndarkoll",
 };
 
 function abilityTables(abilities) {
@@ -2216,10 +2216,10 @@ function simRowElement(row) {
       return (
         `<tr>` +
         `<td>${s.namn}${s.slump ? ' <span class="slump-tag">slump</span>' : ""}</td>` +
-        `<td>${pct(p.caution)}</td>` +
-        `<td>${pct(p.statistics_trust)}</td>` +
-        `<td>${pct(p.unpredictability)}</td>` +
-        `<td>${pct(p.opponent_profiling)}</td>` +
+        `<td>${pct(p.försiktighet)}</td>` +
+        `<td>${pct(p.statistiktilltro)}</td>` +
+        `<td>${pct(p.oförutsägbarhet)}</td>` +
+        `<td>${pct(p.motståndarkoll)}</td>` +
         `<td>${s.taktik || "–"}</td>` +
         `<td>${s.vinster}</td>` +
         `<td>${pct(s.vinst_andel)}</td>` +
@@ -2655,7 +2655,7 @@ const QUERY_EXAMPLES = {
     {
       table: "sim_player",
       where: [{ col: "is_random", op: "==", value: true }],
-      group: [{ col: "caution", bin: 0.1 }],
+      group: [{ col: "försiktighet", bin: 0.1 }],
       metrics: [{ fn: "count" }],
     },
     {

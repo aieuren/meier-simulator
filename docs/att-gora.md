@@ -99,17 +99,17 @@ spelaren ojämnare, inte klokare.
    - Kräver: ett beslut om vad etiketten ska betyda
    - Läge i dag: daterad etikett i alla åtta taktikfilerna (`meier-2026-12`).
 
-14. **Statistiktilltro överlappar motståndarprofilering.** Båda talen styr hur mycket bilden av motståndaren väger mot tärningarna.
-   - Kräver: talen får var sin uppgift: statistiktilltro väger tärningarna mot bordets erfarenhet, motståndarprofilering väger in den enskilda motståndaren ovanpå
+14. **Statistiktilltro överlappar motståndarkoll.** Båda talen styr hur mycket bilden av motståndaren väger mot tärningarna.
+   - Kräver: talen får var sin uppgift: statistiktilltro väger tärningarna mot bordets erfarenhet, motståndarkoll väger in den enskilda motståndaren ovanpå
    - Läge i dag: inget. `BasePolicy.belief` väger ihop allt med ett tal.
 
-15. **Två bildtabeller går inte att låsa än.** `spelaren.md` har nu ett lås: `tests/test_spelaren.py` räknar om nio av tabellerna och innehållsförteckningens länkar. Kvar är tröskeltabellerna för motståndarprofilering och statistiktilltro, som inte går att räkna om ur en enda kodväg: `belief` har ett tal och profileringen sitter i bedömaren, så de tabellerna är skolboksexempel.
-   - Kräver: att talen får var sin uppgift, så att tabellerna får en kodväg och kan låsas som de andra. Se **Statistiktilltro överlappar motståndarprofilering**.
+15. **Två bildtabeller går inte att låsa än.** `spelaren.md` har nu ett lås: `tests/test_spelaren.py` räknar om nio av tabellerna och innehållsförteckningens länkar. Kvar är tröskeltabellerna för motståndarkoll och statistiktilltro, som inte går att räkna om ur en enda kodväg: `belief` har ett tal och motståndarkollen sitter i bedömaren, så de tabellerna är skolboksexempel.
+   - Kräver: att talen får var sin uppgift, så att tabellerna får en kodväg och kan låsas som de andra. Se **Statistiktilltro överlappar motståndarkoll**.
    - Läge i dag: delvis: nio tabeller och ankarna är låsta, de två spegelbilderna inte.
 
-16. **Två tabeller som är spegelbilder.** Avsnitten om motståndarprofilering och statistiktilltro säger att talen handlar om olika saker, men tabellerna ger samma trösklar när 0 byts mot 1: 63/63, 61/64 och 54/65.
+16. **Två tabeller som är spegelbilder.** Avsnitten om motståndarkoll och statistiktilltro säger att talen handlar om olika saker, men tabellerna ger samma trösklar när 0 byts mot 1: 63/63, 61/64 och 54/65.
    - Kräver: att texten säger att talen vrider samma axel tills talen får var sin uppgift, eller att tabellerna får olika svar när talen får var sin uppgift.
-   - Läge i dag: inget. `belief` väger ihop dem, se **Statistiktilltro överlappar motståndarprofilering**.
+   - Läge i dag: inget. `belief` väger ihop dem, se **Statistiktilltro överlappar motståndarkoll**.
 
 17. **Två taktiker till.** `troskel` synar när tron går över en tröskel, och `min_hojning` höjer alltid minsta lagliga. Med dem behövs en andra formel, och först då är det värt att bygga ett uttrycksspråk i filen.
    - Kräver: att de två taktikerna finns, och en formel som går att skriva i taktikfilen

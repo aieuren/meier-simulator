@@ -153,10 +153,10 @@ och minnet anges i antal. Namnen är korta; här är vad de står för:
 
 | Parameter | Enkelt namn | Betydelse |
 |---|---|---|
-| `caution` | Försiktighet | Hur gärna spelaren undviker risk: det egna livet väger 0,5 + försiktigheten, så hög försiktighet ger färre synar, fler pass och färre slag |
-| `statistics_trust` | Statistiktilltro | Hur mycket tärningarna väger mot bordets bild: 1 = bara tärningarna, 0 = bara bilden |
-| `unpredictability` | Oförutsägbarhet | Hur mycket spelaren varierar sitt spel för att vara svår att genomskåda: slumpmarginal i värderingarna och chansen att avstå titten |
-| `opponent_profiling` | Motståndarprofilering | Hur mycket spelaren använder information om andras tidigare spel |
+| `försiktighet` | Försiktighet | Hur gärna spelaren undviker risk: det egna livet väger 0,5 + försiktigheten, så hög försiktighet ger färre synar, fler pass och färre slag |
+| `statistiktilltro` | Statistiktilltro | Hur mycket tärningarna väger mot bordets bild: 1 = bara tärningarna, 0 = bara bilden |
+| `oförutsägbarhet` | Oförutsägbarhet | Hur mycket spelaren varierar sitt spel för att vara svår att genomskåda: slumpmarginal i värderingarna och chansen att avstå titten |
+| `motståndarkoll` | Motståndarkoll | Hur mycket spelaren använder information om andras tidigare spel |
 | `förutseende` | Förutseende | Hur mycket av platsen som vägs in: att den som sitter efter kan veta om påståendet håller |
 | `minne` | Minne | Hur många avslöjade påståenden bakåt motståndarbilden byggs på; tomt = hela serien |
 
@@ -198,12 +198,12 @@ varianter som skiljer sig i en dimension var (Cecilia, David, Elsa), två beräk
 sig i en enda sak (Inga från Helge i bluffens väg, Johan från David i minnets
 längd) och slumpspelarna:
 
-| Nyckel | Namn | Profil | Speltaktik | Försiktighet | Statistiktilltro | Oförutsägbarhet | Motståndarprofilering | LLM | Roll |
+| Nyckel | Namn | Profil | Speltaktik | Försiktighet | Statistiktilltro | Oförutsägbarhet | Motståndarkoll | LLM | Roll |
 |---|---|---|---:|---:|---:|---:|---|---|
 | `axel` | Axel | `grund` | `default` | 0,50 | 0,50 | 0,20 | 0,00 | nej | Grundtaktiken; referens utan LLM |
 | `berit` | Berit | `grund` | `tålmodig` | 0,50 | 0,50 | 0,20 | 0,00 | ja | Samma tal som Axel, men med LLM |
 | `cecilia` | Cecilia | `försiktig` | `misstänksam` | 0,80 | 0,50 | 0,20 | 0,50 | ja | Lyfter försiktigheten |
-| `david` | David | `bordsläsare` | `oberäknelig` | 0,50 | 0,20 | 0,20 | 0,80 | ja | Läser bordet: låg statistiktilltro, hög profilering |
+| `david` | David | `bordsläsare` | `oberäknelig` | 0,50 | 0,20 | 0,20 | 0,80 | ja | Läser bordet: låg statistiktilltro, hög motståndarkoll |
 | `elsa` | Elsa | `oförutsägbar` | `kallhamrad` | 0,50 | 0,50 | 0,80 | 0,50 | ja | Lyfter oförutsägbarheten |
 | `filip` | Filip | `studie` | `beräknande` | 0,502 | 0,479 | 0,318 | 0,42 | ja | Studiens beräknande tal |
 | `görel` | Görel | `studie_variation` | `beräknande` | 0,4964 | 0,4842 | 0,3942 | 0,4028 | ja | Samma studie, med mer variation |
@@ -224,15 +224,15 @@ Fyra av profilerna delas: Axel och Berit pekar båda på `grund`, Helge och Inga
 `optimum`, och alla fyra slumpspelarna på `slump`. Axel och Berit har alltså
 exakt samma parametrar; de skiljer sig i beslutsmotorn (regler mot LLM) och i
 speltaktik (`default` mot `tålmodig`). Alla tre varianterna använder en motståndarbild,
-men David väger den tyngst: statistiktilltro 0,20 och profilering 0,80, alltså
-0,80 på bilden mot 0,50 hos de andra. Profileringen biter bara genom
+men David väger den tyngst: statistiktilltro 0,20 och motståndarkoll 0,80, alltså
+0,80 på bilden mot 0,50 hos de andra. Motståndarkollen biter bara genom
 statistiktilltron: ju mer spelaren litar på tärningarna, desto mindre hörs
 bilden.
 
 Helge är den enda profilen som inte är byggd ur en idé om spelet utan ur en
 mätning: simuleringsstudien pekade ut försiktighet kring 0,35,
 statistiktilltro kring 0,4, låg oförutsägbarhet och nästan ingen
-motståndarprofilering. Han spelar Filips och Görels speltaktik, så det som
+motståndarkoll. Han spelar Filips och Görels speltaktik, så det som
 skiljer honom från dem är talen.
 
 Bilden byggs åt alla, även åt Axel och Berit. Vikten 0 betyder att bilden
@@ -244,47 +244,47 @@ Samma tabell i klartext, som webbappen visar den:
 - Axel – Väger risk mot vinst, väger in tärningarna och spelar förutsägbart;
   bedömer men använder det inte
   (försiktighet 50 %, statistiktilltro 50 %, oförutsägbarhet 20 %,
-  motståndarprofilering 0 %).
+  motståndarkoll 0 %).
 - Berit – Väger risk mot vinst, väger in tärningarna och spelar förutsägbart;
   bedömer men använder det inte
   (försiktighet 50 %, statistiktilltro 50 %, oförutsägbarhet 20 %,
-  motståndarprofilering 0 %).
+  motståndarkoll 0 %).
 - Cecilia – Undviker risk nästan alltid, väger in tärningarna och spelar
   förutsägbart; bedömer motståndarna
   (försiktighet 80 %, statistiktilltro 50 %, oförutsägbarhet 20 %,
-  motståndarprofilering 50 %).
+  motståndarkoll 50 %).
 - David – Väger risk mot vinst, litar på bordet och spelar förutsägbart;
   bedömer motståndarna noga
   (försiktighet 50 %, statistiktilltro 20 %, oförutsägbarhet 20 %,
-  motståndarprofilering 80 %).
+  motståndarkoll 80 %).
 - Elsa – Väger risk mot vinst, väger in tärningarna och byter spel hela
   tiden; bedömer motståndarna
   (försiktighet 50 %, statistiktilltro 50 %, oförutsägbarhet 80 %,
-  motståndarprofilering 50 %).
+  motståndarkoll 50 %).
 - Filip – Väger risk mot vinst, väger in tärningarna och varierar sig lite;
   bedömer motståndarna
   (försiktighet 50 %, statistiktilltro 48 %, oförutsägbarhet 32 %,
-  motståndarprofilering 42 %).
+  motståndarkoll 42 %).
 - Görel – Väger risk mot vinst, väger in tärningarna och varierar sig lite;
   bedömer motståndarna
   (försiktighet 50 %, statistiktilltro 48 %, oförutsägbarhet 39 %,
-  motståndarprofilering 40 %).
+  motståndarkoll 40 %).
 - Helge – Tar gärna chanser, lutar åt bordet och spelar förutsägbart; bedömer
   motståndarna lite
   (försiktighet 35 %, statistiktilltro 40 %, oförutsägbarhet 10 %,
-  motståndarprofilering 5 %).
+  motståndarkoll 5 %).
 - Inga – Beräknande som Helge, men lägger bluffen där en ärlig höjning skulle
   ligga; bedömer motståndarna lite
   (försiktighet 35 %, statistiktilltro 40 %, oförutsägbarhet 10 %,
-  motståndarprofilering 5 %).
+  motståndarkoll 5 %).
 - Johan – Som David, men minns bara de senaste avslöjandena om varandra;
   bedömer motståndarna noga
   (försiktighet 50 %, statistiktilltro 20 %, oförutsägbarhet 20 %,
-  motståndarprofilering 80 %).
+  motståndarkoll 80 %).
 - Slumpen 1–4 – mallen säger Väger risk mot vinst, väger in tärningarna och
   varierar sitt spel; bedömer motståndarna
   (försiktighet 50 %, statistiktilltro 50 %, oförutsägbarhet 50 %,
-  motståndarprofilering 50 %).
+  motståndarkoll 50 %).
   Vid spel är det de dragna talen som gäller, inte mallens.
 
 Profilen `slump` är en **mall**, inte en talkropp som spelas. Talen står där för
@@ -530,10 +530,10 @@ under Datamodellen – vad du kan fråga om.
 | Tabell | En rad per | Exempel på kolumner |
 |---|---|---|
 | `match` | match | `mode`, `rounds`, `winner`, `starter_won`, `calls`, `caller_wins`, `bluffs`, `tokens` |
-| `player_match` | spelare och match | `role`, `position`, `caution`/`statistics_trust`/`unpredictability`/`opponent_profiling`, `bluff_rate`, `call_rate`, `call_success_rate` |
+| `player_match` | spelare och match | `role`, `position`, `försiktighet`/`statistiktilltro`/`oförutsägbarhet`/`motståndarkoll`, `bluff_rate`, `call_rate`, `call_success_rate` |
 | `action` | spelåtgärd | `round`, `round_seq`, `action`, `claim`, `claim_steps`, `shown`, `claim_true`, `bluff`, `actor_lives`, `belief`, `ev_syna`, `ev_skicka`, `ev_sla`, `noise_cost` |
 | `round` | omgång | `start_shown`, `end_shown`, `rolls`, `claims`, `calls`, `lives_lost`, `ended_by` |
-| `read` | bedömare, motståndare och match | `bluff_by_band`, `predictability`, `call_confidence`, `bluff_confidence`, `guessed_caution`, `guessed_statistics_trust`, `guessed_unpredictability`, `guessed_opponent_profiling`, `true_predictability`, `predictability_error`, `caution_error`, `decisions_seen` |
+| `read` | bedömare, motståndare och match | `bluff_by_band`, `predictability`, `call_confidence`, `bluff_confidence`, `guessed_försiktighet`, `guessed_statistiktilltro`, `guessed_oförutsägbarhet`, `guessed_motståndarkoll`, `true_predictability`, `predictability_error`, `försiktighet_error`, `decisions_seen` |
 
 Två kolumner är värda att peka på: `read.predictability_error` (skattning minus
 sanning, alltså hur rätt spelarna bedömer varandra) och `action.noise_cost` (vad
@@ -550,7 +550,7 @@ kräver ingen ny kod. Exempel på frågor som nu går att ställa:
 - Synar man oftare tidigt i matchen? (`action` grupperat på `round`,
   `share(action == "syna")`)
 - Hänger försiktighet ihop med synfrekvens? (`player_match`,
-  `correlate(caution, call_rate)`)
+  `correlate(försiktighet, call_rate)`)
 - Vilket drag hade högst väntevärde när spelaren valde något annat?
   (`action`, `best_action` mot `action`)
 
@@ -575,26 +575,26 @@ nästan inget, medan många dragningar säger något om profilen och taktiken.
 
 Frågespråket är detsamma som i Matchanalys – filter, grupperingar och mått –
 men tabellerna är andra, eftersom en simuleringsrad inte har några matcher. En
-gruppering kan vara ett intervall: `{"col": "caution", "bin": 0.1}` delar in
-försiktigheten i tiondelar och ger en kolumn `caution_bin` med etiketter som
+gruppering kan vara ett intervall: `{"col": "försiktighet", "bin": 0.1}` delar in
+försiktigheten i tiondelar och ger en kolumn `försiktighet_bin` med etiketter som
 `0.3–0.4`. Frågeverktyget fungerar likadant här, med simuleringskörningarnas
 tabeller.
 
 | Tabell | En rad per | Exempel på kolumner |
 |---|---|---|
 | `simulation` | simulering | `matches`, `lives`, `aborted`, `dropouts`, `players`, `duration_s`, `top_player`, `top_wins` |
-| `sim_player` | spelare och simulering | `role`, `is_random`, `caution`/`statistics_trust`/`unpredictability`/`opponent_profiling`, `tactic`, `matches`, `wins`, `win_rate`, `bluff_rate`, `call_rate`, `call_success_rate` |
+| `sim_player` | spelare och simulering | `role`, `is_random`, `försiktighet`/`statistiktilltro`/`oförutsägbarhet`/`motståndarkoll`, `tactic`, `matches`, `wins`, `win_rate`, `bluff_rate`, `call_rate`, `call_success_rate` |
 
 Exempel på frågor som går att ställa:
 
 - Vilken taktik vinner mest? (`sim_player` grupperat på `tactic`,
   `sum(wins)` och `sum(matches)` – viktat per match, inte per dragning)
 - Hänger försiktighet ihop med vinst? (`sim_player`,
-  `correlate(caution, win_rate)`)
+  `correlate(försiktighet, win_rate)`)
 - Bluffar en taktik mer än en annan? (`sim_player` grupperat på `tactic`,
   `mean(bluff_rate)`)
 - Hur fördelar sig försiktigheten? (`sim_player` grupperat på
-  `{"col": "caution", "bin": 0.1}` med `count`)
+  `{"col": "försiktighet", "bin": 0.1}` med `count`)
 
 Två saker skiljer sig från Matchanalys:
 

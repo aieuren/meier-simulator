@@ -136,7 +136,7 @@ def test_johan_ar_david_med_ett_minne():
 
     Samma fyra tal och samma taktik. Det enda som skiljer är profilens
     ``minne``, så en serie med båda svarar på vad det är värt att glömma. Paret
-    ligger hos David med flit: hans profilering är 0,8, så bilden får styra.
+    ligger hos David med flit: hans motståndarkoll är 0,8, så bilden får styra.
     """
     from dataclasses import replace
 

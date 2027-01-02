@@ -51,10 +51,10 @@ TABLES: dict[str, dict[str, Any]] = {
             ("player", "text", "spelarens namn"),
             ("role", "text", "rollen vid bordet: axel eller slump1–slump4"),
             ("is_random", "bool", "spelarens fyra tal drogs för den här simuleringen"),
-            ("caution", "float", "dragen försiktighet (0–1)"),
-            ("statistics_trust", "float", "dragen statistikvikt (0–1)"),
-            ("unpredictability", "float", "dragen oförutsägbarhet (0–1)"),
-            ("opponent_profiling", "float", "dragen motståndarprofilering (0–1)"),
+            ("försiktighet", "float", "dragen försiktighet (0–1)"),
+            ("statistiktilltro", "float", "dragen statistikvikt (0–1)"),
+            ("oförutsägbarhet", "float", "dragen oförutsägbarhet (0–1)"),
+            ("motståndarkoll", "float", "dragen motståndarkoll (0–1)"),
             ("tactic", "text", "taktiken profilen spelade med"),
             ("matches", "int", "antal matcher spelaren var med i"),
             ("wins", "int", "antal matcher spelaren vann"),
@@ -152,10 +152,10 @@ def build(sources: dict[str, list[dict[str, Any]]]) -> dict[str, list[dict[str, 
                         "player": p.get("namn"),
                         "role": p.get("roll"),
                         "is_random": bool(p.get("slump")),
-                        "caution": params.get("caution"),
-                        "statistics_trust": params.get("statistics_trust"),
-                        "unpredictability": params.get("unpredictability"),
-                        "opponent_profiling": params.get("opponent_profiling"),
+                        "försiktighet": params.get("försiktighet"),
+                        "statistiktilltro": params.get("statistiktilltro"),
+                        "oförutsägbarhet": params.get("oförutsägbarhet"),
+                        "motståndarkoll": params.get("motståndarkoll"),
                         "tactic": p.get("taktik"),
                         "matches": p.get("matcher") or 0,
                         "wins": vinster,
@@ -281,7 +281,7 @@ def render_digest_text(digest: dict[str, Any]) -> str:
 _PLAN_PROMPT = """\
 Du är dataanalytiker för tärningsspelet Meier (bluffspel med två tärningar).
 Materialet är simuleringskörningar: i varje simulering dras slumpspelarnas fyra
-tal (försiktighet, statistiktilltro, oförutsägbarhet, motståndarprofilering) och en
+tal (försiktighet, statistiktilltro, oförutsägbarhet, motståndarkoll) och en
 taktik, och
 sedan spelas ett antal matcher med den profilen. Du får en datamodell och en
 fråga från användaren.
@@ -300,7 +300,7 @@ En fråga är ett objekt:
 - "where" kan utelämnas. Operatorer: ==, !=, <, <=, >, >=, in, not_in.
 - "group" är 0–2 grupperingar. Utan group blir det en rad för hela urvalet.
   En gruppering är ett kolumnnamn, eller ett intervall:
-  {"col": "caution", "bin": 0.1}. Intervallet ger en kolumn som heter
+  {"col": "försiktighet", "bin": 0.1}. Intervallet ger en kolumn som heter
   caution_bin med etiketter som "0.3–0.4" (halvöppna, [0.3, 0.4), utom det
   översta som slutar vid kolumnens största värde), och rader utan värde hamnar
   i "saknas". Använd det när frågan vill ha en fördelning

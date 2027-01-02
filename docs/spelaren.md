@@ -10,7 +10,7 @@ Först vad talen mäter, sedan profilens värden och speltaktikens.
 
 Profilernas värden: [försiktighet](#profil-värde-försiktighet) ·
 [oförutsägbarhet](#profil-värde-oförutsägbarhet) ·
-[motståndarprofilering](#profil-värde-motståndarprofilering) ·
+[motståndarkoll](#profil-värde-motståndarkoll) ·
 [statistiktilltro](#profil-värde-statistiktilltro) ·
 [förutseende](#profil-värde-förutseende) · [minne](#profil-värde-minne)
 
@@ -59,7 +59,7 @@ Profilen beskriver grundläggande egenskaper i hur spelaren spelar vid bordet. D
 
 - **Försiktighet** (`försiktighet`): hur tungt hen väger sitt eget liv när hen räknar.
 - **Oförutsägbarhet** (`oförutsägbarhet`): hur mycket slumpen får bestämma.
-- **Motståndarprofilering** (`motståndarprofilering`): hur mycket bilden av en
+- **Motståndarkoll** (`motståndarkoll`): hur mycket bilden av en
   motståndare får påverka.
 - **Statistiktilltro** (`statistiktilltro`): hur mycket hen litar på tärningarnas
   odds framför det som hänt vid bordet.
@@ -145,7 +145,7 @@ Gränsen flyttar sig bara ett steg, för vikten träffar både synen och att ski
 | 0,5 | 93 % | 75 % |
 | 1 | 69 % | 50 % |
 
-### Profil-värde: motståndarprofilering
+### Profil-värde: motståndarkoll
 
 **Betydelse:** Hur mycket spelaren låter sin bild av en motståndare påverka svaret. Anges från 0 till 1, där 0 är att behandla alla lika.
 
@@ -155,7 +155,7 @@ Gränsen flyttar sig bara ett steg, för vikten träffar både synen och att ski
 
 **Exempel:** Tre spelare har i övrigt samma tal. De möter en motståndare som bluffar dubbelt så ofta som bordet, och en som bluffar hälften så ofta.
 
-| Motståndarprofilering | Synar bluffaren från | Synar den ärliga från |
+| Motståndarkoll | Synar bluffaren från | Synar den ärliga från |
 | --: | --: | --: |
 | 0 | 63 | 63 |
 | 0,5 | 61 | 64 |
@@ -163,13 +163,13 @@ Gränsen flyttar sig bara ett steg, för vikten träffar både synen och att ski
 
 ### Profil-värde: statistiktilltro
 
-**Betydelse:** Hur mycket spelaren litar på tärningarnas odds i stället för på det som hänt vid bordet. Anges från 0 till 1, där 1 är bara tärningarna och 0 är bara det hen sett. Skillnaden mot motståndarprofilering är att den handlar om personen mitt emot, medan den här handlar om odds mot erfarenhet.
+**Betydelse:** Hur mycket spelaren litar på tärningarnas odds i stället för på det som hänt vid bordet. Anges från 0 till 1, där 1 är bara tärningarna och 0 är bara det hen sett. Skillnaden mot motståndarkoll är att den handlar om personen mitt emot, medan den här handlar om odds mot erfarenhet.
 
 **Varför den finns:** Tärningarna säger hur ofta ett påstående borde vara falskt. Bordet visar hur ofta det faktiskt är det. Vissa spelare håller sig till oddsen, andra litar mer på vad de har sett.
 
-**Vad den påverkar:** Hur troligt spelaren tycker att det är att ett påstående är falskt, och därmed vad hen synar. Den hänger ihop med motståndarprofilering, som avgör hur mycket den enskilda motståndaren räknas in i det hen sett. Är motståndarprofilering=0 spelar statistiktilltron ingen roll.
+**Vad den påverkar:** Hur troligt spelaren tycker att det är att ett påstående är falskt, och därmed vad hen synar. Den hänger ihop med motståndarkoll, som avgör hur mycket den enskilda motståndaren räknas in i det hen sett. Är motståndarkoll=0 spelar statistiktilltron ingen roll.
 
-**Exempel:** Tre spelare har motståndarprofilering=0,5 och i övrigt samma tal. De möter en motståndare som bluffar dubbelt så ofta som bordet, och en som bluffar hälften så ofta.
+**Exempel:** Tre spelare har motståndarkoll=0,5 och i övrigt samma tal. De möter en motståndare som bluffar dubbelt så ofta som bordet, och en som bluffar hälften så ofta.
 
 | Statistiktilltro | Synar bluffaren från | Synar den ärliga från |
 | --: | --: | --: |
@@ -199,7 +199,7 @@ Gränsen flyttar sig bara ett steg, för vikten träffar både synen och att ski
 
 **Varför den finns:** Folk ändrar sig. Den som bluffade mycket i början av kvällen kan spela ärligt nu. Med kort minne märker spelaren det snabbare, men har mindre att gå på och kan luras av några enstaka händelser. Med långt minne blir bilden stadigare, men trögare.
 
-**Vad den påverkar:** Bilden av hur ofta en motståndare bluffar, och därmed när spelaren synar hen. Hur ofta motståndaren själv synar minns spelaren alltid för hela serien. Är motståndarprofilering=0 eller statistiktilltro=1 används inte bilden, och då spelar minnet ingen roll.
+**Vad den påverkar:** Bilden av hur ofta en motståndare bluffar, och därmed när spelaren synar hen. Hur ofta motståndaren själv synar minns spelaren alltid för hela serien. Är motståndarkoll=0 eller statistiktilltro=1 används inte bilden, och då spelar minnet ingen roll.
 
 **Exempel:** En motståndare har avslöjats 30 gånger. Av de första 20 var 3 bluffar, av de senaste 10 var 8 det.
 

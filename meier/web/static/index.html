@@ -145,7 +145,7 @@
               genomskåda.</td>
           </tr>
           <tr>
-            <td>Motståndarprofilering</td>
+            <td>Motståndarkoll</td>
             <td>Hur mycket bilden av motståndarna får styra dragen. Noll betyder
               att spelaren inte bedömer någon.</td>
           </tr>
@@ -184,7 +184,7 @@
             <th scope="col">Försiktighet</th>
             <th scope="col">Statistiktilltro</th>
             <th scope="col">Oförutsägbarhet</th>
-            <th scope="col">Motståndarprofilering</th>
+            <th scope="col">Motståndarkoll</th>
           </tr>
         </thead>
         <tbody id="profilRader"></tbody>
@@ -616,7 +616,7 @@
         materialet och tabellen kommer tillbaka direkt. Formen är densamma som
         modellen använder, så en fråga från ett svar går att öppna här och
         ändra. Ett intervall som gruppering delar in en talkolumn:
-        <code>{"col": "caution", "bin": 0.1}</code>. Tabellerna är matcher,
+        <code>{"col": "försiktighet", "bin": 0.1}</code>. Tabellerna är matcher,
         spelare, åtgärder, omgångar och bedömningar.
       </p>
       <div class="query-tool">
@@ -775,12 +775,12 @@
         materialet och tabellen kommer tillbaka direkt. Formen är densamma som
         modellen använder, så en fråga från ett svar går att öppna här och
         ändra. Ett intervall som gruppering delar in en talkolumn:
-        <code>{"col": "caution", "bin": 0.1}</code>. Tabellerna är simuleringar
+        <code>{"col": "försiktighet", "bin": 0.1}</code>. Tabellerna är simuleringar
         och spelare per simulering.
       </p>
       <div class="query-tool">
         <textarea id="simAnalysisQuerySpec" rows="7" spellcheck="false"
-          placeholder="T.ex. {&quot;table&quot;: &quot;sim_player&quot;, &quot;group&quot;: [{&quot;col&quot;: &quot;caution&quot;, &quot;bin&quot;: 0.1}], &quot;metrics&quot;: [{&quot;fn&quot;: &quot;count&quot;}]}"></textarea>
+          placeholder="T.ex. {&quot;table&quot;: &quot;sim_player&quot;, &quot;group&quot;: [{&quot;col&quot;: &quot;försiktighet&quot;, &quot;bin&quot;: 0.1}], &quot;metrics&quot;: [{&quot;fn&quot;: &quot;count&quot;}]}"></textarea>
         <div class="query-actions">
           <button id="simAnalysisQueryRunBtn" class="primary">Kör frågan</button>
           <button id="simAnalysisQueryExampleBtn">Exempel</button>

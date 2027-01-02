@@ -465,10 +465,10 @@ def test_record_carries_player_params(monkeypatch):
     for p in d["players"]:
         # Minnet skrivs bara ut när det är kortat: annars minns spelaren allt.
         assert set(p["params"]) == {
-            "caution",
-            "statistics_trust",
-            "unpredictability",
-            "opponent_profiling",
+            "försiktighet",
+            "statistiktilltro",
+            "oförutsägbarhet",
+            "motståndarkoll",
             "förutseende",
         }
         assert p["lives_at_start"] == 3
@@ -499,7 +499,7 @@ def test_record_marks_rule_player_without_llm(monkeypatch):
     d = match.play_match(["axel", "berit"], game=1).to_dict()
     axel = next(p for p in d["players"] if p["role"] == "axel")
     assert axel["uses_llm"] is False
-    assert axel["params"]["opponent_profiling"] == 0.0
+    assert axel["params"]["motståndarkoll"] == 0.0
 
 
 # -- Spelsätt: vad som faktiskt lönar sig -----------------------------------
@@ -516,7 +516,7 @@ def _rec(events, winner_role="a", players=(("a", "A"), ("b", "B"))):
         "starter": "A",
         "rounds": 1,
         "players": [
-            {"role": r, "name": n, "params": {"caution": 0.5}} for r, n in players
+            {"role": r, "name": n, "params": {"försiktighet": 0.5}} for r, n in players
         ],
         "events": list(events),
         "player_stats": {},
@@ -663,7 +663,7 @@ def test_summary_setup_reports_abilities():
     assert summary["setup"]["lives_per_player"] == [3]
     assert summary["setup"]["stable"] is True
     # Bara en förmåga loggad, så nivågrupperingen ska finnas för den.
-    assert "caution" in summary["abilities"]
+    assert "försiktighet" in summary["abilities"]
 
 
 def test_record_carries_what_the_players_thought_of_each_other():
@@ -858,7 +858,7 @@ def test_a_reading_only_match_reports_its_calls(monkeypatch):
         players = []
         for key in role_keys:
             player = make_rule_player(key)
-            if player.params.opponent_profiling > 0.0:
+            if player.params.motståndarkoll > 0.0:
                 player.reader = OpponentReader(llm=ReadingClient())
             players.append(player)
         return players
@@ -894,7 +894,7 @@ def test_a_failed_reading_becomes_a_dropout(monkeypatch):
         players = []
         for key in role_keys:
             player = make_rule_player(key)
-            if player.params.opponent_profiling > 0.0:
+            if player.params.motståndarkoll > 0.0:
                 player.reader = OpponentReader(llm=BrokenReadingClient())
             players.append(player)
         return players

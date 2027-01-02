@@ -470,13 +470,13 @@ def ladda_taktik(path: str | Path) -> Taktik:
     )
 
 
-#: Profilens tal i filen, och vilken parameter de motsvarar i koden.
-PROFIL_NYCKLAR = {
-    "försiktighet": "caution",
-    "statistiktilltro": "statistics_trust",
-    "oförutsägbarhet": "unpredictability",
-    "motståndarprofilering": "opponent_profiling",
-}
+#: Profilens fyra andelar 0–1. Nyckeln i filen är fältets namn i koden.
+PROFIL_ANDELAR = (
+    "försiktighet",
+    "statistiktilltro",
+    "oförutsägbarhet",
+    "motståndarkoll",
+)
 
 #: De två profilvärden som inte är andelar: förutseendet 0–1 och minnet i antal.
 #: De är valfria, för standarden är "inget förutseende" och "hela serien i minnet".
@@ -489,17 +489,17 @@ def _ladda_profilblock(block: Any, path: Path) -> dict[str, float | int]:
         raise TaktikFel(
             f"{path}: talen ska vara ett block med de fyra talen under sig"
         )
-    _kräv_kända(block, set(PROFIL_NYCKLAR) | set(PROFIL_FÖRMÅGOR), path, "profilen")
+    _kräv_kända(block, set(PROFIL_ANDELAR) | set(PROFIL_FÖRMÅGOR), path, "profilen")
     params: dict[str, float | int] = {}
-    for svensk, engelsk in PROFIL_NYCKLAR.items():
-        if svensk not in block:
-            raise TaktikFel(f"{path}: talen saknar {svensk}")
-        värde = block[svensk]
+    for namn in PROFIL_ANDELAR:
+        if namn not in block:
+            raise TaktikFel(f"{path}: talen saknar {namn}")
+        värde = block[namn]
         if isinstance(värde, bool) or not isinstance(värde, (int, float)):
-            raise TaktikFel(f"{path}: {svensk} ska vara ett tal, inte {värde!r}")
+            raise TaktikFel(f"{path}: {namn} ska vara ett tal, inte {värde!r}")
         if not 0.0 <= float(värde) <= 1.0:
-            raise TaktikFel(f"{path}: {svensk} ska ligga mellan 0 och 1")
-        params[engelsk] = float(värde)
+            raise TaktikFel(f"{path}: {namn} ska ligga mellan 0 och 1")
+        params[namn] = float(värde)
     if "förutseende" in block:
         värde = block["förutseende"]
         if isinstance(värde, bool) or not isinstance(värde, (int, float)):

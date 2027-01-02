@@ -7,8 +7,8 @@ spelare kan dela profil, och samma taktik kan spelas med olika tal. Profilen är
 bara en talkropp, alltså fyra parametrar med två valfria förmågor — inget om
 speltaktik.
 
-Spelarens egen profil bor i **parametrarna** (``caution``, ``statistics_trust``,
-``unpredictability``, ``opponent_profiling``), inte i namnet. Namnen är neutrala med flit.
+Spelarens egen profil bor i **parametrarna** (``försiktighet``, ``statistiktilltro``,
+``oförutsägbarhet``, ``motståndarkoll``), inte i namnet. Namnen är neutrala med flit.
 En värderande etikett som "Rackar-Rakel" säger åt modellen vem den *ska vara*,
 och då spelar den en karikatyr i stället för att spela spelet.
 
@@ -22,11 +22,11 @@ uppmätta optimumet och en som skiljer sig från den i en enda sak**:
   `default`.
 - **Cecilia**, **David** och **Elsa** har var sin variantprofil som skiljer sig
   från grunden i en dimension: försiktighet, statistiktilltro respektive
-  oförutsägbarhet. Alla tre har motståndarprofilering över noll, alltså en bild
+  oförutsägbarhet. Alla tre har motståndarkoll över noll, alltså en bild
   de använder. De jämförs med varandra, inte med baslinjen, eftersom de skiljer
-  sig i två avseenden (den dimensionen *och* motståndarprofileringen). David
-  väger bilden tyngst: statistiktilltro 0,8 mot profilering 0,2 gör att
-  profileringen biter genom statistiktilltron.
+  sig i två avseenden (den dimensionen *och* motståndarkollen). David
+  väger bilden tyngst: statistiktilltro 0,8 mot motståndarkoll 0,2 gör att
+  motståndarkollen biter genom statistiktilltron.
 - **Filip** och **Görel** spelar samma speltaktik, `beräknande`, med var sin
   profil: `studie` och `studie_variation`.
 - **Helge** spelar profilen `optimum`, det optimum som simuleringsstudien pekade
@@ -37,8 +37,8 @@ uppmätta optimumet och en som skiljer sig från den i en enda sak**:
 - **Johan** har Davids profil och taktik, med ett enda tillägg: profilen
   `kortminne` minns bara de senaste avslöjandena.
 
-``opponent_profiling = 0`` betyder att agenten inte använder motståndarnas
-historik alls. Det är därför Axel och Berit får ``opponent_profiling = 0``.
+``motståndarkoll = 0`` betyder att agenten inte använder motståndarnas
+historik alls. Det är därför Axel och Berit får ``motståndarkoll = 0``.
 **Bilden byggs åt dem ändå** — den finns i loggen och i analysen, men
 ``opponent_profile`` lämnar den aldrig till dem, så deras spel är oförändrat.
 
@@ -208,7 +208,7 @@ def make_player(key: str, *, llm=None, profile: Profile | None = None):
     Repliken byggs alltid lokalt ur draget. Axel får aldrig en LLM — han är
     referensen utan LLM.
 
-    Slumpen bakom ``unpredictability`` skapas inuti agenten. Den behöver ingen
+    Slumpen bakom ``oförutsägbarhet`` skapas inuti agenten. Den behöver ingen
     yttre styrning: varje spelare ska bete sig olika från gång till gång.
     """
     from .strategic import StrategicAgent
@@ -302,7 +302,7 @@ def make_players(keys, *, llm_factory=None, reader_factory=None, profiles=None):
         # Bedömaren sätts alltid om, så att en spelare som väljer drag med
         # modellen ändå kan få en bedömare som räknar — och tvärtom.
         player.reader = make_reader(
-            weight=profile.params.opponent_profiling,
+            weight=profile.params.motståndarkoll,
             factory=reader_factory,
             owner=player.name,
             minne=profile.params.minne,

@@ -24,7 +24,7 @@ FÖRRA = 62
 
 def _policy(u: float = 0.0, frö: int = 0, bluffkliv: str = "minsta") -> BasePolicy:
     return BasePolicy(
-        params=AgentParams(unpredictability=u),
+        params=AgentParams(oförutsägbarhet=u),
         rng=random.Random(frö),
         bluffkliv=bluffkliv,
     )

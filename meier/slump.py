@@ -32,7 +32,7 @@ from .policy import AgentParams
 from .taktik import BLUFFKLIV, TAKTIKER, Taktik, Taktikregel, Tal, ladda_taktik
 
 #: De fyra talen som dras. Samma namn som i :class:`~meier.policy.AgentParams`.
-TAL = ("caution", "statistics_trust", "unpredictability", "opponent_profiling")
+TAL = ("försiktighet", "statistiktilltro", "oförutsägbarhet", "motståndarkoll")
 
 #: Taktikens nio tal och de rimliga intervallen, ur ``docs/styrfiler.md``
 #: avsnitt 4. Dokumentet är källan: ändras taken där ska de ändras här.

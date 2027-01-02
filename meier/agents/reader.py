@@ -29,6 +29,7 @@ from ..policy import START_BLUFF_LEVEL
 from ..llm import LLMClient, LLMError, parse_json_object
 from ..opponents import (
     START_CALL_RATE,
+    TRAITS,
     OpponentProfile,
     OpponentTracker,
     _clamp01,
@@ -67,21 +68,21 @@ _SYSTEM = (
     "\n"
     "Gissa dig sedan till hennes fyra egenskaper, en i taget, 0–1. Sätt null "
     "på den du inte sett något som pekar åt något håll för:\n"
-    "  estimated_caution: hur rädd hon är om sina liv. Synar hon ofta och "
+    "  estimated_försiktighet: hur rädd hon är om sina liv. Synar hon ofta och "
     "tidigt är hon orädd (lågt tal); ger hon hellre upp än synar är hon "
     "försiktig (högt tal).\n"
-    "  estimated_statistics_trust: hur mycket hon går på oddsen. Följer synarna "
+    "  estimated_statistiktilltro: hur mycket hon går på oddsen. Följer synarna "
     "påståendets nivå — låga påståenden synas, höga läggs — räknar hon (högt "
     "tal). Synar hon huller om buller, eller alltid, gör hon det inte (lågt).\n"
-    "  estimated_unpredictability: hur svår hon är att förutse. Gör hon samma "
+    "  estimated_oförutsägbarhet: hur svår hon är att förutse. Gör hon samma "
     "sak i samma läge är talet lågt; överraskar hon är det högt.\n"
-    "  estimated_opponent_profiling: hur mycket hon spelar motståndaren i "
+    "  estimated_motståndarkoll: hur mycket hon spelar motståndaren i "
     "stället för korten. Behandlar hon olika spelare olika — synar den kände "
     "bluffaren, lägger sig för den försiktige — är talet högt.\n"
     'Svara med JSON: {"estimated_call": 0.25, "estimated_bluff": 0.4, '
-    '"estimated_predictability": 0.5, "estimated_caution": 0.5, '
-    '"estimated_statistics_trust": 0.5, "estimated_unpredictability": 0.5, '
-    '"estimated_opponent_profiling": 0.5, "type": "...", "confidence": 0.0}'
+    '"estimated_predictability": 0.5, "estimated_försiktighet": 0.5, '
+    '"estimated_statistiktilltro": 0.5, "estimated_oförutsägbarhet": 0.5, '
+    '"estimated_motståndarkoll": 0.5, "type": "...", "confidence": 0.0}'
 )
 
 
@@ -324,20 +325,11 @@ class OpponentReader:
         )
 
 
-#: Modellens fält för de fyra egenskaperna.
-_GUESS_FIELDS = {
-    "caution": "estimated_caution",
-    "statistics_trust": "estimated_statistics_trust",
-    "unpredictability": "estimated_unpredictability",
-    "opponent_profiling": "estimated_opponent_profiling",
-}
-
-
 def _guessed(data: dict) -> dict[str, float]:
     """Modellens gissningar om egenskaperna, en i taget. Tomma utelämnas."""
     gissat: dict[str, float] = {}
-    for trait, field in _GUESS_FIELDS.items():
-        value = _optional_rate(data.get(field))
+    for trait in TRAITS:
+        value = _optional_rate(data.get(f"estimated_{trait}"))
         if value is not None:
             gissat[trait] = value
     return gissat

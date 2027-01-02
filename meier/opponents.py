@@ -45,14 +45,14 @@ VARIETY_MIN_DECISIONS = 4
 
 #: De fyra egenskaper en spelare kan gissa sig till om en motståndare. Samma
 #: fyra som en spelare själv har — det är dem man försöker läsa av.
-TRAITS = ("caution", "statistics_trust", "unpredictability", "opponent_profiling")
+TRAITS = ("försiktighet", "statistiktilltro", "oförutsägbarhet", "motståndarkoll")
 
 #: Minsta antal svar i en grupp innan en gissning bygger på den. En människa
 #: drar inga slutsatser av att ha sett en syn; två säger något, ett säger inget.
 GUESS_MIN_DECISIONS = 2
 
 #: Minsta antal gånger en spelare mött samma motståndare innan hennes synar mot
-#: just den räknas som ett spår av profilering.
+#: just den räknas som ett spår av motståndarkoll.
 GUESS_MIN_MEETINGS = 3
 
 #: Utgångsvärdet för hur ofta en spelare synar, innan bordet visat något.
@@ -145,8 +145,8 @@ class OpponentProfile:
                          säga det i stället för att hitta på en egenskap.
     ``kind``           – kort etikett, t.ex. "bluffbenägen" eller "försiktig".
     ``guessed``        – gissningar om motståndarens fyra egenskaper, nycklade
-                         med :data:`TRAITS` (``caution``, ``statistics_trust``,
-                         ``unpredictability``, ``opponent_profiling``). Detta är
+                         med :data:`TRAITS` (``försiktighet``, ``statistiktilltro``,
+                         ``oförutsägbarhet``, ``motståndarkoll``). Detta är
                          bedömarens **tro** om henne, inte uppmätta tal: en
                          människa läser av en motståndare en egenskap i taget.
                          En egenskap som saknas i tabellen är inte bedömd.
@@ -216,18 +216,18 @@ class OpponentProfile:
         En människa säger "hon är feg och räknar mycket", inte "bluff 34 %".
         Raden är det spelaren får läsa om motståndaren, och den tar egenskaperna
         i samma ordning som de gissas: försiktighet, statistiktilltro,
-        oförutsägbarhet, motståndarprofilering. Tom sträng när inget är gissat.
+        oförutsägbarhet, motståndarkoll. Tom sträng när inget är gissat.
         """
         if not self.guessed:
             return ""
         ord = {
-            "caution": _caution_words,
-            "statistics_trust": _statistics_trust_words,
-            "unpredictability": _unpredictability_words,
-            "opponent_profiling": _profiling_words,
+            "försiktighet": _försiktighet_words,
+            "statistiktilltro": _statistiktilltro_words,
+            "oförutsägbarhet": _oförutsägbarhet_words,
+            "motståndarkoll": _motståndarkoll_words,
         }
         satser = [
-            f"{ord[trait](self.guessed[trait])} ({trait_sv(trait)} "
+            f"{ord[trait](self.guessed[trait])} ({trait} "
             f"{pct(self.guessed[trait])})"
             for trait in TRAITS
             if trait in self.guessed
@@ -290,89 +290,79 @@ def pct(value: float) -> str:
 
 
 def describe_params(
-    caution: float,
-    statistics_trust: float,
-    unpredictability: float,
-    opponent_profiling: float,
+    försiktighet: float,
+    statistiktilltro: float,
+    oförutsägbarhet: float,
+    motståndarkoll: float,
 ) -> str:
     """En spelares **egna profil** i klartext, med siffrorna i parentes.
 
     Används i spelarlistan. Detta är spelarens kända inställning, till skillnad
     från :meth:`OpponentProfile.describe`, som är en *gissning* om någon annan.
     """
-    if opponent_profiling <= 0.0:
-        reading_words = "bedömer men använder det inte"
-    elif opponent_profiling < 0.35:
-        reading_words = "bedömer motståndarna lite"
-    elif opponent_profiling < 0.6:
-        reading_words = "bedömer motståndarna"
+    if motståndarkoll <= 0.0:
+        koll_ord = "bedömer men använder det inte"
+    elif motståndarkoll < 0.35:
+        koll_ord = "bedömer motståndarna lite"
+    elif motståndarkoll < 0.6:
+        koll_ord = "bedömer motståndarna"
     else:
-        reading_words = "bedömer motståndarna noga"
+        koll_ord = "bedömer motståndarna noga"
     return (
-        f"{_caution_words(caution).capitalize()}, "
-        f"{_statistics_trust_words(statistics_trust)} och "
-        f"{_unpredictability_words(unpredictability)}; {reading_words} "
-        f"(försiktighet {pct(caution)}, statistiktilltro {pct(statistics_trust)}, "
-        f"oförutsägbarhet {pct(unpredictability)}, motståndarprofilering {pct(opponent_profiling)})."
+        f"{_försiktighet_words(försiktighet).capitalize()}, "
+        f"{_statistiktilltro_words(statistiktilltro)} och "
+        f"{_oförutsägbarhet_words(oförutsägbarhet)}; {koll_ord} "
+        f"(försiktighet {pct(försiktighet)}, statistiktilltro {pct(statistiktilltro)}, "
+        f"oförutsägbarhet {pct(oförutsägbarhet)}, motståndarkoll {pct(motståndarkoll)})."
     )
 
 
-def _caution_words(caution: float) -> str:
-    if caution < 0.25:
+def _försiktighet_words(försiktighet: float) -> str:
+    if försiktighet < 0.25:
         return "tar stora risker"
-    if caution < 0.45:
+    if försiktighet < 0.45:
         return "tar gärna chanser"
-    if caution < 0.6:
+    if försiktighet < 0.6:
         return "väger risk mot vinst"
-    if caution < 0.75:
+    if försiktighet < 0.75:
         return "undviker risk"
     return "undviker risk nästan alltid"
 
 
-def _statistics_trust_words(statistics_trust: float) -> str:
-    if statistics_trust < 0.25:
+def _statistiktilltro_words(statistiktilltro: float) -> str:
+    if statistiktilltro < 0.25:
         return "litar på bordet"
-    if statistics_trust < 0.45:
+    if statistiktilltro < 0.45:
         return "lutar åt bordet"
-    if statistics_trust < 0.6:
+    if statistiktilltro < 0.6:
         return "väger in tärningarna"
-    if statistics_trust < 0.75:
+    if statistiktilltro < 0.75:
         return "håller sig till tärningarna"
     return "räknar hårt på tärningarna"
 
 
-def _unpredictability_words(unpredictability: float) -> str:
-    if unpredictability < 0.25:
+def _oförutsägbarhet_words(oförutsägbarhet: float) -> str:
+    if oförutsägbarhet < 0.25:
         return "spelar förutsägbart"
-    if unpredictability < 0.45:
+    if oförutsägbarhet < 0.45:
         return "varierar sig lite"
-    if unpredictability < 0.6:
+    if oförutsägbarhet < 0.6:
         return "varierar sitt spel"
-    if unpredictability < 0.75:
+    if oförutsägbarhet < 0.75:
         return "är svår att läsa"
     return "byter spel hela tiden"
 
 
-def _profiling_words(opponent_profiling: float) -> str:
-    if opponent_profiling < 0.25:
+def _motståndarkoll_words(motståndarkoll: float) -> str:
+    if motståndarkoll < 0.25:
         return "spelar mest mot korten"
-    if opponent_profiling < 0.45:
+    if motståndarkoll < 0.45:
         return "tar viss hänsyn till motståndaren"
-    if opponent_profiling < 0.6:
+    if motståndarkoll < 0.6:
         return "väger in vem hon möter"
-    if opponent_profiling < 0.75:
+    if motståndarkoll < 0.75:
         return "spelar mycket mot motståndaren"
     return "spelar nästan bara mot motståndaren"
-
-
-def trait_sv(trait: str) -> str:
-    """Egenskapens svenska namn, för texter som ska läsas av människor."""
-    return {
-        "caution": "försiktighet",
-        "statistics_trust": "statistiktilltro",
-        "unpredictability": "oförutsägbarhet",
-        "opponent_profiling": "motståndarprofilering",
-    }[trait]
 
 
 def _call_words(call_rate: float) -> str:
@@ -852,12 +842,12 @@ class OpponentTracker:
         return self.bluff_estimate(player) / base
 
     def effective_prior(
-        self, claim: int, player: str, *, opponent_profiling: float
+        self, claim: int, player: str, *, motståndarkoll: float
     ) -> float:
         """Påståendespecifik tro på att en syn vinner, justerad för spelaren.
 
-        ``opponent_profiling = 0`` ger bordets inlärda nivå (ingen bild av
-        spelaren). ``opponent_profiling = 1`` ger spelarens relativa benägenhet
+        ``motståndarkoll = 0`` ger bordets inlärda nivå (ingen bild av
+        spelaren). ``motståndarkoll = 1`` ger spelarens relativa benägenhet
         fullt ut. Resultatet hålls inom rimliga gränser så en liten
         urvalsstorlek inte kan slå över.
 
@@ -871,7 +861,7 @@ class OpponentTracker:
             ratio = self.bluff_ratio_at(claim, player)
         else:
             ratio = self.bluff_ratio(player)
-        return min(0.95, base * ratio ** opponent_profiling)
+        return min(0.95, base * ratio ** motståndarkoll)
 
     def give_up_rate(self, player: str) -> float | None:
         """Hur ofta spelaren ger upp (skickar) i stället för att slå eller syna."""
@@ -1082,17 +1072,17 @@ class OpponentTracker:
             return 0.0
         return _pooled_weight(float(bucket.decisions))
 
-    def read_trust(self, profile: OpponentProfile, opponent_profiling: float) -> float:
+    def read_trust(self, profile: OpponentProfile, motståndarkoll: float) -> float:
         """Hur mycket en bedömning får styra, 0–1.
 
-        ``opponent_profiling`` säger hur mycket bilden av motståndaren får väga.
+        ``motståndarkoll`` säger hur mycket bilden av motståndaren får väga.
         ``predictability`` säger hur läsbar **den här** motståndaren är. De två
         verkar tillsammans: en skicklig bedömare har ingen nytta av sin skicklighet
         mot en motståndare som byter spel hela tiden, och en oläsbar motståndare
         ger en svag bedömare nästan ingenting.
 
         Skalan är centrerad så att ``predictability = 0,5`` ger exakt samma
-        vikt som ``opponent_profiling`` ensamt. Det gör att en **omätt** förutsägbarhet
+        vikt som ``motståndarkoll`` ensamt. Det gör att en **omätt** förutsägbarhet
         (``None``) inte ändrar något: då är ``scale`` 1,0 och beteendet är det
         gamla. Ett uppmätt värde drar däremot bedömningen uppåt eller nedåt.
         """
@@ -1100,7 +1090,7 @@ class OpponentTracker:
             scale = 1.0
         else:
             scale = 0.5 + profile.predictability
-        return min(1.0, max(0.0, opponent_profiling * scale))
+        return min(1.0, max(0.0, motståndarkoll * scale))
 
     def decision_variety(self, player: str) -> float | None:
         """Hur jämnt en spelares svar fördelar sig över de tre valen, 0–1.
@@ -1168,7 +1158,7 @@ class OpponentTracker:
             raise ValueError(f"okänd egenskap: {trait}")
         return getattr(self, f"{trait}_guess")(player)
 
-    def caution_guess(self, player: str) -> float | None:
+    def försiktighet_guess(self, player: str) -> float | None:
         """Hur rädd hon verkar vara om sina liv.
 
         Det spelaren ser är hur ofta hon synar jämfört med bordet. Gissningen är
@@ -1182,7 +1172,7 @@ class OpponentTracker:
             return None
         return 1.0 / (1.0 + rate / base)
 
-    def statistics_trust_guess(self, player: str) -> float | None:
+    def statistiktilltro_guess(self, player: str) -> float | None:
         """Hur mycket hon verkar lita på tärningarna i stället för på bordet.
 
         Det spelaren ser är vad hon gör med de **starka** påståendena.
@@ -1206,7 +1196,7 @@ class OpponentTracker:
             return None
         return _clamp01((stark_syn / stark) / dice_call_rate(STRONG_BANDS))
 
-    def unpredictability_guess(self, player: str) -> float | None:
+    def oförutsägbarhet_guess(self, player: str) -> float | None:
         """Hur svår hon verkar vara att förutse.
 
         Det spelaren ser är om hon gör samma sak i samma läge eller överraskar.
@@ -1215,14 +1205,14 @@ class OpponentTracker:
         """
         return self.decision_variety(player)
 
-    def opponent_profiling_guess(self, player: str) -> float | None:
+    def motståndarkoll_guess(self, player: str) -> float | None:
         """Hur mycket hon verkar spela motståndaren i stället för korten.
 
         Det spelaren ser är om hon behandlar olika spelare olika: synar den
         kände bluffaren och lägger sig för den försiktige. Gissningen är
         spridningen i hennes synfrekvens mellan de motståndare hon mött
         tillräckligt ofta. Behandlar hon alla lika blir spridningen noll, och då
-        syns ingen profilering alls.
+        syns ingen motståndarkoll alls.
         """
         bucket = self.stats.get(player)
         if bucket is None:

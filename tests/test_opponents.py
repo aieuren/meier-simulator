@@ -85,10 +85,10 @@ def test_effective_prior_starts_from_the_dice():
     for claim in (21, 64):
         # Taket på 0,95 gäller även förhandstron, så Meier landar strax under
         # tärningarnas 0,97.
-        assert tracker.effective_prior(claim, "a", opponent_profiling=0.0) == pytest.approx(
+        assert tracker.effective_prior(claim, "a", motståndarkoll=0.0) == pytest.approx(
             min(0.95, CALL_ODDS[claim].p_win)
         )
-    assert tracker.effective_prior(41, "a", opponent_profiling=0.0) > CALL_ODDS[41].p_win
+    assert tracker.effective_prior(41, "a", motståndarkoll=0.0) > CALL_ODDS[41].p_win
 
 
 def test_effective_prior_scales_relative_not_absolute():
@@ -101,11 +101,11 @@ def test_effective_prior_scales_relative_not_absolute():
         tracker.reveal("a", was_bluff=True, kind="looked", claim=41)
     # Skalan är relativ: en spelare utan facit får bordets nivå, en känd bluffare
     # får mer, och taket håller emot även när urvalet är litet.
-    ärlig = tracker.effective_prior(41, "b", opponent_profiling=1.0)
-    bluffare = tracker.effective_prior(41, "a", opponent_profiling=1.0)
+    ärlig = tracker.effective_prior(41, "b", motståndarkoll=1.0)
+    bluffare = tracker.effective_prior(41, "a", motståndarkoll=1.0)
     assert bluffare > ärlig
     assert bluffare <= 0.95
-    utan = tracker.effective_prior(41, "okänd", opponent_profiling=1.0)
+    utan = tracker.effective_prior(41, "okänd", motståndarkoll=1.0)
     assert utan == pytest.approx(tracker.level_bluff_rate(41))
 
 
@@ -276,16 +276,16 @@ def _svar(tracker, spelare, *, synar, passar, claim, holder="axel"):
         tracker.observe_decision(spelare, "skicka", claim=claim, holder=holder)
 
 
-def test_caution_guess_reads_who_calls_more_than_the_table():
+def test_försiktighet_guess_reads_who_calls_more_than_the_table():
     """Den som synar mer än bordet verkar oräddare, den som synar mindre fegare."""
     tracker = OpponentTracker()
     _svar(tracker, "våghals", synar=8, passar=0, claim=41)
     _svar(tracker, "fegis", synar=1, passar=7, claim=41)
-    assert tracker.caution_guess("våghals") < tracker.caution_guess("fegis")
-    assert tracker.caution_guess("okand") is None
+    assert tracker.försiktighet_guess("våghals") < tracker.försiktighet_guess("fegis")
+    assert tracker.försiktighet_guess("okand") is None
 
 
-def test_statistics_trust_guess_sees_whether_she_follows_the_dice():
+def test_statistiktilltro_guess_sees_whether_she_follows_the_dice():
     """En som synar de starka påståendena följer tärningarna; en som lägger sig går på bordet."""
     tärningarna = OpponentTracker()
     _svar(tärningarna, "tärningarna", synar=4, passar=0, claim=41)   # lågt band
@@ -294,11 +294,11 @@ def test_statistics_trust_guess_sees_whether_she_follows_the_dice():
     _svar(bordet, "bordet", synar=4, passar=0, claim=41)
     _svar(bordet, "bordet", synar=0, passar=4, claim=21)
 
-    assert tärningarna.statistics_trust_guess("tärningarna") == 1.0
-    assert bordet.statistics_trust_guess("bordet") == 0.0
+    assert tärningarna.statistiktilltro_guess("tärningarna") == 1.0
+    assert bordet.statistiktilltro_guess("bordet") == 0.0
 
 
-def test_statistics_trust_guess_measures_against_the_dice():
+def test_statistiktilltro_guess_measures_against_the_dice():
     """Gissningen mäts mot vad tärningarna säger, inte mot bordets vanor.
 
     Tärningarna säger att ett starkt påstående är falskt i drygt åtta fall av
@@ -309,18 +309,18 @@ def test_statistics_trust_guess_measures_against_the_dice():
     _svar(tracker, "följer", synar=8, passar=0, claim=21)
     _svar(tracker, "bordet", synar=1, passar=7, claim=21)
 
-    assert tracker.statistics_trust_guess("följer") == 1.0
-    assert tracker.statistics_trust_guess("bordet") < 0.2
+    assert tracker.statistiktilltro_guess("följer") == 1.0
+    assert tracker.statistiktilltro_guess("bordet") < 0.2
 
 
-def test_statistics_trust_guess_keeps_quiet_until_the_strong_claims_are_seen():
+def test_statistiktilltro_guess_keeps_quiet_until_the_strong_claims_are_seen():
     """Har hon bara mött svaga påståenden finns inget att läsa av."""
     tracker = OpponentTracker()
     _svar(tracker, "a", synar=6, passar=0, claim=41)
-    assert tracker.statistics_trust_guess("a") is None
+    assert tracker.statistiktilltro_guess("a") is None
 
 
-def test_unpredictability_guess_is_how_much_she_varies():
+def test_oförutsägbarhet_guess_is_how_much_she_varies():
     """Samma svar varje gång är lätt att läsa; blandade svar är det inte."""
     enkelspårig = OpponentTracker()
     _svar(enkelspårig, "enkelspårig", synar=6, passar=0, claim=41)
@@ -329,11 +329,11 @@ def test_unpredictability_guess_is_how_much_she_varies():
     blandad.observe_decision("blandad", "skicka", claim=41, holder="axel")
     blandad.observe_decision("blandad", "slå", claim=41, holder="axel")
 
-    assert enkelspårig.unpredictability_guess("enkelspårig") == 0.0
-    assert blandad.unpredictability_guess("blandad") > 0.5
+    assert enkelspårig.oförutsägbarhet_guess("enkelspårig") == 0.0
+    assert blandad.oförutsägbarhet_guess("blandad") > 0.5
 
 
-def test_opponent_profiling_guess_sees_who_she_calls():
+def test_motståndarkoll_guess_sees_who_she_calls():
     """Synar hon en motståndare men inte en annan spelar hon mot människan, inte korten."""
     olika = OpponentTracker()
     _svar(olika, "olik", synar=4, passar=0, claim=41, holder="axel")
@@ -342,15 +342,15 @@ def test_opponent_profiling_guess_sees_who_she_calls():
     _svar(lika, "lika", synar=2, passar=2, claim=41, holder="axel")
     _svar(lika, "lika", synar=2, passar=2, claim=41, holder="berit")
 
-    assert olika.opponent_profiling_guess("olik") > 0.5
-    assert lika.opponent_profiling_guess("lika") == 0.0
+    assert olika.motståndarkoll_guess("olik") > 0.5
+    assert lika.motståndarkoll_guess("lika") == 0.0
 
 
-def test_opponent_profiling_guess_needs_more_than_one_opponent():
+def test_motståndarkoll_guess_needs_more_than_one_opponent():
     """Har hon bara mött en spelare finns ingen skillnad att se."""
     tracker = OpponentTracker()
     _svar(tracker, "a", synar=5, passar=0, claim=41)
-    assert tracker.opponent_profiling_guess("a") is None
+    assert tracker.motståndarkoll_guess("a") is None
 
 
 def test_every_guess_is_left_out_when_nothing_points_anywhere():
@@ -368,7 +368,7 @@ def test_an_unknown_trait_is_refused():
 
 def test_describe_traits_puts_the_guesses_in_words():
     profil = OpponentProfile(
-        guessed={"caution": 0.8, "statistics_trust": 0.7},
+        guessed={"försiktighet": 0.8, "statistiktilltro": 0.7},
         source="statistik",
     )
     text = profil.describe_traits()

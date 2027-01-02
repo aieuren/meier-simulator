@@ -140,7 +140,7 @@ förlorar den som synade. Synaren vinner när tärningarna visar lägre.
 ## Spelarna
 
 Spelarens egen profil sitter i sex värden, inte i namnet: fem andelar mellan 0
-och 1 — försiktighet, statistiktilltro, oförutsägbarhet, motståndarprofilering
+och 1 — försiktighet, statistiktilltro, oförutsägbarhet, motståndarkoll
 och förutseende — och minnet, som anges i antal avslöjanden. Vad varje värde gör
 står i [spelaren.md](spelaren.md).
 
@@ -165,7 +165,7 @@ regler mot LLM, och speltaktiken. Två spelare kan alltså dela profil, och samm
 speltaktik kan spelas med olika tal.
 Cecilia, David och Elsa skiljer sig från baslinjen i en dimension var, och
 alla tre använder en motståndarbild. David väger den tyngst (0,8 mot 0,5), för
-hans statistiktilltro är 0,2 och de andras 0,5. Profileringen biter bara genom
+hans statistiktilltro är 0,2 och de andras 0,5. Motståndarkollen biter bara genom
 statistiktilltron: ju mer spelaren litar på tärningarna, desto mindre hörs
 bilden.
 
@@ -346,7 +346,7 @@ förlorar liv i onödan.
 
 Därför håller spelarna reda på de andra: hur ofta de synar, hur ofta de bluffar,
 och om de går att genomskåda. Det är en gissning, inte ett facit. Axel och Berit
-har motståndarprofileringen noll: de bedömer, men bilden når aldrig deras drag.
+har motståndarkollen noll: de bedömer, men bilden når aldrig deras drag.
 
 Gissningen styr spelarens egna drag. Tror hen att motståndaren bluffar synar hen
 oftare. Tror hen att motståndaren är lätt att genomskåda höjer hen hellre än
@@ -703,16 +703,16 @@ du titta på två frågor:
 
 - Vilken spelstil som vinner oftast. Här finns bara ett mått: den som står kvar
   sist har vunnit, för den som mist tre liv är ute. Det finns ingen poängliga.
-- Om motståndarprofileringen lönar sig. Cecilia, David, Elsa, Filip, Görel, Helge, Inga och Johan bedömer
+- Om motståndarkollen lönar sig. Cecilia, David, Elsa, Filip, Görel, Helge, Inga och Johan bedömer
   motståndarna, Axel och Berit inte alls. Varje variant lyfter också en egen
   dimension, så skillnaden mot Berit är inte ren bedömning. Syns
-  motståndarprofileringen ändå, eller väger tur och bordets övriga spelare
+  motståndarkollen ändå, eller väger tur och bordets övriga spelare
   tyngre?
 
-Om det sista: `opponent_profiling` är medvetet satt lågt, och taket för hur mycket
-motståndarprofileringen får väga är strängt. Det betyder inte att det är
+Om det sista: `motståndarkoll` är medvetet satt lågt, och taket för hur mycket
+motståndarkollen får väga är strängt. Det betyder inte att det är
 värdelöst att bedöma motståndarna – det betyder att LLM:en inte vill överskatta
-en gissning byggd på få synar. Om motståndarprofileringen inte syns i siffrorna
+en gissning byggd på få synar. Om motståndarkollen inte syns i siffrorna
 är det en upplysning om bedömningsmodellen, inte om spelet.
 
 En viktig varning: enstaka matcher säger nästan ingenting. Meier har hög

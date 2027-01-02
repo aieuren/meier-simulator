@@ -127,7 +127,7 @@ bytt ut ska inte tillbaka, och nya ord ska in i listan.
   kosta liv.
 - En **spelare** är ett namn, en beskrivning och två pekare: en till en
   **profil** och en till en **speltaktik**. Profilen är de sex profilvärdena
-  (`caution`, `statistics_trust`, `unpredictability`, `opponent_profiling`,
+  (`försiktighet`, `statistiktilltro`, `oförutsägbarhet`, `motståndarkoll`,
   `förutseende`, `minne`) och ingenting annat; speltaktiken är en mall och dess
   tal. De två är oberoende, och en delad profil är ett giltigt val. "Persona" och
   "personlighet" är bortlagda ord (2026-12-03), och `personality.py` heter nu
@@ -435,7 +435,7 @@ lägre".
 ## Sex profilvärden
 
 Profilen har **sex** värden, inte "fyra tal och två förmågor": fem andelar på
-0–1 (`caution`, `statistics_trust`, `unpredictability`, `opponent_profiling`,
+0–1 (`försiktighet`, `statistiktilltro`, `oförutsägbarhet`, `motståndarkoll`,
 `förutseende`) och `minne` i **antal** avslöjanden. Talen bor i
 `profiler/*.yaml`, under `talen:`; se `docs/spelaren.md`.
 
@@ -490,14 +490,14 @@ of exactly one of the two decisions. Keep them apart:
   `bluffkliv` flag picks the path: `minsta` takes the smallest legal raise (the
   cheapest lie, readable on the step), `tärning` draws from `OUTCOME_P` over the
   legal claims — the same distribution an honest raise has, so the step carries
-  no information. No share, no `unpredictability`: the flag is the whole choice.
+  no information. No share, no `oförutsägbarhet`: the flag is the whole choice.
   See `docs/agent-model.md`.
 - `decide_raise(claim)` — shake without a look, dice unseen. Follows the *same*
   flag, so a blind raise looks like a looked-at one. It used to draw uniformly
-  over the steps, driven by `unpredictability`; that was the asymmetry, and it is
+  over the steps, driven by `oförutsägbarhet`; that was the asymmetry, and it is
   gone. There is no "true level" to sit just above when the dice are unknown.
 
-`unpredictability` now only drives `jitter()` (the noise on the three values) and
+`oförutsägbarhet` now only drives `jitter()` (the noise on the three values) and
 `avstår_titten()` (`avstå_titt_andel`), which both `decide_shake()` and
 `decide_full_lap()` ask: the chance to decline the look is the same whether the
 player shakes on someone else's claim or gets the bägare back after a full lap.
@@ -738,7 +738,7 @@ Automatiskt, utan kodändring:
 | Ändring i profilen | Var det syns |
 | --- | --- |
 | `name`, `description` | första raderna i systemprompten |
-| `caution`, `statistics_trust`, `unpredictability` | `DIN SPELSTIL` (nivåord och talet, t.ex. "medel (55 av 100)") och `SÅ SPELAR DU` |
+| `försiktighet`, `statistiktilltro`, `oförutsägbarhet` | `DIN SPELSTIL` (nivåord och talet, t.ex. "medel (55 av 100)") och `SÅ SPELAR DU` |
 | `reading = 0` | ingen motståndarbild alls, trots att det finns en tracker |
 
 En sak ändras inte av en profil:
@@ -972,15 +972,15 @@ Three rules that keep the companion doc honest:
 ## Conventions
 
 - Code comments and docstrings are in Swedish, matching the domain. Keep them.
-- A player's profile lives in four numbers (`caution`, `statistics_trust`,
-  `unpredictability`, `opponent_profiling`), never in the player's name. Names are
+- A player's profile lives in four numbers (`försiktighet`, `statistiktilltro`,
+  `oförutsägbarhet`, `motståndarkoll`), never in the player's name. Names are
   deliberately neutral: an evocative label makes
   the model play a caricature of the label instead of playing the game, and then
   you cannot tell whether it wins on tactics or on its name. The old roles
   (Ärlig-Adolf, Rackar-Rakel, …) were removed for this reason.
 - `axel` has `uses_llm=False` on purpose. He is the LLM-free reference the
   others are measured against — not a bit-for-bit deterministic one, since his
-  `unpredictability` still varies his play. Do not "upgrade" him.
+  `oförutsägbarhet` still varies his play. Do not "upgrade" him.
 - The 21-outcome ranking is fixed: 21, 11, 22, 33, 44, 55, 66, 65, 64, 63, 62,
   61, 54, 53, 52, 51, 43, 42, 41, 32, 31. Meier (21) is highest and costs double.
 - Agents must always respond with a JSON object; parsing tolerates code fences
@@ -1019,10 +1019,10 @@ Three rules that keep the companion doc honest:
   is tracked per role to see whether bidding without a look pays off over many matches.
 - Note that pairs (11–66) outrank high singles, so e.g. 44 beats 65. When a call
   looks "wrong", check the ranking before assuming a bug.
-- "Deterministic" means `unpredictability == 0`, not "no LLM". `axel` is the
-  LLM-free reference, but his params carry `unpredictability = 0.2`, so his
+- "Deterministic" means `oförutsägbarhet == 0`, not "no LLM". `axel` is the
+  LLM-free reference, but his params carry `oförutsägbarhet = 0.2`, so his
   claims vary between runs by design. A test that compares two agents' claims must
-  pass `AgentParams(unpredictability=0.0)`; otherwise it fails ~20 % of runs.
+  pass `AgentParams(oförutsägbarhet=0.0)`; otherwise it fails ~20 % of runs.
   This bit `tests/test_legality.py::test_agent_without_llm_is_deterministic`,
   which was flaky until it built its own params instead of `AgentParams()`.
 
@@ -1037,9 +1037,9 @@ Three rules that keep the companion doc honest:
 
 Two prose traps in the Axel section of the friend doc:
 
-- `axel` carries `unpredictability = 0.2`, so `decide_full_lap` returns
+- `axel` carries `oförutsägbarhet = 0.2`, so `decide_full_lap` returns
   "unseen" about 10 % of the time. The text must not say he never declines to
-  look. The tables only hold at `unpredictability = 0`.
+  look. The tables only hold at `oförutsägbarhet = 0`.
 - The example part has all three players following the rule-engine policy, so
   it must be labelled as constructed. In a real match Berit and Cecilia decide
   with the model. The moves are pinned by
@@ -1069,7 +1069,7 @@ fallback to `BasePolicy` is gone.
 ## Profile parameters were renamed
 
 The old names `risk` and `press` are gone. Current fields on `AgentParams` are
-`caution`, `statistics_trust`, `unpredictability`, `opponent_profiling`. On `OpponentProfile`
+`försiktighet`, `statistiktilltro`, `oförutsägbarhet`, `motståndarkoll`. On `OpponentProfile`
 the pair is `call_rate` (was `risk`) and `bluff_rate` (was `press`),
 and the factor helpers are `call_factor` / `bluff_factor` with
 `START_CALL_RATE` / `START_BLUFF_LEVEL` (was `NEUTRAL_RISK` / `NEUTRAL_PRESS`).
@@ -1242,8 +1242,8 @@ python3 -m meier.cli match axel berit cecilia david --count 200 \
     --no-llm --out /tmp/meier_eval.jsonl
 ```
 
-David has the lowest `statistics_trust` (0.20) and the highest
-`opponent_profiling` (0.80), so since the 2026-11-26 flip the opponent picture
+David has the lowest `statistiktilltro` (0.20) and the highest
+`motståndarkoll` (0.80), so since the 2026-11-26 flip the opponent picture
 weighs most in his belief: 0.80 of it against 0.50 for Cecilia and Elsa.
 Standings from before that flip are not comparable with later ones. Measure the standing with the command above instead
 of quoting a table here: the numbers go stale as soon as a tactic or a rule
@@ -1256,12 +1256,21 @@ Båda frågar en LLM på samma sätt men mot olika material: matchprotokollen i
 `analysis.ask_tables`; `query.run` tar sitt schema, så frågespråket finns i en
 implementation. Simuleringens filnamn bär tidsstämpeln efter `FILPREFIX`.
 
-## Statistiktilltro och motståndarprofilering
+## Profilens fyra tal har svenska namn, i filen och i koden
 
-`statistics` heter nu `statistics_trust` och `reading` `opponent_profiling`; de
-svenska namnen är **statistiktilltro** och **motståndarprofilering**. Det finns
-ingen bakåtkompatibilitet — de gamla nycklarna läses ingenstans. Loggar från
-före bytet har kvar dem i `params` och får migreras om de ska analyseras.
+Profilens andelar heter `försiktighet`, `statistiktilltro`, `oförutsägbarhet`
+och `motståndarkoll` — samma ord i `profiler/*.yaml`, i `AgentParams` och i
+`params` i loggen. Det finns ingen översättningstabell: nyckeln i filen *är*
+fältets namn, som för taktikens tal. Därför finns ingen bakåtkompatibilitet
+heller: `försiktighet`, `statistiktilltro`, `oförutsägbarhet` och
+`motståndarkoll` läses ingenstans. Loggar och simuleringsrader från före
+bytet har kvar de gamla nycklarna i `params` och får migreras om de ska
+analyseras.
+
+Analysschemat (`tables.py`, `simanalys.py`) har kvar engelska som sina egna
+ord: `guessed_<egenskap>`, `true_<egenskap>` och `<egenskap>_error` bär den
+svenska egenskapen i mitten, medan kolumnnamn som `call_rate` och
+`revealed_bluffs` är engelska. Det är schemats språk, inte profilens.
 
 ## Bedömningen görs åt alla, vikten avgör om den syns
 

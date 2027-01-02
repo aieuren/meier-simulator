@@ -1533,10 +1533,10 @@ class Session:
         for idx in self.order:
             player = self.players[idx]
             view = views.get(player.name)
-            profiling = getattr(getattr(player, "params", None), "opponent_profiling", 0.0) or 0.0
+            koll = getattr(getattr(player, "params", None), "motståndarkoll", 0.0) or 0.0
             if view is not None:
                 note = ""
-            elif profiling <= 0.0:
+            elif koll <= 0.0:
                 note = "Bedömer, men använder inte bilden – spelar på grundtaktiken."
             else:
                 note = "Har inte hunnit se tillräckligt för att bilda sig en uppfattning."
@@ -1546,7 +1546,7 @@ class Session:
                     "role": player.role.key,
                     # Alla bedömer nu. Flaggan säger om spelaren också
                     # använder bilden när hon väljer drag.
-                    "reads": profiling > 0.0,
+                    "reads": koll > 0.0,
                     "profiles": view["profiles"] if view else [],
                     "note": note,
                 }

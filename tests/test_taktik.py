@@ -62,10 +62,10 @@ def test_profilerna_kommer_ur_filerna():
         assert profil.name == spelare["namn"]
         assert profil.description == spelare["beskrivning"]
         assert profil.profile_key == spelare["profil"]
-        assert profil.params.caution == tal["params"]["caution"]
-        assert profil.params.statistics_trust == tal["params"]["statistics_trust"]
-        assert profil.params.unpredictability == tal["params"]["unpredictability"]
-        assert profil.params.opponent_profiling == tal["params"]["opponent_profiling"]
+        assert profil.params.försiktighet == tal["params"]["försiktighet"]
+        assert profil.params.statistiktilltro == tal["params"]["statistiktilltro"]
+        assert profil.params.oförutsägbarhet == tal["params"]["oförutsägbarhet"]
+        assert profil.params.motståndarkoll == tal["params"]["motståndarkoll"]
         # Förmågorna hör också till profilen, och standard är "inget" och "allt".
         assert profil.params.förutseende == tal["params"].get("förutseende", 0.0)
         assert profil.params.minne == tal["params"].get("minne")
@@ -296,7 +296,7 @@ PROFILTAL = (
     "  försiktighet: 0.5\n"
     "  statistiktilltro: 0.5\n"
     "  oförutsägbarhet: 0.2\n"
-    "  motståndarprofilering: 0.0\n"
+    "  motståndarkoll: 0.0\n"
 )
 
 
@@ -316,10 +316,10 @@ def test_profilfilen_lases_som_namn_och_fyra_tal(tmp_path):
     data = _profil(tmp_path, f"namn: X\ntalen:\n{PROFILTAL}")
     assert data["namn"] == "X"
     assert data["params"] == {
-        "caution": 0.5,
-        "statistics_trust": 0.5,
-        "unpredictability": 0.2,
-        "opponent_profiling": 0.0,
+        "försiktighet": 0.5,
+        "statistiktilltro": 0.5,
+        "oförutsägbarhet": 0.2,
+        "motståndarkoll": 0.0,
     }
     # Profilen är bara tal. Speltaktiken hör till spelaren.
     assert "taktik" not in data
@@ -357,7 +357,7 @@ def test_profil_som_saknar_ett_tal_faller(tmp_path):
         "  statistiktilltro: 0.5\n"
         "  oförutsägbarhet: 0.2\n"
     )
-    with pytest.raises(TaktikFel, match="motståndarprofilering"):
+    with pytest.raises(TaktikFel, match="motståndarkoll"):
         _profil(tmp_path, text)
 
 
@@ -367,7 +367,7 @@ def test_profil_med_parameter_utanfor_skalan_faller(tmp_path):
         "  försiktighet: 1.5\n"
         "  statistiktilltro: 0.5\n"
         "  oförutsägbarhet: 0.2\n"
-        "  motståndarprofilering: 0.0\n"
+        "  motståndarkoll: 0.0\n"
     )
     with pytest.raises(TaktikFel, match="mellan 0 och 1"):
         _profil(tmp_path, text)
@@ -379,7 +379,7 @@ def test_profil_med_sant_som_tal_faller(tmp_path):
         "  försiktighet: true\n"
         "  statistiktilltro: 0.5\n"
         "  oförutsägbarhet: 0.2\n"
-        "  motståndarprofilering: 0.0\n"
+        "  motståndarkoll: 0.0\n"
     )
     with pytest.raises(TaktikFel, match="ska vara ett tal"):
         _profil(tmp_path, text)

@@ -8,9 +8,9 @@ alla roller spelar så när en serie körs med ``with_llm=False``. Finns en
 LLM-klient är det modellen som fattar besluten
 (:class:`~meier.agents.strategic.StrategicAgent`), och då anropas policyn inte
 alls. Profilens parametrar följer ändå med: de beskrivs som profil i
-systemprompten, och ``opponent_profiling`` styr hur motståndarhistoriken vägs in.
+systemprompten, och ``motståndarkoll`` styr hur motståndarhistoriken vägs in.
 
-Slumpen i spelarens egna val är liten och styrs av ``unpredictability``.
+Slumpen i spelarens egna val är liten och styrs av ``oförutsägbarhet``.
 
 Tre delar:
 
@@ -144,25 +144,25 @@ CALL_ODDS: dict[int, CallOdds] = {value: _call_odds(value) for value in rules.RA
 class AgentParams:
     """En agents profil: sex värden, fem på skalan 0–1 och minnet som antal.
 
-    ``caution``            – hur gärna agenten undviker risk och låter andra ta
-                             besluten. Den sätter hur tungt spelarens eget liv
-                             väger, så hög försiktighet höjer tröskeln för att
-                             syna, för att skicka vidare och för att slå.
-    ``statistics_trust``   – hur mycket agenten litar på tärningarna framför
-                             bilden från bordet. Ett betyder bara tärningarna,
-                             noll betyder bara bilden.
-    ``unpredictability``   – hur mycket agenten varierar sitt spel för att vara
-                             svår att läsa.
-    ``opponent_profiling`` – hur mycket motståndarnas tidigare beteende får
-                             styra.
+    ``försiktighet``     – hur gärna agenten undviker risk och låter andra ta
+                            besluten. Den sätter hur tungt spelarens eget liv
+                            väger, så hög försiktighet höjer tröskeln för att
+                            syna, för att skicka vidare och för att slå.
+    ``statistiktilltro`` – hur mycket agenten litar på tärningarna framför
+                            bilden från bordet. Ett betyder bara tärningarna,
+                            noll betyder bara bilden.
+    ``oförutsägbarhet``  – hur mycket agenten varierar sitt spel för att vara
+                            svår att läsa.
+    ``motståndarkoll``   – hur mycket motståndarnas tidigare beteende får
+                            styra.
 
     Förmågorna hör till personen, inte till sättet att spela: den som byter
     speltaktik tar dem med sig, och de går inte att lära ut till någon annan.
 
-    ``förutseende``        – hur mycket av platsen vid bordet som vägs in: vem
-                             som sitter efter, och vad den vet.
-    ``minne``              – hur många avslöjade påståenden bakåt motståndarbilden
-                             byggs på. ``None`` betyder hela serien.
+    ``förutseende``      – hur mycket av platsen vid bordet som vägs in: vem
+                            som sitter efter, och vad den vet.
+    ``minne``            – hur många avslöjade påståenden bakåt motståndarbilden
+                            byggs på. ``None`` betyder hela serien.
 
     Bluffandet är **inte** en parameter. I Meier måste man höja över det som
     står, och då blir en del påståenden bluffar vad man än vill. Bluffen är ett
@@ -171,19 +171,19 @@ class AgentParams:
     (``bluffkliv``), inte i profilen: se :meth:`BasePolicy.decide_claim`.
     """
 
-    caution: float = 0.5
-    statistics_trust: float = 0.5
-    unpredictability: float = 0.2
-    opponent_profiling: float = 0.0
+    försiktighet: float = 0.5
+    statistiktilltro: float = 0.5
+    oförutsägbarhet: float = 0.2
+    motståndarkoll: float = 0.0
     förutseende: float = 0.0
     minne: int | None = None
 
     def __post_init__(self) -> None:
         for name in (
-            "caution",
-            "statistics_trust",
-            "unpredictability",
-            "opponent_profiling",
+            "försiktighet",
+            "statistiktilltro",
+            "oförutsägbarhet",
+            "motståndarkoll",
             "förutseende",
         ):
             v = getattr(self, name)
@@ -252,7 +252,7 @@ class BasePolicy:
     Den maximerar förväntad överlevnad och har en tro ``q`` per påståendenivå,
     lärd ur bordets facit. Den bedömer aldrig enskilda motståndare.
 
-    ``rng`` styr hur mycket agenten varierar sitt spel (``unpredictability``)
+    ``rng`` styr hur mycket agenten varierar sitt spel (``oförutsägbarhet``)
     och var en tärningslik bluff landar. Varje policy får en egen slumptalare.
     """
 
@@ -281,7 +281,7 @@ class BasePolicy:
         motståndaren väljer nivå — se ``docs/bluffbilden.md``.
 
         En bedömning flyttar bilden mot vad spelaren sett vid bordet, och
-        ``statistics_trust`` avgör hur tungt tärningarna väger mot den: 1 ger
+        ``statistiktilltro`` avgör hur tungt tärningarna väger mot den: 1 ger
         tärningarna, 0 ger bedömningen fullt ut.
 
         ``situation`` är hur påståendet restes. Vid :data:`OPENING` svarar inte
@@ -303,7 +303,7 @@ class BasePolicy:
         if opponent_q is None:
             q = tärningar
         else:
-            tro_vikt = self.params.statistics_trust
+            tro_vikt = self.params.statistiktilltro
             q = tro_vikt * tärningar + (1.0 - tro_vikt) * opponent_q
         vikt = self.tal.klivvikt
         if kliv is None or vikt <= 0.0:
@@ -355,7 +355,7 @@ class BasePolicy:
         läses i synen, i att skicka vidare och i att slå, så en försiktig spelare
         kräver mer av alla tre.
         """
-        return 0.5 + self.params.caution
+        return 0.5 + self.params.försiktighet
 
     # -- Oförutsägbarhet ---------------------------------------------------
     def jitter(self) -> float:
@@ -365,13 +365,13 @@ class BasePolicy:
         bort spelet. Den lägger i stället in ett litet inslag av slump i sina
         värderingar, så att två
         nästan lika bra drag ibland byts ut mot varandra. Med
-        ``unpredictability = 0`` försvinner inslaget och agenten blir helt mekanisk.
+        ``oförutsägbarhet = 0`` försvinner inslaget och agenten blir helt mekanisk.
         """
-        if self.params.unpredictability <= 0.0:
+        if self.params.oförutsägbarhet <= 0.0:
             return 0.0
         return (
             self.rng.uniform(-1.0, 1.0)
-            * self.params.unpredictability
+            * self.params.oförutsägbarhet
             * self.tal.svaj_i_spelvärde
         )
 
@@ -387,7 +387,7 @@ class BasePolicy:
         """Ska agenten syna påståendet ``claim``? Agenten ser inte sina tärningar här.
 
         ``opponent_q`` är en motståndarspecifik bluffskattning (för läsande
-        agenter). Utan den svarar tärningarna. ``statistics_trust`` avgör hur
+        agenter). Utan den svarar tärningarna. ``statistiktilltro`` avgör hur
         tungt skattningen väger mot dem: 1 ger tärningarna, 0 ger skattningen.
         ``kliv`` är höjningens storlek, och flyttar tron enligt :meth:`belief`.
 
@@ -435,7 +435,7 @@ class BasePolicy:
 
         Ingen av de tre tvingas fram. ``slå`` väljs bara när det slår båda
         andra, och alla tre värderas i samma mynt: spelarens egna liv, viktade
-        med försiktigheten. ``unpredictability`` lägger ett litet inslag
+        med försiktigheten. ``oförutsägbarhet`` lägger ett litet inslag
         av slump i värdena, så nästan lika bra drag ibland byts ut. Varje svar
         drar sitt eget tal, så slumpmarginalen kan avgöra också mellan syna och slå.
 
@@ -582,7 +582,7 @@ class BasePolicy:
         båda lägena: när bägaren gått ett helt varv och när spelaren slår på
         någon annans påstående. Vid oförutsägbarhet 0 dras inget slumptal alls.
         """
-        chans = self.params.unpredictability * self.tal.avstå_titt_andel
+        chans = self.params.oförutsägbarhet * self.tal.avstå_titt_andel
         return chans > 0.0 and self.rng.random() < chans
 
     def decide_shake(self, claim: int) -> Decision:

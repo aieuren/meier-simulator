@@ -39,7 +39,7 @@ här står bara termen och en rad om vad den är.
 | Bordet | Tillståndet som följer med mellan matcherna i en serie. |
 | Bortfall (`failures`, `kind`) | En match som inte spelades klart; typen är `llm` eller `oväntat`. |
 | Bära påståendet | Att vara den som betalar om påståendet fälls. |
-| Försiktighet (`caution`) | Parametern som sätter hur tungt spelarens eget liv väger: 0,5 + försiktighet. |
+| Försiktighet (`försiktighet`) | Parametern som sätter hur tungt spelarens eget liv väger: 0,5 + försiktighet. |
 | Förutseende (`förutseende`) | Förmågan i profilen som styr hur mycket av platsen som vägs in i passet. |
 | Genomskåda | Att kunna förutse en spelares drag ur mönstret. |
 | Gissning (`guessed`) | Bedömarens tro om en av motståndarens fyra egenskaper, en i taget. |
@@ -58,9 +58,9 @@ här står bara termen och en rad om vad den är.
 | Meier | Påståendet 21, spelets högsta; kostar två liv. |
 | Meier-varv (`lap`) | Meier utan syn ett helt varv; omgången tar slut utan livsförlust. |
 | Minne (`minne`) | Förmågan i profilen som styr hur långt bakåt motståndarbilden byggs. |
+| Motståndarkoll (`motståndarkoll`) | Parametern som avgör hur mycket bilden får styra dragen. |
 | Motståndarprofil (`OpponentProfile`) | Bedömarens bild av en motståndare, i tal. |
-| Motståndarprofilering (`opponent_profiling`) | Parametern som avgör hur mycket bilden får styra dragen. |
-| Oförutsägbarhet (`unpredictability`) | Parametern som styr hur mycket spelaren varierar sig. |
+| Oförutsägbarhet (`oförutsägbarhet`) | Parametern som styr hur mycket spelaren varierar sig. |
 | Omgång (`round`) | Från första påståendet till syn, eller till ett Meier-varv. |
 | Partiell pooling (`POOL_STRENGTH`) | Att dra spelarens eget tal mot bordets med en vikt som växer med antalet facit. |
 | Plats | Var i varvet spelaren sitter när den svarar på ett påstående. |
@@ -81,7 +81,7 @@ här står bara termen och en rad om vad den är.
 | Spelarnamn (`spelarnamn`) | Spelarens namn i profilfilen. Filnamnet är nyckeln, namnet är det som syns. |
 | Speltaktik (`tactic`) | Hur spelaren väljer drag: formeln bor i koden, talen och reglerna i taktikfilen. |
 | Spelvärde (`value`) | Storheten: talet spelaren räknar fram per svar, mätt i liv, och väljer det högsta av. |
-| Statistiktilltro (`statistics_trust`) | Hur mycket tärningarna väger mot bordets bild: 1 bara tärningarna, 0 bara bilden. |
+| Statistiktilltro (`statistiktilltro`) | Hur mycket tärningarna väger mot bordets bild: 1 bara tärningarna, 0 bara bilden. |
 | Svar (`response`) | Det spelaren svarar på ett påstående med: syna, skicka vidare eller slå. |
 | Syna (`decide_call`) | Att ifrågasätta påståendet; den som har fel tappar liv. |
 | Synrisk (`synrisk_justering`) | Hur mycket spelaren flyttar antagandet om hur ofta nästa spelare synar. |
@@ -100,7 +100,7 @@ här står bara termen och en rad om vad den är.
 
 | Ord | Använd i stället |
 |---|---|
-| bedömningsförmåga | motståndarprofilering (`opponent_profiling`) |
+| bedömningsförmåga | motståndarkoll (`motståndarkoll`) |
 | blint, spelar blint | utan bild av motståndarna |
 | brus, brusar, brusigt | slumpen, slumpar, osäkert |
 | brytare, LLM-brytare | val (LLM eller inte) |
@@ -119,7 +119,7 @@ här står bara termen och en rad om vad den är.
 | personlighet | profil (`profile`) |
 | runda | omgång (`round`) |
 | språkmodell | LLM |
-| statistik | statistiktilltro (`statistics_trust`) |
+| statistik | statistiktilltro (`statistiktilltro`) |
 | synmarginal | spelvärdet av en syn |
 | tal (`tal`) | antaganden (`antaganden`) och beteende (`beteende`) |
 | titta på motståndarna | bedöma motståndarna; titta gäller bara egna tärningar |
