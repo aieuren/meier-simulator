@@ -1329,7 +1329,10 @@ class Session:
         # den som påstod utan att titta: synen dömer påståendet lika hårt, och
         # facit bokförs som "unlooked" (se ``_notify_reveal``).
         self._notify_reveal(
-            self.holder, kind=self.claim_kind, was_bluff=(claim != shown), claim=claim
+            self.holder,
+            kind=self.claim_kind,
+            was_bluff=not rules.is_true_claim(claim, shown),
+            claim=claim,
         )
         if self.tracker is not None:
             self.tracker.record_call_outcome(

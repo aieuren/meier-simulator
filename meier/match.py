@@ -1026,13 +1026,18 @@ def _was_lie(event: dict[str, Any]) -> bool:
     """Var påståendet i en synrad en bluff?
 
     Räknas ur budet och tärningarna, inte ur ``truth``: på en synrad är
-    ``truth`` alltid False, eftersom den som synar inte påstår något.
+    ``truth`` alltid False, eftersom den som synar inte påstår något. Bluff är
+    budet bara när det ligger *över* tärningarna, så ett sant påstående som är
+    lägre än dem räknas som en sanning.
     """
     claim = event.get("accepted_claim") or event.get("claim")
     shown = event.get("shown")
     if claim is None or shown is None:
         return False
-    return claim != shown
+    try:
+        return not is_true_claim(claim, shown)
+    except (TypeError, ValueError):
+        return False
 
 
 def _collect_tactics(
