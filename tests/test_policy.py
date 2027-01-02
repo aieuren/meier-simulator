@@ -580,20 +580,17 @@ def test_platsen_kan_valta_ett_beslut(framatblick):
     assert sista.action != "skicka", sista
 
 
-def test_forspranget_ar_hela_talet_vid_noll_forsiktighet():
-    """Försprånget är talet gånger (1 - försiktighet), inte en tröskel mot syn."""
-    tal = replace(Tal(), synförsprång=0.30)
-    for försiktighet, väntat in ((0.0, 0.30), (0.5, 0.15), (1.0, 0.0)):
-        pol = BasePolicy(AgentParams(caution=försiktighet), tal=tal)
-        assert pol.inertia() == pytest.approx(väntat)
+def test_eget_liv_vager_mellan_ett_halvt_och_ett_och_ett_halvt():
+    """Försiktigheten sätter vad spelarens eget liv väger, aldrig noll."""
+    for försiktighet, väntat in ((0.0, 0.5), (0.5, 1.0), (1.0, 1.5)):
+        pol = BasePolicy(AgentParams(caution=försiktighet))
+        assert pol.egen_liv_vikt() == pytest.approx(väntat)
 
 
-def test_forsiktighet_sanker_forspranget_alltsa_farre_synar():
-    """Högre försiktighet ger mindre försprång, och då krävs mer av synen."""
-    tal = replace(Tal(), synförsprång=0.30)
-    modig = BasePolicy(AgentParams(caution=0.0, unpredictability=0.0), tal=tal)
-    försiktig = BasePolicy(AgentParams(caution=1.0, unpredictability=0.0), tal=tal)
-    assert modig.inertia() > försiktig.inertia()
+def test_tyngre_eget_liv_ger_farre_synar():
+    """Ett dyrare eget liv höjer tröskeln, så den försiktige synar mindre."""
+    modig = BasePolicy(AgentParams(caution=0.0, unpredictability=0.0))
+    försiktig = BasePolicy(AgentParams(caution=1.0, unpredictability=0.0))
     synar = sum(modig.decide_call(claim).action == "syna" for claim in rules.RANKING)
     försiktiga_synar = sum(
         försiktig.decide_call(claim).action == "syna" for claim in rules.RANKING
@@ -681,14 +678,14 @@ def test_varje_svar_drar_sitt_eget_slumptal():
     assert delta["slå"] == pytest.approx(0.0)
 
 
-def test_marginalen_kan_avgora_mellan_syna_och_sla():
-    """På 63 skiljer 0,13 liv mellan syna och slå, och marginalen är som mest 0,15.
+def test_marginalen_kan_avgora_mellan_syna_och_skicka():
+    """På 63 skiljer 0,06 liv mellan att skicka vidare och att syna.
 
     Med ett gemensamt tal för alla svar står skillnaden still, och då kan marginalen
-    aldrig avgöra just den jämförelsen. Med ett tal per svar kan slå lyftas förbi.
+    aldrig avgöra just den jämförelsen. Med ett tal per svar kan synen lyftas förbi.
     """
-    assert _med_slump(0.0, 0.0, 0.0).decide_response(63).action == "syna"
-    assert _med_slump(0.0, 0.0, 1.0).decide_response(63).action == "slå"
+    assert _med_slump(0.0, 0.0, 0.0).decide_response(63).action == "skicka"
+    assert _med_slump(1.0, -1.0, 0.0).decide_response(63).action == "syna"
 
 
 def test_utan_oforutsagbarhet_ar_svaret_detsamma_varje_gang():

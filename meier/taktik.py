@@ -108,7 +108,6 @@ ANTAGANDEN = (
 BETEENDE = (
     "avstå_titt_andel",
     "annans_liv_vikt",
-    "synförsprång",
     "svaj_i_spelvärde",
     "klivvikt",
 )
@@ -116,9 +115,9 @@ BETEENDE = (
 
 @dataclass(frozen=True)
 class Tal:
-    """De tio tal som styr :class:`~meier.policy.BasePolicy`.
+    """De nio tal som styr :class:`~meier.policy.BasePolicy`.
 
-    Sju är andelar mellan 0 och 1. Två är spelvärden, mätta i liv: ett förväntat
+    Sju är andelar mellan 0 och 1. Ett är ett spelvärde, mätt i liv: ett förväntat
     överskott, där bara skillnaden mellan två drag betyder något — nollpunkten
     är godtycklig. Ett är en justering mellan −1 och 1, det enda talet som får
     vara negativt.
@@ -129,7 +128,6 @@ class Tal:
     inte används, och då spelar kurvan ingen roll.
     """
 
-    synförsprång: float = 0.26
     synrisk_justering: float = 0.0
     svaj_i_spelvärde: float = 0.15
     avstå_titt_andel: float = 0.5
@@ -629,12 +627,6 @@ MENINGAR: dict[str, tuple[str, str, str]] = {
         "andel",
         "Fyra kliv eller mer över det förra påståendet är en bluff i {p} % av fallen.",
     ),
-    "synförsprång": (
-        "Synförsprång",
-        "liv",
-        "En syn får högst {v} liv i försprång, vid försiktighet 0. "
-        "Halva vid försiktighet 0,5, inget vid 1.",
-    ),
     "svaj_i_spelvärde": (
         "Slumpmarginal för spelvärde",
         "liv",
@@ -693,7 +685,6 @@ BARA_MEKANIK = {
     "kliv_ett": "en andel i tron, inte en regel modellen följer",
     "kliv_mellan": "en andel i tron, inte en regel modellen följer",
     "kliv_stort": "en andel i tron, inte en regel modellen följer",
-    "synförsprång": "försprång i formeln, inte en egenskap modellen kan resonera om",
     "svaj_i_spelvärde": "slumpens storlek i spelvärde; modellen räknar inte spelvärde",
 }
 

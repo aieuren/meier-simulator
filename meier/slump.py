@@ -2,7 +2,7 @@
 
 En slumpspelare är en plats vid bordet där varken profilen eller speltaktiken är
 bestämd i förväg. Vid spel dras profilens fyra tal jämnt mellan 0 och 1, och
-taktikens tio tal inom de rimliga intervallen i ``docs/styrfiler.md`` avsnitt 4.
+taktikens nio tal inom de rimliga intervallen i ``docs/styrfiler.md`` avsnitt 4.
 Fyra slumpspelare ger alltså fyra oberoende spelare, inte fyra varianter av
 samma.
 
@@ -34,7 +34,7 @@ from .taktik import BLUFFKLIV, TAKTIKER, Taktik, Taktikregel, Tal, ladda_taktik
 #: De fyra talen som dras. Samma namn som i :class:`~meier.policy.AgentParams`.
 TAL = ("caution", "statistics_trust", "unpredictability", "opponent_profiling")
 
-#: Taktikens tio tal och de rimliga intervallen, ur ``docs/styrfiler.md``
+#: Taktikens nio tal och de rimliga intervallen, ur ``docs/styrfiler.md``
 #: avsnitt 4. Dokumentet är källan: ändras taken där ska de ändras här.
 RIMLIGT: dict[str, tuple[float, float]] = {
     "synrisk_justering": (-0.80, 1.0),
@@ -45,7 +45,6 @@ RIMLIGT: dict[str, tuple[float, float]] = {
     "klivvikt": (0.0, 0.50),
     "avstå_titt_andel": (0.0, 1.0),
     "annans_liv_vikt": (0.20, 1.0),
-    "synförsprång": (0.0, 2.0),
     "svaj_i_spelvärde": (0.0, 1.0),
 }
 

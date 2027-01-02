@@ -91,55 +91,51 @@ spelaren ojämnare, inte klokare.
    - Kräver: att `decide_full_lap` får samma kunskap som `decide_lap_end`
    - Läge i dag: inget. Fakta om det egna påståendet finns i underlaget, men bara `decide_lap_end` läser dem.
 
-12. **Försiktighet rör bara synen.** Talet sänker försprånget som en syn får (`inertia`), och når inget annat: inte `skicka`, inte `slå`, inte höjningens storlek och inte påståendet. En försiktig spelare synar mindre men bär, skickar och höjer som en orädd.
-   - Kräver: att vi bestämmer om den ska gälla något mer än synen
-   - Läge i dag: inget. `inertia()` läses i `decide_call`, `decide_response` och `decide_lap_end`, och ingen annanstans. Kommentaren i profilprovet i `styrfiler.md` säger "hur dyrt det känns att förlora ett liv", vilket låter bredare än det är.
-
-13. **Villkor på fler saker i taktikreglerna.** I dag prövar en regel påståendet, livet, vinsten, förlusten, vinstchansen, styrkan, nivån, platsen i varvet och fakta om det egna påståendet. Två saker till skulle gå att pröva: antal spelare kvar, och om den som satte påståendet tittade. Frågan är om `spelare_kvar` får användas redan nu, eller om det ska vänta tills fler än fem spelare kan mötas.
+12. **Villkor på fler saker i taktikreglerna.** I dag prövar en regel påståendet, livet, vinsten, förlusten, vinstchansen, styrkan, nivån, platsen i varvet och fakta om det egna påståendet. Två saker till skulle gå att pröva: antal spelare kvar, och om den som satte påståendet tittade. Frågan är om `spelare_kvar` får användas redan nu, eller om det ska vänta tills fler än fem spelare kan mötas.
    - Kräver: att `spelare_kvar` finns i underlaget för taktikreglerna
    - Läge i dag: inget. Ingen taktikregel använder `spelare_kvar`, och underlaget har det inte.
 
-14. **Ska `spelregler:` vara en daterad etikett eller en hash av regeltexten?** En daterad etikett säger när texten lästes, en hash säger vilken text det var.
+13. **Ska `spelregler:` vara en daterad etikett eller en hash av regeltexten?** En daterad etikett säger när texten lästes, en hash säger vilken text det var.
    - Kräver: ett beslut om vad etiketten ska betyda
    - Läge i dag: daterad etikett i alla åtta taktikfilerna (`meier-2026-12`).
 
-15. **Statistiktilltro överlappar motståndarprofilering.** Båda talen styr hur mycket bilden av motståndaren väger mot tärningarna.
+14. **Statistiktilltro överlappar motståndarprofilering.** Båda talen styr hur mycket bilden av motståndaren väger mot tärningarna.
    - Kräver: talen får var sin uppgift: statistiktilltro väger tärningarna mot bordets erfarenhet, motståndarprofilering väger in den enskilda motståndaren ovanpå
    - Läge i dag: inget. `BasePolicy.belief` väger ihop allt med ett tal.
 
-16. **Två bildtabeller går inte att låsa än.** `spelaren.md` har nu ett lås: `tests/test_spelaren.py` räknar om nio av tabellerna och innehållsförteckningens länkar. Kvar är tröskeltabellerna för motståndarprofilering och statistiktilltro, som inte går att räkna om ur en enda kodväg: `belief` har ett tal och profileringen sitter i bedömaren, så de tabellerna är skolboksexempel.
+15. **Två bildtabeller går inte att låsa än.** `spelaren.md` har nu ett lås: `tests/test_spelaren.py` räknar om nio av tabellerna och innehållsförteckningens länkar. Kvar är tröskeltabellerna för motståndarprofilering och statistiktilltro, som inte går att räkna om ur en enda kodväg: `belief` har ett tal och profileringen sitter i bedömaren, så de tabellerna är skolboksexempel.
    - Kräver: att talen får var sin uppgift, så att tabellerna får en kodväg och kan låsas som de andra. Se **Statistiktilltro överlappar motståndarprofilering**.
    - Läge i dag: delvis: nio tabeller och ankarna är låsta, de två spegelbilderna inte.
 
-17. **Två tabeller som är spegelbilder.** Avsnitten om motståndarprofilering och statistiktilltro säger att talen handlar om olika saker, men tabellerna ger samma trösklar när 0 byts mot 1: 63/63, 61/64 och 54/65.
+16. **Två tabeller som är spegelbilder.** Avsnitten om motståndarprofilering och statistiktilltro säger att talen handlar om olika saker, men tabellerna ger samma trösklar när 0 byts mot 1: 63/63, 61/64 och 54/65.
    - Kräver: att texten säger att talen vrider samma axel tills talen får var sin uppgift, eller att tabellerna får olika svar när talen får var sin uppgift.
    - Läge i dag: inget. `belief` väger ihop dem, se **Statistiktilltro överlappar motståndarprofilering**.
 
-18. **Två taktiker till.** `troskel` synar när tron går över en tröskel, och `min_hojning` höjer alltid minsta lagliga. Med dem behövs en andra formel, och först då är det värt att bygga ett uttrycksspråk i filen.
+17. **Två taktiker till.** `troskel` synar när tron går över en tröskel, och `min_hojning` höjer alltid minsta lagliga. Med dem behövs en andra formel, och först då är det värt att bygga ett uttrycksspråk i filen.
    - Kräver: att de två taktikerna finns, och en formel som går att skriva i taktikfilen
    - Läge i dag: inget. Talen är tal, och formeln bor i koden.
 
-19. **Promptarna blir filer.** En delad regeltext som ett test vaktar mot `legality.py`, och `{spelstil}` renderat ur profilvärdena.
+18. **Promptarna blir filer.** En delad regeltext som ett test vaktar mot `legality.py`, och `{spelstil}` renderat ur profilvärdena.
    - Kräver: att prompttexten flyttar ur koden, och att ett test jämför den med `legality.py`
    - Läge i dag: inget. Prompten byggs i koden.
 
-20. **Ordningen i historiken.** Bedömaren ser summor, inte i vilken ordning sakerna hände, så en motståndare som bluffade tidigt och skärpte sig sent ser likadan ut som en som gjorde tvärtom. Ett fönster över de senaste avslöjandena är inte samma sak: inom fönstret väger allt lika.
+19. **Ordningen i historiken.** Bedömaren ser summor, inte i vilken ordning sakerna hände, så en motståndare som bluffade tidigt och skärpte sig sent ser likadan ut som en som gjorde tvärtom. Ett fönster över de senaste avslöjandena är inte samma sak: inom fönstret väger allt lika.
    - Kräver: att bedömaren väger efter när sakerna hände
    - Läge i dag: inget. `OpponentStats` summerar, och `windowed` klipper bara bort det gamla.
 
-21. **`nära` som spelrum.** Taktikens rekommendation plus de drag som ligger inom en marginal.
+20. **`nära` som spelrum.** Taktikens rekommendation plus de drag som ligger inom en marginal.
    - Kräver: att spelrummet finns (se **Spelrum per serie**) och att marginalen mäts
    - Läge i dag: inget. Uppskjutet tills `visa` och `följ` är mätta.
 
-22. **Spelrum per serie: `visa` och `följ`.** I dag finns bara `ingen`, som är dagens beteende. `visa` ger modellen dragen och taktikens rekommendation, `följ` samma sak med instruktionen att följa den. `följ` är ombedd, inte tvingad: tvingar motorn fram draget mäter läget inget. Se `agent-model.md` 9.3.
+21. **Spelrum per serie: `visa` och `följ`.** I dag finns bara `ingen`, som är dagens beteende. `visa` ger modellen dragen och taktikens rekommendation, `följ` samma sak med instruktionen att följa den. `följ` är ombedd, inte tvingad: tvingar motorn fram draget mäter läget inget. Se `agent-model.md` 9.3.
    - Kräver: att serien kan slås på med ett spelrum, och att valet loggas
    - Läge i dag: inget. Ingen `spelrum` finns i koden.
 
-23. **Motståndarens liv väger olika på olika bord.** `annans_liv_vikt` är ett fast tal per speltaktik, men det rätta talet beror på bordet: min andel av bordets återstående liv är `mina liv / motståndarnas liv`, alltså 0,33 vid fyra spelare med fulla liv, 0,50 vid tre och 1,00 i duellen, där hans förlust och min vinst är samma sak. Standardens 0,5 är trespelarbordets tal.
+22. **Motståndarens liv väger olika på olika bord.** `annans_liv_vikt` är ett fast tal per speltaktik, men det rätta talet beror på bordet: min andel av bordets återstående liv är `mina liv / motståndarnas liv`, alltså 0,33 vid fyra spelare med fulla liv, 0,50 vid tre och 1,00 i duellen, där hans förlust och min vinst är samma sak. Standardens 0,5 är trespelarbordets tal.
    - Kräver: att motorn skickar motståndarnas liv till policyn
    - Läge i dag: inget. Varje väntevärde i spelet ändras, så serier före och efter går inte att jämföra. Samma lucka syns i `l_lose`: formeln vet inte att ett liv kan vara det sista, så en syn som eliminerar kostar lika mycket som en som sårar.
 
-24. **Taktikregler för slumpspelare.** I dag dras bara talen: alla slumpspelare
+23. **Taktikregler för slumpspelare.** I dag dras bara talen: alla slumpspelare
     spelar de regler som taktikfilerna har, utan dubbletter (`gemensamma_regler()`
     i `meier/slump.py`), och bara `bluffkliv` lottas. Reglerna är alltså en
     gemensam nämnare i stället för en del av draget.
@@ -148,7 +144,7 @@ spelaren ojämnare, inte klokare.
    - Läge i dag: fasta. Fyra unika regler, och `misstänksam`s regel om svag
      styrka gäller därför alla slumpspelare.
 
-25. **Taktikens tal syns inte i simuleringsraden.** Matchprotokollet bär
+24. **Taktikens tal syns inte i simuleringsraden.** Matchprotokollet bär
     `players[].taktik_tal`, men simuleringsraden (`simulering._spelare`) sparar
     bara taktikens namn. Dras talen står det `dragen` om alla slumpspelare, och då
     går det inte att i Simuleringsanalys fråga vilka taktittal som vann.
@@ -156,12 +152,23 @@ spelaren ojämnare, inte klokare.
      kolumn i `simanalys`
    - Läge i dag: inget. Namnet räcker så länge taktiken är en fil.
 
-26. **Ingen borde syna 31.** 31 är det lägsta påståendet i ordningen, och en syn
-    på det vinner bara mot en bluff som nästan aldrig finns. Undantaget är den
-    som själv satte påståendet och vet att det är falskt; det avgör bägaren
-    tillbaka redan i dag.
+25. **Ingen borde syna 31.** 31 är det lägsta påståendet i ordningen, och en syn
+    på det kan aldrig vinna: tärningarna når alltid 31. Undantaget är den som
+    själv satte påståendet och vet att det är falskt; det avgör bägaren tillbaka
+    redan i dag.
    - Kräver: ett beslut om det ska vara en taktikregel (`påståendet är 31 ->
-     skicka`), ett golv i formeln, eller en spärr i `decide_call`
-   - Läge i dag: inget. Spelaren kan syna 31 om formeln säger att det är det
-     minst dåliga draget, och en LLM-spelare kan göra det fritt.
+     skicka`) eller en spärr i `decide_call`
+   - Läge i dag: formeln synar inte 31 sedan försprånget togs bort, för synen
+     kan bara förlora. En LLM-spelare kan fortfarande göra det fritt.
 
+26. **Eget liv och hans liv går inte att skilja åt.** Synen, passet och slaget
+    värderas med två vikter: `annans_liv_vikt` för hans liv och `0,5 +
+    försiktighet` för mitt. Bara förhållandet dem emellan avgör vad spelaren gör,
+    för en gemensam faktor lyfts ut ur hela kalkylen. Två tal styr alltså en enda
+    frihetsgrad, och det går inte att lära sig dem var för sig: ska profilen
+    gissas ur hur spelaren spelar blir gissningen godtycklig mellan de två.
+   - Kräver: ett beslut om de ska slås ihop till ett tal (till exempel hur många
+     av hans liv ett eget är värt), eller om filen ska säga att bara kvoten
+     betyder något och att gissningen ska sikta på kvoten
+   - Läge i dag: två tal som bara betyder något tillsammans. `styrfiler.md`
+     avsnitt 5 namnger vikten `eget_liv` men inte begränsningen.

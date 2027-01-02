@@ -17,7 +17,6 @@ Profilernas värden: [försiktighet](#profil-värde-försiktighet) ·
 Speltaktikernas värden: [risken att bli synad](#antagande-justering-av-risken-att-bli-synad) ·
 [bluff i öppningen](#antagande-bluff_oppning) ·
 [kliven](#antagande-kliven) · [värdet av annans liv](#beteende-attribut-värdet-av-annans-liv) ·
-[synförsprång](#beteende-attribut-synförsprång) ·
 [slumpmarginal för spelvärde](#beteende-attribut-slumpmarginal-för-spelvärde) ·
 [avstå titt](#beteende-attribut-avstå_titt_andel) ·
 [bluffkliv](#beteende-attribut-bluffkliv) ·
@@ -58,7 +57,7 @@ Här kommer alltså spelaren att skicka vidare, eftersom spelvärdet för skicka
 
 Profilen beskriver grundläggande egenskaper i hur spelaren spelar vid bordet. Den har sex värden:
 
-- **Försiktighet** (`försiktighet`): hur ogärna hen chansar på en syn.
+- **Försiktighet** (`försiktighet`): hur tungt hen väger sitt eget liv när hen räknar.
 - **Oförutsägbarhet** (`oförutsägbarhet`): hur mycket slumpen får bestämma.
 - **Motståndarprofilering** (`motståndarprofilering`): hur mycket bilden av en
   motståndare får påverka.
@@ -95,7 +94,6 @@ texten och talen olika saker gäller talen.
 
 - **Värdet av annans liv** (`annans_liv_vikt`): hur mycket det lockar att någon
   annan förlorar ett liv.
-- **Synförsprång** (`synförsprång`): hur mycket extra en syn är värd för hen.
 - **Slumpmarginal för spelvärde** (`svaj_i_spelvärde`): hur mycket slumpen som
   mest kan rubba uträkningen.
 - **Avstå titt** (`avstå_titt_andel`): hur ofta hen som mest låter bli att titta på
@@ -112,13 +110,21 @@ Sådant hen alltid gör i vissa lägen, utan att räkna.
 
 ### Profil-värde: försiktighet
 
-**Betydelse:** Hur ogärna spelaren chansar på en syn. Anges från 0 till 1, där 0 är helt orädd och 1 är helt försiktig.
+**Betydelse:** Hur tungt spelarens eget liv väger när hen räknar. Anges från 0 till 1, där 0 är helt orädd och 1 är helt försiktig. Vikten är 0,5 + försiktigheten: ett halvt liv för den helt orädda, ett liv för den som står mittemellan och ett och ett halvt för den helt försiktiga.
 
 **Varför den finns:** Den som synar och har fel förlorar själv ett liv. Vissa tar gärna den chansen, andra vill att det ska löna sig enligt uträkningen först. Försiktigheten är en del av hur spelaren är, och följer med även om hen byter speltaktik.
 
-**Vad den påverkar:** Hur mycket av taktikens synförsprång spelaren får. En helt orädd spelare får hela och synar ofta, även när ett annat svar ser lite bättre ut. En helt försiktig får inget och synar bara när uträkningen säger att det är bäst. Har taktiken synförsprång=0 spelar försiktigheten ingen roll.
+**Vad den påverkar:** Alla tre svaren. Vikten läggs på spelarens egen förlust, i synen, i att skicka vidare och i att slå, så en försiktig spelare kräver mer av alla tre. Vad hen vinner när hen har rätt rörs inte. Ett liv väger aldrig noll, så en orädd spelare är inte likgiltig för att förlora.
 
-**Exempel:** Två spelare har samma speltaktik med synförsprång=0,3. Den helt orädda synar höjningar från 61 och uppåt, den helt försiktiga först från 63.
+**Exempel:** Tre spelare har samma speltaktik men olika försiktighet. En syn på 63, där tärningarna ligger under påståendet i 58 fall av 100, är värd olika mycket för dem.
+
+| Försiktighet | Eget liv väger | Synen på 63 är värd (liv) | Synar höjningar från |
+| --: | --: | --: | --: |
+| 0 | 0,5 | 0,07 | 62 |
+| 0,5 | 1 | −0,16 | 63 |
+| 1 | 1,5 | −0,38 | 64 |
+
+Gränsen flyttar sig bara ett steg, för vikten träffar både synen och att skicka vidare. Det som ändras är hur dyr synen känns: den mittersta spelaren synar 63 trots att värdet är negativt, för att skicka vidare är ännu sämre där.
 
 ### Profil-värde: oförutsägbarhet
 
@@ -216,13 +222,13 @@ Det lägsta påståendet, 31, kan tärningarna aldrig visa mindre än, och då �
 
 **Vad den påverkar:** Värdet av att skicka vidare och av att slå, men inte värdet av att syna. Ju högre risk spelaren räknar med, desto farligare blir det att stå för ett högt påstående, och desto hellre synar hen själv. För låga påståenden är det tvärtom: de är oftast sanna, så där är det bra att bli synad.
 
-**Exempel:** Tre spelare har samma tal utom justeringen. Påståendet är 62, som tärningarna når i 46 fall av 100, alltså är falskt i 54.
+**Exempel:** Tre spelare har samma tal utom justeringen. Påståendet är 63, som tärningarna når i 42 fall av 100, alltså är falskt i 58.
 
 | Justering | Skicka vidare är värt (liv) | Syna är värt (liv) | Spelaren |
 | --: | --: | --: | --- |
-| −0,54 | −0,07 | −0,09 | skickar vidare |
-| −0,30 | −0,11 | −0,09 | synar |
-| 0 | −0,16 | −0,09 | synar |
+| −0,54 | −0,10 | −0,16 | skickar vidare |
+| −0,30 | −0,15 | −0,16 | skickar vidare |
+| 0 | −0,21 | −0,16 | synar |
 
 ### Antagande: bluff_oppning
 
@@ -236,9 +242,9 @@ Det lägsta påståendet, 31, kan tärningarna aldrig visa mindre än, och då �
 
 | bluff_oppning | Skicka vidare är värt (liv) | Syna är värt (liv) | Spelaren |
 | --: | --: | --: | --- |
-| 0 | 0,46 | −1,02 | skickar vidare |
-| 0,3 | 0,08 | −0,52 | skickar vidare |
-| 0,7 | −0,42 | 0,14 | synar |
+| 0 | 0,46 | −1,15 | skickar vidare |
+| 0,3 | 0,08 | −0,65 | skickar vidare |
+| 0,7 | −0,42 | 0,01 | synar |
 
 ### Antagande: Kliven
 
@@ -263,25 +269,7 @@ beteende: med `klivvikt` 0 används kurvan inte. De används heller inte när n�
 
 **Vad den påverkar:** Spelaren väger hela tiden vad hen kan vinna mot vad hen kan förlora. Ju högre Värdet av annans liv är, desto mer lockar det att ta ett liv av någon annan, dvs desto lägre påståenden synar spelaren. Med ett lågt tal skickar hen oftare vidare.
 
-**Exempel:** En spelare har Värdet av annans liv=0,5 och synar, med sina övriga tal, höjningar från 62 och uppåt. Med 1 i stället skulle hen syna redan från till exempel 61.
-
-### Beteende-attribut: synförsprång
-
-**Betydelse:** Hur mycket extra en syn som mest kan vara värd jämfört med att slå och skicka vidare, när spelaren jämför sina möjliga svar. Mäts i liv, så synförsprång=0,1 ger synen upp till en tiondels liv extra i värde.
-
-**Varför den finns:** Vissa spelare synar gärna, andra drar sig för det, även när de räknar likadant. Synförsprånget är den skillnaden. Med 0 följer spelaren bara uträkningen, och ju högre talet är, desto mer synar hen även när ett annat svar egentligen ser lite bättre ut.
-
-**Vad den påverkar:** Spelaren räknar ut vad det är värt att syna, skicka vidare eller slå, och väljer det som är värt mest. Försprånget läggs till synens värde före jämförelsen. Hur mycket av det spelaren får beror på försiktigheten i profilen: en helt orädd spelare får hela, en helt försiktig får inget. Ju större försprång, desto lägre påståenden synar spelaren.
-
-**Exempel:** Tre spelare har synförsprång=0,3 och i övrigt samma tal, men olika försiktighet.
-
-| Försiktighet | Försprånget blir | Synar höjningar från |
-| --: | --: | --: |
-| 0,2 | 0,24 | 61 |
-| 0,5 | 0,15 | 62 |
-| 0,9 | 0,03 | 63 |
-
-Helt utan försprång skulle de syna först från 63.
+**Exempel:** En spelare har Värdet av annans liv=0,5 och synar, med sina övriga tal, höjningar från 63 och uppåt. Med 1 i stället skulle hen syna redan från till exempel 62.
 
 ### Beteende-attribut: Slumpmarginal för spelvärde
 
@@ -291,13 +279,13 @@ Helt utan försprång skulle de syna först från 63.
 
 **Vad den påverkar:** Varje gång spelaren ska svara på ett påstående rubbas värdena lite av slumpen innan hen väljer. Hur mycket beror på oförutsägbarheten i profilen: en helt förutsägbar spelare får ingen marginal, en helt oförutsägbar får hela. När två svar är nästan lika bra kan marginalen avgöra. När ett svar är klart bäst ändrar det sällan något.
 
-**Exempel:** Tre spelare har en slumpmarginal på 0,3 och i övrigt samma tal, men olika oförutsägbarhet. Någon har höjt till 62, där inget svar är klart bäst: synen är värd −0,09 liv med försprånget inräknat, att skicka vidare −0,16 och att slå −0,21. Skillnaden mellan de två bästa är sex hundradelar, alltså långt mindre än marginalen.
+**Exempel:** Tre spelare har en slumpmarginal på 0,3 och i övrigt samma tal, men olika oförutsägbarhet. Någon har höjt till 63, där inget svar är klart bäst: synen är värd −0,16 liv, att skicka vidare −0,21 och att slå −0,31. Skillnaden mellan de två bästa är fem hundradelar, alltså långt mindre än marginalen.
 
 | Oförutsägbarhet | Synar | Skickar vidare | Slår |
 | --: | --: | --: | --: |
 | 0 | alltid | aldrig | aldrig |
-| 0,2 | 88 % | 12 % | aldrig |
-| 0,5 | 61 % | 27 % | 12 % |
+| 0,2 | 85 % | 15 % | aldrig |
+| 0,5 | 62 % | 31 % | 6 % |
 
 Vid 66 är synen klart bäst, och då synar alla tre varje gång.
 
@@ -349,7 +337,7 @@ spelaren själv höjer, `klivvikt` hur hen ser på andras höjningar.
 | Höjning till 63 | Steg | Tror att det är falskt | Spelaren |
 | --- | --: | --: | --- |
 | från 62 | 1 | 65 % | synar |
-| från 54 | 3 | 56 % | synar |
+| från 54 | 3 | 56 % | skickar vidare |
 | från 52 | 5 | 47 % | skickar vidare |
 
 Med klivvikt=0 tror spelaren 58 % oavsett höjningens storlek, och synar alla tre.

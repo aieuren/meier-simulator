@@ -1,6 +1,6 @@
 """Låset på ``docs/spelaren.md``: tabellerna ska visa vad koden gör.
 
-Filen är skriven för en människa och bär tio tabeller och ett antal trösklar.
+Filen är skriven för en människa och bär nio tabeller och ett antal trösklar.
 Ingen av dem räknades om av någon test, till skillnad från grannfilerna, så
 siffrorna kunde glida tyst. Proven här räknar om tabellerna ur ``Tal``,
 ``AgentParams``, ``CALL_ODDS`` och ``BasePolicy``, i samma form som
@@ -105,9 +105,9 @@ def _synar_från(p: BasePolicy, **kw) -> int:
     return max(synar, key=rules.RANKING.index)
 
 
-def _synvärde(claim: int, q: float, annans_liv: float = 0.5, inertia: float = 0.0) -> float:
-    """Tabellernas "Syna är värt": synens EV plus försprånget, som vägs i valet."""
-    return CALL_ODDS[claim].ev_call(q, annans_liv) + inertia
+def _synvärde(claim: int, q: float, annans_liv: float = 0.5, eget_liv: float = 1.0) -> float:
+    """Tabellernas "Syna är värt": synens spelvärde med båda livsvikterna."""
+    return CALL_ODDS[claim].ev_call(q, annans_liv, eget_liv)
 
 
 # -- innehållsförteckningen ---------------------------------------------------
@@ -143,48 +143,46 @@ def test_innehallsforteckningen_pekar_på_rubriker_som_finns():
 # -- tabellerna ---------------------------------------------------------------
 
 
-def test_forsiktigheten_styr_synens_forsprang():
-    """Två spelare med samma taktik synar olika högt, beroende på försiktigheten."""
+def test_forsiktigheten_vager_eget_liv():
+    """Vikten är 0,5 + försiktigheten, och den syns i värdet och i tröskeln."""
     text = _text()
-    rader = _tabell("### Beteende-attribut: synförsprång")
-    for försiktighet, försprång, tröskel in rader:
-        p = _policy(caution=_andel(försiktighet), synförsprång=0.3)
-        assert round(p.inertia(), 2) == _tal(försprång), (
-            f"försiktighet {försiktighet}: försprånget blir {p.inertia():.2f}"
+    rader = _tabell("### Profil-värde: försiktighet")
+    for försiktighet, vikt, synvärde, tröskel in rader:
+        p = _policy(caution=_andel(försiktighet))
+        assert round(p.egen_liv_vikt(), 2) == _tal(vikt), (
+            f"försiktighet {försiktighet}: eget liv väger {p.egen_liv_vikt():.2f}"
+        )
+        q = p.belief(63)
+        assert round(_synvärde(63, q, eget_liv=p.egen_liv_vikt()), 2) == _tal(synvärde), (
+            f"försiktighet {försiktighet}: synen på 63 är värd "
+            f"{_synvärde(63, q, eget_liv=p.egen_liv_vikt()):.2f}"
         )
         assert rules.name(_synar_från(p)) == tröskel.strip(), (
             f"försiktighet {försiktighet}: koden synar från {rules.name(_synar_från(p))}"
         )
 
-    # "Helt utan försprång skulle de syna först från 63."
-    utan = _policy(caution=0.5, synförsprång=0.0)
-    assert rules.name(_synar_från(utan)) == "63"
-    assert "syna först från 63" in " ".join(text.split())
-
-    # Försiktighetsavsnittets eget exempel: orädd från 61, försiktig från 63.
-    orädd = _policy(caution=0.0, synförsprång=0.3)
-    försiktig = _policy(caution=1.0, synförsprång=0.3)
-    assert rules.name(_synar_från(orädd)) == "61"
-    assert rules.name(_synar_från(försiktig)) == "63"
+    # En syn på 63 vinner i 58 fall av 100, som texten säger.
+    assert round(100 * CALL_ODDS[63].p_win) == 58
+    assert "tärningarna ligger under påståendet i 58 fall av 100" in " ".join(text.split())
 
 
 def test_vardet_av_annans_liv_flyttar_troskeln():
     """Exemplet under Värdet av annans liv: 0,5 ger 62, 1,0 ger 61."""
     text = " ".join(_text().split())
-    assert "höjningar från 62 och uppåt" in text
-    assert "syna redan från till exempel 61" in text
+    assert "höjningar från 63 och uppåt" in text
+    assert "syna redan från till exempel 62" in text
 
     halvt = _policy(annans_liv_vikt=0.5)
     helt = _policy(annans_liv_vikt=1.0)
-    assert rules.name(_synar_från(halvt)) == "62"
-    assert rules.name(_synar_från(helt)) == "61"
+    assert rules.name(_synar_från(halvt)) == "63"
+    assert rules.name(_synar_från(helt)) == "62"
 
 
 def test_slumpmarginalen_ger_fordelningen_i_tabellen():
-    """Slumpmarginalen avgör bara när två svar är nästan lika bra — som vid 62."""
+    """Slumpmarginalen avgör bara när två svar är nästan lika bra — som vid 63."""
     rader = _tabell("### Beteende-attribut: Slumpmarginal för spelvärde")
 
-    def fördelning(oförutsägbarhet: float, claim: int = 62) -> dict[str, int]:
+    def fördelning(oförutsägbarhet: float, claim: int = 63) -> dict[str, int]:
         p = _policy(unpredictability=oförutsägbarhet, svaj_i_spelvärde=0.3)
         drag = Counter(p.decide_response(claim).action for _ in range(20000))
         ut = {namn: round(100 * drag[namn] / 20000) for namn in ("syna", "skicka", "slå")}
@@ -279,14 +277,15 @@ def test_synrisktabellen_visar_vad_skicka_och_syna_ar_värda():
     rader = _tabell("### Antagande: Justering av risken att bli synad")
     for justering, skicka, syna, svar in rader:
         p = _policy(synrisk_justering=_andel(justering))
-        q = p.belief(62)
-        assert round(p._hold_value(62, q), 2) == _tal(skicka), (
-            f"justering {justering}: skicka är värt {p._hold_value(62, q):.2f}"
+        q = p.belief(63)
+        assert round(p._hold_value(63, q), 2) == _tal(skicka), (
+            f"justering {justering}: skicka är värt {p._hold_value(63, q):.2f}"
         )
-        assert round(_synvärde(62, q, inertia=p.inertia()), 2) == _tal(syna), (
-            f"justering {justering}: syna är värt {_synvärde(62, q, inertia=p.inertia()):.2f}"
+        assert round(_synvärde(63, q, eget_liv=p.egen_liv_vikt()), 2) == _tal(syna), (
+            f"justering {justering}: syna är värt "
+            f"{_synvärde(63, q, eget_liv=p.egen_liv_vikt()):.2f}"
         )
-        assert p.decide_response(62).action == _svar(svar)
+        assert p.decide_response(63).action == _svar(svar)
 
 
 def test_bluffoppningstabellen_visar_oppningens_tro():
@@ -299,8 +298,9 @@ def test_bluffoppningstabellen_visar_oppningens_tro():
         assert round(p._hold_value(66, q), 2) == _tal(skicka), (
             f"bluff_oppning {andel}: skicka är värt {p._hold_value(66, q):.2f}"
         )
-        assert round(_synvärde(66, q, inertia=p.inertia()), 2) == _tal(syna), (
-            f"bluff_oppning {andel}: syna är värt {_synvärde(66, q, inertia=p.inertia()):.2f}"
+        assert round(_synvärde(66, q, eget_liv=p.egen_liv_vikt()), 2) == _tal(syna), (
+            f"bluff_oppning {andel}: syna är värt "
+            f"{_synvärde(66, q, eget_liv=p.egen_liv_vikt()):.2f}"
         )
         assert p.decide_response(66, situation=policy.OPENING).action == _svar(svar)
 

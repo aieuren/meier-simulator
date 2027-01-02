@@ -100,14 +100,14 @@ def test_filen_ger_samma_beslut_som_samma_tal_i_koden():
 
 
 def test_ett_annat_tal_ger_ett_annat_spel(tmp_path):
-    """Högre synförsprång ska syna oftare. Det är hela poängen med att talen bor i filen."""
-    dagens = Tal().synförsprång
+    """Högre Värdet av annans liv ska syna oftare. Det är poängen med att talen bor i filen."""
     text = re.sub(
-        rf"(synförsprång: +){dagens:.2f}".replace(".", r"\."),
-        r"\g<1>0.60",
+        r"(annans_liv_vikt:\s+)\S+",
+        r"\g<1>1.0",
         (TAKTIKER / "default.yaml").read_text(encoding="utf-8"),
     )
     generös = _taktik(tmp_path, text)
+    bastaktik = ladda_taktik(TAKTIKER / "default.yaml")
 
     def antal_syner(tal):
         pol = policy.BasePolicy(AXELS_PARAMS, rng=random.Random(3), tal=tal)
@@ -118,7 +118,8 @@ def test_ett_annat_tal_ger_ett_annat_spel(tmp_path):
             if pol.decide_response(claim).action == "syna"
         )
 
-    assert antal_syner(generös.tal) > antal_syner(Tal())
+    assert generös.tal.annans_liv_vikt == 1.0
+    assert antal_syner(generös.tal) > antal_syner(bastaktik.tal)
 
 
 def test_okand_nyckel_faller(tmp_path):
@@ -143,20 +144,17 @@ def test_borttagen_nyckel_namnges_i_felet(tmp_path):
     """En fil som skriver in det borttagna talet ska säga vilket tal det gäller.
 
     Filen ska inte tyst räknas som om raden inte fanns: den som skrivit in
-    försiktighetsberoendet vill veta att det ligger i försiktigheten nu.
+    synförsprånget vill veta att det är borta och att försiktigheten väger det
+    egna livet nu.
     """
-    text = (
-        "namn: gammal\nbeteende:\n"
-        "  synförsprång: 0.26\n"
-        "  synförsprång_per_försiktighet: 0.10\n"
-    )
-    with pytest.raises(TaktikFel, match="synförsprång_per_försiktighet"):
+    text = "namn: gammal\nbeteende:\n  synförsprång: 0.26\n"
+    with pytest.raises(TaktikFel, match="synförsprång"):
         _taktik(tmp_path, text)
 
 
 def test_dubblettnyckel_faller(tmp_path):
     """PyYAML tar annars tyst den sista, och en rad försvinner."""
-    text = "namn: default\nbeteende:\n  synförsprång: 0.13\n  synförsprång: 0.20\n"
+    text = "namn: default\nbeteende:\n  annans_liv_vikt: 0.3\n  annans_liv_vikt: 0.6\n"
     with pytest.raises(TaktikFel, match="dubblettnyckel"):
         _taktik(tmp_path, text)
 
@@ -493,9 +491,9 @@ def test_varje_tal_har_en_mening():
     rader = tal_rader(Tal())
     assert [r["nyckel"] for r in rader] == list(ORDNING)
     rad = {r["nyckel"]: r for r in rader}
-    försprång = f"{Tal().synförsprång:.2f}".replace(".", ",")
-    assert rad["synförsprång"]["visas"] == f"{försprång} liv"
-    assert f"{försprång} liv" in rad["synförsprång"]["mening"]
+    svaj = f"{Tal().svaj_i_spelvärde:.2f}".replace(".", ",")
+    assert rad["svaj_i_spelvärde"]["visas"] == f"{svaj} liv"
+    assert f"{svaj} liv" in rad["svaj_i_spelvärde"]["mening"]
     assert rad["synrisk_justering"]["namn"] == "Justering av risken att bli synad"
     assert rad["synrisk_justering"]["visas"] == "0 %"
     assert rad["annans_liv_vikt"]["visas"] == "50 %"

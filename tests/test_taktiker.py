@@ -32,14 +32,14 @@ def test_alla_taktiker_har_en_beskrivning_som_ar_en_mening():
 
 
 def test_de_fyra_nya_skiljer_sig_fran_bastaktiken():
-    # Minst fem av åtta tal ska vara egna, annars är det samma taktik.
+    # Minst fyra av nio tal ska vara egna, annars är det samma taktik.
     bastaktik = _tal(ladda_taktik(TAKTIKER / "default.yaml"))
     for path in FILER:
         if path.stem == "default":
             continue
         egen = _tal(ladda_taktik(path))
         olika = [n for n in bastaktik if abs(egen[n] - bastaktik[n]) > 1e-9]
-        assert len(olika) >= 5, f"{path.stem} liknar bastaktiken för mycket: {olika}"
+        assert len(olika) >= 4, f"{path.stem} liknar bastaktiken för mycket: {olika}"
 
 
 def test_ingen_taktik_ar_en_kopia_av_en_annan():

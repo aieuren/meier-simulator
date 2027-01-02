@@ -44,7 +44,7 @@ def test_filips_taktik_gar_att_se():
     assert data["spelare"] == "Filip"
     assert data["taktik"] == "beräknande"
     assert data["fil"] == "taktiker/beräknande.yaml"
-    assert "synförsprång" in _tal(data)
+    assert "annans_liv_vikt" in _tal(data)
     assert any(u["gör"] == "skicka" for u in data["taktikregler"])
 
 

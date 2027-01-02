@@ -754,7 +754,7 @@ går mellan tal om bordet och trösklar i formeln:
   `avstå_titt_andel`, `annans_liv_vikt`, plus taktikens egen `beskrivning`.
   Meningarna är samma som taktikfliken visar (`MENINGAR`), så gränssnitt och
   prompt kan inte säga olika saker.
-- `BARA_MEKANIK` — `synförsprång`, `svaj_i_spelvärde`.
+- `BARA_MEKANIK` — `svaj_i_spelvärde`.
   Som text blir de regler modellen följer i stället för att spela; läggskepnaden
   står redan i `DIN SPELSTIL` med ord.
 - `taktikregler` når aldrig prompten. De är färdiga beslut.
@@ -1283,10 +1283,11 @@ Filip är en framsimulerad profil enligt användaren, alltså ett resultat och i
 en kontrollerad variant; dokumenten ska inte förklara honom som ett undantag.
 Två riktningar som är lätta att ta fel på:
 
-- **`synförsprång` är ett försprång, inte en tröskel.** Det läggs till synens
-  värde, så högre värde ger fler synar, skalat med `(1 - försiktighet)`.
 - **`annans_liv_vikt` är hur mycket en syn kan vinna, inte hur rädd spelaren
   är.** Låg vikt ger få synar.
+- **`försiktighet` är hur dyrt spelarens eget liv känns**, alltså vikten
+  `0,5 + försiktighet` på förlustsidan i alla tre svaren. Den säger inget om hur
+  mycket en syn kan vinna.
 
 ## Görel och delad speltaktik
 

@@ -534,8 +534,8 @@ väger han tre svar mot varandra och tar det som har högst spelvärde:
 
 | Påståendet han får | Han gör |
 |---|---|
-| 21, 11, 22, 33, 44, 55, 66, 65, 64, 63 | **syna** |
-| 62, 61, 54, 53, 52, 51, 43 | **skicka vidare** |
+| 21, 11, 22, 33, 44, 55, 66, 65, 64 | **syna** |
+| 63, 62, 61, 54, 53, 52, 51, 43 | **skicka vidare** |
 | 42, 41, 32, 31 | **slå** |
 
 Han synar helst de **höga** påståendena, för nästan varje slag ligger under
@@ -556,11 +556,12 @@ han tror att påståendet håller så ofta tärningarna når upp till det. Undan
 för nivån är ett fritt val, och Axel räknar med att en öppning är sann. Därför
 skickar han vidare i stället för att betala för en syn.
 
-Därför går gränsen mellan 63 och 62. Vid 63 ligger tärningarna under påståendet
-i 58 fall av 100, och då är synen värd mer än att skicka vidare. Vid 62 håller
-påståendet ungefär hälften av gångerna, och då är den inte det. På 11 vinner
-synen nästan alltid, och där väger vinsten upp att en fälld syn kan kosta två
-liv.
+Därför går gränsen mellan 64 och 63. Vid 64 ligger tärningarna under påståendet
+i 65 fall av 100, och då är synen värd mer än att skicka vidare. Vid 63 ligger de
+under i 58 fall av 100, och där väger vinsten inte upp förlusten: ett liv som
+någon annan förlorar är värt hälften av ett eget, och 58 gånger en halv är mindre
+än 42 gånger en hel. På 11 vinner synen nästan alltid, och där väger vinsten upp
+att en fälld syn kan kosta två liv.
 
 **När han slår** skakar han bägaren på nytt. Oftast lyfter han på locket och
 tittar. Ibland avstår han, och då säger han ett högre påstående utan att veta
@@ -625,15 +626,15 @@ utan att läsa tabellerna ovan. Reglerna gäller exakt när oförutsägbarheten 
 noll; med 0,2 tar han ibland ett annat, nästan lika bra drag.
 
 1. **Öppnar du omgången: säg vad tärningarna visar.** Alltid. Ingen bluff.
-2. **Får du ett påstående på 21, 11, 22, 33, 44, 55, 66, 65, 64 eller 63,
-   syna.** Där ligger tärningarna under påståendet oftare än inte, och då är
-   synen värd priset. Undantaget är omgångens första påstående: där skickar du
-   vidare, för du ljuger inte själv när du inte måste.
-3. **Får du 62, 61, 54, 53, 52, 51, 43, 42 eller 41, skicka vidare.** Där
-   håller påståendet oftast, och en syn är bara en kostnad.
-4. **Får du 31 eller 32, slå.** En syn går nästan aldrig hem där: tärningarna
-   når 31 alltid och 32 i 95 fall av 100, så den som bär påståendet har oftast
-   rätt. Då är det bättre att ta över bägaren.
+2. **Får du ett påstående på 21, 11, 22, 33, 44, 55, 66, 65 eller 64,
+   syna.** Där ligger tärningarna under påståendet så ofta att vinsten väger upp
+   förlusten. Undantaget är omgångens första påstående: där skickar du vidare,
+   för du ljuger inte själv när du inte måste.
+3. **Får du 63, 62, 61, 54, 53, 52, 51 eller 43, skicka vidare.** Där håller
+   påståendet oftast, och en syn är bara en kostnad.
+4. **Får du 42, 41, 32 eller 31, slå.** En syn går nästan aldrig hem där:
+   tärningarna når 31 alltid och 32 i 95 fall av 100, så den som bär påståendet
+   har oftast rätt. Då är det bättre att ta över bägaren.
 5. **Bluffade du? Då var du tvingad.** Den som måste höja över ett påstående som
    tärningarna inte täcker har inget val. Höj då bara ett steg, aldrig mer.
 6. **Får du bägaren tillbaka och vet att du bluffade: syna.** Då betalar den som
