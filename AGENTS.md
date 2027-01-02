@@ -423,13 +423,14 @@ Gränsen går mellan storhet och enhet: storheten är **spelvärde**, enheten ä
   rubriken säger "(liv)", och enhetsfältet i `meier/taktik.py` är `"liv"`. Liv
   står också kvar där det handlar om liv: tre liv, livsförlust, "ett liv kvar",
   Meier kostar två liv, `lives`, `lives_lost`, `l_lose`/`l_win`,
-  `annans_liv_vikt`. Skalan är ankrad i liv: att förlora ett eget liv är −1, och
-  någon annans liv väger `annans_liv_vikt`.
+  `värde_annans_liv`. Skalan är ankrad i liv: att förlora ett eget liv är −1,
+  och någon annans liv väger `värde_annans_liv`.
 
 Bortlagda ord är `livsöverskott`, `livsvärde` och "värt i liv"; de står i andra
-sektionen av `docs/begrepp.md`. Nyckeln heter `svaj_i_spelvärde` (hette
-`svaj_i_liv` till 2026-11-26), och loggraden säger "i spelvärde" och "vägde 0,30
-lägre".
+sektionen av `docs/begrepp.md`. Slumptaket heter `SLUMPMARGINAL` i koden (0,3
+liv) och är ingen taktiknyckel sedan 2026-11-27: `svaj_i_spelvärde` är borta,
+för två tal som multipliceras lät taktiken släcka profilen. Loggraden säger
+fortfarande "i spelvärde" och "vägde 0,30 lägre".
 
 ## Fyra profilvärden
 
@@ -493,8 +494,8 @@ of exactly one of the two decisions. Keep them apart:
 
 - `decide_claim(shown)` — claimer *has* seen the dice. Claim `shown` if legal
   (an opening always is). Otherwise the raise is forced, and the tactic's
-  `bluffkliv` flag picks the path: `minsta` takes the smallest legal raise (the
-  cheapest lie, readable on the step), `tärning` draws from `OUTCOME_P` over the
+  `bluffsätt` flag picks the path: `minsta` takes the smallest legal raise (the
+  cheapest lie, readable on the step), `trolig` draws from `OUTCOME_P` over the
   legal claims — the same distribution an honest raise has, so the step carries
   no information. No share, no `oförutsägbarhet`: the flag is the whole choice.
   See `docs/agent-model.md`.
@@ -503,8 +504,9 @@ of exactly one of the two decisions. Keep them apart:
   over the steps, driven by `oförutsägbarhet`; that was the asymmetry, and it is
   gone. There is no "true level" to sit just above when the dice are unknown.
 
-`oförutsägbarhet` now only drives `jitter()` (the noise on the three values) and
-`avstår_titten()` (`avstå_titt_andel`), which both `decide_shake()` and
+`oförutsägbarhet` now only drives `jitter()` (the noise on the three values,
+capped by the constant `SLUMPMARGINAL` = 0,3 liv) and `avstår_titten()`
+(`andel_utan_titt`), which both `decide_shake()` and
 `decide_full_lap()` ask: the chance to decline the look is the same whether the
 player shakes on someone else's claim or gets the bägare back after a full lap.
 It does not touch the claim, and it
@@ -634,7 +636,7 @@ until 2026-11-26, when it moved to the profile: it is an ability, not a way of
 playing, so a tactic file that writes it is now rejected as an unknown key. A rule is
 `om: <villkor>` and `gör: <drag>`, read top to bottom, first match wins. The
 `beteende` block is the only one that holds something besides numbers: the
-`bluffkliv` flag.
+`bluffsätt` flag.
 
 The lap end is the case to remember. The formula does not know whether the
 player's own claim was true — that knowledge lives in the tactic file as three
@@ -760,10 +762,10 @@ Speltaktiken når också prompten, via `taktik_text()` i `DIN SPELTAKTIK`. Grän
 går mellan tal om bordet och trösklar i formeln:
 
 - `TILL_PROMPTEN` — `synrisk_justering`, `bluffrisk_öppning`,
-  `avstå_titt_andel`, `annans_liv_vikt`, plus taktikens egen `beskrivning`.
+  `andel_utan_titt`, `värde_annans_liv`, plus taktikens egen `beskrivning`.
   Meningarna är samma som taktikfliken visar (`MENINGAR`), så gränssnitt och
   prompt kan inte säga olika saker.
-- `BARA_MEKANIK` — `svaj_i_spelvärde`.
+- `BARA_MEKANIK` — `misstro_mot_små_höjningar`.
   Som text blir de regler modellen följer i stället för att spela; läggskepnaden
   står redan i `DIN SPELSTIL` med ord.
 - `taktikregler` når aldrig prompten. De är färdiga beslut.
@@ -1302,7 +1304,7 @@ Filip är en framsimulerad profil enligt användaren, alltså ett resultat och i
 en kontrollerad variant; dokumenten ska inte förklara honom som ett undantag.
 Två riktningar som är lätta att ta fel på:
 
-- **`annans_liv_vikt` är hur mycket en syn kan vinna, inte hur rädd spelaren
+- **`värde_annans_liv` är hur mycket en syn kan vinna, inte hur rädd spelaren
   är.** Låg vikt ger få synar.
 - **`försiktighet` är hur dyrt spelarens eget liv känns**, alltså vikten
   `0,5 + försiktighet` på förlustsidan i alla tre svaren. Den säger inget om hur

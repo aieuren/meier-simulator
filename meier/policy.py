@@ -134,6 +134,14 @@ def _call_odds(claim: int) -> CallOdds:
     return CallOdds(claim=claim, p_win=p_lo, l_win=l_win, l_lose=l_lose)
 
 
+#: Hur många liv slumpen som mest flyttar ett spelvärde, upp eller ner. Taket
+#: gäller en helt oförutsägbar spelare; resten är ``oförutsägbarhet`` gånger så
+#: mycket. Det står inte i någon fil, för det är samma för alla: det som skiljer
+#: spelarna åt är hur mycket av taket de använder. Två tal som multipliceras hade
+#: låtit taktiken släcka profilen, och en oförutsägbar spelare hade blivit mer
+#: förutsägbar än en förutsägbar.
+SLUMPMARGINAL = 0.3
+
 #: CallOdds för varje giltigt påstående. Beräknas en gång.
 CALL_ODDS: dict[int, CallOdds] = {value: _call_odds(value) for value in rules.RANKING}
 
@@ -165,7 +173,7 @@ class AgentParams:
     står, och då blir en del påståenden bluffar vad man än vill. Bluffen är ett
     nödvändigt ont i spelet, inte en egenskap hos profilen att skruva på.
     Storleken på höjningen är däremot ett val, men det valet ligger i taktiken
-    (``bluffkliv``), inte i profilen: se :meth:`BasePolicy.decide_claim`.
+    (``bluffsätt``), inte i profilen: se :meth:`BasePolicy.decide_claim`.
     """
 
     försiktighet: float = 0.5
@@ -256,8 +264,8 @@ class BasePolicy:
     tal: Tal = field(default_factory=Tal)
     #: Undantagen ur taktikfilen, prövade i ordning före formeln.
     taktikregler: tuple[Taktikregel, ...] = ()
-    #: Hur en tvingad bluffhöjning läggs: ``minsta`` eller ``tärning``.
-    bluffkliv: str = "minsta"
+    #: Hur en tvingad bluffhöjning läggs: ``minsta`` eller ``trolig``.
+    bluffsätt: str = "minsta"
 
     # -- Trons beroende av påståendenivån ----------------------------------
     def belief(
@@ -380,17 +388,13 @@ class BasePolicy:
 
         Agenten väljer inte slumpmässigt bland alternativen — det vore att kasta
         bort spelet. Den lägger i stället in ett litet inslag av slump i sina
-        värderingar, så att två
-        nästan lika bra drag ibland byts ut mot varandra. Med
+        värderingar, så att två nästan lika bra drag ibland byts ut mot varandra.
+        Taket är :data:`SLUMPMARGINAL` liv och nås vid oförutsägbarhet 1; med
         ``oförutsägbarhet = 0`` försvinner inslaget och agenten blir helt mekanisk.
         """
         if self.params.oförutsägbarhet <= 0.0:
             return 0.0
-        return (
-            self.rng.uniform(-1.0, 1.0)
-            * self.params.oförutsägbarhet
-            * self.tal.svaj_i_spelvärde
-        )
+        return self.rng.uniform(-1.0, 1.0) * self.params.oförutsägbarhet * SLUMPMARGINAL
 
     # -- Beslut 3: syna eller skicka ------------------------------------
     def decide_call(
@@ -420,7 +424,7 @@ class BasePolicy:
         """
         odds = CALL_ODDS[claim]
         q = self.belief(claim, opponent_q, kliv=kliv, tittade=tittade)
-        ev = odds.ev_call(q, self.tal.annans_liv_vikt, self.egen_liv_vikt())
+        ev = odds.ev_call(q, self.tal.värde_annans_liv, self.egen_liv_vikt())
         if ev > 0.0:
             return Decision("syna", reason=f"P(vinst)={q:.2f}; EV={ev:+.3f} liv > 0")
         return Decision("skicka", reason=f"P(vinst)={q:.2f}; EV={ev:+.3f} liv < 0")
@@ -457,7 +461,7 @@ class BasePolicy:
         andra, och alla tre värderas i samma mynt: spelarens egna liv, viktade
         med försiktigheten. ``oförutsägbarhet`` lägger ett litet inslag
         av slump i värdena, så nästan lika bra drag ibland byts ut. Varje svar
-        drar sitt eget tal, så slumpmarginalen kan avgöra också mellan syna och slå.
+        drar sitt eget tal, så slumpen kan avgöra också mellan syna och slå.
 
         ``svar_kvar`` och ``tittade`` är platsen: hur många som kan svara innan
         bägaren går tillbaka till den som satte påståendet, och om den spelaren
@@ -475,7 +479,7 @@ class BasePolicy:
                     regel.gör, reason=f"Taktikregel: {regel.text}", belief=q
                 )
 
-        call_ev = odds.ev_call(q, self.tal.annans_liv_vikt, self.egen_liv_vikt())
+        call_ev = odds.ev_call(q, self.tal.värde_annans_liv, self.egen_liv_vikt())
 
         hold_ev = self._hold_value(claim, q, svar_kvar=svar_kvar, tittade=tittade)
 
@@ -535,7 +539,7 @@ class BasePolicy:
         förlorar jag. Blir det inte synat händer ingenting i den här omgången.
 
         ``q`` är samma bild som synen döms med: hur ofta påståendet är falskt.
-        Synarens liv vägs med ``annans_liv_vikt``, mitt eget med
+        Synarens liv vägs med ``värde_annans_liv``, mitt eget med
         :meth:`egen_liv_vikt`, alltså det som försiktigheten sätter.
 
         Sannolikheterna kommer ur :meth:`_p_testad`. Bara nästa spelare kan
@@ -545,7 +549,7 @@ class BasePolicy:
         odds = CALL_ODDS[claim]
         p_falskt, p_sant = self._p_testad(claim, svar_kvar=svar_kvar, tittade=tittade)
         # Synarens förlust är någon annans liv, min egen förlust är mitt.
-        win = p_sant * (1.0 - q) * odds.l_lose * self.tal.annans_liv_vikt
+        win = p_sant * (1.0 - q) * odds.l_lose * self.tal.värde_annans_liv
         lose = p_falskt * q * odds.l_win * self.egen_liv_vikt()
         return win - lose
 
@@ -578,8 +582,8 @@ class BasePolicy:
         Detta är **fintaktikens** väg: spelaren har valt bort titten och vet därför
         inte vad tärningarna visar, så varje påstående är en gissning. Den minsta
         lagliga höjningen är den säkraste (minst chans att tärningarna visar lägre).
-        ``bluffkliv`` avgör hur påståendet läggs: ``minsta`` tar den säkra, och
-        ``tärning`` drar ur tärningarnas fördelning över de lagliga påståendena —
+        ``bluffsätt`` avgör hur påståendet läggs: ``minsta`` tar den säkra, och
+        ``trolig`` drar ur tärningarnas fördelning över de lagliga påståendena —
         samma väg som en bluff i :meth:`decide_claim`. Då går ett slag utan titt
         inte att skilja från ett med.
 
@@ -590,7 +594,7 @@ class BasePolicy:
         if not higher:
             return Decision("syna", reason="Inget högre påstående finns; enda svar är att syna.")
         # higher[0] är högst (Meier), higher[-1] är minsta höjning.
-        if self.bluffkliv == "tärning":
+        if self.bluffsätt == "trolig":
             new_claim = self._tärningslik(higher)
         else:
             new_claim = higher[-1]
@@ -599,11 +603,11 @@ class BasePolicy:
     def avstår_titten(self) -> bool:
         """Slumpar fram om spelaren avstår titten. Chansen gäller varje höjning.
 
-        Talet är ``oförutsägbarhet * avstå_titt_andel``, och det är samma i
+        Talet är ``oförutsägbarhet * andel_utan_titt``, och det är samma i
         båda lägena: när bägaren gått ett helt varv och när spelaren slår på
         någon annans påstående. Vid oförutsägbarhet 0 dras inget slumptal alls.
         """
-        chans = self.params.oförutsägbarhet * self.tal.avstå_titt_andel
+        chans = self.params.oförutsägbarhet * self.tal.andel_utan_titt
         return chans > 0.0 and self.rng.random() < chans
 
     def decide_shake(self, claim: int) -> Decision:
@@ -635,15 +639,15 @@ class BasePolicy:
         högre påstående redan ligger, säger den minsta lagliga höjningen.
 
         En bluff är tvingad: den som inte kan säga sanningen måste ändå höja. Hur
-        den läggs är ett val, och valet står i taktikfilen som ``bluffkliv``.
+        den läggs är ett val, och valet står i taktikfilen som ``bluffsätt``.
         ``minsta`` tar den minsta lagliga höjningen, den billigaste lögnen.
-        ``tärning`` drar ur tärningarnas egen fördelning över de lagliga
+        ``trolig`` drar ur tärningarnas egen fördelning över de lagliga
         påståendena, alltså samma fördelning som en ärlig höjning har, och då går
         bluffen inte att skilja från sanningen på klivets storlek.
 
         Den ärliga säger alltid vad tärningarna visar. Den behöver inte dölja
         något, för det är bluffen som ska se ut som den. Meier är inget undantag:
-        med ``tärning`` kan en bluff landa på Meier lika väl som på något annat
+        med ``trolig`` kan en bluff landa på Meier lika väl som på något annat
         tärningslikt påstående. Se ``docs/agent-model.md``.
 
         ``previous_claim`` är påståendet som ligger när spelaren måste höja. Utan det
@@ -662,13 +666,13 @@ class BasePolicy:
         # sanningen. Annars är det bara en bluff när tärningarna inte räcker till.
         if shown in legal:
             claim = safe
-        elif self.bluffkliv == "tärning":
+        elif self.bluffsätt == "trolig":
             claim = self._tärningslik(legal)
         else:
             claim = legal[-1]
         if claim == shown:
             reason = f"Visar {rules.name(shown)}; påstår {rules.name(shown)}."
-        elif self.bluffkliv == "tärning":
+        elif self.bluffsätt == "trolig":
             reason = (
                 f"Visar {rules.name(shown)}; säger {rules.name(claim)} "
                 "som en ärlig höjning skulle kunna göra."
@@ -749,7 +753,7 @@ class BasePolicy:
 
         Att syna kostar ingenting när påståendet är falskt. Efter ett helt varv är
         det den som skickade vidare sist som bär påståendet, så vinsten är någon
-        annans liv, viktat med ``annans_liv_vikt``, och förlusten är mitt eget,
+        annans liv, viktat med ``värde_annans_liv``, och förlusten är mitt eget,
         viktat med försiktigheten. Samma tröskel som i :meth:`decide_call`
         gäller: synen tas när värdet är positivt.
         """
@@ -777,7 +781,7 @@ class BasePolicy:
         else:
             kunskap = f"Jag lade påståendet utan att titta; P(falskt)={q:.2f}"
 
-        ev = odds.ev_call(q, self.tal.annans_liv_vikt, self.egen_liv_vikt())
+        ev = odds.ev_call(q, self.tal.värde_annans_liv, self.egen_liv_vikt())
         if ev > 0.0:
             return Decision(
                 "syna", reason=f"{kunskap}; synen ger EV={ev:+.3f} liv > 0", belief=q

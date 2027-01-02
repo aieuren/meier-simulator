@@ -32,14 +32,14 @@ def test_alla_taktiker_har_en_beskrivning_som_ar_en_mening():
 
 
 def test_de_fyra_nya_skiljer_sig_fran_bastaktiken():
-    # Minst fyra av nio tal ska vara egna, annars är det samma taktik.
+    # Minst tre av fem tal ska vara egna, annars är det samma taktik.
     bastaktik = _tal(ladda_taktik(TAKTIKER / "default.yaml"))
     for path in FILER:
         if path.stem == "default":
             continue
         egen = _tal(ladda_taktik(path))
         olika = [n for n in bastaktik if abs(egen[n] - bastaktik[n]) > 1e-9]
-        assert len(olika) >= 4, f"{path.stem} liknar bastaktiken för mycket: {olika}"
+        assert len(olika) >= 3, f"{path.stem} liknar bastaktiken för mycket: {olika}"
 
 
 def test_ingen_taktik_ar_en_kopia_av_en_annan():
@@ -52,7 +52,7 @@ def test_ingen_taktik_ar_en_kopia_av_en_annan():
     sedda: dict[tuple, str] = {}
     for path in FILER:
         taktik = ladda_taktik(path)
-        nyckel = (tuple(sorted(_tal(taktik).items())), taktik.bluffkliv)
+        nyckel = (tuple(sorted(_tal(taktik).items())), taktik.bluffsätt)
         assert nyckel not in sedda, f"{path.stem} är samma taktik som {sedda[nyckel]}"
         sedda[nyckel] = path.stem
 
@@ -93,15 +93,15 @@ def test_inga_ar_helge_med_en_enda_skillnad():
     """Paret Helge/Inga mäter flaggan och inget annat.
 
     Samma fyra tal, samma undantag, samma tal i taktiken. Det enda som skiljer är
-    ``bluffkliv``, så en serie med båda svarar på vad det är värt att dölja klivet.
+    ``bluffsätt``, så en serie med båda svarar på vad det är värt att dölja klivet.
     """
     helge, inga = ROSTER["helge"], ROSTER["inga"]
     assert helge.params == inga.params
     assert helge.taktik.namn != inga.taktik.namn
     assert _tal(helge.taktik) == _tal(inga.taktik)
     assert helge.taktik.taktikregler == inga.taktik.taktikregler
-    assert helge.taktik.bluffkliv == "minsta"
-    assert inga.taktik.bluffkliv == "tärning"
+    assert helge.taktik.bluffsätt == "minsta"
+    assert inga.taktik.bluffsätt == "trolig"
 
 
 def test_ingen_taktik_synar_sitt_eget_sanna_pastående():

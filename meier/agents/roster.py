@@ -103,7 +103,7 @@ class Profile:
             self.params,
             tal=self.taktik.tal,
             taktikregler=self.taktik.taktikregler,
-            bluffkliv=self.taktik.bluffkliv,
+            bluffsätt=self.taktik.bluffsätt,
         )
 
 

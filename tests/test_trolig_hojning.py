@@ -3,13 +3,13 @@
 Regeln: den som måste bluffa säger annars alltid minsta klivet, och den som
 säger sanningen hoppar till sina tärningar. Skillnaden är hela läckan.
 
-Taktikfilen väljer väg med ``bluffkliv``. ``minsta`` tar den billigaste lögnen,
-``tärning`` drar ur tärningarnas egen fördelning — alltså samma fördelning som
+Taktikfilen väljer väg med ``bluffsätt``. ``minsta`` tar den billigaste lögnen,
+``trolig`` drar ur tärningarnas egen fördelning — alltså samma fördelning som
 en ärlig höjning har — och då går de två inte att skilja på storleken, vid
 vilken oförutsägbarhet som helst. Profilen styr inte detta.
 
 Testerna låser fyra saker: att ``minsta`` ger den billigaste lögnen exakt, att
-påståendet alltid är lagligt, att ``tärning`` gör bluff och ärlig höjning
+påståendet alltid är lagligt, att ``trolig`` gör bluff och ärlig höjning
 identiska, och att slaget utan titt följer samma flagga.
 """
 
@@ -22,11 +22,11 @@ from meier.policy import OUTCOME_P, AgentParams, BasePolicy
 FÖRRA = 62
 
 
-def _policy(u: float = 0.0, frö: int = 0, bluffkliv: str = "minsta") -> BasePolicy:
+def _policy(u: float = 0.0, frö: int = 0, bluffsätt: str = "minsta") -> BasePolicy:
     return BasePolicy(
         params=AgentParams(oförutsägbarhet=u),
         rng=random.Random(frö),
-        bluffkliv=bluffkliv,
+        bluffsätt=bluffsätt,
     )
 
 
@@ -60,8 +60,8 @@ def test_utan_flagga_ar_höjningen_som_den_var():
 
 
 def test_paståendet_är_alltid_lagligt():
-    for bluffkliv in ("minsta", "tärning"):
-        policy = _policy(u=1.0, frö=7, bluffkliv=bluffkliv)
+    for bluffsätt in ("minsta", "trolig"):
+        policy = _policy(u=1.0, frö=7, bluffsätt=bluffsätt)
         for förra in (None, *rules.RANKING):
             lagliga = _lagliga(förra)
             if not lagliga:
@@ -70,7 +70,7 @@ def test_paståendet_är_alltid_lagligt():
                 for _ in range(20):
                     claim = policy.decide_claim(shown, previous_claim=förra).claim
                     assert claim in lagliga, (
-                        f"{bluffkliv}: {rules.name(claim)} är inte lagligt över "
+                        f"{bluffsätt}: {rules.name(claim)} är inte lagligt över "
                         f"{rules.name(förra) if förra else 'öppningen'}"
                     )
 
@@ -82,7 +82,7 @@ def test_oforutsagbarheten_rör_inte_paståendet():
     lögnen. Tidigare drog oförutsägbarheten hälften av bluffarna till ett
     tärningslikt tal, oavsett om någon kunde bedöma klivet.
     """
-    policy = _policy(u=1.0, frö=3, bluffkliv="minsta")
+    policy = _policy(u=1.0, frö=3, bluffsätt="minsta")
     minsta = rules.higher_options(FÖRRA)[-1]
     for _ in range(200):
         assert policy.decide_claim(41, previous_claim=FÖRRA).claim == minsta
@@ -90,13 +90,13 @@ def test_oforutsagbarheten_rör_inte_paståendet():
 
 
 def test_tärningslikt_kliv_går_inte_att_skilja_från_sanningen():
-    """Med ``tärning`` ska en bluff och en ärlig höjning ge samma fördelning.
+    """Med ``trolig`` ska en bluff och en ärlig höjning ge samma fördelning.
 
     Ingen andel, ingen oförutsägbarhet: fördelningen är tärningarnas egen, och
     därför identisk med den en ärlig höjning har. Meier ingår som alla andra
     kast, så just Meier är inget tecken heller.
     """
-    policy = _policy(u=0.0, frö=11, bluffkliv="tärning")
+    policy = _policy(u=0.0, frö=11, bluffsätt="trolig")
     lagliga = rules.higher_options(FÖRRA)
     ärliga = [v for v in rules.RANKING if v in lagliga]
     bluffar = [v for v in rules.RANKING if v not in lagliga]
@@ -113,7 +113,7 @@ def test_tärningslikt_kliv_går_inte_att_skilja_från_sanningen():
 
 def test_den_som_bluffar_kan_säga_högre_än_minsta_klivet():
     """En bluff ska kunna ligga högre än minsta klivet, som en ärlig höjning."""
-    policy = _policy(frö=5, bluffkliv="tärning")
+    policy = _policy(frö=5, bluffsätt="trolig")
     minsta = rules.higher_options(FÖRRA)[-1]
     n = 2000
     # 41 är under 62, alltså måste spelaren bluffa.
@@ -126,7 +126,7 @@ def test_den_som_bluffar_kan_säga_högre_än_minsta_klivet():
 def test_slaget_utan_titt_följer_samma_flagga():
     """Slaget utan titt ska lägga påståendet på samma sätt som en bluff.
 
-    Spelaren har inte tittat, så påståendet är en gissning. Med ``tärning`` ska
+    Spelaren har inte tittat, så påståendet är en gissning. Med ``trolig`` ska
     den gissningen se ut som en ärlig höjning, alltså som om hen hade tittat.
     """
     minsta = rules.higher_options(FÖRRA)[-1]
@@ -135,7 +135,7 @@ def test_slaget_utan_titt_följer_samma_flagga():
     for _ in range(50):
         assert försiktig.decide_raise(FÖRRA).claim == minsta
 
-    gissande = _policy(frö=5, bluffkliv="tärning")
+    gissande = _policy(frö=5, bluffsätt="trolig")
     slag = Counter(gissande.decide_raise(FÖRRA).claim for _ in range(6000))
     lagliga = rules.higher_options(FÖRRA)
     rng = random.Random(7)

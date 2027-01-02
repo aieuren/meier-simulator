@@ -29,17 +29,16 @@ för vad de **gör**. Av speltaktikens tal beskriver de flesta en tro:
 `synrisk_justering` (hur mycket jag flyttar antagandet om hur ofta nästa spelare
 synar),
 `bluffrisk_öppning` (hur ofta jag tror att en öppning är falsk) och
-`misstro_mot_små_höjningar` (hur misstänkt en liten höjning är). Bara två
-beskriver en handling:
-`avstå_titt_andel` och `bluffkliv`. Minnet var den tredje, men det hör nu till
-profilen.
+`misstro_mot_små_höjningar` (hur misstänkt en liten höjning är). De två som
+beskriver en handling är `andel_utan_titt` och flaggan `bluffsätt`. Minnet var
+den tredje, men det hör nu till profilen.
 
 Därför känns många punkter nedan inte som vikter. Det finns tre sorter:
 
 | Sort | Vad det är | Vad det kostar |
 |---|---|---|
 | **Tal** | En vikt eller tröskel som flyttar spelaren längs en axel den redan har | Litet. En rad i taktikfilen. |
-| **Flagga** | Ett val mellan två kända vägar, som `bluffkliv` | Litet. En flagga och en gren i formeln. |
+| **Flagga** | Ett val mellan två kända vägar, som `bluffsätt` | Litet. En flagga och en gren i formeln. |
 | **Skäl** | Ett drag vars värde ligger i vad det gör med nästa spelare eller med bilden av mig | Stort. Kräver att beslutet ser något utanför spelarens egen position. |
 
 Ett skäl går inte att sätta som ett tal. Talet skulle bara säga *hur mycket* av
@@ -78,7 +77,7 @@ spelaren ojämnare, inte klokare.
 
 8. **Har andra mål än att överleva.** Hämnd, att slå ut en viss kompis, eller en vild chans för att det är roligt.
    - Kräver: ett mål som inte är egna liv
-   - Läge i dag: inget. Allt värderas i egna liv, och `annans_liv_vikt` är symmetrisk. Underlaget finns: sammanställningen vet redan vem som synat vem.
+   - Läge i dag: inget. Allt värderas i egna liv, och `värde_annans_liv` är symmetrisk. Underlaget finns: sammanställningen vet redan vem som synat vem.
 
 9. **Bordets passivitet lärs inte in.** Att ett påstående gick ett helt varv utan syn är den starkaste signalen om hur passivt bordet är, och den når aldrig `_p_called`, som är en fast kurva.
    - Kräver: att sammanställningen räknar hur ofta bordet avstår
@@ -120,15 +119,15 @@ spelaren ojämnare, inte klokare.
    - Kräver: att serien kan slås på med ett spelrum, och att valet loggas
    - Läge i dag: inget. Ingen `spelrum` finns i koden.
 
-19. **Motståndarens liv väger olika på olika bord.** `annans_liv_vikt` är ett fast tal per speltaktik, men det rätta talet beror på bordet: min andel av bordets återstående liv är `mina liv / motståndarnas liv`, alltså 0,33 vid fyra spelare med fulla liv, 0,50 vid tre och 1,00 i duellen, där hans förlust och min vinst är samma sak. Standardens 0,5 är trespelarbordets tal.
+19. **Motståndarens liv väger olika på olika bord.** `värde_annans_liv` är ett fast tal per speltaktik, men det rätta talet beror på bordet: min andel av bordets återstående liv är `mina liv / motståndarnas liv`, alltså 0,33 vid fyra spelare med fulla liv, 0,50 vid tre och 1,00 i duellen, där hans förlust och min vinst är samma sak. Standardens 0,5 är trespelarbordets tal.
    - Kräver: att motorn skickar motståndarnas liv till policyn
    - Läge i dag: inget. Varje väntevärde i spelet ändras, så serier före och efter går inte att jämföra. Samma lucka syns i `l_lose`: formeln vet inte att ett liv kan vara det sista, så en syn som eliminerar kostar lika mycket som en som sårar.
 
 20. **Taktikregler för slumpspelare.** I dag dras bara talen: alla slumpspelare
     spelar de regler som taktikfilerna har, utan dubbletter (`gemensamma_regler()`
-    i `meier/slump.py`), och bara `bluffkliv` lottas. Reglerna är alltså en
+    i `meier/slump.py`), och bara `bluffsätt` lottas. Reglerna är alltså en
     gemensam nämnare i stället för en del av draget.
-   - Kräver: ett beslut om reglerna ska hållas fasta, lottas som `bluffkliv`,
+   - Kräver: ett beslut om reglerna ska hållas fasta, lottas som `bluffsätt`,
      eller dras ur filerna som en uppsättning
    - Läge i dag: fasta. Fyra unika regler, och `misstänksam`s regel om svag
      styrka gäller därför alla slumpspelare.
@@ -151,7 +150,7 @@ spelaren ojämnare, inte klokare.
      kan bara förlora. En LLM-spelare kan fortfarande göra det fritt.
 
 23. **Eget liv och hans liv går inte att skilja åt.** Synen, passet och slaget
-    värderas med två vikter: `annans_liv_vikt` för hans liv och `0,5 +
+    värderas med två vikter: `värde_annans_liv` för hans liv och `0,5 +
     försiktighet` för mitt. Bara förhållandet dem emellan avgör vad spelaren gör,
     för en gemensam faktor lyfts ut ur hela kalkylen. Två tal styr alltså en enda
     frihetsgrad, och det går inte att lära sig dem var för sig: ska profilen
@@ -161,3 +160,23 @@ spelaren ojämnare, inte klokare.
      betyder något och att gissningen ska sikta på kvoten
    - Läge i dag: två tal som bara betyder något tillsammans. `styrfiler.md`
      avsnitt 5 namnger vikten `eget_liv` men inte begränsningen.
+
+24. **Klivet vid 61 → 63 ger inte tabellens tal.** Förslaget till
+    `misstro_mot_små_höjningar` sade 60 och 65 procent; koden ger 63 och 67.
+    Skillnaden sitter i hur `andel` normaliseras över de möjliga kliven. Övriga
+    rader i kontrolltabellen träffar, så formeln är inte flyttad för att passa.
+   - Kräver: ett beslut om tabellen eller formeln ska rättas, och om `m = 0`
+     fortfarande ska vara exakt dagens spel efteråt
+   - Läge i dag: `tests/test_klivbedömning.py` låser 61 → 63 som ett intervall
+     (över oddsen, under ett kliv) i stället för som två tal, så glidningen syns
+     men inte fäller något.
+
+25. **Klivet säger inget när höjaren inte har tittat.** Bara höjningar med
+    `tittade` vägs in i tron, för utan titt är påståendet en gissning och
+    storleken säger inget om handen. En `misstänksam` spelare synar 62 över 61 när
+    höjaren har tittat, men skickar vidare när den inte har det.
+   - Kräver: ett beslut om det är rätt avvägning, eller om en höjning utan titt
+     ska väga något litet i stället för inget
+   - Läge i dag: byggt och testat så, eftersom en blind höjning inte går att läsa
+     ur handen. Men en spelare som aldrig tittar blir därmed oläsbar för den som
+     har misstron, vilket kan vara mer generöst än bordet förtjänar.

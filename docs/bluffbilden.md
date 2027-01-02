@@ -47,7 +47,7 @@ ibland ganska mycket, så länge påståendet inte blir så högt att det börja
 sig att syna.
 
 Följden är obekväm men viktig: **klivets storlek går inte att läsa** när spelaren
-har valt att dölja den. Taktiken `bluffkliv: tärning` gör precis det, och
+har valt att dölja den. Taktiken `bluffsätt: trolig` gör precis det, och
 `minsta` gör motsatsen och är läsbar.
 
 Hur mycket den som svarar misstänker ett litet kliv är i sin tur ett tal,

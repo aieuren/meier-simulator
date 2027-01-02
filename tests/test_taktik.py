@@ -100,7 +100,7 @@ def test_filen_ger_samma_beslut_som_samma_tal_i_koden():
 def test_ett_annat_tal_ger_ett_annat_spel(tmp_path):
     """Högre Värdet av annans liv ska syna oftare. Det är poängen med att talen bor i filen."""
     text = re.sub(
-        r"(annans_liv_vikt:\s+)\S+",
+        r"(värde_annans_liv:\s+)\S+",
         r"\g<1>1.0",
         (TAKTIKER / "default.yaml").read_text(encoding="utf-8"),
     )
@@ -116,7 +116,7 @@ def test_ett_annat_tal_ger_ett_annat_spel(tmp_path):
             if pol.decide_response(claim).action == "syna"
         )
 
-    assert generös.tal.annans_liv_vikt == 1.0
+    assert generös.tal.värde_annans_liv == 1.0
     assert antal_syner(generös.tal) > antal_syner(bastaktik.tal)
 
 
@@ -152,32 +152,32 @@ def test_borttagen_nyckel_namnges_i_felet(tmp_path):
 
 def test_dubblettnyckel_faller(tmp_path):
     """PyYAML tar annars tyst den sista, och en rad försvinner."""
-    text = "namn: default\nbeteende:\n  annans_liv_vikt: 0.3\n  annans_liv_vikt: 0.6\n"
+    text = "namn: default\nbeteende:\n  värde_annans_liv: 0.3\n  värde_annans_liv: 0.6\n"
     with pytest.raises(TaktikFel, match="dubblettnyckel"):
         _taktik(tmp_path, text)
 
 
-def test_bluffkliv_lases_ur_filen(tmp_path):
+def test_bluffsätt_lases_ur_filen(tmp_path):
     """Flaggan väljer väg för en tvingad bluff, och standarden är minsta klivet."""
-    assert _taktik(tmp_path, "namn: default\n").bluffkliv == "minsta"
-    text = "namn: default\nbeteende:\n  bluffkliv: tärning\n"
-    assert _taktik(tmp_path, text).bluffkliv == "tärning"
+    assert _taktik(tmp_path, "namn: default\n").bluffsätt == "minsta"
+    text = "namn: default\nbeteende:\n  bluffsätt: trolig\n"
+    assert _taktik(tmp_path, text).bluffsätt == "trolig"
 
 
-def test_okant_bluffkliv_faller(tmp_path):
-    text = "namn: default\nbeteende:\n  bluffkliv: slump\n"
-    with pytest.raises(TaktikFel, match="bluffkliv"):
+def test_okant_bluffsätt_faller(tmp_path):
+    text = "namn: default\nbeteende:\n  bluffsätt: slump\n"
+    with pytest.raises(TaktikFel, match="bluffsätt"):
         _taktik(tmp_path, text)
 
 
 def test_flaggan_ger_samma_spel_som_talet_gav(tmp_path):
     """En fil med flaggan ger exakt de beslut koden ger med samma flagga."""
-    taktik = _taktik(tmp_path, "namn: default\nbeteende:\n  bluffkliv: tärning\n")
+    taktik = _taktik(tmp_path, "namn: default\nbeteende:\n  bluffsätt: trolig\n")
     ur_filen = policy.BasePolicy(
-        AXELS_PARAMS, tal=taktik.tal, bluffkliv=taktik.bluffkliv, rng=random.Random(4)
+        AXELS_PARAMS, tal=taktik.tal, bluffsätt=taktik.bluffsätt, rng=random.Random(4)
     )
     direkt = policy.BasePolicy(
-        AXELS_PARAMS, tal=taktik.tal, bluffkliv="tärning", rng=random.Random(4)
+        AXELS_PARAMS, tal=taktik.tal, bluffsätt="trolig", rng=random.Random(4)
     )
     for previous in (None, *rules.RANKING):
         for shown in rules.RANKING:
@@ -484,12 +484,13 @@ def test_varje_tal_har_en_mening():
     rader = tal_rader(Tal())
     assert [r["nyckel"] for r in rader] == list(ORDNING)
     rad = {r["nyckel"]: r for r in rader}
-    svaj = f"{Tal().svaj_i_spelvärde:.2f}".replace(".", ",")
-    assert rad["svaj_i_spelvärde"]["visas"] == f"{svaj} liv"
-    assert f"{svaj} liv" in rad["svaj_i_spelvärde"]["mening"]
     assert rad["synrisk_justering"]["namn"] == "Justerad risk att bli synad"
     assert rad["synrisk_justering"]["visas"] == "0 %"
-    assert rad["annans_liv_vikt"]["visas"] == "50 %"
+    assert rad["värde_annans_liv"]["namn"] == "Värdet av annans liv"
+    assert rad["värde_annans_liv"]["visas"] == "50 %"
+    assert rad["andel_utan_titt"]["namn"] == "Andel slag utan titt"
+    assert rad["andel_utan_titt"]["visas"] == "50 %"
+    assert "Oförutsägbarheten avgör" in rad["andel_utan_titt"]["mening"]
 
 
 def test_minne_lases_ur_profilen(tmp_path):

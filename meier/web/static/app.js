@@ -241,8 +241,8 @@ function renderTaktik(data) {
       `${data.spelare} spelar ${taktikNamn(data)}, som står i ${data.fil}. ` +
       `Ändrar du ett tal spelar taktiken annorlunda vid nästa serie.`;
   }
-  const kliv = $("taktikBluffkliv");
-  if (kliv) kliv.textContent = `Bluffhöjning (${data.bluffkliv}): ${data.bluffkliv_text}`;
+  const kliv = $("taktikBluffsatt");
+  if (kliv) kliv.textContent = `Bluffhöjning (${data.bluffsätt}): ${data.bluffsätt_text}`;
   const regler = $("taktikRegler");
   if (regler) {
     const taktikregler = data.taktikregler || [];

@@ -2,12 +2,12 @@
 
 En slumpspelare är en plats vid bordet där varken profilen eller speltaktiken är
 bestämd i förväg. Vid spel dras profilens tre tal jämnt mellan 0 och 1, och
-taktikens sex tal inom de rimliga intervallen i ``docs/styrfiler.md`` avsnitt 4.
+taktikens fem tal inom de rimliga intervallen i ``docs/styrfiler.md`` avsnitt 4.
 Fyra slumpspelare ger alltså fyra oberoende spelare, inte fyra varianter av
 samma.
 
 **Taktikreglerna dras inte.** De är beslut, inte vikter: alla slumpspelare spelar
-de regler som taktikfilerna har i dag, och bara bluffklivet lottas mellan de två
+de regler som taktikfilerna har i dag, och bara bluffsättet lottas mellan de två
 värdena. Hur reglerna ska hanteras för slumpspelare är en öppen fråga, se
 ``docs/att-gora.md``.
 
@@ -29,20 +29,19 @@ from functools import lru_cache
 
 from .agents.roster import ROSTER, Profile
 from .policy import AgentParams
-from .taktik import BLUFFKLIV, TAKTIKER, Taktik, Taktikregel, Tal, ladda_taktik
+from .taktik import BLUFFSÄTT, TAKTIKER, Taktik, Taktikregel, Tal, ladda_taktik
 
 #: De tre talen som dras. Samma namn som i :class:`~meier.policy.AgentParams`.
 TAL = ("försiktighet", "oförutsägbarhet", "motståndarkoll")
 
-#: Taktikens sex tal och de rimliga intervallen, ur ``docs/styrfiler.md``
+#: Taktikens fem tal och de rimliga intervallen, ur ``docs/styrfiler.md``
 #: avsnitt 4. Dokumentet är källan: ändras taken där ska de ändras här.
 RIMLIGT: dict[str, tuple[float, float]] = {
     "synrisk_justering": (-0.80, 1.0),
     "bluffrisk_öppning": (0.0, 0.50),
     "misstro_mot_små_höjningar": (0.0, 1.0),
-    "avstå_titt_andel": (0.0, 1.0),
-    "annans_liv_vikt": (0.20, 1.0),
-    "svaj_i_spelvärde": (0.0, 1.0),
+    "andel_utan_titt": (0.0, 1.0),
+    "värde_annans_liv": (0.20, 1.0),
 }
 
 #: Namnet en dragen taktik bär i protokollet. Ingen fil heter så.
@@ -86,7 +85,7 @@ def är_slump(keys) -> bool:
 
 
 def drag_taktik(*, rng: random.Random | None = None) -> Taktik:
-    """En taktik med dragna tal, filernas regler och lottat bluffkliv.
+    """En taktik med dragna tal, filernas regler och lottat bluffsätt.
 
     Talen dras var för sig inom sina intervall. ``synrisk_justering`` dras
     mellan −0,8 och 1: slumpspelaren är aldrig så misstänksam att ingen synar
@@ -99,7 +98,7 @@ def drag_taktik(*, rng: random.Random | None = None) -> Taktik:
         beskrivning=DRAGEN_BESKRIVNING,
         tal=Tal(**tal),
         taktikregler=gemensamma_regler(),
-        bluffkliv=rng.choice(BLUFFKLIV),
+        bluffsätt=rng.choice(BLUFFSÄTT),
     )
 
 

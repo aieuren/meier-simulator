@@ -137,7 +137,8 @@
           <tr>
             <td>Oförutsägbarhet</td>
             <td>Hur mycket spelaren varierar sitt spel för att vara svår att
-              genomskåda.</td>
+              genomskåda. Slumpen flyttar ett spelvärde med högst 0,3 liv, och
+              oförutsägbarheten avgör hur mycket av det som används.</td>
           </tr>
           <tr>
             <td>Motståndarkoll</td>
@@ -202,8 +203,8 @@
         Profilen håller spelarens fyra parametrar och beskrivs i fliken
         Profilen. Här är speltaktiken, som ligger i profilen. Axel spelar
         bastaktiken; de övriga har var sin egen, utom Görel som spelar Filips.
-        Slumpen 1–4 har ingen egen: deras tio tal dras inom rimliga intervall,
-        och bluffklivet lottas mellan de två. Reglerna är desamma som i filerna.
+        Slumpen 1–4 har ingen egen: deras tal dras inom rimliga intervall, och
+        bluffsättet lottas mellan de två. Reglerna är desamma som i filerna.
       </p>
       <table class="stat-table text-tabell">
         <thead>
@@ -242,7 +243,7 @@
           <tr>
             <td>Beräknande</td>
             <td>Filip och Görel</td>
-            <td>Tålmodig som tålmodig, men motståndarens liv väger mer och slumpmarginalen är liten.</td>
+            <td>Tålmodig som tålmodig, men motståndarens liv väger mer.</td>
           </tr>
           <tr>
             <td>Dragen</td>
@@ -281,7 +282,8 @@
         Spelvärdena står på samma skala, så de går att jämföra direkt: spelaren
         väljer det svar som har det högsta. Alla tre kan vara negativa, och då
         väljs det minst dåliga — att göra ingenting finns inte som svar. Innan
-        jämförelsen får alla tre en liten slumpmarginal.
+        jämförelsen flyttar slumpen varje svar med högst 0,3 liv, och det är
+        oförutsägbarheten som avgör hur mycket av taket som används.
       </p>
       <p>
         Ett liv väger inte lika tungt för alla. Det egna livet väger 0,5 plus
@@ -315,7 +317,7 @@
         </thead>
         <tbody id="taktikRader"></tbody>
       </table>
-      <p class="hint" id="taktikBluffkliv"></p>
+      <p class="hint" id="taktikBluffsatt"></p>
       <p class="hint" id="taktikRegler"></p>
       <div class="taktik-kloss">
         <h3 id="taktikRubrik">Bastaktiken</h3>
