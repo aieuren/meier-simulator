@@ -84,7 +84,7 @@ class StrategicAgent(Agent):
         self.profile_key = profile_key
         self.tracker = tracker
         self.policy = policy or BasePolicy(
-            params, bluffkliv=taktik.bluffkliv if taktik else "minsta"
+            params, bluffsätt=taktik.bluffsätt if taktik else "minsta"
         )
         self.reader = reader or make_reader(
             weight=params.motståndarkoll,

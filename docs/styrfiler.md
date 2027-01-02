@@ -55,11 +55,10 @@ antaganden:
   misstro_mot_små_höjningar:     0.0
 
 beteende:
-  # Hur jag väger och hur mycket jag vinglar. Rattarna i formeln.
-  avstå_titt_andel:              0.5
-  annans_liv_vikt:               0.5
-  svaj_i_spelvärde:              0.15
-  bluffkliv:                     minsta
+  # Hur jag väger andras liv och hur ofta jag avstår titten.
+  andel_utan_titt:               0.5
+  värde_annans_liv:              0.5
+  bluffsätt:                     minsta
 
 taktikregler:
   # Bägaren tillbaka efter ett helt varv: jag vet om påståendet var sant.
@@ -70,13 +69,13 @@ taktikregler:
 ```
 
 Alla talen har standardvärden, desamma som i `taktiker/default.yaml`, så en
-fil som utelämnar ett tal spelar som bastaktiken. Flaggan `bluffkliv` har också
+fil som utelämnar ett tal spelar som bastaktiken. Flaggan `bluffsätt` har också
 ett standardvärde, och det är `minsta`. Förmågan `minne` står inte här: den hör
 till profilen, avsnitt 7, för den följer med personen och inte med sättet att
 spela.
 
 Vad de tre listorna betyder står i [spelaren.md](spelaren.md). `beteende:` är
-den enda listan som rymmer något annat än tal, och det är flaggan `bluffkliv`.
+den enda listan som rymmer något annat än tal, och det är flaggan `bluffsätt`.
 
 ## 4. Talen
 
@@ -91,13 +90,12 @@ innehålla.
 | `synrisk_justering` | antagande | andel | −0,54 | −1 till 1 | −0,8–1,0 |
 | `bluffrisk_öppning` | antagande | andel | 0,0 | 0–1 | 0–0,5 |
 | `misstro_mot_små_höjningar` | antagande | andel | 0,0 | 0–1 | 0–1 |
-| `avstå_titt_andel` | beteende | andel | 0,5 | 0–1 | 0–1 |
-| `annans_liv_vikt` | beteende | andel | 0,5 | över 0, högst 1 | 0,2–1,0 |
-| `svaj_i_spelvärde` | beteende | liv | 0,15 | minst 0 | 0–1 |
+| `andel_utan_titt` | beteende | andel | 0,5 | 0–1 | 0–1 |
+| `värde_annans_liv` | beteende | andel | 0,5 | över 0, högst 1 | 0,2–1,0 |
 
 **Koden** är den spärr som finns i dag. **Rimligt** är en ledtråd för den som
 skriver en taktik, inte en spärr: taken följer av hur stora väntevärdena är och
-flyttar upp när `annans_liv_vikt` höjs. Koden avvisar bara det som är meningslöst
+flyttar upp när `värde_annans_liv` höjs. Koden avvisar bara det som är meningslöst
 i sig: negativa tal, andelar över 1, omkastade riskvärden och en motståndares liv
 som väger noll.
 
@@ -118,39 +116,41 @@ p_nästa  = f * (1 + justering)                     # justering under 0: linjär
 p_*      = (p_nästa, p_nästa)                      # falskt respektive sant, samma tal
          = (p_nästa + koll * (1 - p_nästa),        # när nästa spelare satte påståendet
             p_nästa * (1 - koll))                  # och hen har tittat
-svaj     = likformig(-1, 1) * oförutsägbarhet * svaj_i_spelvärde   # en dragning per svar
+slump    = likformig(-1, 1) * oförutsägbarhet * 0.3   # en dragning per svar, taket står i koden
 ```
 
 De tre svaren värderas som spelarens eget spelvärde:
 
 ```
-syna    = q * annans_liv_vikt * l_win - (1 - q) * eget_liv * l_lose + slumpmarginal
-skicka  = p_sant * (1 - q) * l_lose * annans_liv_vikt
+syna    = q * värde_annans_liv * l_win - (1 - q) * eget_liv * l_lose + slump
+skicka  = p_sant * (1 - q) * l_lose * värde_annans_liv
         - p_falskt * q * l_win * eget_liv
-        + slumpmarginal
-slå     = hållvärdet för den höjning som slå-valet avser       + slumpmarginal
+        + slump
+slå     = hållvärdet för den höjning som slå-valet avser       + slump
 ```
 
 Två saker som är lätta att få fel, och som därför står uttryckligen:
 
-1. **Slumpmarginalen är en egen dragning per svar, och läggs alltid till.** Varje svar
+1. **Slumpen är en egen dragning per svar, och läggs alltid till.** Varje svar
    drar sitt eget tal ur samma fördelning. Ett gemensamt tal kan bara flytta
    hela fältet uppåt eller nedåt, aldrig avgöra mellan två svar; med ett tal var
-   kan marginalen lyfta ett nästan lika bra svar förbi det bästa, vilket det än är.
-2. **Höjningen som `slå` värderas mot följer `bluffkliv`.** Med `minsta` värderas
-   slå alltid mot den minsta lagliga höjningen, med `tärning` mot ett tärningslikt
+   kan slumpen lyfta ett nästan lika bra svar förbi det bästa, vilket det än är.
+   Taket, 0,3 liv, står i koden och inte i någon fil: det är samma för alla, och
+   det är bara oförutsägbarheten som avgör hur mycket av taket som används.
+2. **Höjningen som `slå` värderas mot följer `bluffsätt`.** Med `minsta` värderas
+   slå alltid mot den minsta lagliga höjningen, med `trolig` mot ett tärningslikt
    påstående. Det påverkar både värdet av att slå och påståendet spelaren sedan
    säger, för det är samma väg som :meth:`decide_raise` tar.
 
-### Flaggan `bluffkliv`
+### Flaggan `bluffsätt`
 
 En tvingad bluffhöjning måste läggas någonstans. Flaggan väljer väg, och den är
 inte ett tal: den säger *vilken* fördelning påståendet dras ur, inte hur mycket.
 Den står därför i `beteende:` men har ingen rad i tabellerna. Värdena är
-`minsta` och `tärning`, och standarden är `minsta`.
+`minsta` och `trolig`, och standarden är `minsta`.
 
 `misstro_mot_små_höjningar` är den svarandes tro, inte höjarens regel. En spelare
-som vet att motståndaren använder `tärning` har inget kliv att bedöma och ska
+som vet att motståndaren använder `trolig` har inget kliv att bedöma och ska
 sätta misstron lågt; annars mäter spelaren en skillnad som flaggan har tagit bort
 (se [bluffbilden.md](bluffbilden.md)).
 
@@ -161,7 +161,7 @@ gäller.
 
 `eget_liv` är det enda i formeln som kommer ur profilen i stället för taktiken.
 Det väger spelarens egen förlust, i alla tre svaren, och det är försiktigheten som
-sätter det. Att det bara går att skilja från `annans_liv_vikt` som ett förhållande
+sätter det. Att det bara går att skilja från `värde_annans_liv` som ett förhållande
 står i [att-gora.md](att-gora.md).
 
 ## 6. Taktikregler

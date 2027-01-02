@@ -151,7 +151,7 @@ använder förväntade liv, vilket är monotont relaterat till överlevnad.
 
 Samma skala ligger bakom spelvärdet: när en spelare väger tre svar mot varandra
 är det förväntade överskottet i den skalan som kallas spelvärde. Att förlora ett
-eget liv är −1, och någon annans liv väger `annans_liv_vikt`.
+eget liv är −1, och någon annans liv väger `värde_annans_liv`.
 
 ---
 
@@ -287,7 +287,7 @@ Att avstå från att titta är ett eget val och hör till fintaktiken. Spelaren 
 då inte vad tärningarna visar, men påståendet går inte att genomskåda, och en syn
 går ändå hem om tärningarna visar påståendet eller högre. I den här maskinen är
 det `oförutsägbarhet` som får en profil att ibland välja bort titten, och
-chansen är `avstå_titt_andel * oförutsägbarhet` — samma tal som vid ett fullt
+chansen är `andel_utan_titt * oförutsägbarhet` — samma tak som vid ett fullt
 varv, se beslut 4. Att avstå är alltså inte förbehållet den som får bägaren
 tillbaka.
 
@@ -327,12 +327,12 @@ bluff och ett stort hopp ett tecken på sanning, och bordet kan bedöma handen p
 storleken.
 
 En bluff är tvingad: den som inte kan säga sanningen måste ändå höja. Hur den
-läggs är ett val, och valet står i taktikfilen som `bluffkliv`:
+läggs är ett val, och valet står i taktikfilen som `bluffsätt`:
 
 - **`minsta`** — bluffen är den minsta lagliga höjningen. Den billigaste lögnen,
   för ett lägre falskt påstående synas mer sällan. Priset är att klivet avslöjar
   den.
-- **`tärning`** — bluffen dras ur `OUTCOME_P`, villkorad på de lagliga
+- **`trolig`** — bluffen dras ur `OUTCOME_P`, villkorad på de lagliga
   påståendena. Det är precis den fördelning en ärlig höjning har, så de två går
   inte att skilja på storleken, vid vilken oförutsägbarhet som helst. Priset är
   att ett högre falskt påstående synas oftare, så bluffen kostar fler liv.
@@ -1070,10 +1070,10 @@ aldrig under en match eller en pågående serie. Skälet är mätningen — en s
 svara på hur spelaren spelar, inte på när den ändrades.
 
 Undantaget är **slumpspelarna** (Slumpen 1–4, `meier/slump.py`). Deras profil är
-inte konfigurerad: de tre talen dras jämnt mellan 0 och 1, och taktikens elva
+inte konfigurerad: de tre talen dras jämnt mellan 0 och 1, och taktikens fem
 tal dras inom de rimliga intervallen i `styrfiler.md` avsnitt 4, allt med två
 decimaler. Taktikreglerna dras inte — de är taktikfilernas — och bara
-`bluffkliv` lottas. I protokollet står deras `players[].profil` därför som
+`bluffsätt` lottas. I protokollet står deras `players[].profil` därför som
 `dragen`, och taktikens namn som `dragen`. En enskild match drar nytt varje
 gång; en serie drar **en gång** innan första matchen och behåller värdena hela
 serien. Det är samma regel som ovan, läst baklänges: inom en serie är profilen
@@ -1095,11 +1095,12 @@ Speltaktiken är tre saker:
 
 - **Formeln** — hur draget räknas fram. Den bor i koden. Dagens `BasePolicy` är
   bastaktiken `default`: den väger syna, skicka och slå mot varandra.
-- **Talen** — sex tal som styr formeln, i `taktiker/<namn>.yaml`. Fyra är
-  andelar, ett mäts i liv och ett är en justering mellan −1 och 1. Ändra ett tal
-  och spelet ändras, utan kodändring. Ett uttrycksspråk i filen sköts upp: det finns
+- **Talen** — fem tal som styr formeln, i `taktiker/<namn>.yaml`. Fyra är
+  andelar och ett är en justering mellan −1 och 1. Ändra ett tal och spelet
+  ändras, utan kodändring. Hur mycket slumpen flyttar ett spelvärde är inte ett
+  av talen: taket är 0,3 liv för alla, och det står i koden. Ett uttrycksspråk i filen sköts upp: det finns
   bara en formel, och en parser för en formel kostar mer än den ger.
-- **Flaggan** — `bluffkliv` väljer hur en tvingad bluffhöjning läggs, som
+- **Flaggan** — `bluffsätt` väljer hur en tvingad bluffhöjning läggs, som
   minsta klivet eller dragen ur tärningarnas egen fördelning. Den är inte ett
   tal, för den väljer väg och mängden följer av valet.
 - **Undantagen** — en platt lista i samma fil, för det formeln inte kan uttrycka
@@ -1115,7 +1116,7 @@ av samma sak:
 | `misstänksam` | Cecilia | Utgår från att en höjning är en bluff och synar tidigt |
 | `oberäknelig` | David och Johan | Svår att läsa: påstår ibland utan att titta och värderar ojämnt |
 | `kallhamrad` | Elsa | Räknar utan känslor; motståndarens liv väger som ett eget |
-| `beräknande` | Filip, Görel och Helge | Tålmodig som tålmodig, men motståndarens liv väger mer och slumpmarginalen är litet: få syner, och de ska fällas på underlaget |
+| `beräknande` | Filip, Görel och Helge | Tålmodig som tålmodig, men motståndarens liv väger mer: få syner, och de ska fällas på underlaget |
 | `listig` | Inga | Beräknande som `beräknande`, men en tvingad bluff läggs där en ärlig höjning skulle ligga: klivet avslöjar inte handen |
 
 Taktikerna är parade med spelarna i rollordning, inte efter parametrar. Skälet är

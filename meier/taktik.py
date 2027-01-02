@@ -35,13 +35,13 @@ HANDLINGAR = ("syna", "skicka", "slå")
 #: ``minsta`` tar den minsta lagliga höjningen, den billigaste lögnen.
 #: ``tärning`` drar ur tärningarnas egen fördelning över de lagliga påståendena,
 #: alltså samma fördelning som en ärlig höjning har.
-BLUFFKLIV = ("minsta", "tärning")
+BLUFFSÄTT = ("minsta", "trolig")
 
 #: Vad flaggan betyder, som en mening till gränssnittet.
-BLUFFKLIV_MENINGAR = {
+BLUFFSÄTT_MENINGAR = {
     "minsta": "En tvingad bluffhöjning är den minsta lagliga höjningen, alltså "
     "den billigaste lögnen. Klivet avslöjar den.",
-    "tärning": "En tvingad bluffhöjning dras ur tärningarnas egen fördelning, "
+    "trolig": "En tvingad bluffhöjning dras ur tärningarnas egen fördelning, "
     "alltså samma fördelning som en ärlig höjning har. Klivet avslöjar den inte.",
 }
 
@@ -101,34 +101,30 @@ ANTAGANDEN = (
     "misstro_mot_små_höjningar",
 )
 
-#: Talen som säger hur spelaren väger och vinglar, alltså rattarna i formeln.
-#: De ligger under ``beteende:`` i filen, tillsammans med flaggan ``bluffkliv``.
+#: Talen som säger hur spelaren väger andras liv och avstår titten, alltså
+#: rattarna i formeln.
+#: De ligger under ``beteende:`` i filen, tillsammans med flaggan ``bluffsätt``.
 BETEENDE = (
-    "avstå_titt_andel",
-    "annans_liv_vikt",
-    "svaj_i_spelvärde",
+    "andel_utan_titt",
+    "värde_annans_liv",
 )
 
 
 @dataclass(frozen=True)
 class Tal:
-    """De sex tal som styr :class:`~meier.policy.BasePolicy`.
+    """De fem tal som styr :class:`~meier.policy.BasePolicy`.
 
-    Fem är andelar mellan 0 och 1. Ett är ett spelvärde, mätt i liv: ett förväntat
-    överskott, där bara skillnaden mellan två drag betyder något — nollpunkten
-    är godtycklig. Ett är en justering mellan −1 och 1, det enda talet som får
-    vara negativt.
-    Standardvärdet är dagens spel, så en fil som utelämnar ett tal beter sig som
-    förut.
+    Fyra är andelar mellan 0 och 1. Ett är en justering mellan −1 och 1, det enda
+    talet som får vara negativt. Standardvärdet är dagens spel, så en fil som
+    utelämnar ett tal beter sig som förut.
 
     ``misstro_mot_små_höjningar`` 0 betyder att höjningens storlek inte används,
     och då är tron exakt tärningarnas odds.
     """
 
     synrisk_justering: float = 0.0
-    svaj_i_spelvärde: float = 0.15
-    avstå_titt_andel: float = 0.5
-    annans_liv_vikt: float = 0.5
+    andel_utan_titt: float = 0.5
+    värde_annans_liv: float = 0.5
     bluffrisk_öppning: float = 0.0
     misstro_mot_små_höjningar: float = 0.0
 
@@ -145,15 +141,15 @@ class Tal:
                 "att ingen synar, 0 som tärningarna och 1 att fler synar"
             )
         for namn in (
-            "avstå_titt_andel",
+            "andel_utan_titt",
             "bluffrisk_öppning",
             "misstro_mot_små_höjningar",
         ):
             if getattr(self, namn) > 1.0:
                 raise TaktikFel(f"talet {namn!r} ska ligga mellan 0 och 1")
-        if not 0.0 < self.annans_liv_vikt <= 1.0:
+        if not 0.0 < self.värde_annans_liv <= 1.0:
             raise TaktikFel(
-                "talet 'annans_liv_vikt' ska vara större än 0 och högst 1: "
+                "talet 'värde_annans_liv' ska vara större än 0 och högst 1: "
                 "en motståndares liv får väga mindre än ett eget, men inte noll"
             )
 
@@ -204,8 +200,8 @@ class Taktik:
     beskrivning: str = ""
     tal: Tal = field(default_factory=Tal)
     taktikregler: tuple[Taktikregel, ...] = ()
-    #: Hur en tvingad bluffhöjning läggs, en av :data:`BLUFFKLIV`.
-    bluffkliv: str = "minsta"
+    #: Hur en tvingad bluffhöjning läggs, en av :data:`BLUFFSÄTT`.
+    bluffsätt: str = "minsta"
     spelregler: str = SPELREGLER
     path: Path | None = None
 
@@ -390,13 +386,13 @@ def _ladda_taktikregler(data: Any, path: Path) -> list[Taktikregel]:
     return ut
 
 
-def _ladda_bluffkliv(data: Any, path: Path) -> str:
+def _ladda_bluffsätt(data: Any, path: Path) -> str:
     if data is None:
         return "minsta"
     namn = str(data).strip().lower()
-    if namn not in BLUFFKLIV:
+    if namn not in BLUFFSÄTT:
         raise TaktikFel(
-            f"{path}: bluffkliv {data!r} är okänt. Kända är: {', '.join(BLUFFKLIV)}"
+            f"{path}: bluffsätt {data!r} är okänt. Kända är: {', '.join(BLUFFSÄTT)}"
         )
     return namn
 
@@ -426,15 +422,15 @@ def ladda_taktik(path: str | Path) -> Taktik:
         )
     antaganden = _ladda_block("antaganden", data.get("antaganden"), set(ANTAGANDEN), path)
     beteende = _ladda_block(
-        "beteende", data.get("beteende"), set(BETEENDE) | {"bluffkliv"}, path
+        "beteende", data.get("beteende"), set(BETEENDE) | {"bluffsätt"}, path
     )
-    bluffkliv = _ladda_bluffkliv(beteende.pop("bluffkliv", None), path)
+    bluffsätt = _ladda_bluffsätt(beteende.pop("bluffsätt", None), path)
     return Taktik(
         namn=str(data.get("namn") or path.stem),
         beskrivning=str(data.get("beskrivning") or "").strip(),
         tal=_ladda_tal({**antaganden, **beteende}, path),
         taktikregler=tuple(_ladda_taktikregler(data.get("taktikregler"), path)),
-        bluffkliv=bluffkliv,
+        bluffsätt=bluffsätt,
         spelregler=version,
         path=path,
     )
@@ -547,16 +543,17 @@ MENINGAR: dict[str, tuple[str, str, str]] = {
         "Noll betyder som tärningarna, −100 % att ingen synar, och positiva tal "
         "att fler synar.",
     ),
-    "avstå_titt_andel": (
-        "Avstå titt, andel",
+    "andel_utan_titt": (
+        "Andel slag utan titt",
         "andel",
-        "Spelaren får titta på tärningarna varje gång den höjer. Spelaren avstår "
-        "ibland för att vara svår att genomskåda: chansen är oförutsägbarheten gånger {p} %.",
+        "Spelaren höjer utan att titta på tärningarna i högst {p} % av fallen. "
+        "Oförutsägbarheten avgör hur nära taket spelaren kommer.",
     ),
-    "annans_liv_vikt": (
+    "värde_annans_liv": (
         "Värdet av annans liv",
         "andel",
-        "Ett liv som en motståndare förlorar räknas som {p} % av ett eget.",
+        "Ett liv som en motståndare förlorar räknas som {p} % av ett eget, vid "
+        "försiktighet 0,5. En försiktigare spelare väger sitt eget liv tyngre.",
     ),
     "bluffrisk_öppning": (
         "Antagen bluffrisk i öppningen",
@@ -568,11 +565,6 @@ MENINGAR: dict[str, tuple[str, str, str]] = {
         "andel",
         "Spelaren misstänker en bluff extra när höjningen är liten: {p} % av "
         "bluffarna antas tas med små kliv. Noll betyder att bara oddsen gäller.",
-    ),
-    "svaj_i_spelvärde": (
-        "Slumpmarginal för spelvärde",
-        "liv",
-        "Slumpen kan rubba spelvärdena med upp till {v} liv när oförutsägbarheten är full.",
     ),
 }
 
@@ -615,8 +607,8 @@ def tal_rader(tal: Tal) -> list[dict]:
 #: spelaren får göra, alltså sådant modellen kan resonera om.
 TILL_PROMPTEN = (
     "synrisk_justering",
-    "avstå_titt_andel",
-    "annans_liv_vikt",
+    "andel_utan_titt",
+    "värde_annans_liv",
     "bluffrisk_öppning",
 )
 
@@ -624,7 +616,6 @@ TILL_PROMPTEN = (
 #: formeln; som text blir de regler modellen följer i stället för att spela.
 BARA_MEKANIK = {
     "misstro_mot_små_höjningar": "en andel i tron, inte en regel modellen följer",
-    "svaj_i_spelvärde": "slumpens storlek i spelvärde; modellen räknar inte spelvärde",
 }
 
 
@@ -640,7 +631,7 @@ def taktik_text(taktik: "Taktik") -> str:
     beskrivning = " ".join(taktik.beskrivning.split())
     if beskrivning:
         delar.append(beskrivning)
-    delar.append(BLUFFKLIV_MENINGAR[taktik.bluffkliv])
+    delar.append(BLUFFSÄTT_MENINGAR[taktik.bluffsätt])
     for rad in tal_rader(taktik.tal):
         if rad["nyckel"] in TILL_PROMPTEN:
             delar.append(rad["mening"])

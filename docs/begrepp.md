@@ -33,7 +33,7 @@ här står bara termen och en rad om vad den är.
 | Bedömare (`OpponentReader`) | Den som gör bedömningen: LLM:en när den är på, annars formeln. |
 | Bedömning (`assess`) | Bilden av en motståndare; görs om en gång per match. |
 | Bedömningsanrop (`reader_calls`) | Den del av anropen som gick till bedömningen i stället för till dragen. |
-| Beteende (`beteende`) | Taktikfilens rattar: hur spelaren väger och hur mycket den vinglar. |
+| Beteende (`beteende`) | Taktikfilens rattar: hur spelaren väger andras liv och hur ofta den avstår titten. |
 | Bild | Det bedömaren kommer fram till om en motståndare. |
 | Bluff | Ett påstående som är högre än tärningarna visar. |
 | Bordet | Tillståndet som följer med mellan matcherna i en serie. |
@@ -73,8 +73,7 @@ här står bara termen och en rad om vad den är.
 | Serie | Många matcher i följd vid samma bord. |
 | Simulering (`simulering`) | En serie matcher med ny dragning av slumpspelarnas profiler. |
 | Skicka vidare | Att ta över påståendet utan att höja. |
-| Slump (`jitter`) | Oförutsägbarheten som kan flytta en värdering; loggen säger att slumpen avgjorde. |
-| Slumpmarginal för spelvärde (`svaj_i_spelvärde`) | Hur mycket slumpen som mest får rubba spelvärdet, mätt i liv. |
+| Slump (`jitter`) | Oförutsägbarhetens dragning, högst 0,3 liv; loggen säger att slumpen avgjorde. |
 | Slå | Att skaka en ny bägare. |
 | Spelare (`player`) | Ett namn, en beskrivning och en pekare till en profil och en speltaktik. |
 | Spelarnamn (`spelarnamn`) | Spelarens namn i profilfilen. Filnamnet är nyckeln, namnet är det som syns. |
@@ -86,12 +85,12 @@ här står bara termen och en rad om vad den är.
 | Taktikregel (`taktikregel`) | Regel i taktikfilen som prövas före formeln; första träffen gäller. |
 | Titta | Att lyfta på locket och se sina egna tärningar. |
 | Tolka | Att LLM:en gör en bild av sammanställningen. |
-| Trolig höjning (`bluffkliv`) | En höjning som statistiken säger är trolig, så att klivet inte avslöjar handen. |
+| Trolig höjning (`bluffsätt: trolig`) | En höjning som statistiken säger är trolig, så att klivet inte avslöjar handen. |
 | Tärningarna visar (`shown`) | Utfallet spelaren ser när den tittat. |
 | Underlag (`UNDERLAG`) | Det en taktikregel får läsa vid ett beslut, utan tärningarna. |
 | Underspel | Ett påstående under spelarens egna tärningar: sant, men svagare än handen. |
 | Varv | Bägarens väg laget runt med samma påstående. |
-| Värdet av annans liv (`annans_liv_vikt`) | Vad en motståndares förlorade liv räknas som i spelvärdet, i andel av ett eget. |
+| Värdet av annans liv (`värde_annans_liv`) | Vad en motståndares förlorade liv räknas som i spelvärdet, i andel av ett eget. |
 | Öppna omgången | Att säga det första påståendet i en omgång. |
 
 ## Ord vi inte använder

@@ -85,7 +85,21 @@ def _policy(**val) -> BasePolicy:
         params=AgentParams(**params),
         tal=replace(Tal(), **tal),
         rng=random.Random(7),
-        bluffkliv=val.get("bluffkliv", "minsta"),
+        bluffsätt=val.get("bluffsätt", "minsta"),
+    )
+
+
+def _bastaktik(oförutsägbarhet: float) -> BasePolicy:
+    """Bastaktikens fil med profilen varierad — exemplet i avsnittet om oförutsägbarhet."""
+    from meier.taktik import TAKTIKER, ladda_taktik
+
+    taktik = ladda_taktik(TAKTIKER / "default.yaml")
+    return BasePolicy(
+        params=AgentParams(försiktighet=0.5, oförutsägbarhet=oförutsägbarhet),
+        tal=taktik.tal,
+        taktikregler=taktik.taktikregler,
+        rng=random.Random(7),
+        bluffsätt=taktik.bluffsätt,
     )
 
 
@@ -136,6 +150,16 @@ def test_innehallsforteckningen_pekar_på_rubriker_som_finns():
     saknade = [länk for länk in länkar if länk not in rubriker]
     assert not saknade, f"Innehåll länkar till rubriker som inte finns: {saknade}"
 
+    # Och tvärtom: en ny rubrik får inte smyga in utan att stå i listan. Bara
+    # avsnitten (##/###) ska med; ####-rubrikerna hör till avsnittet ovanför.
+    avsnitt = [
+        _ankare(rad.lstrip("#"))
+        for rad in text.splitlines()
+        if rad.startswith("### ") and rad.strip() != "### Innehåll"
+    ]
+    olistade = [namn for namn in avsnitt if namn not in länkar]
+    assert not olistade, f"Innehåll saknar avsnitten: {olistade}"
+
 
 # -- tabellerna ---------------------------------------------------------------
 
@@ -169,54 +193,73 @@ def test_vardet_av_annans_liv_flyttar_troskeln():
     assert "höjningar från 63 och uppåt" in text
     assert "syna redan från till exempel 62" in text
 
-    halvt = _policy(annans_liv_vikt=0.5)
-    helt = _policy(annans_liv_vikt=1.0)
+    halvt = _policy(värde_annans_liv=0.5)
+    helt = _policy(värde_annans_liv=1.0)
     assert rules.name(_synar_från(halvt)) == "63"
     assert rules.name(_synar_från(helt)) == "62"
 
 
-def test_slumpmarginalen_ger_fordelningen_i_tabellen():
-    """Slumpmarginalen avgör bara när två svar är nästan lika bra — som vid 63."""
-    rader = _tabell("### Beteende-attribut: Slumpmarginal för spelvärde")
+def test_oforutsagbarheten_ger_fordelningen_i_tabellen():
+    """Slumpen avgör bara när två svar är nästan lika bra — som vid 63."""
+    rader = _tabell("### Profil-värde: oförutsägbarhet")
+    assert len(rader) == 3, f"tabellen har {len(rader)} rader"
 
-    def fördelning(oförutsägbarhet: float, claim: int = 63) -> dict[str, int]:
-        p = _policy(oförutsägbarhet=oförutsägbarhet, svaj_i_spelvärde=0.3)
-        drag = Counter(p.decide_response(claim).action for _ in range(20000))
-        ut = {namn: round(100 * drag[namn] / 20000) for namn in ("syna", "skicka", "slå")}
+    def fördelning(oförutsägbarhet: float, claim: int = 63, n: int = 20000) -> dict[str, int]:
+        p = _bastaktik(oförutsägbarhet)
+        drag = Counter(p.decide_response(claim).action for _ in range(n))
+        ut = {namn: round(100 * drag[namn] / n) for namn in ("skicka", "slå", "syna")}
         # "aldrig" är noll, men texten skiljer inte på 0 % och aldrig.
         return {namn: (0 if antal == 0 else antal) for namn, antal in ut.items()}
 
-    ordning = ("syna", "skicka", "slå")
+    ordning = ("skicka", "slå", "syna")
     for rad in rader:
         oförutsägbarhet = _andel(rad[0])
-        väntat = []
-        for cell in rad[1:]:
+        p = _bastaktik(oförutsägbarhet)
+        beräknat = fördelning(oförutsägbarhet)
+        for namn, cell in zip(ordning, rad[1:4]):
             if cell.strip() == "aldrig":
-                väntat.append(0)
+                väntat = 0
             elif cell.strip() == "alltid":
-                väntat.append(100)
+                väntat = 100
             else:
-                väntat.append(_procent(cell))
-        beräknat = [fördelning(oförutsägbarhet)[namn] for namn in ordning]
-        for namn, väntat_antal, antal in zip(ordning, väntat, beräknat):
-            assert abs(antal - väntat_antal) <= 2, (
-                f"oförutsägbarhet {rad[0]}, {namn}: tabellen säger {väntat_antal} %, "
-                f"koden ger {antal} %"
+                väntat = _procent(cell)
+            assert abs(beräknat[namn] - väntat) <= 2, (
+                f"oförutsägbarhet {rad[0]}, {namn}: tabellen säger {väntat} %, "
+                f"koden ger {beräknat[namn]} %"
             )
+        # Sista kolumnen: hur ofta spelaren tittar när den höjer.
+        tittar = 100 - round(100 * sum(p.avstår_titten() for _ in range(20000)) / 20000)
+        if rad[4].strip() == "alltid":
+            väntat_titt = 100
+        else:
+            väntat_titt = _procent(rad[4])
+        assert abs(tittar - väntat_titt) <= 2, (
+            f"oförutsägbarhet {rad[0]}: koden tittar {tittar} %, tabellen {rad[4]}"
+        )
 
-    # "Vid 66 är synen klart bäst, och då synar alla tre varje gång."
-    for oförutsägbarhet in (0.0, 0.2, 0.5):
-        p = _policy(oförutsägbarhet=oförutsägbarhet, svaj_i_spelvärde=0.3)
-        assert {p.decide_response(66).action for _ in range(200)} == {"syna"}
-    assert "Vid 66 är synen klart bäst" in _text()
+    # "Vid 66 är synen klart bäst. Där viker bara den mest oförutsägbara av."
+    for oförutsägbarhet in (0.0, 0.5):
+        p = _bastaktik(oförutsägbarhet)
+        assert {p.decide_response(66).action for _ in range(300)} == {"syna"}
+    avvikare = _bastaktik(1.0)
+    andel = sum(
+        1 for _ in range(20000) if avvikare.decide_response(66).action != "syna"
+    ) / 20000
+    assert abs(100 * andel - 8) <= 2, f"koden viker av i {100 * andel:.0f} fall av 100"
+    assert "8 fall av 100" in " ".join(_text().split())
+
+    # Taket står inte i någon fil, och det säger texten.
+    text = " ".join(_text().split())
+    assert "högst 0,3 liv" in text
+    assert not any("svaj" in namn for namn in Tal.__dataclass_fields__)
 
 
 def test_avsta_titt_tabellen_ar_forutsagbarheten_ganger_andelen():
-    """Chansen att avstå är oförutsägbarheten gånger avstå_titt_andel."""
-    rader = _tabell("### Beteende-attribut: avstå_titt_andel")
+    """Chansen att avstå är oförutsägbarheten gånger andel_utan_titt."""
+    rader = _tabell("### Beteende-attribut: Andel slag utan titt")
     förväntat = {"0": 0.0, "0,2": 0.10, "0,5": 0.25}
     for rad in rader:
-        p = _policy(oförutsägbarhet=_andel(rad[0]), avstå_titt_andel=0.5)
+        p = _policy(oförutsägbarhet=_andel(rad[0]), andel_utan_titt=0.5)
         antal = sum(p.avstår_titten() for _ in range(20000))
         andel = antal / 20000
         assert abs(andel - förväntat[rad[0].strip()]) <= 0.015, (
@@ -226,12 +269,12 @@ def test_avsta_titt_tabellen_ar_forutsagbarheten_ganger_andelen():
     assert "1 gång av 10" in text and "1 gång av 4" in text
 
 
-def test_bluffklivsexemplet_ger_fordelningen_i_tabellen():
+def test_bluffsattsexemplet_ger_fordelningen_i_tabellen():
     """Med tärning ska bluffen se ut som en ärlig höjning, alltså som tärningarna."""
     text = " ".join(_text().split())
     assert "62 (10 %), 63–65 (47 %), ett par (37 %) eller Meier (6 %)" in text
 
-    p = _policy(bluffkliv="tärning")
+    p = _policy(bluffsätt="trolig")
     drag = Counter(p.decide_claim(43, previous_claim=61).claim for _ in range(20000))
     par = {11, 22, 33, 44, 55, 66}
 
@@ -245,7 +288,7 @@ def test_bluffklivsexemplet_ger_fordelningen_i_tabellen():
 
     # "minsta" är den billigaste lögnen, alltså alltid ett steg.
     assert "Med minsta tar spelaren alltid minsta möjliga steg" in " ".join(_text().split())
-    minst = _policy(bluffkliv="minsta")
+    minst = _policy(bluffsätt="minsta")
     for _ in range(200):
         assert minst.decide_claim(43, previous_claim=61).claim == 62
 
@@ -392,13 +435,13 @@ def test_varje_attribut_namnges_med_nyckelns_namn():
 
     Dokumentet är skrivet för en människa och använder svenska ord. Nyckeln
     måste ändå stå där, annars går raden inte att hitta i taktik- eller
-    profilfilen. Flaggan `bluffkliv` är inget tal men hör till samma lista.
+    profilfilen. Flaggan `bluffsätt` är inget tal men hör till samma lista.
     """
     text = _text()
     nycklar = [
         *ANTAGANDEN,
         *BETEENDE,
-        "bluffkliv",
+        "bluffsätt",
         *PROFIL_ANDELAR,
         *PROFIL_FÖRMÅGOR,
     ]

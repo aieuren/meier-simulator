@@ -441,7 +441,7 @@ def test_unseen_raise_is_minimum_without_the_flag():
     """Utan flaggan är slaget utan att titta alltid minsta lagliga höjning.
 
     Spelaren ser inte tärningarna, så det minsta steget är det säkraste. Det är
-    taktikens ``bluffkliv`` som lägger påståendet någon annanstans.
+    taktikens ``bluffsätt`` som lägger påståendet någon annanstans.
     """
     opts = rules.higher_options(31)
     p = BasePolicy(AgentParams(oförutsägbarhet=1.0))
@@ -453,7 +453,7 @@ def test_tärningslikt_slag_varierar_och_är_alltid_lagligt():
     opts = rules.higher_options(31)
     claims = set()
     for _ in range(40):
-        p = BasePolicy(AgentParams(), bluffkliv="tärning")
+        p = BasePolicy(AgentParams(), bluffsätt="trolig")
         claims.add(p.decide_raise(31).claim)
     assert len(claims) > 1, "höjningen ska variera mellan anrop"
     assert claims <= set(opts), "alla höjningar ska vara lagliga"
@@ -529,7 +529,7 @@ def test_regeln_slar_aven_for_den_som_nastan_inte_bryr_sig(base):
 
     policy = BasePolicy(
         AgentParams(),
-        tal=replace(base.tal, annans_liv_vikt=0.01),
+        tal=replace(base.tal, värde_annans_liv=0.01),
         taktikregler=ROSTER["axel"].taktik.taktikregler,
     )
     assert policy.decide_lap_end(52, lives=3, knows_false=True).action == "syna"
@@ -682,11 +682,33 @@ def test_varje_svar_drar_sitt_eget_slumptal():
     beslut = pol.decide_response(63)
     assert pol.rng.antal == 3
 
-    svaj = pol.tal.svaj_i_spelvärde * pol.params.oförutsägbarhet
+    from meier.policy import SLUMPMARGINAL
+
+    svaj = SLUMPMARGINAL * pol.params.oförutsägbarhet
     delta = {o["action"]: o["value"] - o["base"] for o in beslut.options}
     assert delta["syna"] == pytest.approx(svaj)
     assert delta["skicka"] == pytest.approx(-svaj)
     assert delta["slå"] == pytest.approx(0.0)
+
+
+def test_slumptaket_ar_det_samma_for_alla_taktiker():
+    """Taket bor i koden, inte i taktiken, så en taktik kan inte släcka profilen.
+
+    Förut var taket ett tal i taktikfilen, och de två talen multiplicerades: en
+    oförutsägbar spelare med en försiktig taktik blev mer förutsägbar än en
+    förutsägbar spelare med en vild. Nu är det bara profilen som räknas.
+    """
+    from meier.policy import SLUMPMARGINAL
+    from meier.taktik import TAKTIKER, ladda_taktik
+
+    assert SLUMPMARGINAL == 0.3
+    for path in sorted(TAKTIKER.glob("*.yaml")):
+        taktik = ladda_taktik(path)
+        assert not hasattr(taktik.tal, "svaj_i_spelvärde"), path.name
+        vild = BasePolicy(
+            AgentParams(oförutsägbarhet=1.0), tal=taktik.tal, rng=_SkriptadSlump(1.0, 1.0, 1.0)
+        )
+        assert vild.jitter() == pytest.approx(SLUMPMARGINAL), path.name
 
 
 def test_marginalen_kan_avgora_mellan_syna_och_skicka():

@@ -16,10 +16,9 @@ antaganden:
   misstro_mot_små_höjningar:      0.50   # andel av bluffarna som tas med små kliv
 
 beteende:
-  # Hur jag väger och hur mycket jag vinglar. Rattarna i formeln.
-  avstå_titt_andel:               0.35    # andel av oförutsägbarheten som styr chansen att avstå titten
-  annans_liv_vikt:                0.65    # en motståndares liv väger mindre än ett eget
-  svaj_i_spelvärde:               0.10    # så mycket får spelvärdena svaja vid full oförutsägbarhet
+  # Hur jag väger andras liv och hur ofta jag avstår titten.
+  andel_utan_titt:               0.35    # tak för hur ofta spelaren höjer utan att titta
+  värde_annans_liv:              0.65    # en motståndares liv väger så här mycket av ett eget
 
 taktikregler:
   # Bägaren tillbaka efter ett helt varv: jag vet om påståendet var sant.

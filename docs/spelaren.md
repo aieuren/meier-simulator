@@ -16,9 +16,8 @@ Speltaktikernas värden: [risken att bli synad](#antagande-justerad-risk-att-bli
 [bluff i öppningen](#antagande-bluffrisk_öppning) ·
 [misstro mot små höjningar](#antagande-misstro_mot_små_höjningar) ·
 [värdet av annans liv](#beteende-attribut-värdet-av-annans-liv) ·
-[slumpmarginal för spelvärde](#beteende-attribut-slumpmarginal-för-spelvärde) ·
-[avstå titt](#beteende-attribut-avstå_titt_andel) ·
-[bluffkliv](#beteende-attribut-bluffkliv) ·
+[andel slag utan titt](#beteende-attribut-andel-slag-utan-titt) ·
+[sätt att bluffa](#beteende-attribut-sätt-att-bluffa) ·
 [taktikregler](#taktikregler-i-filen)
 
 ## Profil och speltaktik
@@ -86,14 +85,12 @@ texten och talen olika saker gäller talen.
 
 #### Beteende
 
-- **Värdet av annans liv** (`annans_liv_vikt`): hur mycket det lockar att någon
-  annan förlorar ett liv.
-- **Slumpmarginal för spelvärde** (`svaj_i_spelvärde`): hur mycket slumpen som
-  mest kan rubba uträkningen.
-- **Avstå titt** (`avstå_titt_andel`): hur ofta spelaren som mest låter bli att titta på
-  tärningarna.
-- **Bluffkliv** (`bluffkliv`): om spelaren höjer så lite som möjligt eller efter vad som
-  är troligt.
+- **Värdet av annans liv** (`värde_annans_liv`): vad det är värt att någon annan
+  förlorar ett liv, jämfört med att förlora ett eget.
+- **Andel slag utan titt** (`andel_utan_titt`): hur ofta spelaren som mest höjer
+  utan att titta på tärningarna.
+- **Sätt att bluffa** (`bluffsätt`): om spelaren höjer så lite som möjligt eller
+  efter vad som är troligt.
 
 #### Taktikregler
 
@@ -121,22 +118,26 @@ Gränsen flyttar sig bara ett steg, för vikten träffar både synen och att ski
 
 ### Profil-värde: oförutsägbarhet
 
-**Betydelse:** Hur mycket spelaren låter slumpen vara med och bestämma. Anges från 0 till 1, där 0 är att alltid spela likadant och 1 är så ojämnt som speltaktiken tillåter.
+**Betydelse:** Hur mycket spelaren låter slumpen vara med och bestämma. Anges från 0 till 1, där 0 är att alltid spela likadant och 1 är att använda hela slumptaket.
 
 **Varför den finns:** Den som alltid gör samma sak i samma läge är lätt att genomskåda. Den som varierar sig är svårare att förutse, men väljer ibland ett svar som är lite sämre.
 
-**Vad den påverkar:** Två saker, och speltaktiken avgör hur stort utslaget kan bli:
+**Vad den påverkar:** Två saker:
 
-- **Vilket svar spelaren väljer.** Slumpen kan göra att spelaren tar ett annat svar som är nästan lika bra. Styrs av svaj_i_spelvärde.
-- **Om spelaren tittar på tärningarna när spelaren höjer.** Ju mer oförutsägbar, desto oftare låter spelaren bli. Styrs av avstå_titt_andel.
+- **Vilket svar spelaren väljer.** Slumpen kan flytta ett spelvärde med högst 0,3 liv, upp eller ner, och oförutsägbarheten avgör hur mycket av det som används. En helt förutsägbar spelare flyttar ingenting, en helt oförutsägbar flyttar hela taket.
+- **Om spelaren tittar på tärningarna när spelaren höjer.** Ju mer oförutsägbar, desto oftare låter spelaren bli. Taket står i speltaktiken, som `andel_utan_titt`.
 
-**Exempel:** Tre spelare har samma speltaktik, med svaj_i_spelvärde=0,3 och avstå_titt_andel=0,5.
+Taket på 0,3 liv står inte i någon fil. Det är samma för alla, för det som skiljer spelarna åt är hur mycket av taket de använder. Förut var taket ett tal i speltaktiken, och då kunde taktiken släcka profilen: de två talen multiplicerades, och en oförutsägbar spelare med en försiktig taktik blev mer förutsägbar än en förutsägbar spelare.
 
-| Oförutsägbarhet | Synar en höjning till 63 | Tittar när spelaren höjer |
-| --: | --: | --: |
-| 0 | alltid | alltid |
-| 0,5 | 93 % | 75 % |
-| 1 | 69 % | 50 % |
+**Exempel:** Tre spelare har bastaktiken `default`, och någon har höjt till 63. Där är inget svar klart bäst: synen är värd −0,16 liv, att skicka vidare −0,21 och att slå −0,31. Skillnaden mellan de två bästa är fem hundradelar, alltså mindre än vad slumpen flyttar.
+
+| Oförutsägbarhet | Skickar vidare | Slår | Synar | Tittar när spelaren höjer |
+| --: | --: | --: | --: | --: |
+| 0 | alltid | aldrig | aldrig | alltid |
+| 0,5 | 51 % | 28 % | 21 % | 75 % |
+| 1 | 42 % | 32 % | 27 % | 50 % |
+
+Vid 66 är synen klart bäst. Där viker bara den mest oförutsägbara av, och då i 8 fall av 100.
 
 ### Profil-värde: motståndarkoll
 
@@ -242,41 +243,23 @@ Vid m = 0,5 synar en misstänksam spelare höjningen 61 → 62, som annars skick
 
 ### Beteende-attribut: Värdet av annans liv
 
-**Betydelse:** Vad någon annans liv är värt i förhållande till ett eget. Nyckeln i taktikfilen heter `annans_liv_vikt`.
+**Betydelse:** Vad det är värt att någon annan förlorar ett liv, jämfört med att förlora ett eget. Nyckeln i taktikfilen heter `värde_annans_liv`. 0,5 betyder hälften så mycket. Det gäller vid försiktighet 0,5; en försiktigare spelare väger sitt eget liv tyngre.
 
 **Varför den finns:** I Meier är det bara dina egna liv som håller dig kvar i matchen. Att någon annan förlorar ett liv är bra för dig, men sällan lika viktigt som att behålla ditt eget. Talet säger hur mycket det är värt: 0,5 betyder hälften av ett eget liv, 1 betyder lika mycket.
 
 **Vad den påverkar:** Spelaren väger hela tiden vad spelaren kan vinna mot vad spelaren kan förlora. Ju högre Värdet av annans liv är, desto mer lockar det att ta ett liv av någon annan, dvs desto lägre påståenden synar spelaren. Med ett lågt tal skickar spelaren oftare vidare.
 
-**Exempel:** En spelare har Värdet av annans liv=0,5 och synar, med sina övriga tal, höjningar från 63 och uppåt. Med 1 i stället skulle spelaren syna redan från till exempel 62.
+**Exempel:** En spelare med försiktighet 0,5 har Värdet av annans liv=0,5 och synar, med sina övriga tal, höjningar från 63 och uppåt. Med 1 i stället skulle spelaren syna redan från till exempel 62.
 
-### Beteende-attribut: Slumpmarginal för spelvärde
+### Beteende-attribut: Andel slag utan titt
 
-**Betydelse:** Hur mycket slumpen som mest får rubba spelarens uträkning. Mäts i liv, så med en slumpmarginal på 0,3 kan ett svar se upp till 0,3 liv bättre eller sämre ut än det är. Nyckeln i taktikfilen heter `svaj_i_spelvärde`.
-
-**Varför den finns:** En spelare som alltid följer uträkningen gör samma sak varje gång i samma läge, och då är spelaren lätt att genomskåda. Slumpmarginalen gör att spelaren ibland väljer ett annat svar som är nästan lika bra.
-
-**Vad den påverkar:** Varje gång spelaren ska svara på ett påstående rubbas värdena lite av slumpen innan spelaren väljer. Hur mycket beror på oförutsägbarheten i profilen: en helt förutsägbar spelare får ingen marginal, en helt oförutsägbar får hela. När två svar är nästan lika bra kan marginalen avgöra. När ett svar är klart bäst ändrar det sällan något.
-
-**Exempel:** Tre spelare har en slumpmarginal på 0,3 och i övrigt samma tal, men olika oförutsägbarhet. Någon har höjt till 63, där inget svar är klart bäst: synen är värd −0,16 liv, att skicka vidare −0,21 och att slå −0,31. Skillnaden mellan de två bästa är fem hundradelar, alltså långt mindre än marginalen.
-
-| Oförutsägbarhet | Synar | Skickar vidare | Slår |
-| --: | --: | --: | --: |
-| 0 | alltid | aldrig | aldrig |
-| 0,2 | 85 % | 15 % | aldrig |
-| 0,5 | 62 % | 31 % | 6 % |
-
-Vid 66 är synen klart bäst, och då synar alla tre varje gång.
-
-### Beteende-attribut: avstå_titt_andel
-
-**Betydelse:** Hur stor chansen som mest är att spelaren slår om och påstår något utan att titta på tärningarna. Anges från 0 till 1, så avstå_titt_andel=0,5 betyder högst varannan gång.
+**Betydelse:** Hur ofta spelaren som mest höjer utan att titta på tärningarna. Nyckeln i taktikfilen heter `andel_utan_titt` och anges från 0 till 1, så 0,5 betyder högst varannan gång. Oförutsägbarheten avgör hur nära det taket spelaren kommer.
 
 **Varför den finns:** Den som tittar vet vad spelaren har, och kan avslöja sig genom det spelaren säger. Den som låter bli att titta har inget att avslöja, men måste chansa. Vissa spelare gör det ibland för att vara svårare att genomskåda.
 
-**Vad den påverkar:** Varje gång spelaren ska höja slår spelaren om tärningarna, och slumpen avgör om spelaren tittar innan spelaren säger något. Chansen beror också på oförutsägbarheten i profilen: en helt förutsägbar spelare tittar alltid, en helt oförutsägbar avstår så ofta som avstå_titt_andel säger. Den som öppnar en omgång har redan sett tärningarna och väljer inget.
+**Vad den påverkar:** Varje gång spelaren ska höja slår spelaren om tärningarna, och slumpen avgör om spelaren tittar innan spelaren säger något. Chansen beror också på oförutsägbarheten i profilen: en helt förutsägbar spelare tittar alltid, en helt oförutsägbar avstår så ofta som `andel_utan_titt` säger. Den som öppnar en omgång har redan sett tärningarna och väljer inget.
 
-**Exempel:** Tre spelare har avstå_titt_andel=0,5, men olika oförutsägbarhet.
+**Exempel:** Tre spelare har `andel_utan_titt`=0,5, men olika oförutsägbarhet.
 
 | Oförutsägbarhet | Avstår från att titta |
 | --: | --: |
@@ -284,20 +267,20 @@ Vid 66 är synen klart bäst, och då synar alla tre varje gång.
 | 0,2 | 1 gång av 10 |
 | 0,5 | 1 gång av 4 |
 
-### Beteende-attribut: bluffkliv
+### Beteende-attribut: Sätt att bluffa
 
-**Betydelse:** Hur spelaren höjer när spelaren måste bluffa. Det är inget tal utan ett val mellan två sätt: minsta eller tärning.
+**Betydelse:** Hur spelaren höjer när spelaren måste bluffa. Det är inget tal utan ett val mellan två sätt, och nyckeln i taktikfilen heter `bluffsätt`. **Minsta** höjer så lite som möjligt, **trolig** väljer ett påstående efter hur vanligt det är.
 
 **Varför den finns:** Den som slår måste höja, även när tärningarna inte räcker till. Den billigaste bluffen är att höja så lite som möjligt, för låga påståenden synas mer sällan. Men då kan de andra ana att små höjningar är bluffar. Den som i stället höjer efter vad som är statistiskt troligt är svårare att genomskåda, men riskerar oftare att bli synad.
 
-**Vad den påverkar:** Vad spelaren säger när spelaren måste bluffa, eller när spelaren höjer utan att titta. Med minsta tar spelaren alltid minsta möjliga steg. Med tärning väljer spelaren slumpmässigt ett högre påstående, där vanliga slag väljs oftare än ovanliga. Räcker tärningarna till säger spelaren alltid vad de visar, oavsett bluffkliv.
+**Vad den påverkar:** Vad spelaren säger när spelaren måste bluffa, eller när spelaren höjer utan att titta. Med minsta tar spelaren alltid minsta möjliga steg. Med trolig väljer spelaren slumpmässigt ett högre påstående, där vanliga slag väljs oftare än ovanliga. Räcker tärningarna till säger spelaren alltid vad de visar, oavsett bluffsätt.
 
 **Exempel:** Två spelare måste höja över 61, men tärningarna visar bara 43.
 
-| bluffkliv | Spelaren säger |
+| bluffsätt | Spelaren säger |
 | --- | --- |
 | minsta | alltid 62 |
-| tärning | 62 (10 %), 63–65 (47 %), ett par (37 %) eller Meier (6 %) |
+| trolig | 62 (10 %), 63–65 (47 %), ett par (37 %) eller Meier (6 %) |
 
 ### Taktikregler i filen
 

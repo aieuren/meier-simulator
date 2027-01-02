@@ -89,9 +89,16 @@ def test_en_oppning_har_inget_kliv_att_bedöma():
 
 
 def test_misstänksam_synar_den_lilla_höjningen_som_annars_skickas_vidare():
+    from dataclasses import replace
+
     from meier.agents.roster import make_rule_player
 
     spelare = make_rule_player("cecilia")
+    # Provet gäller klivet, inte marginalen: utan oförutsägbarhet avgör bara klivet.
+    spelare.policy = replace(
+        spelare.policy,
+        params=replace(spelare.policy.params, oförutsägbarhet=0.0),
+    )
     assert spelare.policy.decide_response(62, kliv=1, tittade=True).action == "syna"
     assert spelare.policy.decide_response(62, kliv=1, tittade=False).action == "skicka"
 
