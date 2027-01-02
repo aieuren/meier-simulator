@@ -163,8 +163,9 @@ Fyra saker som är lätta att få fel, och som därför står uttryckligen:
    som `bluffkliv` säger. Den som öppnar en omgång har redan sett tärningarna
    och väljer inget.
 4. **Bara nästa spelare kan fälla påståendet, och `förutseende` avgör hur mycket
-   spelaren tar in av vad hen vet.** Den som skickar vidare lämnar ansvaret för
-   påståendet till nästa spelare; synar någon längre fram är det hen som betalar.
+   spelaren tar in av vad hen vet.** Den som skickar vidare tar över ansvaret för
+   påståendet; synar någon längre fram är det bäraren som betalar, alltså den som
+   skickade vidare sist.
    Antalet som sitter vid bordet räknas därför aldrig in. `synrisk_justering`
    flyttar antagandet om hur ofta nästa spelare synar, och grunden i antagandet är
    hur ofta påståendet är falskt enligt tärningarna. `förutseende` styr det som
