@@ -151,7 +151,7 @@ använder förväntade liv, vilket är monotont relaterat till överlevnad.
 
 Samma skala ligger bakom spelvärdet: när en spelare väger tre svar mot varandra
 är det förväntade överskottet i den skalan som kallas spelvärde. Att förlora ett
-eget liv är −1, och någon annans liv väger `värde_annans_liv`.
+eget liv är −1, och någon annans liv väger `värdet_av_annans_liv`.
 
 ---
 
@@ -287,7 +287,7 @@ Att avstå från att titta är ett eget val och hör till fintaktiken. Spelaren 
 då inte vad tärningarna visar, men påståendet går inte att genomskåda, och en syn
 går ändå hem om tärningarna visar påståendet eller högre. I den här maskinen är
 det `oförutsägbarhet` som får en profil att ibland välja bort titten, och
-chansen är `andel_utan_titt * oförutsägbarhet` — samma tak som vid ett fullt
+chansen är `andel_slag_utan_titt * oförutsägbarhet` — samma tak som vid ett fullt
 varv, se beslut 4. Att avstå är alltså inte förbehållet den som får bägaren
 tillbaka.
 
@@ -327,7 +327,7 @@ bluff och ett stort hopp ett tecken på sanning, och bordet kan bedöma handen p
 storleken.
 
 En bluff är tvingad: den som inte kan säga sanningen måste ändå höja. Hur den
-läggs är ett val, och valet står i taktikfilen som `bluffsätt`:
+läggs är ett val, och valet står i taktikfilen som `sätt_att_bluffa`:
 
 - **`minsta`** — bluffen är den minsta lagliga höjningen. Den billigaste lögnen,
   för ett lägre falskt påstående synas mer sällan. Priset är att klivet avslöjar
@@ -351,7 +351,7 @@ undantag för Meier vore en tröskel som flaggan inte kan uttrycka.
 
 Öppningen ligger utanför regeln. Den har inget kliv att utgå från, och den som
 öppnar kan alltid säga sanningen, så där finns ingen tvingad bluff. Öppningens
-bluffrekvens styrs av `bluffrisk_öppning`.
+bluffrekvens styrs av `antagen_bluffrisk_i_öppningen`.
 
 ### Klivet når den som svarar
 
@@ -495,7 +495,7 @@ Därför är tron tärningarna från början, och lär sig formen vid bordet:
   vikter per sort, och `PRIOR_STRENGTH` (fyra) avslöjanden som motvikt.
 - Undantaget är omgångens första påstående. Reglerna låter den som öppnar påstå
   det sanna, ett högre eller ett lägre värde, så nivån säger ingenting om
-  påståendet är sant. `belief` svarar då talet `bluffrisk_öppning` — bastaktiken har
+  påståendet är sant. `belief` svarar då talet `antagen_bluffrisk_i_öppningen` — bastaktiken har
   det på noll och tror alltså på öppningen, så svaret blir att skicka vidare.
   Statistiken flyttar inte den bilden, för den räknas per nivå och inte per
   situation.
@@ -528,7 +528,7 @@ som val, inte mätta:
 De prövas beteendemässigt, inte mot en mätning. Ändras spelet när de ändras är
 det en upptäckt, inte ett fel.
 
-Samma regel gäller speltaktikens egna antaganden. `synrisk_justering` är
+Samma regel gäller speltaktikens egna antaganden. `justering_av_risken_att_bli_synad` är
 spelarens gissning om **nästa** spelares benägenhet att syna, och värdena i
 `taktiker/*.yaml` är satta som val — inget av dem är hämtat ur en spelad serie.
 
@@ -1073,7 +1073,7 @@ Undantaget är **slumpspelarna** (Slumpen 1–4, `meier/slump.py`). Deras profil
 inte konfigurerad: de tre talen dras jämnt mellan 0 och 1, och taktikens fem
 tal dras inom de rimliga intervallen i `styrfiler.md` avsnitt 4, allt med två
 decimaler. Taktikreglerna dras inte — de är taktikfilernas — och bara
-`bluffsätt` lottas. I protokollet står deras `players[].profil` därför som
+`sätt_att_bluffa` lottas. I protokollet står deras `players[].profil` därför som
 `dragen`, och taktikens namn som `dragen`. En enskild match drar nytt varje
 gång; en serie drar **en gång** innan första matchen och behåller värdena hela
 serien. Det är samma regel som ovan, läst baklänges: inom en serie är profilen
@@ -1100,7 +1100,7 @@ Speltaktiken är tre saker:
   ändras, utan kodändring. Hur mycket slumpen flyttar ett spelvärde är inte ett
   av talen: taket är 0,3 liv för alla, och det står i koden. Ett uttrycksspråk i filen sköts upp: det finns
   bara en formel, och en parser för en formel kostar mer än den ger.
-- **Flaggan** — `bluffsätt` väljer hur en tvingad bluffhöjning läggs, som
+- **Flaggan** — `sätt_att_bluffa` väljer hur en tvingad bluffhöjning läggs, som
   minsta klivet eller dragen ur tärningarnas egen fördelning. Den är inte ett
   tal, för den väljer väg och mängden följer av valet.
 - **Undantagen** — en platt lista i samma fil, för det formeln inte kan uttrycka

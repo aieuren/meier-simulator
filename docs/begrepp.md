@@ -44,6 +44,7 @@ här står bara termen och en rad om vad den är.
 | Gissning (`guessed`) | Bedömarens tro om motståndarens motståndarkoll. De andra egenskaperna mäts som beteende. |
 | Grundtaktik (`BasePolicy`) | Den fasta räkneregeln som spelar när LLM:en är av. |
 | Höja | Att säga ett strikt högre påstående än det som står. |
+| Justering av risken att bli synad (`justering_av_risken_att_bli_synad`) | Hur mycket spelaren flyttar antagandet om hur ofta nästa spelare synar. |
 | Kliv | Höjningens storlek: hur många steg över påståendet. Synligt för alla. |
 | Konfiguration | Ett byte av parametrar eller speltaktik för en spelare; sker mellan serier. |
 | Kvot (`MEIER_MAX_RPM`) | Taket för hur många anrop per minut som får göras. |
@@ -81,16 +82,15 @@ här står bara termen och en rad om vad den är.
 | Spelvärde (`value`) | Storheten: talet spelaren räknar fram per svar, mätt i liv, och väljer det högsta av. |
 | Svar (`response`) | Det spelaren svarar på ett påstående med: syna, skicka vidare eller slå. |
 | Syna (`decide_call`) | Att ifrågasätta påståendet; den som har fel tappar liv. |
-| Synrisk (`synrisk_justering`) | Hur mycket spelaren flyttar antagandet om hur ofta nästa spelare synar. |
 | Taktikregel (`taktikregel`) | Regel i taktikfilen som prövas före formeln; första träffen gäller. |
 | Titta | Att lyfta på locket och se sina egna tärningar. |
 | Tolka | Att LLM:en gör en bild av sammanställningen. |
-| Trolig höjning (`bluffsätt: trolig`) | En höjning som statistiken säger är trolig, så att klivet inte avslöjar handen. |
+| Trolig höjning (`sätt_att_bluffa: trolig`) | En höjning som statistiken säger är trolig, så att klivet inte avslöjar handen. |
 | Tärningarna visar (`shown`) | Utfallet spelaren ser när den tittat. |
 | Underlag (`UNDERLAG`) | Det en taktikregel får läsa vid ett beslut, utan tärningarna. |
 | Underspel | Ett påstående under spelarens egna tärningar: sant, men svagare än handen. |
 | Varv | Bägarens väg laget runt med samma påstående. |
-| Värdet av annans liv (`värde_annans_liv`) | Vad en motståndares förlorade liv räknas som i spelvärdet, i andel av ett eget. |
+| Värdet av annans liv (`värdet_av_annans_liv`) | Vad en motståndares förlorade liv räknas som i spelvärdet, i andel av ett eget. |
 | Öppna omgången | Att säga det första påståendet i en omgång. |
 
 ## Ord vi inte använder

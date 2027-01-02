@@ -18,7 +18,7 @@ from meier.slump import (
     gemensamma_regler,
     taktikerna,
 )
-from meier.taktik import BLUFFSÄTT
+from meier.taktik import SÄTT_ATT_BLUFFA
 
 SLUMPAR = ("slump1", "slump2", "slump3", "slump4")
 UTAN_LLM = {"decide_with_llm": False, "read_with_llm": False}
@@ -73,10 +73,10 @@ def test_taktikens_tal_dras_inom_rimliga_intervall():
             varde = getattr(taktik.tal, namn)
             assert låg <= varde <= hög, (namn, varde, låg, hög)
             assert round(varde, 2) == varde
-        assert -1.0 <= taktik.tal.synrisk_justering <= 1.0
+        assert -1.0 <= taktik.tal.justering_av_risken_att_bli_synad <= 1.0
 
 
-def test_reglerna_ar_filernas_och_bluffsättet_lottas():
+def test_reglerna_ar_filernas_och_sättet_att_bluffa_lottas():
     regler = gemensamma_regler()
     assert set(regler) == {
         regel for taktik in taktikerna() for regel in taktik.taktikregler
@@ -86,7 +86,7 @@ def test_reglerna_ar_filernas_och_bluffsättet_lottas():
     assert len(regler) == 4
     for taktik in (drag_taktik() for _ in range(5)):
         assert taktik.taktikregler == regler
-    assert {drag_taktik().bluffsätt for _ in range(40)} == set(BLUFFSÄTT)
+    assert {drag_taktik().sätt_att_bluffa for _ in range(40)} == set(SÄTT_ATT_BLUFFA)
 
 
 def test_misstron_dras_over_hela_skalan():

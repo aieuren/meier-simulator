@@ -423,8 +423,8 @@ Gränsen går mellan storhet och enhet: storheten är **spelvärde**, enheten ä
   rubriken säger "(liv)", och enhetsfältet i `meier/taktik.py` är `"liv"`. Liv
   står också kvar där det handlar om liv: tre liv, livsförlust, "ett liv kvar",
   Meier kostar två liv, `lives`, `lives_lost`, `l_lose`/`l_win`,
-  `värde_annans_liv`. Skalan är ankrad i liv: att förlora ett eget liv är −1,
-  och någon annans liv väger `värde_annans_liv`.
+  `värdet_av_annans_liv`. Skalan är ankrad i liv: att förlora ett eget liv är −1,
+  och någon annans liv väger `värdet_av_annans_liv`.
 
 Bortlagda ord är `livsöverskott`, `livsvärde` och "värt i liv"; de står i andra
 sektionen av `docs/begrepp.md`. Slumptaket heter `SLUMPMARGINAL` i koden (0,3
@@ -461,9 +461,9 @@ higher is corrected to the smallest legal raise: `Session._enforce_claim`.
 Användaren påpekade två saker: att ingen bluffar direkt (David synade ett
 öppningspåstående på 66), och att reglerna uttryckligen låter den som öppnar
 påstå det sanna, ett högre eller ett lägre värde. Tron vid öppningen är därför
-ett tal, `bluffrisk_öppning`, och inte en hård nolla.
+ett tal, `antagen_bluffrisk_i_öppningen`, och inte en hård nolla.
 
-`BasePolicy.belief(claim, opponent_q, situation)` svarar `tal.bluffrisk_öppning` när
+`BasePolicy.belief(claim, opponent_q, situation)` svarar `tal.antagen_bluffrisk_i_öppningen` när
 `situation == policy.OPENING`. Nivån säger ingenting där: en bluffad öppning är
 falsk oavsett nivå, en ärlig är sann oavsett nivå. Ingen nivåstatistik flyttar
 bilden, för statistiken räknas per nivå och inte per situation.
@@ -494,7 +494,7 @@ of exactly one of the two decisions. Keep them apart:
 
 - `decide_claim(shown)` — claimer *has* seen the dice. Claim `shown` if legal
   (an opening always is). Otherwise the raise is forced, and the tactic's
-  `bluffsätt` flag picks the path: `minsta` takes the smallest legal raise (the
+  `sätt_att_bluffa` flag picks the path: `minsta` takes the smallest legal raise (the
   cheapest lie, readable on the step), `trolig` draws from `OUTCOME_P` over the
   legal claims — the same distribution an honest raise has, so the step carries
   no information. No share, no `oförutsägbarhet`: the flag is the whole choice.
@@ -506,7 +506,7 @@ of exactly one of the two decisions. Keep them apart:
 
 `oförutsägbarhet` now only drives `jitter()` (the noise on the three values,
 capped by the constant `SLUMPMARGINAL` = 0,3 liv) and `avstår_titten()`
-(`andel_utan_titt`), which both `decide_shake()` and
+(`andel_slag_utan_titt`), which both `decide_shake()` and
 `decide_full_lap()` ask: the chance to decline the look is the same whether the
 player shakes on someone else's claim or gets the bägare back after a full lap.
 It does not touch the claim, and it
@@ -636,7 +636,17 @@ until 2026-11-26, when it moved to the profile: it is an ability, not a way of
 playing, so a tactic file that writes it is now rejected as an unknown key. A rule is
 `om: <villkor>` and `gör: <drag>`, read top to bottom, first match wins. The
 `beteende` block is the only one that holds something besides numbers: the
-`bluffsätt` flag.
+`sätt_att_bluffa` flag.
+
+A key is the value's own name in `docs/spelaren.md`, in snake case and with å, ä
+and ö kept (2026-11-27): "Justering av risken att bli synad" is
+`justering_av_risken_att_bli_synad`, "Värdet av annans liv" is
+`värdet_av_annans_liv`. The file should read as Swedish, and the same words must
+stand in the doc heading, in `MENINGAR` and in the key, or the reader has to
+translate between three names for one thing. The four profile keys are single
+words (`försiktighet`, `oförutsägbarhet`, `motståndarkoll`, `minne`) and need no
+translation. Rename all three places together: a key that only exists in the code
+is a bug the next reader will pay for.
 
 The lap end is the case to remember. The formula does not know whether the
 player's own claim was true — that knowledge lives in the tactic file as three
@@ -761,8 +771,8 @@ En sak ändras inte av en profil:
 Speltaktiken når också prompten, via `taktik_text()` i `DIN SPELTAKTIK`. Gränsen
 går mellan tal om bordet och trösklar i formeln:
 
-- `TILL_PROMPTEN` — `synrisk_justering`, `bluffrisk_öppning`,
-  `andel_utan_titt`, `värde_annans_liv`, plus taktikens egen `beskrivning`.
+- `TILL_PROMPTEN` — `justering_av_risken_att_bli_synad`, `antagen_bluffrisk_i_öppningen`,
+  `andel_slag_utan_titt`, `värdet_av_annans_liv`, plus taktikens egen `beskrivning`.
   Meningarna är samma som taktikfliken visar (`MENINGAR`), så gränssnitt och
   prompt kan inte säga olika saker.
 - `BARA_MEKANIK` — `misstro_mot_små_höjningar`.
@@ -1304,7 +1314,7 @@ Filip är en framsimulerad profil enligt användaren, alltså ett resultat och i
 en kontrollerad variant; dokumenten ska inte förklara honom som ett undantag.
 Två riktningar som är lätta att ta fel på:
 
-- **`värde_annans_liv` är hur mycket en syn kan vinna, inte hur rädd spelaren
+- **`värdet_av_annans_liv` är hur mycket en syn kan vinna, inte hur rädd spelaren
   är.** Låg vikt ger få synar.
 - **`försiktighet` är hur dyrt spelarens eget liv känns**, alltså vikten
   `0,5 + försiktighet` på förlustsidan i alla tre svaren. Den säger inget om hur
