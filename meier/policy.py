@@ -266,6 +266,7 @@ class BasePolicy:
         opponent_q: float | None = None,
         situation: str | None = None,
         kliv: int | None = None,
+        tittade: bool = False,
     ) -> float:
         """Tron på att en syn vinner: hur ofta påståendet är falskt.
 
@@ -281,28 +282,50 @@ class BasePolicy:
         ``situation`` är hur påståendet restes. Vid :data:`OPENING` svarar inte
         tärningarna, för där är nivån ett fritt val: den som öppnar har tittat
         och kan säga sanningen gratis, så en bluff är bara möjlig om spelaren
-        väljer den. Bilden är då talet ``bluff_oppning`` — hur ofta en öppning
+        väljer den. Bilden är då talet ``bluffrisk_öppning`` — hur ofta en öppning
         är en bluff — och ingen nivåstatistik flyttar den, för statistiken gäller
         nivåer och inte öppningar.
 
         ``kliv`` är hur många steg över det förra påståendet det står, alltså
-        höjningens storlek. Den som måste bluffa tar minsta klivet, så ett litet
-        kliv talar för bluff och ett stort för sanning. Kurvan ``klivkurva``
-        säger hur mycket, och ``klivvikt`` hur tungt den väger mot resten.
-        Vikten 0 betyder att klivet inte används.
+        höjningens storlek, och ``tittade`` om den som höjde hade tittat. Den som
+        måste bluffa tar helst minsta klivet, så en liten höjning är mer misstänkt
+        än ett stort hopp — men bara när höjaren har tittat, för utan titt vet
+        spelaren inte vad den kan säga. Se :meth:`_misstro`.
         """
         if situation == OPENING:
-            return self.tal.bluff_oppning
+            return self.tal.bluffrisk_öppning
         tärningar = CALL_ODDS[claim].p_win
+        if kliv is not None and tittade:
+            tärningar = self._misstro(claim, kliv, tärningar)
         if opponent_q is None:
-            q = tärningar
-        else:
-            koll = self.params.motståndarkoll
-            q = (1.0 - koll) * tärningar + koll * opponent_q
-        vikt = self.tal.klivvikt
-        if kliv is None or vikt <= 0.0:
-            return q
-        return vikt * self.tal.klivkurva(kliv) + (1.0 - vikt) * q
+            return tärningar
+        koll = self.params.motståndarkoll
+        return (1.0 - koll) * tärningar + koll * opponent_q
+
+    def _misstro(self, claim: int, kliv: int, tärningar: float) -> float:
+        """Tron på bluff, höjd för att höjningen var liten.
+
+        Klivtalen sade lika mycket om alla höjningar. Det stämmer inte: att höja
+        ett steg är den billigaste lögnen, medan ett stort hopp kostar, så bara
+        det lilla klivet talar för bluff. Talet
+        ``misstro_mot_små_höjningar`` är hur stor del av bluffarna som antas tas
+        med små kliv, och andelen per kliv halveras för varje steg.
+
+        Misstron kan bara höja tron, aldrig sänka den: resultatet är det högsta av
+        den här tron och tärningarnas eget odds. Vid 0 blir de två lika, alltså
+        exakt dagens spel.
+        """
+        m = self.tal.misstro_mot_små_höjningar
+        if m <= 0.0 or kliv <= 0 or tärningar >= 1.0:
+            return tärningar
+        # Klivet mäts från det förra påståendet, så det är därifrån de möjliga
+        # höjningarna räknas: lika många som det finns steg kvar uppåt.
+        möjliga = min(len(rules.RANKING) - 1, rules.rank(claim) + kliv)
+        vikter = sum(0.5**steg for steg in range(1, möjliga + 1))
+        andel = 0.5**kliv / vikter
+        exakt = outcome_probability(claim)
+        bluff = tärningar * (m * andel + (1.0 - m) * exakt / (1.0 - tärningar))
+        return max(bluff / (bluff + exakt), tärningar)
 
     def _situation(
         self,
@@ -377,6 +400,7 @@ class BasePolicy:
         lives: int = 3,
         opponent_q: float | None = None,
         kliv: int | None = None,
+        tittade: bool = False,
     ) -> Decision:
         """Ska agenten syna påståendet ``claim``? Agenten ser inte sina tärningar här.
 
@@ -384,7 +408,8 @@ class BasePolicy:
         agenter). Utan den svarar tärningarna. ``motståndarkoll`` avgör hur
         tungt skattningen väger mot dem: noll ger tärningarna, ett ger
         skattningen.
-        ``kliv`` är höjningens storlek, och flyttar tron enligt :meth:`belief`.
+        ``kliv`` och ``tittade`` är hur påståendet restes, och flyttar tron
+        enligt :meth:`belief`.
 
         Synen tas när spelvärdet är positivt. Ett liv väger olika tungt för
         olika spelare: försiktigheten sätter vad spelarens eget liv är värt, så
@@ -394,7 +419,7 @@ class BasePolicy:
         :meth:`decide_response`, som även väger in att slå.
         """
         odds = CALL_ODDS[claim]
-        q = self.belief(claim, opponent_q, kliv=kliv)
+        q = self.belief(claim, opponent_q, kliv=kliv, tittade=tittade)
         ev = odds.ev_call(q, self.tal.annans_liv_vikt, self.egen_liv_vikt())
         if ev > 0.0:
             return Decision("syna", reason=f"P(vinst)={q:.2f}; EV={ev:+.3f} liv > 0")
@@ -440,7 +465,7 @@ class BasePolicy:
         är vad spelaren vet när den inte ser sin plats.
         """
         odds = CALL_ODDS[claim]
-        q = self.belief(claim, opponent_q, situation, kliv=kliv)
+        q = self.belief(claim, opponent_q, situation, kliv=kliv, tittade=tittade)
 
         for regel in self.taktikregler:
             if regel.stämmer(

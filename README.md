@@ -282,7 +282,7 @@ dragen. Reglerna ägs av koden (`meier/legality.py`); taktiken ägs av modellen.
 
 En slumpspelare är en plats vid bordet där varken profilen eller speltaktiken
 är bestämd i förväg. Vid spel dras profilens tre tal jämnt mellan 0 och 1, och
-taktikens nio tal inom de rimliga intervallen i `docs/styrfiler.md` avsnitt 4,
+taktikens sex tal inom de rimliga intervallen i `docs/styrfiler.md` avsnitt 4,
 allt med två decimaler (`meier/slump.py`). Taktikreglerna dras inte: alla
 slumpspelare spelar de regler som taktikfilerna har i dag, och bara `bluffkliv`
 lottas mellan de två värdena.

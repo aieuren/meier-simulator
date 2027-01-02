@@ -89,25 +89,23 @@ def test_reglerna_ar_filernas_och_bluffklivet_lottas():
     assert {drag_taktik().bluffkliv for _ in range(40)} == set(BLUFFKLIV)
 
 
-def test_klivvikt_dras_over_noll_och_kurvan_foljer_med():
-    """Klivkurvan är vilande i alla filer; draget kan sätta den i spel."""
+def test_misstron_dras_over_hela_skalan():
+    """Misstron är vilande i alla filer; draget kan sätta den i spel."""
     taktiker = [drag_taktik() for _ in range(50)]
-    assert any(t.tal.klivvikt > 0 for t in taktiker)
-    for taktik in taktiker:
-        if taktik.tal.klivvikt > 0:
-            assert taktik.tal.kliv_ett or taktik.tal.kliv_mellan or taktik.tal.kliv_stort
+    assert any(t.tal.misstro_mot_små_höjningar > 0.5 for t in taktiker)
+    assert any(t.tal.misstro_mot_små_höjningar < 0.5 for t in taktiker)
 
 
-def test_en_dragen_taktik_med_klivvikt_spelar_klart():
+def test_en_dragen_taktik_med_misstro_spelar_klart():
     import random
 
     rng = random.Random(11)
     for _ in range(500):
         profil = drag_profil(ROSTER["slump1"], rng=rng)
-        if profil.taktik.tal.klivvikt > 0:
+        if profil.taktik.tal.misstro_mot_små_höjningar > 0.5:
             break
     else:
-        raise AssertionError("500 dragningar gav ingen klivvikt")
+        raise AssertionError("500 dragningar gav ingen misstro över 0,5")
     rec = match.play_match(
         ["axel", "slump1"], profiles={"slump1": profil}, **UTAN_LLM
     ).to_dict()

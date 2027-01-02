@@ -27,7 +27,7 @@ av det.
 
 | Hur påståendet uppstod | Vad bordet ser | Vad det betyder |
 |---|---|---|
-| Spelaren öppnar omgången | att spelaren slog och tittade | Fritt val: det sanna, ett högre eller ett lägre värde. En bluff här är frivillig och kräver ett skäl, eftersom ett högre påstående syns oftare. Bastaktiken säger sanningen och räknar inte med annat (`bluff_oppning: 0`). |
+| Spelaren öppnar omgången | att spelaren slog och tittade | Fritt val: det sanna, ett högre eller ett lägre värde. En bluff här är frivillig och kräver ett skäl, eftersom ett högre påstående syns oftare. Bastaktiken säger sanningen och räknar inte med annat (`bluffrisk_öppning: 0`). |
 | Spelaren slog om och tittade | att spelaren slog och tittade | Sanningen är gratis igen. En bluff är frivillig, och påståendet måste över det som redan står. |
 | Spelaren slog om utan att titta | att spelaren slog utan att titta | Spelaren vet inte vad tärningarna visar. Påståendet är en gissning, och en hög gissning är oftast falsk. |
 | Ett fullt varv: spelaren väljer att höja | att bägaren gått laget runt, och om spelaren tittade | Som ovan, men påståendet måste över spelarens eget. Räcker inte tärningarna är det en bluff, vare sig spelaren vill eller inte. Väljer spelaren i stället att syna blir påståendet aldrig en bluff i den här sorten. |
@@ -49,6 +49,10 @@ sig att syna.
 Följden är obekväm men viktig: **klivets storlek går inte att läsa** när spelaren
 har valt att dölja den. Taktiken `bluffkliv: tärning` gör precis det, och
 `minsta` gör motsatsen och är läsbar.
+
+Hur mycket den som svarar misstänker ett litet kliv är i sin tur ett tal,
+`misstro_mot_små_höjningar`: 0 betyder att spelaren bara går på tärningarnas odds,
+och 1 att en höjning på ett kliv nästan alltid antas vara en bluff.
 
 Bastaktikens egen regel är läsbar på ett annat sätt: efter en titt säger den
 alltid vad tärningarna visar när det är lagligt, och minsta möjliga höjning när
@@ -76,7 +80,7 @@ bluffare: den ser bara hur svårt påståendet är att ha.
 sanna, ett högre eller ett lägre värde. Nivån är alltså ett fritt val, och
 tärningarna säger ingenting om vad valet blev: en bluffad öppning är falsk
 oavsett nivå, en ärlig är sann oavsett nivå. Hur ofta en öppning är en bluff går
-inte att räkna fram ur tärningarna. Det är ett tal, ``bluff_oppning``, och
+inte att räkna fram ur tärningarna. Det är ett tal, ``bluffrisk_öppning``, och
 bastaktiken sätter det till noll — den säger sanningen när den öppnar och räknar
 inte med annat av andra.
 

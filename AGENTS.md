@@ -460,9 +460,9 @@ higher is corrected to the smallest legal raise: `Session._enforce_claim`.
 Användaren påpekade två saker: att ingen bluffar direkt (David synade ett
 öppningspåstående på 66), och att reglerna uttryckligen låter den som öppnar
 påstå det sanna, ett högre eller ett lägre värde. Tron vid öppningen är därför
-ett tal, `bluff_oppning`, och inte en hård nolla.
+ett tal, `bluffrisk_öppning`, och inte en hård nolla.
 
-`BasePolicy.belief(claim, opponent_q, situation)` svarar `tal.bluff_oppning` när
+`BasePolicy.belief(claim, opponent_q, situation)` svarar `tal.bluffrisk_öppning` när
 `situation == policy.OPENING`. Nivån säger ingenting där: en bluffad öppning är
 falsk oavsett nivå, en ärlig är sann oavsett nivå. Ingen nivåstatistik flyttar
 bilden, för statistiken räknas per nivå och inte per situation.
@@ -512,12 +512,16 @@ should not: a raise size is a tactic, not a personality. Do not reintroduce a
 share that mixes the two paths — a mixture is what made half the bluffs sit on
 one step regardless of whether anyone could read them.
 
-The step is public, and since 2026-11-26 the engine passes it to whoever has to
-answer: `Session.kliv_of` computes `rank(previous_claim) - rank(claim)` and
-`decide(..., kliv=...)` carries it to `policy.belief`, which blends it in through
-`Tal.klivvikt` and the three-class curve `kliv_ett/kliv_mellan/kliv_stort`. All
-four default to 0, so the behaviour is unchanged until a tactic sets them. Meier
-is not exempt from the troliga höjningen.
+The step is public: `Session.kliv_of` computes
+`rank(previous_claim) - rank(claim)` and `decide(..., kliv=...)` carries it to
+`policy.belief`, together with `tittade`. Since 2026-11-26 the suspicion is one
+number, `Tal.misstro_mot_små_höjningar` (`BasePolicy._misstro`): the share of
+bluffs assumed to take small steps, with the share halved per step and the result
+capped from below by the dice odds. It only raises the belief, never lowers it, so
+0 is exactly the old behaviour, and it applies only to raises where the raiser
+peeked. This replaced `klivvikt` plus the three-class curve
+`kliv_ett/kliv_mellan/kliv_stort`, which said the same thing about every raise and
+was never set by any tactic. Meier is not exempt from the troliga höjningen.
 
 Guarded by `tests/test_trolig_hojning.py`, `tests/test_klivbedomning.py` and
 `tests/test_docs.py::test_om_meier_does_not_claim_raises_are_always_one_step`.
@@ -755,7 +759,7 @@ En sak ändras inte av en profil:
 Speltaktiken når också prompten, via `taktik_text()` i `DIN SPELTAKTIK`. Gränsen
 går mellan tal om bordet och trösklar i formeln:
 
-- `TILL_PROMPTEN` — `synrisk_justering`, `bluff_oppning`,
+- `TILL_PROMPTEN` — `synrisk_justering`, `bluffrisk_öppning`,
   `avstå_titt_andel`, `annans_liv_vikt`, plus taktikens egen `beskrivning`.
   Meningarna är samma som taktikfliken visar (`MENINGAR`), så gränssnitt och
   prompt kan inte säga olika saker.

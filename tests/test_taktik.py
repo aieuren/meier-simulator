@@ -487,7 +487,7 @@ def test_varje_tal_har_en_mening():
     svaj = f"{Tal().svaj_i_spelvärde:.2f}".replace(".", ",")
     assert rad["svaj_i_spelvärde"]["visas"] == f"{svaj} liv"
     assert f"{svaj} liv" in rad["svaj_i_spelvärde"]["mening"]
-    assert rad["synrisk_justering"]["namn"] == "Justering av risken att bli synad"
+    assert rad["synrisk_justering"]["namn"] == "Justerad risk att bli synad"
     assert rad["synrisk_justering"]["visas"] == "0 %"
     assert rad["annans_liv_vikt"]["visas"] == "50 %"
 

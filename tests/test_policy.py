@@ -228,7 +228,7 @@ def test_the_opening_belief_is_the_tal():
     försiktig = BasePolicy(AgentParams(), tal=Tal())
     assert försiktig.belief(66, situation=OPENING) == 0.0
 
-    misstänksam = BasePolicy(AgentParams(), tal=Tal(bluff_oppning=0.2))
+    misstänksam = BasePolicy(AgentParams(), tal=Tal(bluffrisk_öppning=0.2))
     assert misstänksam.belief(66, situation=OPENING) == 0.2
     assert misstänksam.belief(32, situation=OPENING) == 0.2, "nivån ska inte spela roll"
 

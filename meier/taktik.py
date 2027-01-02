@@ -97,10 +97,8 @@ class TaktikFel(ValueError):
 #: där. De ligger under ``antaganden:`` i filen.
 ANTAGANDEN = (
     "synrisk_justering",
-    "bluff_oppning",
-    "kliv_ett",
-    "kliv_mellan",
-    "kliv_stort",
+    "bluffrisk_öppning",
+    "misstro_mot_små_höjningar",
 )
 
 #: Talen som säger hur spelaren väger och vinglar, alltså rattarna i formeln.
@@ -109,48 +107,30 @@ BETEENDE = (
     "avstå_titt_andel",
     "annans_liv_vikt",
     "svaj_i_spelvärde",
-    "klivvikt",
 )
 
 
 @dataclass(frozen=True)
 class Tal:
-    """De nio tal som styr :class:`~meier.policy.BasePolicy`.
+    """De sex tal som styr :class:`~meier.policy.BasePolicy`.
 
-    Sju är andelar mellan 0 och 1. Ett är ett spelvärde, mätt i liv: ett förväntat
+    Fem är andelar mellan 0 och 1. Ett är ett spelvärde, mätt i liv: ett förväntat
     överskott, där bara skillnaden mellan två drag betyder något — nollpunkten
     är godtycklig. Ett är en justering mellan −1 och 1, det enda talet som får
     vara negativt.
     Standardvärdet är dagens spel, så en fil som utelämnar ett tal beter sig som
     förut.
 
-    De fyra sista styr bedömningen av klivet. ``klivvikt`` 0 betyder att klivet
-    inte används, och då spelar kurvan ingen roll.
+    ``misstro_mot_små_höjningar`` 0 betyder att höjningens storlek inte används,
+    och då är tron exakt tärningarnas odds.
     """
 
     synrisk_justering: float = 0.0
     svaj_i_spelvärde: float = 0.15
     avstå_titt_andel: float = 0.5
     annans_liv_vikt: float = 0.5
-    bluff_oppning: float = 0.0
-    klivvikt: float = 0.0
-    kliv_ett: float = 0.0
-    kliv_mellan: float = 0.0
-    kliv_stort: float = 0.0
-
-    def klivkurva(self, kliv: int) -> float:
-        """Tron att påståendet är falskt, givet hur stort klivet var.
-
-        Tre klasser: ett kliv, två till tre, och fyra eller fler. En bluff som tar
-        minsta klivet syns på storleken; en som dras ur tärningarnas fördelning gör
-        det inte. Kurvan är spelarens tro om hur mycket klivet betyder. Värdena är
-        andelar, inte liv.
-        """
-        if kliv <= 1:
-            return self.kliv_ett
-        if kliv <= 3:
-            return self.kliv_mellan
-        return self.kliv_stort
+    bluffrisk_öppning: float = 0.0
+    misstro_mot_små_höjningar: float = 0.0
 
     def __post_init__(self) -> None:
         for fält in fields(self):
@@ -166,11 +146,8 @@ class Tal:
             )
         for namn in (
             "avstå_titt_andel",
-            "bluff_oppning",
-            "klivvikt",
-            "kliv_ett",
-            "kliv_mellan",
-            "kliv_stort",
+            "bluffrisk_öppning",
+            "misstro_mot_små_höjningar",
         ):
             if getattr(self, namn) > 1.0:
                 raise TaktikFel(f"talet {namn!r} ska ligga mellan 0 och 1")
@@ -178,13 +155,6 @@ class Tal:
             raise TaktikFel(
                 "talet 'annans_liv_vikt' ska vara större än 0 och högst 1: "
                 "en motståndares liv får väga mindre än ett eget, men inte noll"
-            )
-        if self.klivvikt > 0.0 and not (
-            self.kliv_ett or self.kliv_mellan or self.kliv_stort
-        ):
-            raise TaktikFel(
-                "klivvikt kräver en kurva: sätt kliv_ett, kliv_mellan och "
-                "kliv_stort, annars blir varje påstående säkert sant"
             )
 
 
@@ -571,7 +541,7 @@ def ladda_spelarfil(path: str | Path) -> dict:
 #: utan att läsa formeln. ``{v}`` blir talet, ``{p}`` samma tal i procent.
 MENINGAR: dict[str, tuple[str, str, str]] = {
     "synrisk_justering": (
-        "Justering av risken att bli synad",
+        "Justerad risk att bli synad",
         "andel",
         "Hur ofta nästa spelare synar följer tärningarna och justeras med {p} %. "
         "Noll betyder som tärningarna, −100 % att ingen synar, och positiva tal "
@@ -588,31 +558,16 @@ MENINGAR: dict[str, tuple[str, str, str]] = {
         "andel",
         "Ett liv som en motståndare förlorar räknas som {p} % av ett eget.",
     ),
-    "bluff_oppning": (
-        "Bluff vid öppning",
+    "bluffrisk_öppning": (
+        "Antagen bluffrisk i öppningen",
         "andel",
         "Spelaren räknar med att en öppning är en bluff i {p} % av fallen.",
     ),
-    "klivvikt": (
-        "Klivvikt",
+    "misstro_mot_små_höjningar": (
+        "Misstro mot små höjningar",
         "andel",
-        "Klivet flyttar tron på att påståendet är falskt med {p} % vikt. "
-        "Noll betyder att klivet inte används.",
-    ),
-    "kliv_ett": (
-        "Ett kliv",
-        "andel",
-        "Ett kliv över det förra påståendet är en bluff i {p} % av fallen.",
-    ),
-    "kliv_mellan": (
-        "Två till tre kliv",
-        "andel",
-        "Två eller tre kliv över det förra påståendet är en bluff i {p} % av fallen.",
-    ),
-    "kliv_stort": (
-        "Fyra kliv eller mer",
-        "andel",
-        "Fyra kliv eller mer över det förra påståendet är en bluff i {p} % av fallen.",
+        "Spelaren misstänker en bluff extra när höjningen är liten: {p} % av "
+        "bluffarna antas tas med små kliv. Noll betyder att bara oddsen gäller.",
     ),
     "svaj_i_spelvärde": (
         "Slumpmarginal för spelvärde",
@@ -662,16 +617,13 @@ TILL_PROMPTEN = (
     "synrisk_justering",
     "avstå_titt_andel",
     "annans_liv_vikt",
-    "bluff_oppning",
+    "bluffrisk_öppning",
 )
 
 #: Talen som stannar i mekaniken, med skälet. De är trösklar och amplituder i
 #: formeln; som text blir de regler modellen följer i stället för att spela.
 BARA_MEKANIK = {
-    "klivvikt": "hur tungt klivet väger i tron, inte en egenskap modellen resonerar om",
-    "kliv_ett": "en andel i tron, inte en regel modellen följer",
-    "kliv_mellan": "en andel i tron, inte en regel modellen följer",
-    "kliv_stort": "en andel i tron, inte en regel modellen följer",
+    "misstro_mot_små_höjningar": "en andel i tron, inte en regel modellen följer",
     "svaj_i_spelvärde": "slumpens storlek i spelvärde; modellen räknar inte spelvärde",
 }
 

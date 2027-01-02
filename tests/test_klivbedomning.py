@@ -1,63 +1,99 @@
-"""Bedömningen av klivet: den som svarar får veta hur stort höjningen var.
+"""Bedömningen av höjningens storlek: den som svarar får veta hur stort klivet var.
 
 Alla påståenden är offentliga, så klivet är det också. Testerna låser att klivet
-når spelaren, att det räknas rätt ur det förra påståendet, och att kurvan bara
-rör tron när vikten är satt. Vikten 0 ska ge exakt dagens spel.
+når spelaren, att det räknas rätt ur det förra påståendet, att misstron bara kan
+höja tron, och att talet 0 ger exakt dagens spel.
 """
 
 import pytest
 
 from meier import rules
 from meier.policy import CALL_ODDS, AgentParams, BasePolicy
-from meier.taktik import Tal, TaktikFel
-
-#: En kurva som säger att ett kliv oftast är en bluff och ett stort hopp sällan.
-KURVA = dict(kliv_ett=0.9, kliv_mellan=0.2, kliv_stort=0.05)
+from meier.taktik import Tal
 
 
-def _policy(vikt: float, **kurva) -> BasePolicy:
-    return BasePolicy(params=AgentParams(), tal=Tal(klivvikt=vikt, **kurva))
+def _policy(misstro: float) -> BasePolicy:
+    return BasePolicy(params=AgentParams(), tal=Tal(misstro_mot_små_höjningar=misstro))
 
 
-def test_klivet_rör_inte_tron_när_vikten_är_noll():
-    """Standardvärdet ska ge exakt dagens spel, oavsett vad kurvan säger."""
-    policy = _policy(0.0, **KURVA)
+def _kliv(previous: int, claim: int) -> int:
+    return rules.rank(previous) - rules.rank(claim)
+
+
+def _tro(previous: int, claim: int, misstro: float, tittade: bool = True) -> float:
+    return _policy(misstro).belief(claim, kliv=_kliv(previous, claim), tittade=tittade)
+
+
+def test_misstron_rör_inte_tron_när_talet_är_noll():
+    """Standardvärdet ska ge exakt dagens spel, oavsett hur höjningen såg ut."""
+    policy = _policy(0.0)
     for claim in rules.RANKING:
         utan = policy.belief(claim)
         for kliv in (1, 2, 4, 9):
-            assert policy.belief(claim, kliv=kliv) == utan
+            assert policy.belief(claim, kliv=kliv, tittade=True) == utan
 
 
-def test_ett_kliv_talar_för_bluff_och_ett_stort_för_sanning():
-    policy = _policy(1.0, **KURVA)
-    claim = 62
-    assert policy.belief(claim, kliv=1) > policy.belief(claim, kliv=4)
-    assert policy.belief(claim, kliv=1) == pytest.approx(KURVA["kliv_ett"])
-    assert policy.belief(claim, kliv=4) == pytest.approx(KURVA["kliv_stort"])
+def test_talet_noll_är_tärningarnas_odds():
+    for claim in rules.RANKING:
+        assert _policy(0.0).belief(claim) == CALL_ODDS[claim].p_win
 
 
-def test_kurvan_har_tre_klasser():
-    tal = Tal(**KURVA)
-    assert tal.klivkurva(1) == KURVA["kliv_ett"]
-    assert tal.klivkurva(2) == KURVA["kliv_mellan"]
-    assert tal.klivkurva(3) == KURVA["kliv_mellan"]
-    assert tal.klivkurva(4) == KURVA["kliv_stort"]
-    assert tal.klivkurva(18) == KURVA["kliv_stort"]
+def test_ett_litet_kliv_är_mer_misstänkt_än_ett_stort():
+    assert _tro(61, 62, 0.5) > _policy(0.5).belief(62)
+    assert _tro(61, 66, 0.5) == _policy(0.5).belief(66)
 
 
-def test_vikten_blandar_kurvan_med_tärningarna():
-    """Halv vikt ska ge mittpunkten mellan kurvan och tärningarnas bild."""
-    claim = 62
-    tärningar = CALL_ODDS[claim].p_win
-    policy = _policy(0.5, **KURVA)
-    väntat = 0.5 * KURVA["kliv_ett"] + 0.5 * tärningar
-    assert policy.belief(claim, kliv=1) == pytest.approx(väntat)
+def test_misstron_kan_bara_höja_tron():
+    for previous in rules.RANKING:
+        for claim in rules.RANKING:
+            if rules.rank(claim) >= rules.rank(previous):
+                continue
+            for misstro in (0.0, 0.25, 0.5, 1.0):
+                assert _tro(previous, claim, misstro) >= CALL_ODDS[claim].p_win
 
 
-def test_klivvikt_utan_kurva_är_ett_fel():
-    """Utan kurva blir varje påstående säkert sant, och då synar ingen."""
-    with pytest.raises(TaktikFel, match="klivvikt kräver en kurva"):
-        Tal(klivvikt=0.5)
+@pytest.mark.parametrize(
+    "previous, claim, förväntat",
+    [
+        # (förra påståendet, nya påståendet, tron vid misstro 0 / 0,5 / 1)
+        (31, 32, (0.05, 0.22, 0.33)),
+        (31, 66, (0.80, 0.80, 0.80)),
+        (61, 62, (0.54, 0.78, 0.85)),
+        (61, 66, (0.80, 0.80, 0.80)),
+        (44, 33, (0.91, 0.92, 0.93)),
+    ],
+)
+def test_kontrolltabellen(previous, claim, förväntat):
+    """Tabellen i förslaget, rad för rad: kontrollen av formeln."""
+    for misstro, tro in zip((0.0, 0.5, 1.0), förväntat):
+        assert _tro(previous, claim, misstro) == pytest.approx(tro, abs=0.01)
+
+
+def test_misstron_avtar_med_klivet_för_samma_påstående():
+    """Samma mål, olika långt kliv: ju kortare höjning, desto mer misstänkt."""
+    claim = 63
+    tro = [_tro(previous, claim, 0.5) for previous in (62, 61, 54)]
+    assert tro[0] > tro[1] > tro[2] >= CALL_ODDS[claim].p_win
+
+
+def test_misstron_kräver_att_höjaren_har_tittat():
+    """Utan titt vet den som höjer inte vad den kan säga, och då säger klivet inget."""
+    policy = _policy(0.5)
+    assert policy.belief(62, kliv=1, tittade=False) == CALL_ODDS[62].p_win
+    assert policy.belief(62, kliv=1, tittade=True) > CALL_ODDS[62].p_win
+
+
+def test_en_oppning_har_inget_kliv_att_bedöma():
+    policy = _policy(1.0)
+    assert policy.belief(62, kliv=None, tittade=True) == CALL_ODDS[62].p_win
+
+
+def test_misstänksam_synar_den_lilla_höjningen_som_annars_skickas_vidare():
+    from meier.agents.roster import make_rule_player
+
+    spelare = make_rule_player("cecilia")
+    assert spelare.policy.decide_response(62, kliv=1, tittade=True).action == "syna"
+    assert spelare.policy.decide_response(62, kliv=1, tittade=False).action == "skicka"
 
 
 def test_klivet_räknas_ur_det_förra_påståendet():

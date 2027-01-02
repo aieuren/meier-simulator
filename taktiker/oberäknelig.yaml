@@ -12,7 +12,7 @@ beskrivning: >
 antaganden:
   # Vad jag antar om bordet: hur ofta något händer där.
   synrisk_justering:             -0.48   # hur mycket risken att bli synad flyttas från tärningarna
-  bluff_oppning:                  0.15    # så ofta en öppning är en bluff
+  bluffrisk_öppning:              0.15    # så ofta en öppning är en bluff
 
 beteende:
   # Hur jag väger och hur mycket jag vinglar. Rattarna i formeln.

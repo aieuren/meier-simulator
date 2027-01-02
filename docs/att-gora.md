@@ -28,8 +28,9 @@ Spelarna har i dag ett rikt språk för vad de **tror** om de andra och ett fatt
 för vad de **gör**. Av speltaktikens tal beskriver de flesta en tro:
 `synrisk_justering` (hur mycket jag flyttar antagandet om hur ofta nästa spelare
 synar),
-`bluff_oppning` (hur ofta jag tror att en öppning är falsk) och klivtalen (hur
-klivet flyttar min bild av påståendet). Bara två beskriver en handling:
+`bluffrisk_öppning` (hur ofta jag tror att en öppning är falsk) och
+`misstro_mot_små_höjningar` (hur misstänkt en liten höjning är). Bara två
+beskriver en handling:
 `avstå_titt_andel` och `bluffkliv`. Minnet var den tredje, men det hör nu till
 profilen.
 
@@ -55,17 +56,17 @@ spelaren ojämnare, inte klokare.
    - Kräver: nästa spelare och dennes liv
    - Läge i dag: inget, utom vid fullt varv: där skickas nästa spelares namn med till agenten, men formeln läser det inte.
 
-3. **Bedömer klivet.** Den som måste slå 54 och säger 61 är misstänkt, medan 66 kan vara ärligt.
-   - Kräver: tro som flyttas av klivet
-   - Läge i dag: byggt men avstängt. `klivvikt` och de tre klivandelarna står på noll. Notera att det är trosidan, inte görsidan.
-
-4. **Väljer höjningens storlek med flit.** Man hoppar högt för att pressa, eller lägger sig strax under ett jobbigt tal.
+3. **Väljer höjningens storlek med flit.** Man hoppar högt för att pressa, eller lägger sig strax under ett jobbigt tal.
    - Kräver: ett val bland lagliga påståenden, med ett skäl
    - Läge i dag: inget. `decide_raise` tar minsta lagliga eller drar ur tärningarnas fördelning.
 
+4. **Stora hopp misstros för mycket.** Den som höjer från 31 till 66 behövde nästan aldrig bluffa, men spelaren tror att det är bluff 80 gånger av 100.
+   - Kräver: att tron skiljer på en höjning som kostade något och en som inte gjorde det
+   - Läge i dag: `misstro_mot_små_höjningar` höjer bara tron för små kliv och lämnar stora hopp vid tärningarnas odds. Bör avgöras ihop med om regelspelare ska få bluffa frivilligt.
+
 5. **Bluffar frivilligt, också nedåt.** Man ljuger i öppningen, eller säger mindre än man har för att lägga en fälla.
    - Kräver: att påståendet blir ett val
-   - Läge i dag: omöjligt i dag. `claim = shown` när det är lagligt, så en öppning är alltid sann och ett påstående under tärningarna finns inte. `bluff_oppning` är en tro om andras öppningar, inte ett eget drag.
+   - Läge i dag: omöjligt i dag. `claim = shown` när det är lagligt, så en öppning är alltid sann och ett påstående under tärningarna finns inte. `bluffrisk_öppning` är en tro om andras öppningar, inte ett eget drag.
 
 6. **Bygger ett rykte och använder det.** Man är ärlig länge och bluffar sedan när det verkligen gäller.
    - Kräver: en bild av mig i de andras huvuden, och ett val som spenderar den
