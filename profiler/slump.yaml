@@ -1,11 +1,10 @@
 # Mallen för slumpspelarna. Talen här används aldrig i spel; de står där för
-# att profilen ska vara komplett. Vid spel dras fyra tal jämnt mellan 0 och 1.
+# att profilen ska vara komplett. Vid spel dras tre tal jämnt mellan 0 och 1.
 namn: Slumpmallen
 beskrivning: >
   Mallen för slumpspelarna. Talen läses aldrig; de dras om vid spel.
 
 talen:
-  försiktighet:        0.5      # hur dyrt det känns att förlora ett liv
-  statistiktilltro:    0.5      # hur mycket jag litar på tärningarna framför bordet
-  oförutsägbarhet:     0.5      # hur ofta jag gör något annat än det bästa draget
-  motståndarkoll:      0.5      # hur mycket jag väger in vad jag lärt mig om de andra
+  försiktighet:      0.5     # hur dyrt det känns att förlora ett liv
+  oförutsägbarhet:   0.5     # hur ofta jag gör något annat än det bästa draget
+  motståndarkoll:    0.5     # hur mycket jag tänker på de andra

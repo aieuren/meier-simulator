@@ -1,11 +1,11 @@
-# Varianternas profil med försiktigheten lyft ett steg. Motståndarkollen 0,5
-# är den varianterna delar.
+# Varianternas profil med försiktigheten lyft ett steg. Motståndarkollen
+# 0,5 är den varianterna delar.
 namn: Försiktig
 beskrivning: >
-  Försiktigheten ett steg över mitten. Motståndarkollen är 0,5, som hos varianterna.
+  Försiktigheten ett steg över mitten. Motståndarkollen är 0,5, som hos
+  varianterna.
 
 talen:
-  försiktighet:        0.8      # hur dyrt det känns att förlora ett liv
-  statistiktilltro:    0.5      # hur mycket jag litar på tärningarna framför bordet
-  oförutsägbarhet:     0.2      # hur ofta jag gör något annat än det bästa draget
-  motståndarkoll:      0.5      # hur mycket jag väger in vad jag lärt mig om de andra
+  försiktighet:      0.8     # hur dyrt det känns att förlora ett liv
+  oförutsägbarhet:   0.2     # hur ofta jag gör något annat än det bästa draget
+  motståndarkoll:    0.5     # hur mycket jag tänker på de andra

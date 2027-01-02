@@ -43,9 +43,10 @@ def _bump_level(table: dict[int, dict[str, int]], level: int, kind: str) -> None
 #: Med färre blir entropin ren slump och skulle se ut som en bedömning.
 VARIETY_MIN_DECISIONS = 4
 
-#: De fyra egenskaper en spelare kan gissa sig till om en motståndare. Samma
-#: fyra som en spelare själv har — det är dem man försöker läsa av.
-TRAITS = ("försiktighet", "statistiktilltro", "oförutsägbarhet", "motståndarkoll")
+#: Den egenskap en spelare gissar sig till om en motståndare: hur mycket hen
+#: tänker på de andra. Försiktigheten och oförutsägbarheten syns i beteendet men
+#: gissas inte — de räknas som synfrekvens och variation i stället.
+TRAITS = ("motståndarkoll",)
 
 #: Minsta antal svar i en grupp innan en gissning bygger på den. En människa
 #: drar inga slutsatser av att ha sett en syn; två säger något, ett säger inget.
@@ -84,20 +85,6 @@ POOL_STRENGTH = 6.0
 #: skattning; bandet gör det, för nivåerna i ett band ligger nära varandra i
 #: rang och spelaren möter dem under likartade förhållanden.
 LEVEL_BANDS = ((15, 20), (10, 14), (5, 9), (0, 4))
-
-
-#: Banden där påståendet är så starkt att tärningarna säger "falskt".
-STRONG_BANDS = (2, 3)
-
-
-def dice_call_rate(bands: tuple[int, ...]) -> float:
-    """Hur ofta tärningarna säger att ett påstående i banden är falskt.
-
-    Det är den synfrekvens en spelare som bara går på tärningarna skulle ha,
-    alltså måttet som en gissning om statistiktilltro mäts mot.
-    """
-    chanser = [odds.p_win for claim, odds in CALL_ODDS.items() if level_band(claim) in bands]
-    return sum(chanser) / len(chanser)
 
 
 def level_band(claim: int) -> int:
@@ -144,12 +131,10 @@ class OpponentProfile:
                          det betyder att värdet saknas, och då ska beskrivningen
                          säga det i stället för att hitta på en egenskap.
     ``kind``           – kort etikett, t.ex. "bluffbenägen" eller "försiktig".
-    ``guessed``        – gissningar om motståndarens fyra egenskaper, nycklade
-                         med :data:`TRAITS` (``försiktighet``, ``statistiktilltro``,
-                         ``oförutsägbarhet``, ``motståndarkoll``). Detta är
-                         bedömarens **tro** om henne, inte uppmätta tal: en
-                         människa läser av en motståndare en egenskap i taget.
-                         En egenskap som saknas i tabellen är inte bedömd.
+    ``guessed``        – gissningen om motståndarens ``motståndarkoll``,
+                         nycklad med :data:`TRAITS`. Detta är bedömarens **tro**
+                         om henne, inte ett uppmätt tal. Saknas nyckeln är
+                         egenskapen inte bedömd.
     ``call_confidence``  – hur mycket av synbilden som är spelarens egna svar.
     ``bluff_confidence`` – hur mycket av bluffbilden som är spelarens egna facit.
                          Konfidensen räknas **per fält och per spelare**: en bild
@@ -213,19 +198,13 @@ class OpponentProfile:
     def describe_traits(self) -> str:
         """De gissade egenskaperna i ord, med talen i parentes.
 
-        En människa säger "hon är feg och räknar mycket", inte "bluff 34 %".
-        Raden är det spelaren får läsa om motståndaren, och den tar egenskaperna
-        i samma ordning som de gissas: försiktighet, statistiktilltro,
-        oförutsägbarhet, motståndarkoll. Tom sträng när inget är gissat.
+        En människa säger "hon spelar mycket mot motståndaren", inte
+        "motståndarkoll 34 %". Raden är det spelaren får läsa om motståndaren.
+        Tom sträng när inget är gissat.
         """
         if not self.guessed:
             return ""
-        ord = {
-            "försiktighet": _försiktighet_words,
-            "statistiktilltro": _statistiktilltro_words,
-            "oförutsägbarhet": _oförutsägbarhet_words,
-            "motståndarkoll": _motståndarkoll_words,
-        }
+        ord = {"motståndarkoll": _motståndarkoll_words}
         satser = [
             f"{ord[trait](self.guessed[trait])} ({trait} "
             f"{pct(self.guessed[trait])})"
@@ -291,7 +270,6 @@ def pct(value: float) -> str:
 
 def describe_params(
     försiktighet: float,
-    statistiktilltro: float,
     oförutsägbarhet: float,
     motståndarkoll: float,
 ) -> str:
@@ -301,18 +279,17 @@ def describe_params(
     från :meth:`OpponentProfile.describe`, som är en *gissning* om någon annan.
     """
     if motståndarkoll <= 0.0:
-        koll_ord = "bedömer men använder det inte"
+        koll_ord = "spelar bara på tärningarna"
     elif motståndarkoll < 0.35:
-        koll_ord = "bedömer motståndarna lite"
+        koll_ord = "tänker lite på de andra"
     elif motståndarkoll < 0.6:
-        koll_ord = "bedömer motståndarna"
+        koll_ord = "väger in de andra"
     else:
-        koll_ord = "bedömer motståndarna noga"
+        koll_ord = "tänker mycket på de andra"
     return (
         f"{_försiktighet_words(försiktighet).capitalize()}, "
-        f"{_statistiktilltro_words(statistiktilltro)} och "
-        f"{_oförutsägbarhet_words(oförutsägbarhet)}; {koll_ord} "
-        f"(försiktighet {pct(försiktighet)}, statistiktilltro {pct(statistiktilltro)}, "
+        f"{_oförutsägbarhet_words(oförutsägbarhet)} och {koll_ord} "
+        f"(försiktighet {pct(försiktighet)}, "
         f"oförutsägbarhet {pct(oförutsägbarhet)}, motståndarkoll {pct(motståndarkoll)})."
     )
 
@@ -327,18 +304,6 @@ def _försiktighet_words(försiktighet: float) -> str:
     if försiktighet < 0.75:
         return "undviker risk"
     return "undviker risk nästan alltid"
-
-
-def _statistiktilltro_words(statistiktilltro: float) -> str:
-    if statistiktilltro < 0.25:
-        return "litar på bordet"
-    if statistiktilltro < 0.45:
-        return "lutar åt bordet"
-    if statistiktilltro < 0.6:
-        return "väger in tärningarna"
-    if statistiktilltro < 0.75:
-        return "håller sig till tärningarna"
-    return "räknar hårt på tärningarna"
 
 
 def _oförutsägbarhet_words(oförutsägbarhet: float) -> str:
@@ -1018,11 +983,10 @@ class OpponentTracker:
         )
 
     def guess_all(self, player: str) -> dict[str, float]:
-        """Alla fyra gissningarna som går att göra, en i taget.
+        """Gissningen som går att göra, om den går att göra.
 
-        Egenskapsvis, precis som en människa: varje gissning bygger bara på det
-        som hör till den egenskapen. Den som inte går att gissa utelämnas i
-        stället för att fyllas med ett mittental.
+        Den som inte går att gissa utelämnas i stället för att fyllas med ett
+        mittental.
         """
         gissat: dict[str, float] = {}
         for trait in TRAITS:
@@ -1072,25 +1036,21 @@ class OpponentTracker:
             return 0.0
         return _pooled_weight(float(bucket.decisions))
 
-    def read_trust(self, profile: OpponentProfile, motståndarkoll: float) -> float:
-        """Hur mycket en bedömning får styra, 0–1.
+    def readable_weight(self, profile: OpponentProfile) -> float:
+        """Hur mycket bilden av **den här** motståndaren får flytta bordets tal.
 
-        ``motståndarkoll`` säger hur mycket bilden av motståndaren får väga.
-        ``predictability`` säger hur läsbar **den här** motståndaren är. De två
-        verkar tillsammans: en skicklig bedömare har ingen nytta av sin skicklighet
-        mot en motståndare som byter spel hela tiden, och en oläsbar motståndare
-        ger en svag bedömare nästan ingenting.
+        ``predictability`` säger hur läsbar hen är: mot en som byter spel hela
+        tiden säger bilden bara hälften så mycket, hur noga spelaren än tittar.
+        Skalan går från 0,5 (oläsbar) till 1,0 (lätt att läsa), och en **omätt**
+        förutsägbarhet (``None``) ger 1,0 så att inget ändras.
 
-        Skalan är centrerad så att ``predictability = 0,5`` ger exakt samma
-        vikt som ``motståndarkoll`` ensamt. Det gör att en **omätt** förutsägbarhet
-        (``None``) inte ändrar något: då är ``scale`` 1,0 och beteendet är det
-        gamla. Ett uppmätt värde drar däremot bedömningen uppåt eller nedåt.
+        Hur mycket spelaren sedan lyssnar på bilden är ``motståndarkoll``, och
+        den vikten läggs i :meth:`meier.policy.BasePolicy.belief`. Här räknas
+        bara hur stark bilden är — annars drogs kollen in två gånger.
         """
         if profile.predictability is None:
-            scale = 1.0
-        else:
-            scale = 0.5 + profile.predictability
-        return min(1.0, max(0.0, motståndarkoll * scale))
+            return 1.0
+        return min(1.0, max(0.0, 0.5 + 0.5 * profile.predictability))
 
     def decision_variety(self, player: str) -> float | None:
         """Hur jämnt en spelares svar fördelar sig över de tre valen, 0–1.
@@ -1147,66 +1107,17 @@ class OpponentTracker:
 
     # -- Gissningar om motståndarens egenskaper --------------------------
     def guess(self, trait: str, player: str) -> float | None:
-        """En gissning om **en** av motståndarens fyra egenskaper, 0–1.
+        """En gissning om motståndarens **motståndarkoll**, 0–1.
 
-        Egenskaperna tas en i taget, för det är så en människa läser av en
-        motståndare: först "är hon rädd om livet?", sedan "räknar hon eller
-        chansar hon?", och så vidare. ``None`` betyder att det spelaren sett
-        inte pekar åt något håll — inte att egenskapen är medelmåttig.
+        ``None`` betyder att det spelaren sett inte pekar åt något håll — inte
+        att egenskapen är medelmåttig.
         """
         if trait not in TRAITS:
             raise ValueError(f"okänd egenskap: {trait}")
         return getattr(self, f"{trait}_guess")(player)
 
-    def försiktighet_guess(self, player: str) -> float | None:
-        """Hur rädd hon verkar vara om sina liv.
-
-        Det spelaren ser är hur ofta hon synar jämfört med bordet. Gissningen är
-        ``1 / (1 + kvoten)``: synar hon som bordet hamnar hon på 0,5, synar hon
-        dubbelt så ofta blir hon en våghals (0,33) och hälften så ofta en fegis
-        (0,67). Ett enkelt mått, för en människa räknar inte odds vid bordet.
-        """
-        rate = self.call_rate(player)
-        base = self.table_call_rate()
-        if rate is None or base <= 0.0:
-            return None
-        return 1.0 / (1.0 + rate / base)
-
-    def statistiktilltro_guess(self, player: str) -> float | None:
-        """Hur mycket hon verkar lita på tärningarna i stället för på bordet.
-
-        Det spelaren ser är vad hon gör med de **starka** påståendena.
-        Tärningarna säger att ett sådant nästan alltid är falskt, så en som
-        följer tärningarna synar dem. En som i stället går på bordet har sett
-        att den som höjer oftast har täckning, och lägger sig. Gissningen är hur
-        nära tärningarnas egen synfrekvens hon ligger: synar hon dem som
-        tärningarna säger blir det 1, synar hon dem aldrig blir det 0.
-
-        Försiktighet drar gissningen nedåt, eftersom en försiktig spelare synar
-        mindre överallt. Det är priset för att regeln ska gå att säga i en
-        mening; de svaga påståendena synar nästan ingen, så de bär ingen
-        upplysning om tilltron.
-        """
-        bucket = self.stats.get(player)
-        if bucket is None:
-            return None
-        stark = sum(bucket.decisions_by_band.get(b, 0) for b in STRONG_BANDS)
-        stark_syn = sum(bucket.calls_by_band.get(b, 0) for b in STRONG_BANDS)
-        if stark < GUESS_MIN_DECISIONS:
-            return None
-        return _clamp01((stark_syn / stark) / dice_call_rate(STRONG_BANDS))
-
-    def oförutsägbarhet_guess(self, player: str) -> float | None:
-        """Hur svår hon verkar vara att förutse.
-
-        Det spelaren ser är om hon gör samma sak i samma läge eller överraskar.
-        Måttet är variationen i hennes svar: alltid samma val betyder lätt att läsa,
-        jämn fördelning över alla tre betyder svår.
-        """
-        return self.decision_variety(player)
-
     def motståndarkoll_guess(self, player: str) -> float | None:
-        """Hur mycket hon verkar spela motståndaren i stället för korten.
+        """Hur mycket hon verkar tänka på de andra.
 
         Det spelaren ser är om hon behandlar olika spelare olika: synar den
         kände bluffaren och lägger sig för den försiktige. Gissningen är

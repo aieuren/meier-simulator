@@ -466,10 +466,8 @@ def test_record_carries_player_params(monkeypatch):
         # Minnet skrivs bara ut när det är kortat: annars minns spelaren allt.
         assert set(p["params"]) == {
             "försiktighet",
-            "statistiktilltro",
             "oförutsägbarhet",
             "motståndarkoll",
-            "förutseende",
         }
         assert p["lives_at_start"] == 3
         # Profilens filnyckel står i posten, så en delad profil syns i loggen.
@@ -488,9 +486,8 @@ def test_record_carries_the_tactic_numbers(monkeypatch):
     for p in d["players"]:
         assert p["taktik"]
         assert "synrisk_justering" in p["taktik_tal"]
-        # Förutseendet hör till profilen, inte till taktiken.
-        assert p["params"]["förutseende"] == 0.0
-        assert "förutseende" not in p["taktik_tal"]
+        # Motståndarkollen hör till profilen, inte till taktiken.
+        assert "motståndarkoll" not in p["taktik_tal"]
 
 
 def test_record_marks_rule_player_without_llm(monkeypatch):

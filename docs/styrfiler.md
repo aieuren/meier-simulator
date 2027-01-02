@@ -70,8 +70,9 @@ taktikregler:
 
 Alla talen har standardvärden, desamma som i `taktiker/default.yaml`, så en
 fil som utelämnar ett tal spelar som bastaktiken. Flaggan `bluffkliv` har också
-ett standardvärde, och det är `minsta`. Förmågorna `minne` och `förutseende` står inte här: de hör till
-profilen, avsnitt 7, för de följer med personen och inte med sättet att spela.
+ett standardvärde, och det är `minsta`. Förmågan `minne` står inte här: den hör
+till profilen, avsnitt 7, för den följer med personen och inte med sättet att
+spela.
 
 Vad de tre listorna betyder står i [spelaren.md](spelaren.md). `beteende:` är
 den enda listan som rymmer något annat än tal, och det är flaggan `bluffkliv`.
@@ -105,18 +106,20 @@ som väger noll.
 ## 5. Formeln, som koden äger
 
 Skrivs här så att talen i filen går att tolka. `q` är tron att påståendet är
-bluff, `nivå` är bordets eller motståndarens inlärda nivå, och `styrka` är
+bluff, `nivå` är bordets eller motståndarens inlärda nivå, `läsbarhet` är hur
+mycket bilden av just den motståndaren får väga (0,5–1,0), och `styrka` är
 påståendets plats i ordningen (Meier = 1,0, lägst = 0,0).
 
 ```
-eget_liv = 0.5 + försiktighet                     # ett halvt liv för den orädda, ett och ett halvt för den försiktiga
-q        = statistik * tärningarna + (1 - statistik) * nivå   # utan bedömning: q = tärningarna
+eget_liv = 0.5 + försiktighet                      # ett halvt liv för den orädda, ett och ett halvt för den försiktiga
+bild     = nivå * läsbarhet                        # en som byter spel hela tiden ger en svagare bild
+q        = (1 - koll) * tärningarna + koll * bild  # utan bedömning: q = tärningarna
 f        = hur ofta påståendet är falskt enligt tärningarna   # 0 vid 31, 0,54 vid 62
-p_nästa  = f * (1 + justering)                    # justering under 0: linjärt, 0 vid −1
-         = f * (1 + justering * (1 - f))          # justering över 0: mot 1, aldrig förbi
-p_*      = (p_nästa, p_nästa)                     # falskt respektive sant, samma tal
-         = (p_nästa + förutseende * (1 - p_nästa),   # när nästa spelare satte påståendet
-            p_nästa * (1 - förutseende))             # och hen har tittat
+p_nästa  = f * (1 + justering)                     # justering under 0: linjärt, 0 vid −1
+         = f * (1 + justering * (1 - f))           # justering över 0: mot 1, aldrig förbi
+p_*      = (p_nästa, p_nästa)                      # falskt respektive sant, samma tal
+         = (p_nästa + koll * (1 - p_nästa),        # när nästa spelare satte påståendet
+            p_nästa * (1 - koll))                  # och hen har tittat
 svaj     = likformig(-1, 1) * oförutsägbarhet * svaj_i_spelvärde   # en dragning per svar
 ```
 
@@ -252,16 +255,14 @@ beskrivning: >
 
 talen:
   försiktighet:          0.5   # hur dyrt det känns att förlora ett liv
-  statistiktilltro:      0.5   # hur mycket jag litar på tärningarna framför bordet
   oförutsägbarhet:       0.2   # hur ofta jag gör något annat än det bästa draget
-  motståndarkoll:        0.0   # hur mycket jag väger in vad jag lärt mig om de andra
+  motståndarkoll:        0.0   # hur mycket jag tänker på de andra
 ```
 
-Några av profilerna, i ordningen försiktighet, statistiktilltro,
-oförutsägbarhet och motståndarkoll: `grund` `(0,5, 0,5, 0,2, 0)`,
-`försiktig` `(0,8, 0,5, 0,2, 0,5)`, `bordsläsare` `(0,5, 0,2, 0,2, 0,8)`,
-`oförutsägbar` `(0,5, 0,5, 0,8, 0,5)`. De övriga har egna skäl till sina tal och
-står i `profiler/`.
+Några av profilerna, i ordningen försiktighet, oförutsägbarhet och
+motståndarkoll: `grund` `(0,5, 0,2, 0)`, `försiktig` `(0,8, 0,2, 0,5)`,
+`bordsläsare` `(0,5, 0,2, 0,8)`, `oförutsägbar` `(0,5, 0,8, 0,5)`. De övriga har
+egna skäl till sina tal och står i `profiler/`.
 
 Reglerna för filen:
 
@@ -269,7 +270,7 @@ Reglerna för filen:
   spelarna pekar på nyckeln, och filen behöver ingen egen nyckel i koden.
 - `namn` krävs. Det syns i gränssnittet och i loggen, men inte i spelet:
   modellen ser aldrig en annan spelares profilnamn.
-- `talen:` är ett block med profilens fyra andelar, och alla fyra måste finnas.
+- `talen:` är ett block med profilens tre andelar, och alla tre måste finnas.
   Ett block som finns ska vara komplett; det finns ingen ärvd standard.
 - Namnen inuti blocket är en sluten mängd. Andelarna ligger mellan 0 och 1,
   `minne` anges i antal, och `true` avvisas som tal.
@@ -301,28 +302,25 @@ Reglerna för filen:
 - **Valet av LLM hör inte hit** — det görs per serie, som `decide_with_llm` i
   `docs/agent-model.md`.
 
-### Förutseendet och minnet
+### Minnet
 
-Två av de sex värdena är inte andelar: den som minns kort och den som tänker ett
-steg längre tar det med sig vilken speltaktik hen än spelar. De står i
-profilens block tillsammans med de fyra andelarna, men är valfria.
+Ett av de fyra värdena är inte en andel: den som minns kort tar det med sig
+vilken speltaktik hen än spelar. Det står i profilens block tillsammans med de
+tre andelarna, men är valfritt.
 
 ```yaml
 talen:
   försiktighet:          0.5
-  statistiktilltro:      0.5
   oförutsägbarhet:       0.2
   motståndarkoll:        0.0
-  förutseende:           0.0   # hur mycket av platsen som vägs in i passet
   minne:                 20    # hur många avslöjade påståenden bakåt bilden byggs på
 ```
 
 | Förmåga | Enhet | I dag |
 |---|---|---|
-| `förutseende` | andel | 0,0 |
 | `minne` | antal | hela serien |
 
-Vad de betyder och vad de påverkar står i [spelaren.md](spelaren.md).
+Vad det betyder och vad det påverkar står i [spelaren.md](spelaren.md).
 
 `minne` är ett antal och inte en andel, för andelen skulle kräva en definition av
 andel av vad: bordets tak eller seriens längd.
@@ -339,8 +337,8 @@ varv väger noll i båda fallen, se `REVEAL_WEIGHTS` i `meier/reading.py`.
 
 Bordet håller som mest `MAX_RECENT_REVEALS` avslöjanden per spelare. Frågar en
 profil efter fler får den allt som finns sparat. Noll och negativa tal avvisas:
-en bild utan minne är inte samma sak som ingen bild. Båda är valfria;
-utan dem gäller `förutseende` 0 och hela serien i minnet.
+en bild utan minne är inte samma sak som ingen bild. Fältet är valfritt;
+utan det gäller hela serien.
 
 ## 8. Promptfilen
 

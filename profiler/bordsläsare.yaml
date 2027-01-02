@@ -1,11 +1,10 @@
-# Statistiktilltron 0,2 och motståndarkollen 0,8: bilden av motståndarna väger
-# 0,8 mot tärningarna. Ingen annan talkropp väger bilden så tungt.
+# Motståndarkollen 0,8: bilden av motståndarna väger 0,8 mot tärningarna.
+# Ingen annan talkropp tänker så mycket på de andra.
 namn: Bordsläsaren
 beskrivning: >
-  Låg statistiktilltro och hög motståndarkoll: bilden av motståndarna väger 0,8 mot tärningarna.
+  Hög motståndarkoll: bilden av motståndarna väger 0,8 mot tärningarna.
 
 talen:
-  försiktighet:        0.5      # hur dyrt det känns att förlora ett liv
-  statistiktilltro:    0.2      # hur mycket jag litar på tärningarna framför bordet
-  oförutsägbarhet:     0.2      # hur ofta jag gör något annat än det bästa draget
-  motståndarkoll:      0.8      # hur mycket jag väger in vad jag lärt mig om de andra
+  försiktighet:      0.5     # hur dyrt det känns att förlora ett liv
+  oförutsägbarhet:   0.2     # hur ofta jag gör något annat än det bästa draget
+  motståndarkoll:    0.8     # hur mycket jag tänker på de andra

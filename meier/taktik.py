@@ -470,24 +470,19 @@ def ladda_taktik(path: str | Path) -> Taktik:
     )
 
 
-#: Profilens fyra andelar 0–1. Nyckeln i filen är fältets namn i koden.
-PROFIL_ANDELAR = (
-    "försiktighet",
-    "statistiktilltro",
-    "oförutsägbarhet",
-    "motståndarkoll",
-)
+#: Profilens tre andelar 0–1. Nyckeln i filen är fältets namn i koden.
+PROFIL_ANDELAR = ("försiktighet", "oförutsägbarhet", "motståndarkoll")
 
-#: De två profilvärden som inte är andelar: förutseendet 0–1 och minnet i antal.
-#: De är valfria, för standarden är "inget förutseende" och "hela serien i minnet".
-PROFIL_FÖRMÅGOR = ("förutseende", "minne")
+#: Profilvärdet som inte är en andel: minnet i antal. Det är valfritt, för
+#: standarden är "hela serien i minnet".
+PROFIL_FÖRMÅGOR = ("minne",)
 
 
 def _ladda_profilblock(block: Any, path: Path) -> dict[str, float | int]:
-    """Profilens tal: de fyra andelarna och de två valfria förmågorna."""
+    """Profilens tal: de tre andelarna och det valfria minnet."""
     if not isinstance(block, dict):
         raise TaktikFel(
-            f"{path}: talen ska vara ett block med de fyra talen under sig"
+            f"{path}: talen ska vara ett block med de tre talen under sig"
         )
     _kräv_kända(block, set(PROFIL_ANDELAR) | set(PROFIL_FÖRMÅGOR), path, "profilen")
     params: dict[str, float | int] = {}
@@ -500,13 +495,6 @@ def _ladda_profilblock(block: Any, path: Path) -> dict[str, float | int]:
         if not 0.0 <= float(värde) <= 1.0:
             raise TaktikFel(f"{path}: {namn} ska ligga mellan 0 och 1")
         params[namn] = float(värde)
-    if "förutseende" in block:
-        värde = block["förutseende"]
-        if isinstance(värde, bool) or not isinstance(värde, (int, float)):
-            raise TaktikFel(f"{path}: förutseende ska vara ett tal, inte {värde!r}")
-        if not 0.0 <= float(värde) <= 1.0:
-            raise TaktikFel(f"{path}: förutseende ska ligga mellan 0 och 1")
-        params["förutseende"] = float(värde)
     if "minne" in block:
         värde = block["minne"]
         if isinstance(värde, bool) or not isinstance(värde, int):
@@ -524,10 +512,9 @@ def ladda_profilfil(path: str | Path) -> dict:
     hit; det står i spelarfilen. Filnamnet är profilens identitet, och spelarna
     pekar på det.
 
-    ``talen:`` bär de fyra andelarna 0–1, som alla måste finnas: ett block som
-    finns ska vara komplett. ``förutseende`` och ``minne`` får stå där också, men
-    behöver inte — utan dem spelar profilen utan förutseende och minns hela
-    serien.
+    ``talen:`` bär de tre andelarna 0–1, som alla måste finnas: ett block som
+    finns ska vara komplett. ``minne`` får stå där också, men behöver inte —
+    utan det minns profilen hela serien.
     """
     path = Path(path)
     data = _läs_yaml(path)

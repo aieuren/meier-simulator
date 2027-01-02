@@ -145,19 +145,17 @@ function playerCard(r) {
   const p = r.params || {};
   const tal = [
     `försiktighet ${Math.round((p.försiktighet ?? 0) * 100)} %`,
-    `statistiktilltro ${Math.round((p.statistiktilltro ?? 0) * 100)} %`,
     `oförutsägbarhet ${Math.round((p.oförutsägbarhet ?? 0) * 100)} %`,
     `motståndarkoll ${Math.round((p.motståndarkoll ?? 0) * 100)} %`,
   ];
-  // Förmågorna står bara med när de inte är standard: de hör till få spelare.
-  if (p.förutseende) tal.push(`förutseende ${Math.round(p.förutseende * 100)} %`);
+  // Minnet står bara med när det inte är standard: det hör till få spelare.
   if (p.minne) tal.push(`minne ${p.minne} avslöjanden`);
   const numbers = tal.join(" · ");
   const style = r.style_text || numbers;
   const kind = r.uses_llm ? "" : " · basmodell utan LLM";
   // En slumpspelare har ingen fast profil: talen nedan är mallen, inte profilen.
   const style2 = r.slump
-    ? "Slumpspelare · fyra profiltal och taktikens elva tal dras om för varje match · en serie drar en gång i början"
+    ? "Slumpspelare · tre profiltal och taktikens elva tal dras om för varje match · en serie drar en gång i början"
     : style;
   div.innerHTML = `
     <div class="player-head">
@@ -268,7 +266,6 @@ function renderProfiler(data) {
       r.name,
       r.profil || "",
       pct(p.försiktighet),
-      pct(p.statistiktilltro),
       pct(p.oförutsägbarhet),
       pct(p.motståndarkoll),
     ]) {
@@ -1496,7 +1493,6 @@ function outcomeTable(split) {
 // serien svarar på vilka förmågor som lönar sig.
 const ABILITY_LABELS = {
   försiktighet: "Försiktighet",
-  statistiktilltro: "Statistiktilltro",
   oförutsägbarhet: "Oförutsägbarhet",
   motståndarkoll: "Motståndarkoll",
 };
@@ -2217,7 +2213,6 @@ function simRowElement(row) {
         `<tr>` +
         `<td>${s.namn}${s.slump ? ' <span class="slump-tag">slump</span>' : ""}</td>` +
         `<td>${pct(p.försiktighet)}</td>` +
-        `<td>${pct(p.statistiktilltro)}</td>` +
         `<td>${pct(p.oförutsägbarhet)}</td>` +
         `<td>${pct(p.motståndarkoll)}</td>` +
         `<td>${s.taktik || "–"}</td>` +
@@ -2237,9 +2232,8 @@ function simRowElement(row) {
         <tr>
           <th scope="col">Spelare</th>
           <th scope="col">Förs.</th>
-          <th scope="col">Tilltro</th>
           <th scope="col">Oför.</th>
-          <th scope="col">Motst.profil.</th>
+          <th scope="col">Koll</th>
           <th scope="col">Taktik</th>
           <th scope="col">Vinster</th>
           <th scope="col">Vinst%</th>

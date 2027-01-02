@@ -6,7 +6,8 @@ som vill spara en match eller en serie kopierar texten och klistrar in den i en
 fil.
 
 Kvittot svarar på två frågor som loggen inte svarar på av sig själv: **vilken
-profil** spelaren hade (fyra tal och taktiken vid namn), och **hur det gick**
+profil** spelaren hade (tre tal, minnet och taktiken vid namn), och **hur det
+gick**
 (vinster, synar, bluffar). För en slumpspelare är det första värdet det enda
 stället där den dragna profilen står kvar efter matchen.
 """
@@ -16,7 +17,7 @@ from __future__ import annotations
 from typing import Any
 
 #: Kolumnrubriker för profilen, i den ordning talen skrivs ut.
-PROFIL_KOLUMNER = ("Förs.", "Stat.", "Oför.", "Bed.")
+PROFIL_KOLUMNER = ("Förs.", "Oför.", "Koll")
 
 
 def tal(value: Any) -> str:
@@ -51,7 +52,7 @@ def tabell(rubriker: list[str], rader: list[list[str]]) -> str:
 
 
 def _profil_rader(spelare: list[dict[str, Any]]) -> list[list[str]]:
-    """De fyra talen och taktikens namn, som fyra kolumner plus en."""
+    """De tre talen och taktikens namn, som tre kolumner plus en."""
     rader = []
     for s in spelare:
         params = s.get("params") or {}
@@ -59,7 +60,6 @@ def _profil_rader(spelare: list[dict[str, Any]]) -> list[list[str]]:
             [
                 s["namn"],
                 tal(params.get("försiktighet")),
-                tal(params.get("statistiktilltro")),
                 tal(params.get("oförutsägbarhet")),
                 tal(params.get("motståndarkoll")),
                 s.get("taktik") or "–",

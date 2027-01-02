@@ -276,63 +276,6 @@ def _svar(tracker, spelare, *, synar, passar, claim, holder="axel"):
         tracker.observe_decision(spelare, "skicka", claim=claim, holder=holder)
 
 
-def test_försiktighet_guess_reads_who_calls_more_than_the_table():
-    """Den som synar mer än bordet verkar oräddare, den som synar mindre fegare."""
-    tracker = OpponentTracker()
-    _svar(tracker, "våghals", synar=8, passar=0, claim=41)
-    _svar(tracker, "fegis", synar=1, passar=7, claim=41)
-    assert tracker.försiktighet_guess("våghals") < tracker.försiktighet_guess("fegis")
-    assert tracker.försiktighet_guess("okand") is None
-
-
-def test_statistiktilltro_guess_sees_whether_she_follows_the_dice():
-    """En som synar de starka påståendena följer tärningarna; en som lägger sig går på bordet."""
-    tärningarna = OpponentTracker()
-    _svar(tärningarna, "tärningarna", synar=4, passar=0, claim=41)   # lågt band
-    _svar(tärningarna, "tärningarna", synar=4, passar=0, claim=21)   # högsta bandet
-    bordet = OpponentTracker()
-    _svar(bordet, "bordet", synar=4, passar=0, claim=41)
-    _svar(bordet, "bordet", synar=0, passar=4, claim=21)
-
-    assert tärningarna.statistiktilltro_guess("tärningarna") == 1.0
-    assert bordet.statistiktilltro_guess("bordet") == 0.0
-
-
-def test_statistiktilltro_guess_measures_against_the_dice():
-    """Gissningen mäts mot vad tärningarna säger, inte mot bordets vanor.
-
-    Tärningarna säger att ett starkt påstående är falskt i drygt åtta fall av
-    tio. Den som synar ett av åtta ligger långt under det och går på bordet; den
-    som synar alla ligger över och följer tärningarna fullt ut.
-    """
-    tracker = OpponentTracker()
-    _svar(tracker, "följer", synar=8, passar=0, claim=21)
-    _svar(tracker, "bordet", synar=1, passar=7, claim=21)
-
-    assert tracker.statistiktilltro_guess("följer") == 1.0
-    assert tracker.statistiktilltro_guess("bordet") < 0.2
-
-
-def test_statistiktilltro_guess_keeps_quiet_until_the_strong_claims_are_seen():
-    """Har hon bara mött svaga påståenden finns inget att läsa av."""
-    tracker = OpponentTracker()
-    _svar(tracker, "a", synar=6, passar=0, claim=41)
-    assert tracker.statistiktilltro_guess("a") is None
-
-
-def test_oförutsägbarhet_guess_is_how_much_she_varies():
-    """Samma svar varje gång är lätt att läsa; blandade svar är det inte."""
-    enkelspårig = OpponentTracker()
-    _svar(enkelspårig, "enkelspårig", synar=6, passar=0, claim=41)
-    blandad = OpponentTracker()
-    _svar(blandad, "blandad", synar=3, passar=0, claim=41)
-    blandad.observe_decision("blandad", "skicka", claim=41, holder="axel")
-    blandad.observe_decision("blandad", "slå", claim=41, holder="axel")
-
-    assert enkelspårig.oförutsägbarhet_guess("enkelspårig") == 0.0
-    assert blandad.oförutsägbarhet_guess("blandad") > 0.5
-
-
 def test_motståndarkoll_guess_sees_who_she_calls():
     """Synar hon en motståndare men inte en annan spelar hon mot människan, inte korten."""
     olika = OpponentTracker()
@@ -366,15 +309,20 @@ def test_an_unknown_trait_is_refused():
         OpponentTracker().guess("tur", "a")
 
 
-def test_describe_traits_puts_the_guesses_in_words():
-    profil = OpponentProfile(
-        guessed={"försiktighet": 0.8, "statistiktilltro": 0.7},
-        source="statistik",
-    )
+def test_describe_traits_puts_the_guess_in_words():
+    profil = OpponentProfile(guessed={"motståndarkoll": 0.7}, source="statistik")
     text = profil.describe_traits()
     assert text.startswith("Hon ")
-    assert "försiktighet 80 %" in text
-    assert "statistiktilltro 70 %" in text
-    # Egenskaper som inte är gissade nämns inte alls.
+    assert "motståndarkoll 70 %" in text
+    # Bara motståndarkollen gissas; de andra egenskaperna nämns inte alls.
+    assert "försiktighet" not in text
     assert "oförutsägbarhet" not in text
     assert OpponentProfile().describe_traits() == ""
+
+
+def test_bara_motstandarkollen_gissas():
+    """Motståndarens övriga egenskaper mäts som beteende, inte som gissningar."""
+    assert TRAITS == ("motståndarkoll",)
+    for trait in ("försiktighet", "oförutsägbarhet", "statistiktilltro"):
+        with pytest.raises(ValueError):
+            OpponentTracker().guess(trait, "a")

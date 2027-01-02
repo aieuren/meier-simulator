@@ -142,25 +142,22 @@ CALL_ODDS: dict[int, CallOdds] = {value: _call_odds(value) for value in rules.RA
 
 @dataclass(frozen=True)
 class AgentParams:
-    """En agents profil: sex värden, fem på skalan 0–1 och minnet som antal.
+    """En agents profil: fyra värden, tre på skalan 0–1 och minnet som antal.
 
     ``försiktighet``     – hur gärna agenten undviker risk och låter andra ta
                             besluten. Den sätter hur tungt spelarens eget liv
                             väger, så hög försiktighet höjer tröskeln för att
                             syna, för att skicka vidare och för att slå.
-    ``statistiktilltro`` – hur mycket agenten litar på tärningarna framför
-                            bilden från bordet. Ett betyder bara tärningarna,
-                            noll betyder bara bilden.
     ``oförutsägbarhet``  – hur mycket agenten varierar sitt spel för att vara
                             svår att läsa.
-    ``motståndarkoll``   – hur mycket motståndarnas tidigare beteende får
-                            styra.
+    ``motståndarkoll``   – hur mycket agenten tänker på de andra. Talet väger
+                            bilden av motståndaren mot tärningarna, och avgör
+                            hur tungt platsen sist i varvet vägs in. Noll
+                            betyder att bara tärningarna spelar.
 
     Förmågorna hör till personen, inte till sättet att spela: den som byter
     speltaktik tar dem med sig, och de går inte att lära ut till någon annan.
 
-    ``förutseende``      – hur mycket av platsen vid bordet som vägs in: vem
-                            som sitter efter, och vad den vet.
     ``minne``            – hur många avslöjade påståenden bakåt motståndarbilden
                             byggs på. ``None`` betyder hela serien.
 
@@ -172,19 +169,15 @@ class AgentParams:
     """
 
     försiktighet: float = 0.5
-    statistiktilltro: float = 0.5
     oförutsägbarhet: float = 0.2
     motståndarkoll: float = 0.0
-    förutseende: float = 0.0
     minne: int | None = None
 
     def __post_init__(self) -> None:
         for name in (
             "försiktighet",
-            "statistiktilltro",
             "oförutsägbarhet",
             "motståndarkoll",
-            "förutseende",
         ):
             v = getattr(self, name)
             if not 0.0 <= v <= 1.0:
@@ -280,9 +273,10 @@ class BasePolicy:
         påståendet? Det är den enda bild som inte är en gissning om hur
         motståndaren väljer nivå — se ``docs/bluffbilden.md``.
 
-        En bedömning flyttar bilden mot vad spelaren sett vid bordet, och
-        ``statistiktilltro`` avgör hur tungt tärningarna väger mot den: 1 ger
-        tärningarna, 0 ger bedömningen fullt ut.
+        En bedömning flyttar tron mot bilden av motståndaren, och
+        ``motståndarkoll`` är vikten: noll ger tärningarna, ett ger bilden fullt
+        ut och däremellan en rak blandning av de två. Bilden i sig utgår från hur
+        bordet brukar spela och går mot personen ju mer spelaren sett av hen.
 
         ``situation`` är hur påståendet restes. Vid :data:`OPENING` svarar inte
         tärningarna, för där är nivån ett fritt val: den som öppnar har tittat
@@ -303,8 +297,8 @@ class BasePolicy:
         if opponent_q is None:
             q = tärningar
         else:
-            tro_vikt = self.params.statistiktilltro
-            q = tro_vikt * tärningar + (1.0 - tro_vikt) * opponent_q
+            koll = self.params.motståndarkoll
+            q = (1.0 - koll) * tärningar + koll * opponent_q
         vikt = self.tal.klivvikt
         if kliv is None or vikt <= 0.0:
             return q
@@ -387,8 +381,9 @@ class BasePolicy:
         """Ska agenten syna påståendet ``claim``? Agenten ser inte sina tärningar här.
 
         ``opponent_q`` är en motståndarspecifik bluffskattning (för läsande
-        agenter). Utan den svarar tärningarna. ``statistiktilltro`` avgör hur
-        tungt skattningen väger mot dem: 1 ger tärningarna, 0 ger skattningen.
+        agenter). Utan den svarar tärningarna. ``motståndarkoll`` avgör hur
+        tungt skattningen väger mot dem: noll ger tärningarna, ett ger
+        skattningen.
         ``kliv`` är höjningens storlek, och flyttar tron enligt :meth:`belief`.
 
         Synen tas när spelvärdet är positivt. Ett liv väger olika tungt för
@@ -542,11 +537,12 @@ class BasePolicy:
         :meth:`_p_called`. Undantaget är när nästa spelare är den som satte
         påståendet och hen har tittat: då vet hen svaret, synar ett falskt
         påstående alltid och ett sant aldrig. ``svar_kvar == 1`` är just det
-        läget, och ``förutseende`` avgör hur tungt det väger.
+        läget, och ``motståndarkoll`` avgör hur tungt det väger: den som inte
+        tänker på de andra behandlar hen som vilken spelare som helst.
         """
         p = self._p_called(claim)
         if svar_kvar == 1 and tittade:
-            vikt = self.params.förutseende
+            vikt = self.params.motståndarkoll
             return (p + vikt * (1.0 - p), p * (1.0 - vikt))
         return (p, p)
 

@@ -33,18 +33,18 @@ class FakeLLM:
     """
 
     confidence: float = 0.8
+    motståndarkoll: float | None = 0.6
     calls: int = field(default=0, init=False)
     last_user: str = field(default="", init=False)
 
     def complete(self, system: str, user: str, *, json_mode: bool = False) -> str:
         self.calls += 1
         self.last_user = user
+        koll = "null" if self.motståndarkoll is None else self.motståndarkoll
         return (
             '{"estimated_call": 0.7, "estimated_bluff": 0.9, '
             '"estimated_predictability": 0.3, "type": "bluffbenägen", '
-            '"estimated_försiktighet": 0.2, "estimated_statistiktilltro": 0.8, '
-            '"estimated_oförutsägbarhet": 0.4, '
-            '"estimated_motståndarkoll": null, '
+            f'"estimated_motståndarkoll": {koll}, '
             f'"confidence": {self.confidence}}}'
         )
 
@@ -171,7 +171,7 @@ def test_evidence_is_public_only():
     assert ev["bluff_rate"] == 1.0
     assert ev["call_rate"] == 1.0
     # Inga fält läcker motståndarens interna parametrar eller bedömarens omdöme.
-    assert not {"försiktighet", "statistiktilltro", "oförutsägbarhet", "motståndarkoll"} & set(ev)
+    assert not {"försiktighet", "oförutsägbarhet", "motståndarkoll"} & set(ev)
     assert not {"kind", "call_confidence", "predictability"} & set(ev)
 
 
@@ -249,15 +249,20 @@ def test_confidence_grows_as_more_calls_are_revealed():
     assert seen == sorted(seen)
 
 
-def test_the_reader_guesses_the_four_traits_one_at_a_time():
-    """Modellens gissningar ska hamna i profilen, och bara de som gavs."""
+def test_the_reader_guesses_only_the_motstandarkoll():
+    """Modellen får en enda gissning, och den ska hamna i profilen."""
     tracker = _tracker_with_bluffer()
     profile = _assess(OpponentReader(llm=FakeLLM()), tracker, "bluffare")
-    assert profile.guessed["försiktighet"] == pytest.approx(0.2)
-    assert profile.guessed["statistiktilltro"] == pytest.approx(0.8)
-    assert profile.guessed["oförutsägbarhet"] == pytest.approx(0.4)
-    # Modellen svarade null om motståndarkollen: då är den inte bedömd.
-    assert "motståndarkoll" not in profile.guessed
+    assert set(profile.guessed) == {"motståndarkoll"}
+    assert profile.guessed["motståndarkoll"] == pytest.approx(0.6)
+
+    # Svarar modellen null är egenskapen inte bedömd, inte medelmåttig.
+    tyst = _assess(
+        OpponentReader(llm=FakeLLM(motståndarkoll=None), owner="tyst"),
+        tracker,
+        "bluffare",
+    )
+    assert "motståndarkoll" not in tyst.guessed
 
 
 def test_the_summary_shows_what_she_answered_and_whom_she_met():
@@ -465,7 +470,9 @@ def test_read_bluff_tendency_reaches_the_response():
     from meier.agents.strategic import StrategicAgent
     from meier.policy import AgentParams
 
-    def agent_for(bluff_was_true: bool, motståndarkoll: float = 1.0) -> StrategicAgent:
+    # Kollen 0,5: vid 1,0 blir den ärlige slagen i stället för skickad, och då
+    # syns inte skillnaden mellan att läsa rätt och att läsa fel lika tydligt.
+    def agent_for(bluff_was_true: bool, motståndarkoll: float = 0.5) -> StrategicAgent:
         # X och Y ger bordet en motvikt: utan den är X själv bordets nivå, och
         # då finns ingen skillnad att läsa.
         tracker = OpponentTracker()
@@ -476,7 +483,7 @@ def test_read_bluff_tendency_reaches_the_response():
         role = Role(key="t", name="Test", description="", style="")
         agent = StrategicAgent(
             role,
-            AgentParams(försiktighet=0.5, statistiktilltro=0.5, oförutsägbarhet=0.0, motståndarkoll=motståndarkoll),
+            AgentParams(försiktighet=0.5, oförutsägbarhet=0.0, motståndarkoll=motståndarkoll),
             tracker=tracker,
         )
         # Bilden görs vid ett matchslut; här är det slutet på "förra matchen".
@@ -503,34 +510,30 @@ def test_read_bluff_tendency_reaches_the_response():
     )
 
 
-def test_predictability_scales_how_much_reading_is_trusted():
-    """Hur mycket en bedömning får styra beror på hur läsbar motståndaren är.
+def test_predictability_scales_how_strong_the_bild_is():
+    """Hur mycket bilden får flytta bordets tal beror på hur läsbar motståndaren är.
 
-    ``motståndarkoll`` är spelarens skicklighet. ``predictability`` är motståndarens
-    läsbarhet. De verkar tillsammans: en skicklig bedömare har ingen nytta av sin
-    skicklighet mot en motståndare som byter spel hela tiden.
+    ``predictability`` är motståndarens läsbarhet, inte spelarens skicklighet:
+    hur mycket spelaren sedan lyssnar på bilden är ``motståndarkoll``, och den
+    vikten läggs i ``belief``. Annars drogs kollen in två gånger.
     """
     from meier.opponents import OpponentProfile, OpponentTracker
 
     tracker = OpponentTracker()
 
-    def trust(motståndarkoll: float, predictability: float | None) -> float:
+    def stark(predictability: float | None) -> float:
         p = OpponentProfile(predictability=predictability, source="llm")
-        return tracker.read_trust(p, motståndarkoll)
+        return tracker.readable_weight(p)
 
-    # En svårgenomskådad motståndare ger lägre förtroende än en lätt, vid samma
-    # skicklighet.
-    assert trust(0.8, 0.1) < trust(0.8, 0.5) < trust(0.8, 0.9)
-    # Utan skicklighet hjälper ingen läsbarhet.
-    assert trust(0.0, 0.9) == 0.0
-    # 0,5 är mittpunkten och ger exakt skickligheten tillbaka.
-    assert trust(0.7, 0.5) == 0.7
+    # En svårgenomskådad motståndare ger en svagare bild än en lätt.
+    assert stark(0.0) < stark(0.5) < stark(0.9) < stark(1.0)
+    assert stark(0.0) == 0.5, "en oläsbar motståndare ska ändå flytta halva vägen"
     # En omätt förutsägbarhet ska inte ändra något alls.
-    assert trust(0.7, None) == 0.7
+    assert stark(None) == 1.0
 
 
-def test_an_unmeasured_predictability_leaves_the_old_behaviour_alone():
-    """Regression: ``None`` får inte tyst ändra hur mycket bedömningen väger."""
+def test_an_unmeasured_predictability_leaves_the_bild_alone():
+    """Regression: ``None`` får inte tyst dämpa bilden."""
     from meier.opponents import OpponentProfile, OpponentTracker
     from meier.policy import START_BLUFF_LEVEL
 
@@ -538,10 +541,11 @@ def test_an_unmeasured_predictability_leaves_the_old_behaviour_alone():
     profile = OpponentProfile(bluff_rate=0.9, predictability=None, bluff_confidence=0.8, source="llm")
     factor = tracker.bluff_factor(profile)
 
-    for motståndarkoll in (0.2, 0.5, 0.9):
-        ny = START_BLUFF_LEVEL * (1.0 + tracker.read_trust(profile, motståndarkoll) * (factor - 1.0))
-        gammal = START_BLUFF_LEVEL * (1.0 + motståndarkoll * (factor - 1.0))
-        assert abs(ny - gammal) < 1e-12
+    stark = tracker.readable_weight(profile)
+    assert stark == 1.0
+    assert START_BLUFF_LEVEL * (1.0 + stark * (factor - 1.0)) == pytest.approx(
+        START_BLUFF_LEVEL * factor
+    )
 
 
 def test_a_readable_opponent_moves_the_belief_more_than_an_unreadable_one():
@@ -569,7 +573,7 @@ def test_a_readable_opponent_moves_the_belief_more_than_an_unreadable_one():
 
     tracker = OpponentTracker()
     role = Role(key="t", name="Test", description="", style="")
-    params = AgentParams(försiktighet=0.5, statistiktilltro=0.5, oförutsägbarhet=0.0, motståndarkoll=0.9)
+    params = AgentParams(försiktighet=0.5, oförutsägbarhet=0.0, motståndarkoll=0.9)
 
     def prior_for(predictability):
         agent = StrategicAgent(role, params, tracker=tracker, reader=FixedReader(predictability))
@@ -744,14 +748,14 @@ def test_session_views_show_agents_picture_of_the_others():
 def test_describe_params_reads_as_a_character():
     from meier.opponents import describe_params
 
-    cautious = describe_params(0.80, 0.50, 0.20, 0.50)
-    bold = describe_params(0.10, 0.50, 0.20, 0.50)
+    cautious = describe_params(0.80, 0.20, 0.50)
+    bold = describe_params(0.10, 0.20, 0.50)
     assert "ndviker risk" in cautious
     assert "ar stora risker" in bold
     # Siffrorna finns kvar i parentesen.
     assert "80 %" in cautious and "10 %" in bold
     # Vikten 0 ska sägas i ord, inte som "0 %".
-    assert "bedömer men använder det inte" in describe_params(0.5, 0.5, 0.2, 0.0)
+    assert "spelar bara på tärningarna" in describe_params(0.5, 0.2, 0.0)
 
 
 def test_bedomaren_laser_bara_sitt_eget_minne():

@@ -1,12 +1,11 @@
-# Det uppmätta optimumet ur simuleringsstudien: försiktigheten ett snäpp
-# under baslinjen, statistiktilltron strax under mitten, och nästan ingen
-# motståndarbild. Helge och Inga delar den.
+# Det uppmätta optimumet ur simuleringsstudien, med motståndarkollen
+# flyttad till den nya skalan: 0,3. Helge och Inga delar den.
 namn: Optimumet
 beskrivning: >
-  Det uppmätta optimumet: försiktigheten ett snäpp under mitten, statistiktilltron strax under, nästan ingen motståndarbild.
+  Det uppmätta optimumet: försiktigheten ett snäpp under mitten,
+  oförutsägbarheten låg och motståndarkollen 0,3.
 
 talen:
-  försiktighet:        0.35     # hur dyrt det känns att förlora ett liv
-  statistiktilltro:    0.4      # hur mycket jag litar på tärningarna framför bordet
-  oförutsägbarhet:     0.1      # hur ofta jag gör något annat än det bästa draget
-  motståndarkoll:      0.05     # hur mycket jag väger in vad jag lärt mig om de andra
+  försiktighet:      0.35    # hur dyrt det känns att förlora ett liv
+  oförutsägbarhet:   0.1     # hur ofta jag gör något annat än det bästa draget
+  motståndarkoll:    0.3     # hur mycket jag tänker på de andra

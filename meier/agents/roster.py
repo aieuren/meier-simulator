@@ -4,11 +4,11 @@ En **spelare** är ett namn, en beskrivning, en **profil** och en **speltaktik**
 De tre slagen ligger i var sin fil: ``spelare/<nyckel>.yaml`` pekar på
 ``profiler/<nyckel>.yaml`` och ``taktiker/<nyckel>.yaml``. Pekarna är fria: två
 spelare kan dela profil, och samma taktik kan spelas med olika tal. Profilen är
-bara en talkropp, alltså fyra parametrar med två valfria förmågor — inget om
+bara en talkropp, alltså tre andelar och ett valfritt minne — inget om
 speltaktik.
 
-Spelarens egen profil bor i **parametrarna** (``försiktighet``, ``statistiktilltro``,
-``oförutsägbarhet``, ``motståndarkoll``), inte i namnet. Namnen är neutrala med flit.
+Spelarens egen profil bor i **parametrarna** (``försiktighet``,
+``oförutsägbarhet``, ``motståndarkoll``, ``minne``), inte i namnet. Namnen är neutrala med flit.
 En värderande etikett som "Rackar-Rakel" säger åt modellen vem den *ska vara*,
 och då spelar den en karikatyr i stället för att spela spelet.
 
@@ -21,12 +21,11 @@ uppmätta optimumet och en som skiljer sig från den i en enda sak**:
   att byta beslutsmotor; speltaktiken skiljer dem också åt, `tålmodig` mot
   `default`.
 - **Cecilia**, **David** och **Elsa** har var sin variantprofil som skiljer sig
-  från grunden i en dimension: försiktighet, statistiktilltro respektive
+  från grunden i en dimension: försiktighet, motståndarkoll respektive
   oförutsägbarhet. Alla tre har motståndarkoll över noll, alltså en bild
   de använder. De jämförs med varandra, inte med baslinjen, eftersom de skiljer
   sig i två avseenden (den dimensionen *och* motståndarkollen). David
-  väger bilden tyngst: statistiktilltro 0,8 mot motståndarkoll 0,2 gör att
-  motståndarkollen biter genom statistiktilltron.
+  väger bilden tyngst: 0,8 mot Cecilias och Elsas 0,5.
 - **Filip** och **Görel** spelar samma speltaktik, `beräknande`, med var sin
   profil: `studie` och `studie_variation`.
 - **Helge** spelar profilen `optimum`, det optimum som simuleringsstudien pekade

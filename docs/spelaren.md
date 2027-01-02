@@ -10,9 +10,7 @@ Först vad talen mäter, sedan profilens värden och speltaktikens.
 
 Profilernas värden: [försiktighet](#profil-värde-försiktighet) ·
 [oförutsägbarhet](#profil-värde-oförutsägbarhet) ·
-[motståndarkoll](#profil-värde-motståndarkoll) ·
-[statistiktilltro](#profil-värde-statistiktilltro) ·
-[förutseende](#profil-värde-förutseende) · [minne](#profil-värde-minne)
+[motståndarkoll](#profil-värde-motståndarkoll) · [minne](#profil-värde-minne)
 
 Speltaktikernas värden: [risken att bli synad](#antagande-justering-av-risken-att-bli-synad) ·
 [bluff i öppningen](#antagande-bluff_oppning) ·
@@ -55,20 +53,16 @@ Här kommer alltså spelaren att skicka vidare, eftersom spelvärdet för skicka
 
 ### Profil
 
-Profilen beskriver grundläggande egenskaper i hur spelaren spelar vid bordet. Den har sex värden:
+Profilen beskriver grundläggande egenskaper i hur spelaren spelar vid bordet. Den har fyra värden:
 
 - **Försiktighet** (`försiktighet`): hur tungt hen väger sitt eget liv när hen räknar.
 - **Oförutsägbarhet** (`oförutsägbarhet`): hur mycket slumpen får bestämma.
-- **Motståndarkoll** (`motståndarkoll`): hur mycket bilden av en
-  motståndare får påverka.
-- **Statistiktilltro** (`statistiktilltro`): hur mycket hen litar på tärningarnas
-  odds framför det som hänt vid bordet.
-- **Förutseende** (`förutseende`): hur mycket hen tänker på vad nästa spelare vet.
+- **Motståndarkoll** (`motståndarkoll`): hur mycket hen tänker på de andra.
 - **Minne** (`minne`): hur långt tillbaka hen minns vad andra avslöjats med,
   angivet i antal.
 
-Alla sex hör till personen och följer med även när hen byter speltaktik. Det som
-skiljer dem åt är enheten: fem mäts mellan 0 och 1, och minnet anges i antal
+Alla fyra hör till personen och följer med även när hen byter speltaktik. Det som
+skiljer dem åt är enheten: tre mäts mellan 0 och 1, och minnet anges i antal
 avslöjanden.
 
 ### Speltaktik
@@ -147,51 +141,32 @@ Gränsen flyttar sig bara ett steg, för vikten träffar både synen och att ski
 
 ### Profil-värde: motståndarkoll
 
-**Betydelse:** Hur mycket spelaren låter sin bild av en motståndare påverka svaret. Anges från 0 till 1, där 0 är att behandla alla lika.
+**Betydelse:** Hur mycket spelaren tänker på de andra. Anges från 0 till 1, där 0 är att bara spela på tärningarna och 1 är att bara spela på sin bild av motståndaren.
 
-**Varför den finns:** Den som ofta avslöjats med att bluffa är värd att syna oftare än den som brukar ha rätt. Vissa spelare lägger märke till sånt och använder det, andra spelar bara på tärningarna.
+**Varför den finns:** Tärningarna säger hur ofta ett påstående borde vara falskt. Bordet visar hur ofta det faktiskt är det, och den som ofta avslöjats med att bluffa är värd att syna oftare än den som brukar ha rätt. Vissa spelare lägger märke till sånt och använder det, andra spelar bara på oddsen. Samma tal styr också hur mycket spelaren tänker på **platsen**: att nästa spelare kan veta om påståendet håller.
 
-**Vad den påverkar:** Hur troligt spelaren tycker att det är att ett påstående är falskt. Bluffar motståndaren oftare än de andra vid bordet synar spelaren lägre påståenden, och bluffar hen mer sällan synar spelaren bara högre. Bilden byggs på det alla sett vid bordet och uppdateras efter varje match. Är motståndaren lätt att förutse väger bilden tyngre.
+**Så räknas tron:** Tron på att påståendet är falskt är en rak blandning av oddsen och bilden:
+
+tro = (1 − motståndarkoll) × oddsen + motståndarkoll × bilden
+
+- **oddsen** är hur ofta tärningarna säger att påståendet är falskt. De är spelets egen ordning, inte en mätning.
+- **bilden** är vad spelaren tror om motståndaren. Den utgår från hur bordet brukar spela och går mot personen ju mer spelaren sett av hen: en bild byggd på en enda syn väger mindre än en byggd på tjugo. En motståndare som är lätt att förutse ger en skarpare bild än en som byter spel hela tiden.
+- **vikten** är talet självt. Säger oddsen 50 % och bilden 90 % blir tron 50 % vid 0, 70 % vid 0,5 och 90 % vid 1.
+
+**Vad den påverkar:** Två saker.
+
+- **Tron på bluffen**, och därmed alla tre svaren. Bluffar motståndaren oftare än de andra vid bordet synar spelaren lägre påståenden, och bluffar hen mer sällan synar spelaren bara högre.
+- **Värdet av att skicka vidare när nästa spelare vet svaret.** Skickar spelaren vidare tar hen över ansvaret för påståendet, och bara nästa spelare kan fälla det. Är nästa spelare den som satte påståendet och har tittat, vet hen om det är sant: ett falskt påstående synas då, och ett sant höjs över. Motståndarkollen avgör hur tungt det väger, och med 0 behandlas hen som alla andra.
 
 **Exempel:** Tre spelare har i övrigt samma tal. De möter en motståndare som bluffar dubbelt så ofta som bordet, och en som bluffar hälften så ofta.
 
 | Motståndarkoll | Synar bluffaren från | Synar den ärliga från |
 | --: | --: | --: |
 | 0 | 63 | 63 |
-| 0,5 | 61 | 64 |
-| 1 | 54 | 65 |
+| 0,5 | 54 | 21 – Meier |
+| 1 | 32 | aldrig |
 
-### Profil-värde: statistiktilltro
-
-**Betydelse:** Hur mycket spelaren litar på tärningarnas odds i stället för på det som hänt vid bordet. Anges från 0 till 1, där 1 är bara tärningarna och 0 är bara det hen sett. Skillnaden mot motståndarkoll är att den handlar om personen mitt emot, medan den här handlar om odds mot erfarenhet.
-
-**Varför den finns:** Tärningarna säger hur ofta ett påstående borde vara falskt. Bordet visar hur ofta det faktiskt är det. Vissa spelare håller sig till oddsen, andra litar mer på vad de har sett.
-
-**Vad den påverkar:** Hur troligt spelaren tycker att det är att ett påstående är falskt, och därmed vad hen synar. Den hänger ihop med motståndarkoll, som avgör hur mycket den enskilda motståndaren räknas in i det hen sett. Är motståndarkoll=0 spelar statistiktilltron ingen roll.
-
-**Exempel:** Tre spelare har motståndarkoll=0,5 och i övrigt samma tal. De möter en motståndare som bluffar dubbelt så ofta som bordet, och en som bluffar hälften så ofta.
-
-| Statistiktilltro | Synar bluffaren från | Synar den ärliga från |
-| --: | --: | --: |
-| 0 | 54 | 65 |
-| 0,5 | 61 | 64 |
-| 1 | 63 | 63 |
-
-### Profil-värde: förutseende
-
-**Betydelse:** Hur mycket spelaren tänker på vad **nästa** spelare vet, innan hen skickar vidare. Anges från 0 till 1.
-
-**Varför den finns:** Den som skickar vidare tar över ansvaret för påståendet, och förlorar liv om nästa spelare synar och det är falskt. Bara nästa spelare kan fälla det — men är hen den som satte påståendet och har tittat, vet hen om det är sant: ett falskt påstående synas då, och ett sant höjs över. Alla andra som får bägaren vet inget om påståendet. Vissa spelare tänker på det, andra inte.
-
-**Vad den påverkar:** Värdet av att skicka vidare, men inte av att syna eller slå. Med 0 behandlas nästa spelare som alla andra. Ju högre förutseende, desto dyrare blir passet när nästa spelare är den som satte påståendet och har tittat, och desto hellre slår eller synar spelaren i stället.
-
-**Exempel:** Nästa spelare är den som satte påståendet och har tittat. Påståendet är 54. Spelarna har i övrigt samma tal.
-
-| Förutseende | Skicka vidare är värt (liv) | Spelaren |
-| --: | --: | --- |
-| 0 | −0,05 | skickar vidare |
-| 0,25 | −0,14 | slår |
-| 0,5 | −0,23 | slår |
+Med 0 är kolumnerna lika: bara tärningarna spelar. Ju högre motståndarkoll, desto längre ned synar spelaren en bluffare — och desto mer sällan synar hen en ärlig motståndare, för bilden säger att påståendet håller. Vid 0,5 synas den ärliga bara på Meier, och vid 1 aldrig.
 
 ### Profil-värde: minne
 
@@ -199,7 +174,7 @@ Gränsen flyttar sig bara ett steg, för vikten träffar både synen och att ski
 
 **Varför den finns:** Folk ändrar sig. Den som bluffade mycket i början av kvällen kan spela ärligt nu. Med kort minne märker spelaren det snabbare, men har mindre att gå på och kan luras av några enstaka händelser. Med långt minne blir bilden stadigare, men trögare.
 
-**Vad den påverkar:** Bilden av hur ofta en motståndare bluffar, och därmed när spelaren synar hen. Hur ofta motståndaren själv synar minns spelaren alltid för hela serien. Är motståndarkoll=0 eller statistiktilltro=1 används inte bilden, och då spelar minnet ingen roll.
+**Vad den påverkar:** Bilden av hur ofta en motståndare bluffar, och därmed när spelaren synar hen. Hur ofta motståndaren själv synar minns spelaren alltid för hela serien. Är motståndarkoll=0 används inte bilden, och då spelar minnet ingen roll.
 
 **Exempel:** En motståndare har avslöjats 30 gånger. Av de första 20 var 3 bluffar, av de senaste 10 var 8 det.
 

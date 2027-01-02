@@ -150,8 +150,7 @@ def test_den_dragna_profilen_ar_den_som_spelar():
     rec = match.play_match(["axel", "slump1"], profiles=dragna, **UTAN_LLM).to_dict()
     # Förmågorna följer med i posten också: de hör till profilen.
     assert _params(rec, "Slumpen 1") == {
-        **{namn: getattr(dragna["slump1"].params, namn) for namn in TAL},
-        "förutseende": dragna["slump1"].params.förutseende,
+        namn: getattr(dragna["slump1"].params, namn) for namn in TAL
     }
     assert _taktik(rec, "Slumpen 1") == dragna["slump1"].taktik.namn
 

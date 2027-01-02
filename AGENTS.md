@@ -126,10 +126,9 @@ bytt ut ska inte tillbaka, och nya ord ska in i listan.
   är när den spelaren väljer att slå om i stället — det avslutar omgången utan att
   kosta liv.
 - En **spelare** är ett namn, en beskrivning och två pekare: en till en
-  **profil** och en till en **speltaktik**. Profilen är de sex profilvärdena
-  (`försiktighet`, `statistiktilltro`, `oförutsägbarhet`, `motståndarkoll`,
-  `förutseende`, `minne`) och ingenting annat; speltaktiken är en mall och dess
-  tal. De två är oberoende, och en delad profil är ett giltigt val. "Persona" och
+  **profil** och en till en **speltaktik**. Profilen är de fyra profilvärdena
+  (`försiktighet`, `oförutsägbarhet`, `motståndarkoll`, `minne`) och ingenting
+  annat; speltaktiken är en mall och dess tal. De två är oberoende, och en delad profil är ett giltigt val. "Persona" och
   "personlighet" är bortlagda ord (2026-12-03), och `personality.py` heter nu
   `profile_text.py`.
 - Spelaren gäller hela matchen och hela serien. Parametrar och speltaktik får
@@ -432,12 +431,19 @@ sektionen av `docs/begrepp.md`. Nyckeln heter `svaj_i_spelvärde` (hette
 `svaj_i_liv` till 2026-11-26), och loggraden säger "i spelvärde" och "vägde 0,30
 lägre".
 
-## Sex profilvärden
+## Fyra profilvärden
 
-Profilen har **sex** värden, inte "fyra tal och två förmågor": fem andelar på
-0–1 (`försiktighet`, `statistiktilltro`, `oförutsägbarhet`, `motståndarkoll`,
-`förutseende`) och `minne` i **antal** avslöjanden. Talen bor i
-`profiler/*.yaml`, under `talen:`; se `docs/spelaren.md`.
+Profilen har **fyra** värden, inte "tre tal och en förmåga": tre andelar på 0–1
+(`försiktighet`, `oförutsägbarhet`, `motståndarkoll`) och `minne` i **antal**
+avslöjanden. Talen bor i `profiler/*.yaml`, under `talen:`; se
+`docs/spelaren.md`.
+
+`motståndarkoll` är sedan 2026-11-26 det enda talet för hur mycket spelaren
+tänker på de andra. Det väger bilden mot tärningarna i `belief`
+(`q = (1 − koll) · tärningarna + koll · bilden`) och sätter hur dyrt det är att
+skicka vidare när nästa spelare har tittat. De gamla talen `statistiktilltro` och
+`förutseende` är borttagna: de drog i samma sak, och förutseende gällde bara ett
+läge. En profilfil som skriver dem avvisas som okänd nyckel.
 
 ## Slå = a fresh shake, not a peek (gotcha)
 
@@ -606,8 +612,8 @@ link out for detail.
 `antaganden` (beliefs about the table, measurable against the record) and
 `beteende` (the dials of the formula, a matter of taste) — plus the
 `taktikregler` list. `spelare/<nyckel>.yaml` owns name, description and the two
-pointers; `profiler/<nyckel>.yaml` owns the four parameters and the two abilities
-(`förutseende`, `minne`), and nothing about tactics — a profile file that writes
+pointers; `profiler/<nyckel>.yaml` owns the three parameters and the ability
+(`minne`), and nothing about tactics — a profile file that writes
 `speltaktik` is rejected (2026-11-26). The formula stays in `meier/policy.py`, and
 that is deliberate: a parser for a single formula costs more than it gives.
 Do not move the formula into the file without a second formula to justify it.
@@ -619,10 +625,9 @@ demands identical decisions for every claim; run it whenever you touch the
 formula, the numbers, or the rule list.
 
 The file's keys say what they are (2026-11-27): `namn`, `spelregler`,
-`beskrivning`, `antaganden`, `beteende`, `taktikregler`. `minne` and
-`förutseende` were tactic keys until 2026-11-26, when they moved to the profile:
-they are abilities, not a way of playing, so a tactic file that writes them is
-now rejected as an unknown key. A rule is
+`beskrivning`, `antaganden`, `beteende`, `taktikregler`. `minne` was a tactic key
+until 2026-11-26, when it moved to the profile: it is an ability, not a way of
+playing, so a tactic file that writes it is now rejected as an unknown key. A rule is
 `om: <villkor>` and `gör: <drag>`, read top to bottom, first match wins. The
 `beteende` block is the only one that holds something besides numbers: the
 `bluffkliv` flag.
@@ -738,8 +743,8 @@ Automatiskt, utan kodändring:
 | Ändring i profilen | Var det syns |
 | --- | --- |
 | `name`, `description` | första raderna i systemprompten |
-| `försiktighet`, `statistiktilltro`, `oförutsägbarhet` | `DIN SPELSTIL` (nivåord och talet, t.ex. "medel (55 av 100)") och `SÅ SPELAR DU` |
-| `reading = 0` | ingen motståndarbild alls, trots att det finns en tracker |
+| `försiktighet`, `oförutsägbarhet`, `motståndarkoll` | `DIN SPELSTIL` (nivåord och talet, t.ex. "medel (55 av 100)") och `SÅ SPELAR DU` |
+| `motståndarkoll = 0` | ingen motståndarbild alls i draget, trots att det finns en tracker |
 
 En sak ändras inte av en profil:
 
@@ -972,8 +977,8 @@ Three rules that keep the companion doc honest:
 ## Conventions
 
 - Code comments and docstrings are in Swedish, matching the domain. Keep them.
-- A player's profile lives in four numbers (`försiktighet`, `statistiktilltro`,
-  `oförutsägbarhet`, `motståndarkoll`), never in the player's name. Names are
+- A player's profile lives in four numbers (`försiktighet`, `oförutsägbarhet`,
+  `motståndarkoll`, `minne`), never in the player's name. Names are
   deliberately neutral: an evocative label makes
   the model play a caricature of the label instead of playing the game, and then
   you cannot tell whether it wins on tactics or on its name. The old roles
@@ -1069,7 +1074,7 @@ fallback to `BasePolicy` is gone.
 ## Profile parameters were renamed
 
 The old names `risk` and `press` are gone. Current fields on `AgentParams` are
-`försiktighet`, `statistiktilltro`, `oförutsägbarhet`, `motståndarkoll`. On `OpponentProfile`
+`försiktighet`, `oförutsägbarhet`, `motståndarkoll` and `minne`. On `OpponentProfile`
 the pair is `call_rate` (was `risk`) and `bluff_rate` (was `press`),
 and the factor helpers are `call_factor` / `bluff_factor` with
 `START_CALL_RATE` / `START_BLUFF_LEVEL` (was `NEUTRAL_RISK` / `NEUTRAL_PRESS`).
@@ -1156,7 +1161,7 @@ och aktiverar.
 Fyra platser vid bordet där profilen inte är bestämd i förväg.
 
 - `spelare/slump1.yaml`–`slump4.yaml` har `slump: true` och pekar på profilen
-  `slump`, vars tal är en mall. `meier/slump.py` drar de fyra talen jämnt mellan
+  `slump`, vars tal är en mall. `meier/slump.py` drar de tre talen jämnt mellan
   0 och 1 (två decimaler) och väljer en taktik ur `taktiker/` med samma
   sannolikhet. I protokollet står `players[].profil` då som `dragen`.
 - **En match** drar nytt varje gång. **En serie** drar en gång, före första
@@ -1242,10 +1247,11 @@ python3 -m meier.cli match axel berit cecilia david --count 200 \
     --no-llm --out /tmp/meier_eval.jsonl
 ```
 
-David has the lowest `statistiktilltro` (0.20) and the highest
-`motståndarkoll` (0.80), so since the 2026-11-26 flip the opponent picture
-weighs most in his belief: 0.80 of it against 0.50 for Cecilia and Elsa.
-Standings from before that flip are not comparable with later ones. Measure the standing with the command above instead
+David has the highest `motståndarkoll` (0.80), so the opponent picture weighs
+most in his belief: 0.80 of it against 0.50 for Cecilia and Elsa and 0.30 for
+Helge. Standings from before 2026-11-26 (when `statistiktilltro` and
+`förutseende` were merged into `motståndarkoll`) are not comparable with later
+ones. Measure the standing with the command above instead
 of quoting a table here: the numbers go stale as soon as a tactic or a rule
 changes.
 
@@ -1258,14 +1264,14 @@ implementation. Simuleringens filnamn bär tidsstämpeln efter `FILPREFIX`.
 
 ## Profilens fyra tal har svenska namn, i filen och i koden
 
-Profilens andelar heter `försiktighet`, `statistiktilltro`, `oförutsägbarhet`
-och `motståndarkoll` — samma ord i `profiler/*.yaml`, i `AgentParams` och i
+Profilens andelar heter `försiktighet`, `oförutsägbarhet` och `motståndarkoll`,
+och förmågan `minne` — samma ord i `profiler/*.yaml`, i `AgentParams` och i
 `params` i loggen. Det finns ingen översättningstabell: nyckeln i filen *är*
 fältets namn, som för taktikens tal. Därför finns ingen bakåtkompatibilitet
-heller: `försiktighet`, `statistiktilltro`, `oförutsägbarhet` och
-`motståndarkoll` läses ingenstans. Loggar och simuleringsrader från före
-bytet har kvar de gamla nycklarna i `params` och får migreras om de ska
-analyseras.
+heller: `försiktighet`, `oförutsägbarhet`, `motståndarkoll` och `minne` läses
+ingenstans annat, och `statistiktilltro` och `förutseende` avvisas. Loggar och
+simuleringsrader från före bytet har kvar de gamla nycklarna i `params` och får
+migreras om de ska analyseras.
 
 Analysschemat (`tables.py`, `simanalys.py`) har kvar engelska som sina egna
 ord: `guessed_<egenskap>`, `true_<egenskap>` och `<egenskap>_error` bär den

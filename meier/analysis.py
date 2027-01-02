@@ -188,7 +188,7 @@ En fråga är ett objekt:
 - "group" är 0–2 grupperingar. Utan group blir det en rad för hela urvalet.
   En gruppering är ett kolumnnamn, eller ett intervall:
   {"col": "försiktighet", "bin": 0.1}. Intervallet ger en kolumn som heter
-  caution_bin med etiketter som "0.3–0.4" (halvöppna, [0.3, 0.4), utom det
+  försiktighet_bin med etiketter som "0.3–0.4" (halvöppna, [0.3, 0.4), utom det
   översta som slutar vid kolumnens största värde), och rader utan värde hamnar
   i "saknas". Använd det när frågan vill ha en fördelning
   över ett spann.
@@ -202,10 +202,10 @@ Regler:
 - Gruppera på det du vill jämföra, och räkna mått i stället för att lista råa rader.
 - Behöver du jämföra en skattning med sanningen: read-tabellen har både
   predictability och true_predictability, och predictability_error som är
-  skillnaden. Spelarnas gissningar om varandras fyra egenskaper ligger som
-  guessed_försiktighet, guessed_statistiktilltro, guessed_oförutsägbarhet och
-  guessed_motståndarkoll, med tillhörande *_error mot true_*. Alla är tal
-  och går att korrelera. player_match har spelarnas sanna förmågor.
+  skillnaden. Bedömarens gissning om målets motståndarkoll ligger som
+  guessed_motståndarkoll, med motståndarkoll_error mot true_motståndarkoll.
+  Alla är tal och går att korrelera. player_match har spelarnas sanna
+  förmågor.
 - Fältet "cannot": sätt det bara om datamodellen saknar det som behövs. Skriv
   då vilken kolumn eller tabell som fattas, och lämna "queries" tom.
 - Ställ högst 8 frågor."""

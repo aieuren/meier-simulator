@@ -50,9 +50,8 @@ TABLES: dict[str, dict[str, Any]] = {
             ("simulation", "int", "simuleringens nummer i körningen"),
             ("player", "text", "spelarens namn"),
             ("role", "text", "rollen vid bordet: axel eller slump1–slump4"),
-            ("is_random", "bool", "spelarens fyra tal drogs för den här simuleringen"),
+            ("is_random", "bool", "spelarens tre tal drogs för den här simuleringen"),
             ("försiktighet", "float", "dragen försiktighet (0–1)"),
-            ("statistiktilltro", "float", "dragen statistikvikt (0–1)"),
             ("oförutsägbarhet", "float", "dragen oförutsägbarhet (0–1)"),
             ("motståndarkoll", "float", "dragen motståndarkoll (0–1)"),
             ("tactic", "text", "taktiken profilen spelade med"),
@@ -153,7 +152,6 @@ def build(sources: dict[str, list[dict[str, Any]]]) -> dict[str, list[dict[str, 
                         "role": p.get("roll"),
                         "is_random": bool(p.get("slump")),
                         "försiktighet": params.get("försiktighet"),
-                        "statistiktilltro": params.get("statistiktilltro"),
                         "oförutsägbarhet": params.get("oförutsägbarhet"),
                         "motståndarkoll": params.get("motståndarkoll"),
                         "tactic": p.get("taktik"),
@@ -280,9 +278,8 @@ def render_digest_text(digest: dict[str, Any]) -> str:
 
 _PLAN_PROMPT = """\
 Du är dataanalytiker för tärningsspelet Meier (bluffspel med två tärningar).
-Materialet är simuleringskörningar: i varje simulering dras slumpspelarnas fyra
-tal (försiktighet, statistiktilltro, oförutsägbarhet, motståndarkoll) och en
-taktik, och
+Materialet är simuleringskörningar: i varje simulering dras slumpspelarnas tre
+tal (försiktighet, oförutsägbarhet, motståndarkoll) och en taktik, och
 sedan spelas ett antal matcher med den profilen. Du får en datamodell och en
 fråga från användaren.
 
@@ -304,7 +301,7 @@ En fråga är ett objekt:
   caution_bin med etiketter som "0.3–0.4" (halvöppna, [0.3, 0.4), utom det
   översta som slutar vid kolumnens största värde), och rader utan värde hamnar
   i "saknas". Använd det när frågan vill ha en fördelning
-  över ett spann, t.ex. de fyra talen indelade i tiondelar.
+  över ett spann, t.ex. de tre talen indelade i tiondelar.
 - "metrics" är 1–4 mått: count, share, mean, median, sum, min, max, std,
   nunique, correlate (correlate kräver "col" och "col2").
 - "share" räknar andelen rader där kolumnen är sann, eller lika med "value".
@@ -323,7 +320,7 @@ Regler:
 
 _ANSWER_PROMPT = """\
 Du är dataanalytiker för tärningsspelet Meier (bluffspel med två tärningar).
-Materialet är simuleringskörningar där slumpspelarnas fyra tal och taktik dras
+Materialet är simuleringskörningar där slumpspelarnas tre tal och taktik dras
 om för varje simulering. Du får datamodellen, resultatet av de frågor som
 kördes mot materialet, och användarens fråga.
 

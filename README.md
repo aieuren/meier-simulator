@@ -148,24 +148,21 @@ python -m meier.cli summarize matches.jsonl
 
 ### Roller
 
-Spelarens egen profil bor i sex värden, inte i namnet. Fem mäts på skalan 0–1,
+Spelarens egen profil bor i fyra värden, inte i namnet. Tre mäts på skalan 0–1,
 och minnet anges i antal. Namnen är korta; här är vad de står för:
 
 | Parameter | Enkelt namn | Betydelse |
 |---|---|---|
 | `försiktighet` | Försiktighet | Hur gärna spelaren undviker risk: det egna livet väger 0,5 + försiktigheten, så hög försiktighet ger färre synar, fler pass och färre slag |
-| `statistiktilltro` | Statistiktilltro | Hur mycket tärningarna väger mot bordets bild: 1 = bara tärningarna, 0 = bara bilden |
 | `oförutsägbarhet` | Oförutsägbarhet | Hur mycket spelaren varierar sitt spel för att vara svår att genomskåda: slumpmarginal i värderingarna och chansen att avstå titten |
-| `motståndarkoll` | Motståndarkoll | Hur mycket spelaren använder information om andras tidigare spel |
-| `förutseende` | Förutseende | Hur mycket av platsen som vägs in: att den som sitter efter kan veta om påståendet håller |
+| `motståndarkoll` | Motståndarkoll | Hur mycket spelaren tänker på de andra: hur tungt bilden av motståndaren väger mot tärningarna, och hur mycket platsen sist i varvet räknas. 0 = bara tärningarna |
 | `minne` | Minne | Hur många avslöjade påståenden bakåt motståndarbilden byggs på; tomt = hela serien |
 
 Spelarna står i `spelare/<nyckel>.yaml`: namn, beskrivning och två pekare, en
 till en **profil** och en till en **speltaktik**. Profilen i
-`profiler/<nyckel>.yaml` bär bara talen: de fyra andelarna och de två valfria
-förmågorna `förutseende` och `minne`. Utan dem spelar profilen utan förutseende
-och minns hela serien. Pekarna är fria — två spelare kan dela profil, och samma
-speltaktik kan spelas med olika tal.
+`profiler/<nyckel>.yaml` bär bara talen: de tre andelarna och det valfria
+`minne`. Utan det minns profilen hela serien. Pekarna är fria — två spelare kan
+dela profil, och samma speltaktik kan spelas med olika tal.
 
 Speltaktiken står i `taktiker/<namn>.yaml`, bastaktiken i
 `taktiker/default.yaml`, och där ligger också de tal som styr uträkningen och
@@ -180,7 +177,7 @@ vad spelaren än vill.
 
 Skilj på tre saker:
 
-- Egen profil — spelarens egna sex profilvärden.
+- Egen profil — spelarens egna fyra profilvärden.
 - Motståndarprofil — spelarens *gissning* om en annan spelares benägenhet att
   syna och att bluffa, byggd enbart på offentligt beteende
   (`OpponentProfile`).
@@ -198,41 +195,39 @@ varianter som skiljer sig i en dimension var (Cecilia, David, Elsa), två beräk
 sig i en enda sak (Inga från Helge i bluffens väg, Johan från David i minnets
 längd) och slumpspelarna:
 
-| Nyckel | Namn | Profil | Speltaktik | Försiktighet | Statistiktilltro | Oförutsägbarhet | Motståndarkoll | LLM | Roll |
-|---|---|---|---:|---:|---:|---:|---|---|
-| `axel` | Axel | `grund` | `default` | 0,50 | 0,50 | 0,20 | 0,00 | nej | Grundtaktiken; referens utan LLM |
-| `berit` | Berit | `grund` | `tålmodig` | 0,50 | 0,50 | 0,20 | 0,00 | ja | Samma tal som Axel, men med LLM |
-| `cecilia` | Cecilia | `försiktig` | `misstänksam` | 0,80 | 0,50 | 0,20 | 0,50 | ja | Lyfter försiktigheten |
-| `david` | David | `bordsläsare` | `oberäknelig` | 0,50 | 0,20 | 0,20 | 0,80 | ja | Läser bordet: låg statistiktilltro, hög motståndarkoll |
-| `elsa` | Elsa | `oförutsägbar` | `kallhamrad` | 0,50 | 0,50 | 0,80 | 0,50 | ja | Lyfter oförutsägbarheten |
-| `filip` | Filip | `studie` | `beräknande` | 0,502 | 0,479 | 0,318 | 0,42 | ja | Studiens beräknande tal |
-| `görel` | Görel | `studie_variation` | `beräknande` | 0,4964 | 0,4842 | 0,3942 | 0,4028 | ja | Samma studie, med mer variation |
-| `helge` | Helge | `optimum` | `beräknande` | 0,35 | 0,40 | 0,10 | 0,05 | ja | Det uppmätta optimumet |
-| `inga` | Inga | `optimum` | `listig` | 0,35 | 0,40 | 0,10 | 0,05 | ja | Helges tal; `listig` lägger bluffen där en ärlig höjning skulle ligga |
-| `johan` | Johan | `kortminne` | `oberäknelig` | 0,50 | 0,20 | 0,20 | 0,80 | ja | Davids tal och taktik; `minne` 20 korta minnet |
-| `slump1` | Slumpen 1 | `slump` | `default` | 0,50 | 0,50 | 0,50 | 0,50 | ja | Slumpspelare; drar om allt |
-| `slump2` | Slumpen 2 | `slump` | `default` | 0,50 | 0,50 | 0,50 | 0,50 | ja | Slumpspelare; drar om allt |
-| `slump3` | Slumpen 3 | `slump` | `default` | 0,50 | 0,50 | 0,50 | 0,50 | ja | Slumpspelare; drar om allt |
-| `slump4` | Slumpen 4 | `slump` | `default` | 0,50 | 0,50 | 0,50 | 0,50 | ja | Slumpspelare; drar om allt |
+| Nyckel | Namn | Profil | Speltaktik | Försiktighet | Oförutsägbarhet | Motståndarkoll | LLM | Roll |
+|---|---|---|---|---:|---:|---:|---|---|
+| `axel` | Axel | `grund` | `default` | 0,50 | 0,20 | 0,00 | nej | Grundtaktiken. Regelstyrd utan LLM, bedömer men använder inte bilden. |
+| `berit` | Berit | `grund` | `tålmodig` | 0,50 | 0,20 | 0,00 | ja | Samma parametrar som Axel, men besluten fattas av en LLM. |
+| `cecilia` | Cecilia | `försiktig` | `misstänksam` | 0,80 | 0,20 | 0,50 | ja | Försiktig. Undviker risk och låter andra ta besluten. |
+| `david` | David | `bordsläsare` | `oberäknelig` | 0,50 | 0,20 | 0,80 | ja | Bordsläsare. Litar mer på vad motståndarna gjort än på tärningarna. |
+| `elsa` | Elsa | `oförutsägbar` | `kallhamrad` | 0,50 | 0,80 | 0,50 | ja | Oförutsägbar. Varierar sitt spel för att vara svår att läsa. |
+| `filip` | Filip | `studie` | `beräknande` | 0,502 | 0,318 | 0,40 | ja | Beräknande. Väntar ut påståenden och synar bara när räkningen håller. |
+| `görel` | Görel | `studie_variation` | `beräknande` | 0,4964 | 0,3942 | 0,40 | ja | Beräknande. Räknar hellre än chansar, med lite mer variation. |
+| `helge` | Helge | `optimum` | `beräknande` | 0,35 | 0,10 | 0,30 | ja | Beräknande. Tar gärna chanser och spelar förutsägbart, med en måttlig motståndarbild. |
+| `inga` | Inga | `optimum` | `listig` | 0,35 | 0,10 | 0,30 | ja | Beräknande som Helge, men lägger bluffen där en ärlig höjning skulle ligga. |
+| `johan` | Johan | `kortminne` | `oberäknelig` | 0,50 | 0,20 | 0,80 | ja | Som David, men minns bara de senaste avslöjandena om varandra. |
+| `slump1` | Slumpen 1 | `slump` | `default` | 0,50 | 0,50 | 0,50 | ja | Slumpspelare. Profilvärdena och speltaktiken dras på nytt vid varje match. |
+| `slump2` | Slumpen 2 | `slump` | `default` | 0,50 | 0,50 | 0,50 | ja | Slumpspelare. Profilvärdena och speltaktiken dras på nytt vid varje match. |
+| `slump3` | Slumpen 3 | `slump` | `default` | 0,50 | 0,50 | 0,50 | ja | Slumpspelare. Profilvärdena och speltaktiken dras på nytt vid varje match. |
+| `slump4` | Slumpen 4 | `slump` | `default` | 0,50 | 0,50 | 0,50 | ja | Slumpspelare. Profilvärdena och speltaktiken dras på nytt vid varje match. |
 
-Tabellen visar de fyra andelarna. De två sista profilvärdena står i profilens
-block och är valfria:
-alla har `förutseende` 0,0, och alla minns hela serien utom Johan, som minns de
+Tabellen visar de tre andelarna. Det fjärde profilvärdet, `minne`, står i
+profilens block och är valfritt: alla minns hela serien utom Johan, som minns de
 senaste 20 avslöjandena per motståndare.
 
 Fyra av profilerna delas: Axel och Berit pekar båda på `grund`, Helge och Inga på
 `optimum`, och alla fyra slumpspelarna på `slump`. Axel och Berit har alltså
 exakt samma parametrar; de skiljer sig i beslutsmotorn (regler mot LLM) och i
 speltaktik (`default` mot `tålmodig`). Alla tre varianterna använder en motståndarbild,
-men David väger den tyngst: statistiktilltro 0,20 och motståndarkoll 0,80, alltså
-0,80 på bilden mot 0,50 hos de andra. Motståndarkollen biter bara genom
-statistiktilltron: ju mer spelaren litar på tärningarna, desto mindre hörs
-bilden.
+men David väger den tyngst: 0,80 mot 0,50 hos de andra. Vikten är en rak
+blandning: tron är `(1 − motståndarkoll) × tärningarna + motståndarkoll × bilden`,
+så vid 0,80 hörs bilden fyra gånger så mycket som tärningarna.
 
 Helge är den enda profilen som inte är byggd ur en idé om spelet utan ur en
-mätning: simuleringsstudien pekade ut försiktighet kring 0,35,
-statistiktilltro kring 0,4, låg oförutsägbarhet och nästan ingen
-motståndarkoll. Han spelar Filips och Görels speltaktik, så det som
+mätning: simuleringsstudien pekade ut försiktighet kring 0,35 och låg
+oförutsägbarhet. Motståndarkollen 0,3 är flyttad till den nya skalan, där talet
+väger bilden mot tärningarna. Han spelar Filips och Görels speltaktik, så det som
 skiljer honom från dem är talen.
 
 Bilden byggs åt alla, även åt Axel och Berit. Vikten 0 betyder att bilden
@@ -241,51 +236,34 @@ oförändrat.
 
 Samma tabell i klartext, som webbappen visar den:
 
-- Axel – Väger risk mot vinst, väger in tärningarna och spelar förutsägbart;
-  bedömer men använder det inte
-  (försiktighet 50 %, statistiktilltro 50 %, oförutsägbarhet 20 %,
-  motståndarkoll 0 %).
-- Berit – Väger risk mot vinst, väger in tärningarna och spelar förutsägbart;
-  bedömer men använder det inte
-  (försiktighet 50 %, statistiktilltro 50 %, oförutsägbarhet 20 %,
-  motståndarkoll 0 %).
-- Cecilia – Undviker risk nästan alltid, väger in tärningarna och spelar
-  förutsägbart; bedömer motståndarna
-  (försiktighet 80 %, statistiktilltro 50 %, oförutsägbarhet 20 %,
-  motståndarkoll 50 %).
-- David – Väger risk mot vinst, litar på bordet och spelar förutsägbart;
-  bedömer motståndarna noga
-  (försiktighet 50 %, statistiktilltro 20 %, oförutsägbarhet 20 %,
-  motståndarkoll 80 %).
-- Elsa – Väger risk mot vinst, väger in tärningarna och byter spel hela
-  tiden; bedömer motståndarna
-  (försiktighet 50 %, statistiktilltro 50 %, oförutsägbarhet 80 %,
-  motståndarkoll 50 %).
-- Filip – Väger risk mot vinst, väger in tärningarna och varierar sig lite;
-  bedömer motståndarna
-  (försiktighet 50 %, statistiktilltro 48 %, oförutsägbarhet 32 %,
-  motståndarkoll 42 %).
-- Görel – Väger risk mot vinst, väger in tärningarna och varierar sig lite;
-  bedömer motståndarna
-  (försiktighet 50 %, statistiktilltro 48 %, oförutsägbarhet 39 %,
-  motståndarkoll 40 %).
-- Helge – Tar gärna chanser, lutar åt bordet och spelar förutsägbart; bedömer
-  motståndarna lite
-  (försiktighet 35 %, statistiktilltro 40 %, oförutsägbarhet 10 %,
-  motståndarkoll 5 %).
-- Inga – Beräknande som Helge, men lägger bluffen där en ärlig höjning skulle
-  ligga; bedömer motståndarna lite
-  (försiktighet 35 %, statistiktilltro 40 %, oförutsägbarhet 10 %,
-  motståndarkoll 5 %).
-- Johan – Som David, men minns bara de senaste avslöjandena om varandra;
-  bedömer motståndarna noga
-  (försiktighet 50 %, statistiktilltro 20 %, oförutsägbarhet 20 %,
-  motståndarkoll 80 %).
-- Slumpen 1–4 – mallen säger Väger risk mot vinst, väger in tärningarna och
-  varierar sitt spel; bedömer motståndarna
-  (försiktighet 50 %, statistiktilltro 50 %, oförutsägbarhet 50 %,
-  motståndarkoll 50 %).
-  Vid spel är det de dragna talen som gäller, inte mallens.
+- Axel – Väger risk mot vinst, spelar förutsägbart och spelar bara på
+  tärningarna (försiktighet 50 %, oförutsägbarhet 20 %, motståndarkoll 0 %).
+- Berit – Väger risk mot vinst, spelar förutsägbart och spelar bara på
+  tärningarna (försiktighet 50 %, oförutsägbarhet 20 %, motståndarkoll 0 %).
+- Cecilia – Undviker risk nästan alltid, spelar förutsägbart och väger in de
+  andra (försiktighet 80 %, oförutsägbarhet 20 %, motståndarkoll 50 %).
+- David – Väger risk mot vinst, spelar förutsägbart och tänker mycket på de
+  andra (försiktighet 50 %, oförutsägbarhet 20 %, motståndarkoll 80 %).
+- Elsa – Väger risk mot vinst, byter spel hela tiden och väger in de andra
+  (försiktighet 50 %, oförutsägbarhet 80 %, motståndarkoll 50 %).
+- Filip – Väger risk mot vinst, varierar sig lite och väger in de andra
+  (försiktighet 50 %, oförutsägbarhet 32 %, motståndarkoll 40 %).
+- Görel – Väger risk mot vinst, varierar sig lite och väger in de andra
+  (försiktighet 50 %, oförutsägbarhet 39 %, motståndarkoll 40 %).
+- Helge – Tar gärna chanser, spelar förutsägbart och tänker lite på de andra
+  (försiktighet 35 %, oförutsägbarhet 10 %, motståndarkoll 30 %).
+- Inga – Tar gärna chanser, spelar förutsägbart och tänker lite på de andra
+  (försiktighet 35 %, oförutsägbarhet 10 %, motståndarkoll 30 %).
+- Johan – Väger risk mot vinst, spelar förutsägbart och tänker mycket på de
+  andra (försiktighet 50 %, oförutsägbarhet 20 %, motståndarkoll 80 %).
+- Slumpen 1 – Väger risk mot vinst, varierar sitt spel och väger in de andra
+  (försiktighet 50 %, oförutsägbarhet 50 %, motståndarkoll 50 %).
+- Slumpen 2 – Väger risk mot vinst, varierar sitt spel och väger in de andra
+  (försiktighet 50 %, oförutsägbarhet 50 %, motståndarkoll 50 %).
+- Slumpen 3 – Väger risk mot vinst, varierar sitt spel och väger in de andra
+  (försiktighet 50 %, oförutsägbarhet 50 %, motståndarkoll 50 %).
+- Slumpen 4 – Väger risk mot vinst, varierar sitt spel och väger in de andra
+  (försiktighet 50 %, oförutsägbarhet 50 %, motståndarkoll 50 %).
 
 Profilen `slump` är en **mall**, inte en talkropp som spelas. Talen står där för
 att filen ska vara komplett; vid spel dras de om (se nedan), och då är det de
@@ -303,7 +281,7 @@ dragen. Reglerna ägs av koden (`meier/legality.py`); taktiken ägs av modellen.
 ### Slumpspelarna
 
 En slumpspelare är en plats vid bordet där varken profilen eller speltaktiken
-är bestämd i förväg. Vid spel dras profilens fyra tal jämnt mellan 0 och 1, och
+är bestämd i förväg. Vid spel dras profilens tre tal jämnt mellan 0 och 1, och
 taktikens nio tal inom de rimliga intervallen i `docs/styrfiler.md` avsnitt 4,
 allt med två decimaler (`meier/slump.py`). Taktikreglerna dras inte: alla
 slumpspelare spelar de regler som taktikfilerna har i dag, och bara `bluffkliv`
@@ -530,10 +508,10 @@ under Datamodellen – vad du kan fråga om.
 | Tabell | En rad per | Exempel på kolumner |
 |---|---|---|
 | `match` | match | `mode`, `rounds`, `winner`, `starter_won`, `calls`, `caller_wins`, `bluffs`, `tokens` |
-| `player_match` | spelare och match | `role`, `position`, `försiktighet`/`statistiktilltro`/`oförutsägbarhet`/`motståndarkoll`, `bluff_rate`, `call_rate`, `call_success_rate` |
+| `player_match` | spelare och match | `role`, `position`, `försiktighet`/`oförutsägbarhet`/`motståndarkoll`, `bluff_rate`, `call_rate`, `call_success_rate` |
 | `action` | spelåtgärd | `round`, `round_seq`, `action`, `claim`, `claim_steps`, `shown`, `claim_true`, `bluff`, `actor_lives`, `belief`, `ev_syna`, `ev_skicka`, `ev_sla`, `noise_cost` |
 | `round` | omgång | `start_shown`, `end_shown`, `rolls`, `claims`, `calls`, `lives_lost`, `ended_by` |
-| `read` | bedömare, motståndare och match | `bluff_by_band`, `predictability`, `call_confidence`, `bluff_confidence`, `guessed_försiktighet`, `guessed_statistiktilltro`, `guessed_oförutsägbarhet`, `guessed_motståndarkoll`, `true_predictability`, `predictability_error`, `försiktighet_error`, `decisions_seen` |
+| `read` | bedömare, motståndare och match | `bluff_by_band`, `predictability`, `call_confidence`, `bluff_confidence`, `guessed_motståndarkoll`, `true_predictability`, `predictability_error`, `motståndarkoll_error`, `decisions_seen` |
 
 Två kolumner är värda att peka på: `read.predictability_error` (skattning minus
 sanning, alltså hur rätt spelarna bedömer varandra) och `action.noise_cost` (vad
@@ -583,7 +561,7 @@ tabeller.
 | Tabell | En rad per | Exempel på kolumner |
 |---|---|---|
 | `simulation` | simulering | `matches`, `lives`, `aborted`, `dropouts`, `players`, `duration_s`, `top_player`, `top_wins` |
-| `sim_player` | spelare och simulering | `role`, `is_random`, `försiktighet`/`statistiktilltro`/`oförutsägbarhet`/`motståndarkoll`, `tactic`, `matches`, `wins`, `win_rate`, `bluff_rate`, `call_rate`, `call_success_rate` |
+| `sim_player` | spelare och simulering | `role`, `is_random`, `försiktighet`/`oförutsägbarhet`/`motståndarkoll`, `tactic`, `matches`, `wins`, `win_rate`, `bluff_rate`, `call_rate`, `call_success_rate` |
 
 Exempel på frågor som går att ställa:
 
@@ -737,8 +715,8 @@ LLM-spelaren får en systemprompt och en användarprompt per beslut.
 
 Systemprompten (`meier/agents/rules_text.py` och `profile_text.py`):
 
-1. **Roll och spelstil.** Profilens sex profilvärden som löpande text, plus en rad
-   per värde om vad det betyder för draget ("Syna: …").
+1. **Roll och spelstil.** Profilens fyra profilvärden som löpande text, plus en
+   rad per värde om vad det betyder för draget ("Syna: …").
 2. **Regler.** Ordningen, att par slår singlar, ett varvs fyra steg och vad
    spelaren inte ser.
 3. **Så fattar du beslut.** Vad ett drag är värt: matchen före omgången, synen
@@ -794,7 +772,7 @@ meier/
     app.py            FastAPI-app
     static/           Frontend (HTML/CSS/JS)
 spelare/              En fil per spelare: namn, beskrivning och två pekare
-profiler/             En fil per talkropp: de fyra andelarna och förmågorna
+profiler/             En fil per talkropp: de tre andelarna och minnet
 taktiker/             Speltaktik: talen och taktikreglerna
 tests/                Enhetstester
 ```

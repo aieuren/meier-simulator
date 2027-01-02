@@ -1,6 +1,6 @@
 """Låset på ``docs/spelaren.md``: tabellerna ska visa vad koden gör.
 
-Filen är skriven för en människa och bär nio tabeller och ett antal trösklar.
+Filen är skriven för en människa och bär ett antal tabeller och trösklar.
 Ingen av dem räknades om av någon test, till skillnad från grannfilerna, så
 siffrorna kunde glida tyst. Proven här räknar om tabellerna ur ``Tal``,
 ``AgentParams``, ``CALL_ODDS`` och ``BasePolicy``, i samma form som
@@ -9,12 +9,9 @@ siffrorna kunde glida tyst. Proven här räknar om tabellerna ur ``Tal``,
 Glider de isär är det dokumentet som är fel, inte koden. Byts ett tal i koden
 med flit ska texten ändras medvetet, inte tyst.
 
-Två tabeller kan inte räknas om ur en enda kodväg: trösklarna för
-motståndarkoll och statistiktilltro. ``belief`` har ett tal, och
-motståndarkollen sitter i bedömaren, så tabellerna är skolboksexempel på hur de två
-skulle kunna samverka. De låses därför bara i det som koden garanterar: att
-bilden faller bort vid ``statistiktilltro = 1``, och att tärningarna gäller när
-ingen motståndare ges. Se ``docs/att-gora.md``.
+Motståndarkollen väger bilden mot tärningarna i ``belief``, så tröskeltabellen
+räknas om ur koden som de andra. Bilden i exemplet är bordets egen frekvens,
+dubblad för bluffaren och halverad för den ärliga.
 """
 
 import random
@@ -24,7 +21,7 @@ from dataclasses import replace
 from pathlib import Path
 
 from meier import policy, rules
-from meier.policy import CALL_ODDS, AgentParams, BasePolicy, Tal
+from meier.policy import CALL_ODDS, START_BLUFF_LEVEL, AgentParams, BasePolicy, Tal
 from meier.taktik import ANTAGANDEN, BETEENDE, PROFIL_ANDELAR, PROFIL_FÖRMÅGOR
 
 SPELAREN = Path(__file__).resolve().parent.parent / "docs" / "spelaren.md"
@@ -305,20 +302,72 @@ def test_bluffoppningstabellen_visar_oppningens_tro():
         assert p.decide_response(66, situation=policy.OPENING).action == _svar(svar)
 
 
-def test_fortseendetabellen_visar_platsen_sist_i_varvet():
-    """Nästa spelare är den som tittat — då är passet dyrt."""
-    rader = _tabell("### Profil-värde: förutseende")
-    for förutseende, värde, svar in rader:
-        p = _policy(förutseende=_andel(förutseende))
-        q = p.belief(54)
-        beräknat = p._hold_value(54, q, svar_kvar=1, tittade=True)
-        assert round(beräknat, 2) == _tal(värde), (
-            f"förutseende {förutseende}: skicka är värt {beräknat:.2f}"
+def test_motstandarkoll_tabellen_visar_blandningen():
+    """Bilden flyttar tron, och tabellens rader är kollens tre steg.
+
+    Spelaren synar från det lägsta påstående där synen har positivt spelvärde.
+    Bilden är bordets frekvens, dubblad för en bluffare och halverad för en ärlig
+    motståndare; med 0 ska kolumnerna vara lika, för då spelar bara tärningarna.
+    """
+    rader = _tabell("### Profil-värde: motståndarkoll")
+    assert len(rader) == 3, f"tabellen har {len(rader)} rader"
+    bilder = (
+        ("bluffaren", START_BLUFF_LEVEL * 2.0),
+        ("den ärliga", START_BLUFF_LEVEL * 0.5),
+    )
+    for rad in rader:
+        p = _policy(motståndarkoll=_andel(rad[0]))
+        for (namn, bild), cell in zip(bilder, rad[1:]):
+            if cell.strip() == "aldrig":
+                assert not [
+                    c
+                    for c in rules.RANKING
+                    if p.decide_response(c, opponent_q=bild).action == "syna"
+                ], f"motståndarkoll {rad[0]}: koden synar {namn} på något påstående"
+                continue
+            assert rules.name(_synar_från(p, opponent_q=bild)) == cell.strip(), (
+                f"motståndarkoll {rad[0]}: koden synar {namn} från "
+                f"{rules.name(_synar_från(p, opponent_q=bild))}"
+            )
+
+
+def test_tron_ar_en_blandning_av_oddsen_och_bilden():
+    """Formeln i texten ska vara den koden räknar med."""
+    text = " ".join(_text().split())
+    assert "50 % vid 0, 70 % vid 0,5 och 90 % vid 1" in text
+
+    def blanda(odds: float, koll: float, bild: float) -> float:
+        return (1.0 - koll) * odds + koll * bild
+
+    for koll, väntat in ((0.0, 50), (0.5, 70), (1.0, 90)):
+        assert round(100 * blanda(0.5, koll, 0.9)) == väntat
+
+    for koll in (0.0, 0.5, 1.0):
+        p = _policy(motståndarkoll=koll)
+        for claim in rules.RANKING:
+            tärningar = CALL_ODDS[claim].p_win
+            assert p.belief(claim, 0.9) == blanda(tärningar, koll, 0.9), (
+                f"motståndarkoll {koll}: tron på {rules.name(claim)} följer inte blandningen"
+            )
+        # Utan bild är tron alltid tärningarnas, hur hög kollen än är.
+        assert p.belief(63) == CALL_ODDS[63].p_win
+
+
+def test_platsen_sist_i_varvet_vager_som_motstandarkollen():
+    """Samma tal avgör hur dyrt passet är när nästa spelare vet svaret."""
+    for koll in (0.0, 0.25, 1.0):
+        p = _policy(motståndarkoll=koll)
+        vanlig, _ = p._p_testad(54)
+        falskt, sant = p._p_testad(54, svar_kvar=1, tittade=True)
+        assert abs(falskt - (vanlig + koll * (1.0 - vanlig))) < 1e-9, (
+            f"motståndarkoll {koll}: ett falskt påstående synas {falskt:.3f} gånger"
         )
-        beslut = p.decide_response(54, svar_kvar=1, tittade=True)
-        assert beslut.action == _svar(svar), (
-            f"förutseende {förutseende}: koden väljer {beslut.action}"
+        assert abs(sant - vanlig * (1.0 - koll)) < 1e-9, (
+            f"motståndarkoll {koll}: ett sant påstående synas {sant:.3f} gånger"
         )
+    # Med 0 behandlas den som tittat som vilken spelare som helst.
+    utan = _policy(motståndarkoll=0.0)
+    assert utan._p_testad(54, svar_kvar=1, tittade=True) == utan._p_testad(54)
 
 
 def test_minnestabellen_ar_rakneexempel_som_stammer():
@@ -329,23 +378,6 @@ def test_minnestabellen_ar_rakneexempel_som_stammer():
     assert 3 + 8 == 11
     assert round(100 * 11 / 30) == 37
     assert 100 * 8 / 10 == 80
-
-
-def test_bilden_faller_bort_nar_statistiktilltron_ar_ett():
-    """Dokumentets två bildtabeller bygger på samma axel. Det koden garanterar:
-
-    ``statistiktilltro = 1`` ger tärningarna, oavsett vad spelaren tror om
-    motståndaren, och utan en motståndare är tron alltid tärningarnas.
-    """
-    for trust in (1.0,):
-        p = _policy(statistiktilltro=trust)
-        for claim in rules.RANKING:
-            assert p.belief(claim, 0.0) == p.belief(claim), (
-                f"med statistiktilltro {trust} ska bilden inte flytta tron på {rules.name(claim)}"
-            )
-    vanlig = _policy()
-    for claim in rules.RANKING:
-        assert vanlig.belief(claim) == CALL_ODDS[claim].p_win
 
 
 def test_varje_attribut_namnges_med_nyckelns_namn():

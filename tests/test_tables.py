@@ -36,7 +36,6 @@ def _record(game: int = 1, **overrides) -> dict:
                 "lives_at_start": 1,
                 "params": {
                     "försiktighet": 0.5,
-                    "statistiktilltro": 0.5,
                     "oförutsägbarhet": 0.2,
                     "motståndarkoll": 0.5,
                 },
@@ -49,7 +48,6 @@ def _record(game: int = 1, **overrides) -> dict:
                 "lives_at_start": 1,
                 "params": {
                     "försiktighet": 0.1,
-                    "statistiktilltro": 0.9,
                     "oförutsägbarhet": 0.8,
                     "motståndarkoll": 0.0,
                 },
@@ -117,10 +115,7 @@ def _record(game: int = 1, **overrides) -> dict:
                             "call_rate": 0.3,
                             "bluff_rate": 0.4,
                             "predictability": 0.9,
-                            "guessed": {
-                                "försiktighet": 0.8,
-                                "statistiktilltro": 0.5,
-                            },
+                            "guessed": {"motståndarkoll": 0.7},
                             "kind": "försiktig",
                             "call_confidence": 0.5,
                             "bluff_confidence": 0.5,
@@ -241,15 +236,13 @@ def test_player_match_carries_truth_and_rates():
     assert rows["B"]["position"] == 1
 
 
-def test_player_match_carries_the_lookahead_from_the_profile():
-    """Kolumnen forutseende kommer ur profilen, inte ur taktikens tal."""
+def test_player_match_carries_the_motstandarkoll_from_the_profile():
+    """Kolumnen motståndarkoll kommer ur profilen, inte ur taktikens tal."""
     rec = _record()
-    rec["players"][0]["params"]["förutseende"] = 0.75
-    rec["players"][1]["params"].pop("förutseende", None)
+    rec["players"][0]["params"]["motståndarkoll"] = 0.75
     rows = {row["player"]: row for row in tables.build([rec])["player_match"]}
-    assert rows["A"]["forutseende"] == 0.75
-    # En post utan värdet ger en tom kolumn, inte noll.
-    assert rows["B"]["forutseende"] is None
+    assert rows["A"]["motståndarkoll"] == 0.75
+    assert rows["B"]["motståndarkoll"] == 0.0
 
 
 def test_action_row_carries_the_decision_basis():
@@ -302,16 +295,13 @@ def test_read_rows_pair_the_profile_with_the_truth():
     assert row["decisions_seen"] == 0
 
 
-def test_read_rows_carry_the_guesses_as_numbers():
-    """Gissningarna ska vara tal i tabellen, annars går de inte att korrelera."""
+def test_read_rows_carry_the_guess_as_a_number():
+    """Gissningen ska vara ett tal i tabellen, annars går den inte att korrelera."""
     [row] = tables.build([_record()])["read"]
-    assert row["guessed_försiktighet"] == 0.8
-    assert row["guessed_statistiktilltro"] == 0.5
-    # En egenskap som inte gissades är tom, inte noll.
-    assert row["guessed_oförutsägbarhet"] is None
+    assert row["guessed_motståndarkoll"] == 0.7
     # Felet räknas mot motståndarens sanna värde, som övriga skattningar.
-    assert row["försiktighet_error"] == round(0.8 - row["true_försiktighet"], 4)
-    assert row["oförutsägbarhet_error"] is None
+    assert row["true_motståndarkoll"] == 0.0
+    assert row["motståndarkoll_error"] == 0.7
 
 
 def test_a_guess_can_be_correlated_with_the_truth():
@@ -325,18 +315,22 @@ def test_a_guess_can_be_correlated_with_the_truth():
     data = tables.build([_record(i) for i in range(1, 6)])
     # Gissningen varierar rad för rad; sanningen är densamma (0,1) för alla.
     for i, row in enumerate(data["read"]):
-        row["guessed_försiktighet"] = round(0.1 + 0.05 * i, 4)
+        row["guessed_motståndarkoll"] = round(0.1 + 0.05 * i, 4)
         row["true_försiktighet"] = round(0.1 + 0.05 * i, 4)
     svar = query.run(
         data,
         {
             "table": "read",
             "metrics": [
-                {"fn": "correlate", "col": "guessed_försiktighet", "col2": "true_försiktighet"}
+                {
+                    "fn": "correlate",
+                    "col": "guessed_motståndarkoll",
+                    "col2": "true_försiktighet",
+                }
             ],
         },
     )
-    assert svar["columns"] == ["corr_guessed_försiktighet_true_försiktighet"]
+    assert svar["columns"] == ["corr_guessed_motståndarkoll_true_försiktighet"]
     # Gissningen följer sanningen exakt, så korrelationen är 1.
     assert svar["rows"] == [[1.0]]
 
