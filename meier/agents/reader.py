@@ -66,23 +66,14 @@ _SYSTEM = (
     "  type: en kort etikett på svenska, t.ex. 'bluffbenägen', 'försiktig', "
     "'oförutsägbar' eller 'okänd'.\n"
     "\n"
-    "Gissa dig sedan till hennes fyra egenskaper, en i taget, 0–1. Sätt null "
-    "på den du inte sett något som pekar åt något håll för:\n"
-    "  estimated_försiktighet: hur rädd hon är om sina liv. Synar hon ofta och "
-    "tidigt är hon orädd (lågt tal); ger hon hellre upp än synar är hon "
-    "försiktig (högt tal).\n"
-    "  estimated_statistiktilltro: hur mycket hon går på oddsen. Följer synarna "
-    "påståendets nivå — låga påståenden synas, höga läggs — räknar hon (högt "
-    "tal). Synar hon huller om buller, eller alltid, gör hon det inte (lågt).\n"
-    "  estimated_oförutsägbarhet: hur svår hon är att förutse. Gör hon samma "
-    "sak i samma läge är talet lågt; överraskar hon är det högt.\n"
-    "  estimated_motståndarkoll: hur mycket hon spelar motståndaren i "
-    "stället för korten. Behandlar hon olika spelare olika — synar den kände "
-    "bluffaren, lägger sig för den försiktige — är talet högt.\n"
+    "Gissa dig sedan till hennes motståndarkoll, 0–1: hur mycket hon tänker "
+    "på de andra. Behandlar hon olika spelare olika — synar den kände "
+    "bluffaren, lägger sig för den försiktige — är talet högt. Spelar hon alla "
+    "lika, eller bara på sina egna kort, är det lågt. Sätt null om du inte sett "
+    "något som pekar åt något håll.\n"
     'Svara med JSON: {"estimated_call": 0.25, "estimated_bluff": 0.4, '
-    '"estimated_predictability": 0.5, "estimated_försiktighet": 0.5, '
-    '"estimated_statistiktilltro": 0.5, "estimated_oförutsägbarhet": 0.5, '
-    '"estimated_motståndarkoll": 0.5, "type": "...", "confidence": 0.0}'
+    '"estimated_predictability": 0.5, "estimated_motståndarkoll": 0.5, '
+    '"type": "...", "confidence": 0.0}'
 )
 
 

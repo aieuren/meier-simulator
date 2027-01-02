@@ -197,7 +197,7 @@ def _player_stats(log: list[LogEntry], names: list[str]) -> dict[str, dict[str, 
 class GameRecord:
     """Ett strukturerat protokoll för en spelad match.
 
-    ``players`` bär varje spelares sex profilvärden (``params``), så att en serie
+    ``players`` bär varje spelares fyra profilvärden (``params``), så att en serie
     kan kopplas till den uppsättning som spelade. ``lives_per_player`` anger
     startvillkoret, eftersom ``lives`` bara är vad som återstår vid slutet.
     """
@@ -386,10 +386,8 @@ def params_dict(agent: Any) -> dict[str, float] | None:
         return None
     return {
         "försiktighet": round(params.försiktighet, 3),
-        "statistiktilltro": round(params.statistiktilltro, 3),
         "oförutsägbarhet": round(params.oförutsägbarhet, 3),
         "motståndarkoll": round(params.motståndarkoll, 3),
-        "förutseende": round(params.förutseende, 3),
         "minne": params.minne,
     }
 
@@ -984,7 +982,7 @@ def summarize(records: list[dict[str, Any]]) -> dict[str, Any]:
 
 
 #: Förmågorna som seriesammanställningen grupperar på.
-ABILITY_KEYS = ("försiktighet", "statistiktilltro", "oförutsägbarhet", "motståndarkoll")
+ABILITY_KEYS = ("försiktighet", "oförutsägbarhet", "motståndarkoll")
 
 
 def _steps(higher: int | None, lower: int | None) -> int | None:

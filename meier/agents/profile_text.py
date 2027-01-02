@@ -1,6 +1,6 @@
 """Profilen som **prosa**, inte som formel.
 
-Parametrarna ``försiktighet``, ``statistiktilltro``, ``oförutsägbarhet`` och ``motståndarkoll``
+Parametrarna ``försiktighet``, ``oförutsägbarhet`` och ``motståndarkoll``
 beskriver en människa. Tidigare matades de in i en formel som räknade fram
 draget, vilket gjorde varje spelare till samma algoritm med olika tal. Här
 översätts de i stället till en beskrivning som LLM:en får läsa, så att modellen
@@ -50,14 +50,6 @@ _FÖRSIKTLIGHET = {
     "mycket hög": "Du synar nästan bara när du är säker, och lägger dig hellre än chansar.",
 }
 
-_STATISTIKTILLTRO = {
-    "mycket låg": "Du litar på bordet och bryr dig inte om hur sannolikt något är.",
-    "låg": "Du lutar åt bordet och räknar sällan på oddsen.",
-    "medel": "Du väger in tärningarna när du tvekar.",
-    "hög": "Du håller dig till tärningarna och låter dem styra dina val.",
-    "mycket hög": "Du räknar hårt på tärningarna och följer dem även när bordet säger annat.",
-}
-
 _OFÖRUTSÄGBARHET = {
     "mycket låg": "Du spelar likadant varje gång och är lätt att läsa.",
     "låg": "Du varierar dig sällan och håller dig till ditt invanda mönster.",
@@ -85,12 +77,12 @@ _FÖRSIKTLIGHET_DO = {
     "mycket hög": "Syna nästan aldrig utan att vara säker. Skicka vidare eller slå hellre.",
 }
 
-_STATISTIKTILLTRO_DO = {
-    "mycket låg": "Bestäm efter vad bordet visat och strunta i siffrorna.",
-    "låg": "Låt bordet väga tyngst och siffrorna vara ett stöd.",
-    "medel": "Väg oddsen mot vad bordet visat.",
-    "hög": "Låt oddsen och brytpunkten avgöra.",
-    "mycket hög": "Följ oddsen även när bordet säger något annat.",
+_MOTSTÅNDARKOLL_DO = {
+    "mycket låg": "Spela på tärningarna och strunta i vad motståndarna gjort.",
+    "låg": "Låt tärningarna väga tyngst och ta motståndarnas vanor som en aning.",
+    "medel": "Väg tärningarna mot det du sett av motståndaren.",
+    "hög": "Låt bilden av motståndaren styra när du tvekar.",
+    "mycket hög": "Lita mer på det du lärt dig om motståndaren än på oddsen.",
 }
 
 _OFÖRUTSÄGBARHET_DO = {
@@ -112,36 +104,22 @@ def _memory_line(minne: int | None) -> str:
     )
 
 
-def _lookahead_line(förutseende: float) -> str:
-    """Förutseendet som en rad, när det används. Annars tom sträng."""
-    if förutseende <= 0.0:
-        return ""
-    return (
-        f"- Framförhållning: du väger in {_scale(förutseende)} av 100 av vad "
-        "platsen betyder — vem som sitter efter, och vad den vet.\n"
-    )
-
-
 def describe(params: AgentParams) -> str:
     """Beskriv spelarens sätt att spela: hur hen är, och vad hen gör."""
     försiktighet = _level(params.försiktighet)
-    statistiktilltro = _level(params.statistiktilltro)
     oförutsägbarhet = _level(params.oförutsägbarhet)
     koll = _level(params.motståndarkoll)
     return (
         f"- Försiktighet: {försiktighet} ({_scale(params.försiktighet)} av 100). {_FÖRSIKTLIGHET[försiktighet]}\n"
-        f"- Statistiktilltro: {statistiktilltro} ({_scale(params.statistiktilltro)} av 100). "
-        f"{_STATISTIKTILLTRO[statistiktilltro]}\n"
         f"- Oförutsägbarhet: {oförutsägbarhet} "
         f"({_scale(params.oförutsägbarhet)} av 100). {_OFÖRUTSÄGBARHET[oförutsägbarhet]}\n"
         f"- Motståndarkoll: {koll} ({_scale(params.motståndarkoll)} av 100). "
         f"{_MOTSTÅNDARKOLL[koll]}\n"
         f"{_memory_line(params.minne)}"
-        f"{_lookahead_line(params.förutseende)}"
         "\n"
         "SÅ SPELAR DU\n"
         f"- Syna: {_FÖRSIKTLIGHET_DO[försiktighet]}\n"
-        f"- Räkna: {_STATISTIKTILLTRO_DO[statistiktilltro]}\n"
+        f"- Läs motståndaren: {_MOTSTÅNDARKOLL_DO[koll]}\n"
         f"- Variera dig: {_OFÖRUTSÄGBARHET_DO[oförutsägbarhet]}"
     )
 

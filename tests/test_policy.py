@@ -7,8 +7,8 @@ motorn och analysen bygger på, särskilt de som höll på att gå förlorade:
 - påståendet är alltid lagligt och strikt högre vid höjning,
 - svaret på ett påstående har tre lagliga val (syna, skicka, slå) och ingen av dem
   tvingas fram av en regel — bara av värderingen,
-- ``försiktighet``, ``statistiktilltro``, ``oförutsägbarhet`` och ``motståndarkoll`` är de enda
-  profilmåtten; bluffandet är ingen parameter,
+- ``försiktighet``, ``oförutsägbarhet`` och ``motståndarkoll`` är de enda
+  profilmåtten, plus minnet; bluffandet är ingen parameter,
 - den påståendespecifika tron följer den frysta tabellen.
 """
 
@@ -36,11 +36,10 @@ def base():
 def framatblick():
     """En spelare som ser platsen fullt ut.
 
-    Profilen har ``förutseende`` 0 som standard, alltså räknas bara bordets
-    synchans. Testerna för platsen slår på talet i stället för att kräva det
-    av alla.
+    ``motståndarkoll`` är 0 som standard, alltså räknas bara bordets synchans.
+    Testerna för platsen slår på talet i stället för att kräva det av alla.
     """
-    return BasePolicy(AgentParams(förutseende=1.0))
+    return BasePolicy(AgentParams(motståndarkoll=1.0))
 
 
 def test_filip_synar_aldrig_meier():
@@ -74,28 +73,25 @@ def test_no_voluntary_bluffing():
     """
     assert {f.name for f in AgentParams.__dataclass_fields__.values()} == {
         "försiktighet",
-        "statistiktilltro",
         "oförutsägbarhet",
         "motståndarkoll",
-        "förutseende",
         "minne",
     }
 
     for försiktighet in (0.0, 0.5, 1.0):
-        for tilltro in (0.0, 0.5, 1.0):
+        for koll in (0.0, 0.5, 1.0):
             for oförutsägbarhet in (0.0, 0.5, 1.0):
                 p = BasePolicy(
                     AgentParams(
                         försiktighet=försiktighet,
-                        statistiktilltro=tilltro,
                         oförutsägbarhet=oförutsägbarhet,
-                        motståndarkoll=0.0,
+                        motståndarkoll=koll,
                     )
                 )
                 for shown in rules.RANKING:
                     claim = p.decide_claim(shown).claim
                     assert claim == shown, (
-                        f"försiktighet={försiktighet} statistiktilltro={tilltro} "
+                        f"försiktighet={försiktighet} motståndarkoll={koll} "
                         f"oförutsägbarhet={oförutsägbarhet}: visar {rules.name(shown)} "
                         f"men påstår {rules.name(claim)}"
                     )
@@ -136,12 +132,14 @@ def test_raise_at_meier_has_no_option_but_call(base):
 
 # -- Syn (beslut 3) --------------------------------------------------------
 
-def test_meier_is_worth_calling_until_the_table_shows_it_holds(base):
+def test_meier_is_worth_calling_until_the_table_shows_it_holds():
     # Tärningarna når nästan aldrig upp till Meier, så synen är värd sin risk
     # redan utan inlärning. Det är tärningarna som bär beslutet, inte ett tal.
     from meier.opponents import OpponentTracker
 
-    assert base.decide_call(rules.MEIER).action == "syna"
+    # Spelaren väger bilden fullt ut, annars finns ingen bild att flytta.
+    lyssnar = BasePolicy(AgentParams(motståndarkoll=1.0))
+    assert lyssnar.decide_call(rules.MEIER).action == "syna"
 
     # Men om bordet visar att just den här nivån håller, flyttar bilden sig —
     # och då är synen inte längre värd två liv.
@@ -150,7 +148,7 @@ def test_meier_is_worth_calling_until_the_table_shows_it_holds(base):
     for _ in range(30):
         tracker.reveal("x", was_bluff=False, kind="looked", claim=rules.MEIER)
         learned = tracker.level_bluff_rate(rules.MEIER)
-        beslut.append(base.decide_call(rules.MEIER, opponent_q=learned).action)
+        beslut.append(lyssnar.decide_call(rules.MEIER, opponent_q=learned).action)
 
     assert beslut[-1] == "skicka"
     vändning = beslut.index("skicka")
@@ -171,13 +169,19 @@ def test_low_claims_are_rarely_called(base):
     assert called == 0
 
 
-def test_opponent_prior_can_shift_the_call(base):
-    # En högre tro på att synen vinner gör att fler påståenden synas.
+def test_opponent_prior_can_shift_the_call():
+    # En högre tro på att synen vinner gör att fler påståenden synas — men bara
+    # för den som lyssnar på bilden.
     claim = 61
-    normal = base.decide_call(claim)
-    greedy = base.decide_call(claim, opponent_q=0.9)
+    lyssnar = BasePolicy(AgentParams(motståndarkoll=1.0))
+    normal = lyssnar.decide_call(claim)
+    greedy = lyssnar.decide_call(claim, opponent_q=0.9)
     assert normal.action == "skicka"
     assert greedy.action == "syna"
+
+    # Den som spelar bara på tärningarna rörs inte av bilden.
+    blind = BasePolicy(AgentParams(motståndarkoll=0.0))
+    assert blind.decide_call(claim, opponent_q=0.9) == blind.decide_call(claim)
 
 
 # -- Svar: syna, skicka eller slå (beslut 3b) -----------------------------
@@ -188,9 +192,9 @@ def test_response_offers_all_three_actions():
     # alla tre hos en enda agent.
     seen = set()
     for försiktighet in (0.0, 0.5, 1.0):
-        for tilltro in (0.0, 0.5, 1.0):
+        for koll in (0.0, 0.5, 1.0):
             policy = BasePolicy(
-                AgentParams(försiktighet=försiktighet, statistiktilltro=tilltro, motståndarkoll=0.0)
+                AgentParams(försiktighet=försiktighet, motståndarkoll=koll)
             )
             seen |= {policy.decide_response(claim).action for claim in rules.RANKING}
     assert seen == {"syna", "skicka", "slå"}
@@ -229,10 +233,10 @@ def test_the_opening_belief_is_the_tal():
     assert misstänksam.belief(32, situation=OPENING) == 0.2, "nivån ska inte spela roll"
 
 
-def test_the_opening_picture_does_not_move_with_the_statistics():
+def test_the_opening_picture_does_not_move_with_the_bild():
     # Statistiken gäller nivåer, inte öppningar. En spelare som väger bedömningen
     # fullt ut tror ändå på en öppning, för bordet har inget sagt om öppningar.
-    bedömare = BasePolicy(AgentParams(statistiktilltro=1.0, motståndarkoll=1.0))
+    bedömare = BasePolicy(AgentParams(motståndarkoll=1.0))
     assert bedömare.belief(66, opponent_q=0.9, situation=OPENING) == 0.0
 
 
@@ -347,18 +351,18 @@ def test_belief_follows_the_dice_before_any_evidence():
     assert policy.belief(31) < policy.belief(64) < policy.belief(rules.MEIER)
 
 
-def test_statistiktilltro_puts_the_dice_first():
-    """1 betyder bara tärningarna, 0 bara bilden från bordet.
+def test_motstandarkollen_vager_bilden():
+    """0 betyder bara tärningarna, 1 bara bilden från bordet.
 
-    Motståndarskattningen får flytta tron bara i den mån tilltron lämnar plats:
-    den som litar helt på tärningarna lyssnar inte på bordet alls, och den som
-    inte litar på dem alls hör inget annat än bordet.
+    Skattningen får flytta tron i den mån kollen lämnar plats: den som spelar
+    bara på tärningarna lyssnar inte på bordet alls, och den som spelar bara på
+    bilden hör inget annat än bordet.
     """
     tärningar = CALL_ODDS[64].p_win
     bild = 0.05
-    lyssnar_inte = BasePolicy(AgentParams(statistiktilltro=1.0)).belief(64, opponent_q=bild)
-    halvt = BasePolicy(AgentParams(statistiktilltro=0.5)).belief(64, opponent_q=bild)
-    bara_bilden = BasePolicy(AgentParams(statistiktilltro=0.0)).belief(64, opponent_q=bild)
+    lyssnar_inte = BasePolicy(AgentParams(motståndarkoll=0.0)).belief(64, opponent_q=bild)
+    halvt = BasePolicy(AgentParams(motståndarkoll=0.5)).belief(64, opponent_q=bild)
+    bara_bilden = BasePolicy(AgentParams(motståndarkoll=1.0)).belief(64, opponent_q=bild)
 
     assert lyssnar_inte == pytest.approx(tärningar)
     assert bara_bilden == pytest.approx(bild)
@@ -378,7 +382,7 @@ def test_call_odds_break_even_is_sane():
 # -- Parametervalidering ---------------------------------------------------
 
 def test_params_must_be_in_unit_range():
-    for field in ("försiktighet", "statistiktilltro", "oförutsägbarhet", "motståndarkoll"):
+    for field in ("försiktighet", "oförutsägbarhet", "motståndarkoll"):
         with pytest.raises(ValueError):
             AgentParams(**{field: 1.5})
 
@@ -394,19 +398,26 @@ def test_each_variant_moves_exactly_one_dimension():
     """Cecilia, David och Elsa ska skilja sig från baslinjen i en dimension var.
 
     Alla tre använder en motståndarbild. David väger den tyngst av alla, och det
-    är avsiktligt: motståndarkollen biter bara genom statistiktilltron, så hans 0,8
-    får något att väga mot först när tilltron är låg. Jämförelsen dem emellan
-    gäller därför den dimension de skiljer sig i, inte motståndarkollen.
+    är avsiktligt: han är varianten för motståndarkollen, medan de andra två
+    väger bilden lika tungt som grunden. Jämförelsen dem emellan gäller därför
+    den dimension de skiljer sig i, inte motståndarkollen.
     """
     base = ROSTER["axel"].params
     variants = {key: ROSTER[key].params for key in ("cecilia", "david", "elsa")}
-    dimensions = ("försiktighet", "statistiktilltro", "oförutsägbarhet")
+    dimensions = ("försiktighet", "oförutsägbarhet")
 
     readings = {v.motståndarkoll for v in variants.values()}
     assert min(readings) > 0.0, f"alla varianter ska använda en bild: {readings}"
     assert readings - {0.5} == {0.8}, f"bara David ska ha den tyngsta bilden: {readings}"
     assert ROSTER["david"].params.motståndarkoll == 0.8
 
+    # David skiljer sig i motståndarkollen, de andra två i var sin andel.
+    david = variants.pop("david")
+    assert david.motståndarkoll != base.motståndarkoll
+    assert (david.försiktighet, david.oförutsägbarhet) == (
+        base.försiktighet,
+        base.oförutsägbarhet,
+    ), "David ska bara skilja sig i motståndarkollen"
     for key, params in variants.items():
         differs = {
             d for d in dimensions if getattr(params, d) != getattr(base, d)
@@ -454,8 +465,8 @@ def test_forced_raise_is_the_minimal_legal_step():
     Det är den enda situationen där grundtaktiken säger något annat än tärningarna
     visar. Den ska alltid ta det minsta steget, oavsett profil.
     """
-    for tilltro in (0.0, 0.5, 1.0):
-        p = BasePolicy(AgentParams(statistiktilltro=tilltro, oförutsägbarhet=0.0))
+    for koll in (0.0, 0.5, 1.0):
+        p = BasePolicy(AgentParams(motståndarkoll=koll, oförutsägbarhet=0.0))
         for shown in rules.RANKING:
             for previous in rules.RANKING:
                 if rules.is_meier(previous):
@@ -574,7 +585,7 @@ def test_platsen_kan_valta_ett_beslut(framatblick):
     och "slå" vid 61 är mindre än marginalen. Den robusta delen — att platsen sänker
     passets värde med en halv liv — prövas i test_sista_platsen_gor_passen_dyrare.
     """
-    pol = BasePolicy(AgentParams(oförutsägbarhet=0.0, förutseende=1.0))
+    pol = BasePolicy(AgentParams(oförutsägbarhet=0.0, motståndarkoll=1.0))
     assert pol.decide_response(61).action == "skicka"
     sista = pol.decide_response(61, svar_kvar=1, tittade=True)
     assert sista.action != "skicka", sista
@@ -605,11 +616,11 @@ def test_platsen_ar_noll_vid_varvslutet(base):
     assert situation["den som satte påståendet tittade"] == 0.0
 
 
-def test_utan_forutseende_ar_platsen_osynlig():
-    """Förutseende 0: spelaren tänker inte på vem som får bägaren.
+def test_utan_motstandarkoll_ar_platsen_osynlig():
+    """Motståndarkoll 0: spelaren tänker inte på vem som får bägaren.
 
     Då gäller bordets synchans för båda grenarna, alltså värderingen som fanns
-    innan platsen byggdes. Det är standardtaktikens läge.
+    innan platsen byggdes. Det är grundprofilens läge.
     """
     utan_plats = BasePolicy(AgentParams(oförutsägbarhet=0.0))._hold_value(61, 0.5)
     blind = BasePolicy(AgentParams(oförutsägbarhet=0.0))
@@ -618,22 +629,22 @@ def test_utan_forutseende_ar_platsen_osynlig():
     assert blind.decide_response(61, svar_kvar=1, tittade=True).action == "skicka"
 
 
-def test_forutseende_halvvags_ligger_mittemellan():
-    """Förutseende 0,5: varningen hörs till hälften."""
+def test_motstandarkollen_halvvags_ligger_mittemellan():
+    """Motståndarkoll 0,5: varningen hörs till hälften."""
     utan_plats = BasePolicy(AgentParams(oförutsägbarhet=0.0))._hold_value(61, 0.5)
     full = BasePolicy(
-        AgentParams(oförutsägbarhet=0.0, förutseende=1.0)
+        AgentParams(oförutsägbarhet=0.0, motståndarkoll=1.0)
     )._hold_value(61, 0.5, svar_kvar=1, tittade=True)
     halv = BasePolicy(
-        AgentParams(oförutsägbarhet=0.0, förutseende=0.5)
+        AgentParams(oförutsägbarhet=0.0, motståndarkoll=0.5)
     )._hold_value(61, 0.5, svar_kvar=1, tittade=True)
     assert halv == pytest.approx((utan_plats + full) / 2)
 
 
-def test_alla_profiler_tanker_inte_pa_platsen():
-    """Alla profiler står på 0, så formeln räknar bara bordets synchans."""
-    for nyckel, profil in ROSTER.items():
-        assert profil.params.förutseende == 0.0, nyckel
+def test_baslinjen_spelar_bara_pa_tarningarna():
+    """Grundprofilen har motståndarkoll 0: Axel och Berit räknar bara på tärningarna."""
+    for nyckel in ("axel", "berit"):
+        assert ROSTER[nyckel].params.motståndarkoll == 0.0, nyckel
 
 
 # -- Slumpmarginalen: ett tal per svar ----------------------------------------
@@ -713,17 +724,17 @@ def test_slaget_varderas_utan_att_hela_bordet_raknas_in():
         beslut = p.decide_response(62, **kw)
         return next(o["base"] for o in beslut.options if o["action"] == "slå")
 
-    blind = BasePolicy(AgentParams(förutseende=0.0, oförutsägbarhet=0.0))
+    blind = BasePolicy(AgentParams(motståndarkoll=0.0, oförutsägbarhet=0.0))
     assert slåväg(blind, svar_kvar=6) == slåväg(blind), (
         "bordets storlek ska inte göra slaget mindre värt"
     )
     assert slåväg(blind, svar_kvar=1, tittade=True) == slåväg(blind, svar_kvar=1), (
-        "utan förutseende ska titten inte flytta värdet"
+        "utan motståndarkoll ska titten inte flytta värdet"
     )
 
-    # Vad nästa spelare vet hör till förutseendet, och gäller bara när hen är
+    # Vad nästa spelare vet hör till motståndarkollen, och gäller bara när hen är
     # den som satte påståendet.
-    vaket = BasePolicy(AgentParams(förutseende=1.0, oförutsägbarhet=0.0))
+    vaket = BasePolicy(AgentParams(motståndarkoll=1.0, oförutsägbarhet=0.0))
     q = vaket.belief(63)
     tittat = vaket._hold_value(63, q, svar_kvar=1, tittade=True)
     otittat = vaket._hold_value(63, q, svar_kvar=1, tittade=False)

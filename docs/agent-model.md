@@ -56,15 +56,15 @@ göra besluten tolkbara och körbara [Suspicion-Agent, 2023].
 ## 1. Grundmodell
 
 ```
-Agent = LLM som spelar en person (försiktighet, statistiktilltro, oförutsägbarhet, motståndarkoll)
+Agent = LLM som spelar en person (försiktighet, oförutsägbarhet, motståndarkoll, minne)
 ```
 
 | Parameter | Intervall | Betydelse |
 |---|---:|---|
 | `försiktighet` | 0–1 | Hur gärna agenten undviker risk. Den sätter hur tungt det egna livet väger (0,5 + försiktigheten), så hög försiktighet höjer tröskeln för alla tre svaren |
-| `statistiktilltro` | 0–1 | Hur mycket tärningarna väger mot bordets bild. Ett ger bara tärningarna, noll bara bilden |
 | `oförutsägbarhet` | 0–1 | Hur mycket agenten varierar sitt spel för att vara svår att genomskåda |
-| `motståndarkoll` | 0–1 | Hur mycket motståndarnas tidigare beteende får styra |
+| `motståndarkoll` | 0–1 | Hur mycket agenten tänker på de andra: hur tungt bilden av motståndaren väger mot tärningarna, och hur mycket platsen sist i varvet räknas. Noll ger bara tärningarna |
+| `minne` | antal | Hur många avslöjade påståenden bakåt bilden byggs på; tomt = hela serien |
 
 Parametrarna är underlag för en profil, inte indata till en formel. De
 beskriver hur en människa brukar spela, och beskrivningen går in i prompten
@@ -364,14 +364,14 @@ klivet `None`, för där finns inget att bedöma.
 Spelaren väger klivet enligt fyra tal i taktiken:
 
 ```
-q = statistik * tärningarna + (1 - statistik) * motståndarbild
+q = (1 - koll) * tärningarna + koll * motståndarbild
 q = klivvikt * klivkurva(kliv) + (1 - klivvikt) * q
 ```
 
 `klivkurva` har tre klasser: ett kliv, två till tre, och fyra eller fler.
 `klivvikt` 0 betyder att klivet inte används, och det är standardvärdet: tills
 talen sätts spelar bordet som förut. Kurvan är samma linjära blandning som
-`statistiktilltro` redan gör mellan tärningar och bedömning, och av samma skäl:
+`motståndarkoll` redan gör mellan tärningar och bedömning, och av samma skäl:
 den går att räkna på för hand och den kan inte ge ett värde utanför 0–1.
 
 Ett kliv säger något om hur påståendet restes, inte om hur starkt det är. Därför
@@ -607,14 +607,11 @@ läget `1`, alltså att nästa spelare är den som satte påståendet.
 Höjningen som `slå` värderas mot sker utan titt, så tittens gren träffar aldrig
 slaget: spelarens eget påstående värderas som otittat.
 
-Vad spelaren tar in av **titten** är profilens `förutseende`. Noll betyder att
+Vad spelaren tar in av **titten** är profilens `motståndarkoll`. Noll betyder att
 nästa spelare behandlas som alla andra; ett betyder att spelaren hör varningen
-fullt ut. Talet finns för att två spelare i samma ställning ska kunna svara olika
-utan att någon av dem räknar fel.
-
-Alla profiler står på 0 i dag, så titten syns inte i värderingen just nu. Platsen
-finns kvar i underlaget, så en taktikregel kan fortfarande använda den, och en
-profil som sätter talet över 0 slår på räkningen igen.
+fullt ut. Samma tal väger bilden av motståndaren mot tärningarna i tron på
+bluffen (avsnitt 5), så de två kan inte glida isär: den som inte tänker på de
+andra gör det inte i någon av räkningarna.
 
 ---
 
@@ -749,51 +746,37 @@ glida isär.
 Båda underlagen skickas med i sammanställningen till modellen, så den vet hur
 tunt det är när den dömer.
 
-### 6.04 Fyra egenskaper gissas, en i taget
+### 6.04 En egenskap gissas: motståndarkollen
 
 Profilen bär inte bara tal över vad motståndaren gjort. Den bär också
-bedömarens **gissning** om hennes fyra egenskaper — samma fyra som varje
-spelare själv har: försiktighet, statistiktilltro, oförutsägbarhet och
-motståndarkoll. Det är en tro, inte en mätning, och den tas fram en
-egenskap i taget, som en människa läser av en motståndare vid bordet.
+bedömarens **gissning** om hennes motståndarkoll — samma tal som varje spelare
+själv har. Det är en tro, inte en mätning, och den tas fram som en människa
+läser av en motståndare vid bordet.
 
 | Egenskap | Det spelaren ser | Gissningen |
 |---|---|---|
-| Försiktighet | hur ofta hon synar jämfört med bordet | `1/(1+kvoten)`: synar hon som bordet blir det 0,5 |
-| Statistiktilltro | hur ofta hon synar de **starka** påståendena | `synfrekvens/tärningarnas`, där tärningarna säger 82 % |
-| Oförutsägbarhet | om hon gör samma sak i samma läge | variationen i hennes svar |
 | Motståndarkoll | om hon behandlar olika spelare olika | spridningen i synfrekvens mellan dem hon mött ofta |
 
-Statistiktilltro syns bara i de starka påståendena. Tärningarna säger att ett
-starkt påstående är falskt i 82 fall av 100, så den som följer tärningarna synar
-dem nästan varje gång. Den som går på bordet har sett att den som höjer oftast
-har täckning och lägger sig. De svaga påståendena synar nästan ingen, så de säger
-inget om tilltron.
+De andra egenskaperna gissas inte. Försiktigheten, oförutsägbarheten och
+bluffbenägenheten mäts som **beteende** — hur ofta hon synar jämfört med bordet,
+hur mycket hon varierar sig, hur ofta hon bluffar — och de talen är offentliga i
+bilden. Bara motståndarkollen, alltså hur mycket hon väger in den hon möter, går
+inte att mäta ur hennes egna drag.
 
-Riktningen har vänts två gånger. Först mätte gissningen hur mycket *mer* hon
-synade de starka påståendena, med ett golv vid 0 som gav varje normal spelare
-exakt 0,0. Sedan vändes statistiktilltron själv (2026-11-26), och gissningen
-vändes med: den mäter nu hur nära tärningarnas synfrekvens hon ligger. Trögheten
-gör att även en som följer tärningarna synar mindre än tärningarna säger, så
-gissningen hamnar under 1 för henne. Hur mycket är inte mätt.
+Två saker gäller:
 
-Tre saker gäller för alla fyra:
-
-- **En egenskap i taget.** Varje gissning bygger bara på det som hör till den
-  egenskapen. Att hon synar mycket säger något om försiktigheten och inget om
-  motståndarkollen.
+- **En egenskap, en gissning.** Att hon synar mycket säger något om
+  försiktigheten och inget om motståndarkollen.
 - **Tomt är tomt.** Räcker inte underlaget lämnas egenskapen ogissad i stället
   för att fyllas med 0,5. Ett mittental skulle läsas som "medel", och det är en
   åsikt ingen har.
-- **Ord, inte bara tal.** Gissningarna skrivs ut som en mening till agenten
-  ("Hon väger risk mot vinst, räknar hårt på tärningarna …") och sparas i
-  loggen som `guessed`. Det är den meningen en människa hade sagt till sin
-  granne, inte procentsatserna.
+- **Ord, inte bara tal.** Gissningen skrivs ut som en mening till agenten
+  ("Hon väger in de andra …") och sparas i loggen som `guessed`. Det är den
+  meningen en människa hade sagt till sin granne, inte procentsatsen.
 
-Med en LLM gör modellen gissningarna själv och får då underlaget för varje
-egenskap: vad hon svarade på, band för band, och vem hon mötte, motståndare för
-motståndare. Utan LLM räknas samma fyra ur samma siffror, så en serie utan
-nätverk får en bild den också.
+Med en LLM gör modellen gissningen själv och får då underlaget: vem hon mötte,
+motståndare för motståndare. Utan LLM räknas samma tal ur samma siffror, så en
+serie utan nätverk får en bild den också.
 
 Gissningarna är ett omdöme, inte ett mått. De används där ett omdöme hör hemma:
 i orden agenten får läsa om motståndaren, och i analysen av vad spelarna trodde
@@ -816,9 +799,9 @@ säga det i stället för att jämna ut dem.
 
 Översättningen är ren presentation — den påverkar aldrig ett beslut. Samma idé
 används för spelarens egen kända karaktär i spelarlistan (`describe_params`), så
-att en profil med hög försiktighet blir "Försiktig, håller sig till
-tärningarna och varierar sig sällan; bedömer motståndarna lite (försiktighet
-80 %, statistik 50 %, oförutsägbarhet 20 %, bedömning 50 %)".
+att en profil med hög försiktighet blir "Undviker risk nästan alltid, spelar
+förutsägbart och väger in de andra (försiktighet 80 %, oförutsägbarhet 20 %,
+motståndarkoll 50 %)".
 
 I webbappen syns motståndarbilderna i spelfliken under Motståndarbilder. Rutan
 visar bilden från förra matchslutet och rör sig inte under matchen; den nya
@@ -842,7 +825,8 @@ bordet = bordets bluff-frekvens i bandet            # band_bluff_rate
 hennes = (hennes bluffar + 6 · bordet) / (hennes facit + 6)   # partiell pooling
 kvot   = hennes / bordet
 signal = 1 + motståndarkoll · (kvot − 1)           # agentens egen ovilja
-P(vinst | B, spelare) = nivå(B) · signal
+bild   = nivå(B) · signal · läsbarhet              # läsbarhet 0,5–1,0, se 6.06
+P(vinst | B, spelare) = bild
 ```
 
 - `motståndarkoll = 0` ger exakt `nivå(B)` (ingen bedömning, oavsett motståndare).
@@ -949,8 +933,8 @@ en profil vinner för att den är bra, eller för att den stör BASE specifikt.
 
 Skillnaden mellan en bedömande profil och BASE är exakt värdet av bedömning.
 
-BASE:s egna parametrar är `försiktighet = 0,5, statistiktilltro = 0,5,
-oförutsägbarhet = 0,2, motståndarkoll = 0,0`. Att `oförutsägbarhet` inte är noll gör
+BASE:s egna parametrar är `försiktighet = 0,5, oförutsägbarhet = 0,2,
+motståndarkoll = 0,0`. Att `oförutsägbarhet` inte är noll gör
 att BASE också varierar sitt spel — en referens som spelar exakt samma drag varje
 gång vore för lätt att genomskåda.
 
@@ -1048,7 +1032,7 @@ alltså värdet av LLM:en och inget annat.
 Cecilia, David och Elsa är samma kärna med **en** dimension olik baslinjen var,
 och alla tre har en motståndarbild, Davids tyngst. Deras inbördes jämförelse
 handlar därför bara om den dimension de skiljer sig i: försiktighet,
-statistiktilltro eller oförutsägbarhet.
+oförutsägbarhet eller motståndarkoll.
 
 Inga har Helges tal och skiljer sig i en enda sak: taktiken `listig` lägger en
 tvingad bluff där en ärlig höjning skulle ligga, i stället för på minsta klivet.
@@ -1060,10 +1044,9 @@ Johan har samma tal och samma taktik som David, med ett enda tillägg:
 profilens `minne: 20`. Minnet är en förmåga och inte ett sätt att spela, så det
 står i profilen. Bilden av motståndarna byggs då på de senaste avslöjandena i
 stället för hela serien. Paret David/Johan mäter vad det är värt att glömma, med
-allt annat lika. Paret ligger hos David med flit: hans motståndarkoll är 0,8 och
-statistiktilltron 0,2, så bilden väger tyngst hos honom och minnet har något att
-göra.
-Samma par på Helge (motståndarkoll 0,05) skulle mäta nästan ingenting.
+allt annat lika. Paret ligger hos David med flit: hans motståndarkoll är 0,8, den
+tyngsta i registret, så bilden väger tyngst hos honom och minnet har något att
+göra. Samma par på Helge (motståndarkoll 0,3) skulle mäta mindre.
 
 Värdena är startpunkter. De kalibreras när vi utvärderar tillsammans.
 
@@ -1082,7 +1065,7 @@ aldrig under en match eller en pågående serie. Skälet är mätningen — en s
 svara på hur spelaren spelar, inte på när den ändrades.
 
 Undantaget är **slumpspelarna** (Slumpen 1–4, `meier/slump.py`). Deras profil är
-inte konfigurerad: de fyra talen dras jämnt mellan 0 och 1, och taktikens elva
+inte konfigurerad: de tre talen dras jämnt mellan 0 och 1, och taktikens elva
 tal dras inom de rimliga intervallen i `styrfiler.md` avsnitt 4, allt med två
 decimaler. Taktikreglerna dras inte — de är taktikfilernas — och bara
 `bluffkliv` lottas. I protokollet står deras `players[].profil` därför som
@@ -1093,7 +1076,7 @@ fast, och därför går seriens siffror att läsa som en egenskap hos ett drag. 
 serie vars profil ändå byttes mitt i syns i sammanställningen: `setup.stable`
 blir falskt, och kvittot skriver ut vilka spelare det gällde.
 
-Varje post i protokollet bär spelarens sex profilvärden
+Varje post i protokollet bär spelarens fyra profilvärden
 (`players[].params`; `minne` skrivs bara ut när det är kortat), profilens
 filnyckel (`players[].profil`), taktikens namn (`players[].taktik`), taktikens
 egna tal (`players[].taktik_tal`) och en flagga för att profilen drogs
@@ -1137,9 +1120,8 @@ profil samvariera, och serien kunde inte säga vilken av dem som gjorde jobbet.
 Vad spelaren tror om ett påstående — och varför det inte är en fast andel
 bluffar — står i [bluffbilden](bluffbilden.md).
 
-Profilen bor i `profiler/<nyckel>.yaml`: namn, beskrivning, de sex värdena och
-taktikvalet. Valet av LLM hör inte dit;
-det görs per serie.
+Profilen bor i `profiler/<nyckel>.yaml`: namn, beskrivning och de fyra värdena.
+Taktikvalet hör till spelarfilen, och valet av LLM görs per serie.
 
 Formeln gäller båda beslutsmotorerna, men på olika sätt. För en regelspelare
 räknar den fram draget. För en LLM-spelare är den en rekommendation, och hur
@@ -1151,7 +1133,7 @@ sätter man Berit på `default` för en serie; det är en konfiguration mellan
 serier.
 
 En formel använder inte alla parametrar. `försiktighet` betyder bara något inne i
-`default`, och `statistiktilltro` gör ingenting när `motståndarkoll` är noll: då blandas
+`default`, och `motståndarkoll` gör ingenting när ingen bild finns: då blandas
 utgångsvärdet med sig självt. Analysen grupperar därför per (formel, parametrar)
 och slår aldrig ihop en parameter tvärs formler.
 

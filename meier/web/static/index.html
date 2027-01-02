@@ -135,25 +135,15 @@
               färre slag.</td>
           </tr>
           <tr>
-            <td>Statistiktilltro</td>
-            <td>Hur mycket sannolikheter får väga. Noll ger en fast tro på
-              bordet, ett ger full hänsyn till påståendets nivå.</td>
-          </tr>
-          <tr>
             <td>Oförutsägbarhet</td>
             <td>Hur mycket spelaren varierar sitt spel för att vara svår att
               genomskåda.</td>
           </tr>
           <tr>
             <td>Motståndarkoll</td>
-            <td>Hur mycket bilden av motståndarna får styra dragen. Noll betyder
-              att spelaren inte bedömer någon.</td>
-          </tr>
-          <tr>
-            <td>Förutseende</td>
-            <td>Hur mycket spelaren väger in platsen: vilka som sitter efter,
-              och vad den som satte påståendet vet. Noll betyder att bara bordets
-              synchans räknas.</td>
+            <td>Hur mycket spelaren tänker på de andra: hur tungt bilden av
+              motståndaren väger mot tärningarna, och hur mycket platsen sist i
+              varvet räknas. Noll betyder att bara tärningarna spelar.</td>
           </tr>
           <tr>
             <td>Minne</td>
@@ -182,7 +172,6 @@
             <th scope="col">Spelare</th>
             <th scope="col">Profil</th>
             <th scope="col">Försiktighet</th>
-            <th scope="col">Statistiktilltro</th>
             <th scope="col">Oförutsägbarhet</th>
             <th scope="col">Motståndarkoll</th>
           </tr>
@@ -193,7 +182,8 @@
         Axel och Berit har samma profil; skillnaden är att Berit kan låta en LLM
         fatta besluten, och att de spelar olika speltaktik. Alla spelare bedömer motståndarna, men bara den med en
         vikt över noll använder bilden. David väger den tyngst (0,8), Cecilia
-        och Elsa 0,5, Filip 0,42, Görel 0,40, Axel och Berit inte alls.
+        och Elsa 0,5, Filip och Görel 0,4, Helge och Inga 0,3, Axel och Berit
+        inte alls.
       </p>
     </section>
   </div>

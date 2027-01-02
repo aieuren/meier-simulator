@@ -17,15 +17,14 @@ Du kan sitta bredvid och titta, mata in ett tärningsslag själv och se vad en
 spelare skulle svara, eller låta dem spela hundratals matcher i följd och sedan
 ställa frågor om materialet.
 
-- **Sex spelare med var sin profil.** Profilen har sex värden. Fem mäts mellan 0
-  och 1:
+- **Sex spelare med var sin profil.** Profilen har fyra värden. Tre mäts mellan
+  0 och 1:
   - hur försiktig spelaren är
-  - hur mycket den räknar på sannolikheter
   - hur mycket den varierar sitt spel
-  - hur mycket den bedömer motståndarna
-  - hur mycket den tänker på dem som sitter efter.
+  - hur mycket den tänker på motståndarna, både när den väger bilden av dem
+    mot tärningarna och när den väger in den som sitter efter.
 
-  Det sjätte är minnet, som anges i antal avslöjanden.
+  Det fjärde är minnet, som anges i antal avslöjanden.
 - **Spelarna bedömer varandra.** Alla håller reda på hur de andra synar, hur
   ofta de bluffar och hur lätta de är att genomskåda. Bedömningen är byggd på vad
   alla spelare kan se och höra under spelet. Den styr de egna dragen bara hos den
@@ -139,10 +138,9 @@ förlorar den som synade. Synaren vinner när tärningarna visar lägre.
 
 ## Spelarna
 
-Spelarens egen profil sitter i sex värden, inte i namnet: fem andelar mellan 0
-och 1 — försiktighet, statistiktilltro, oförutsägbarhet, motståndarkoll
-och förutseende — och minnet, som anges i antal avslöjanden. Vad varje värde gör
-står i [spelaren.md](spelaren.md).
+Spelarens egen profil sitter i fyra värden, inte i namnet: tre andelar mellan 0
+och 1 — försiktighet, oförutsägbarhet och motståndarkoll — och minnet, som anges
+i antal avslöjanden. Vad varje värde gör står i [spelaren.md](spelaren.md).
 
 Bluffandet är ingen parameter. I Meier måste den som slår alltid höja över det
 som står, och då blir en del påståenden bluffar vad spelaren än vill. Bluffen är
@@ -164,10 +162,9 @@ en profil är en talkropp, inte en person. Skillnaden mellan dem är beslutsmoto
 regler mot LLM, och speltaktiken. Två spelare kan alltså dela profil, och samma
 speltaktik kan spelas med olika tal.
 Cecilia, David och Elsa skiljer sig från baslinjen i en dimension var, och
-alla tre använder en motståndarbild. David väger den tyngst (0,8 mot 0,5), för
-hans statistiktilltro är 0,2 och de andras 0,5. Motståndarkollen biter bara genom
-statistiktilltron: ju mer spelaren litar på tärningarna, desto mindre hörs
-bilden.
+alla tre använder en motståndarbild. David väger den tyngst (0,8 mot 0,5): hans
+motståndarkoll är den högsta i registret, och då hörs bilden fyra gånger så
+mycket som tärningarna.
 
 Kravet på Axel är att taktiken inte innehåller någon LLM. Han lär sig
 inget om motståndarna under matchens gång och anpassar sig inte efter dem.
@@ -181,7 +178,7 @@ Tre begrepp:
 
 | Begrepp | Vad det är |
 |---|---|
-| **Egen profil** | Spelarens egna sex profilvärden. Känd för spelaren själv. |
+| **Egen profil** | Spelarens egna fyra profilvärden. Känd för spelaren själv. |
 | **Motståndarprofil** | Spelarens gissning om en annan spelares benägenhet att syna och att bluffa, och hur förutsägbar hen är. Byggd enbart på offentligt beteende. |
 | **Motståndartyp** | Kort etikett som sammanfattar hur motståndaren spelar, till exempel "bluffbenägen". En speltyp, inte spelarens egna parametrar. |
 

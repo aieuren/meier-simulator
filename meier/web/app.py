@@ -340,15 +340,12 @@ def list_roles() -> dict:
                 "active": p.key in active,
                 "params": {
                     "försiktighet": p.params.försiktighet,
-                    "statistiktilltro": p.params.statistiktilltro,
                     "oförutsägbarhet": p.params.oförutsägbarhet,
                     "motståndarkoll": p.params.motståndarkoll,
-                    "förutseende": p.params.förutseende,
                     "minne": p.params.minne,
                 },
                 "style_text": describe_params(
                     p.params.försiktighet,
-                    p.params.statistiktilltro,
                     p.params.oförutsägbarhet,
                     p.params.motståndarkoll,
                 ),

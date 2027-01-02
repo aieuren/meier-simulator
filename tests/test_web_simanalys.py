@@ -19,7 +19,7 @@ def _spelare(namn, roll, vinster, taktik="default", slump=False):
         "roll": roll,
         "namn": namn,
         "slump": slump,
-        "params": {"försiktighet": 0.5, "statistiktilltro": 0.5, "oförutsägbarhet": 0.2, "motståndarkoll": 0.0},
+        "params": {"försiktighet": 0.5, "oförutsägbarhet": 0.2, "motståndarkoll": 0.0},
         "taktik": taktik,
         "matcher": 3,
         "vinster": vinster,

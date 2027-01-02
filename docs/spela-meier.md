@@ -37,10 +37,9 @@ försök inte vara oberäknelig. Det lönar sig inte i längden.
 
 ## Var det kommer ifrån
 
-Profilen som vann mest: försiktighet 0,35, statistiktilltro 0,40,
-oförutsägbarhet 0,10, motståndarkoll 0,05, taktik beräknande. Den heter
-Helge i simulatorn och är den enda spelaren som ligger under 0,5 på både
-försiktighet och statistiktilltro.
+Profilen som vann mest: försiktighet 0,35, oförutsägbarhet 0,10,
+motståndarkoll 0,30, taktik beräknande. Den heter Helge i simulatorn och är den
+enda spelaren som ligger under 0,5 på både försiktighet och oförutsägbarhet.
 
 I en serie på 1 000 matcher med åtta spelare, alla med lite olika profil och med varierande speltaktik, vann den 22,8 % av matcherna. Väntat
 om alla var lika: 12,5 %. Den synade 9,9 % av de gånger den måste svara, och

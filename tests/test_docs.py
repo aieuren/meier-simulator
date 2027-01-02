@@ -52,7 +52,7 @@ def test_readme_parameters_match_the_roster():
         )
         assert row is not None, f"README saknar tabellrad för {profile.name}"
         cells = [c.strip() for c in row.split("|")[1:-1]]
-        # Kolumnerna är nyckel, namn, profil, speltaktik och sedan de fyra talen.
+        # Kolumnerna är nyckel, namn, profil, speltaktik och sedan de tre talen.
         assert cells[2] == f"`{profile.profile_key}`", (
             f"{profile.name}: README visar profilen {cells[2]}, "
             f"koden har {profile.profile_key}"
@@ -61,10 +61,9 @@ def test_readme_parameters_match_the_roster():
             f"{profile.name}: README visar speltaktiken {cells[3]}, "
             f"koden har {profile.taktik.namn}"
         )
-        shown = cells[4:8]
+        shown = cells[4:7]
         expected = [
             profile.params.försiktighet,
-            profile.params.statistiktilltro,
             profile.params.oförutsägbarhet,
             profile.params.motståndarkoll,
         ]
@@ -81,7 +80,6 @@ def test_readme_plain_language_matches_generated_text():
         expected = _flat(
             describe_params(
                 profile.params.försiktighet,
-                profile.params.statistiktilltro,
                 profile.params.oförutsägbarhet,
                 profile.params.motståndarkoll,
             )
@@ -678,7 +676,7 @@ def _axel(**val) -> "policy.BasePolicy":
 
     tal = taktik.ladda_taktik(taktik.TAKTIKER / "default.yaml").tal
     params = policy.AgentParams(
-        försiktighet=0.5, statistiktilltro=0.5, oförutsägbarhet=0.0, motståndarkoll=0.0
+        försiktighet=0.5, oförutsägbarhet=0.0, motståndarkoll=0.0
     )
     return policy.BasePolicy(params, tal=tal)
 

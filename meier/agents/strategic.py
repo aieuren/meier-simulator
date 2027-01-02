@@ -5,8 +5,8 @@ Uppdelningen är hela poängen:
 - :mod:`meier.agents.legality` äger reglerna. Den räknar upp vilka drag som är
   lagliga i ett givet läge.
 - :mod:`meier.agents.profile_text` beskriver profilen i ord, så att ``försiktighet``,
-  ``statistiktilltro``, ``oförutsägbarhet`` och ``motståndarkoll`` blir en människa att
-  spela som — inte tal i en formel.
+  ``oförutsägbarhet`` och ``motståndarkoll`` blir en människa att spela som — inte
+  tal i en formel.
 - LLM:en väljer drag bland de lagliga. Den får aldrig bryta mot reglerna, men
   den bestämmer själv vad den vill göra.
 
@@ -209,12 +209,12 @@ class StrategicAgent(Agent):
         if profile is None:
             return base
         factor = self.tracker.bluff_factor(profile, claim=claim)
-        # Hur mycket bilden får styra beror både på hur duktig spelaren är på
-        # att läsa (``motståndarkoll``) och på hur läsbar motståndaren bedöms vara
-        # (``predictability``). Mot en oläsbar motståndare hjälper ingen
-        # skicklighet, och då lutar spelaren mot bordets genomsnitt i stället.
-        trust = self.tracker.read_trust(profile, self.params.motståndarkoll)
-        factor = 1.0 + trust * (factor - 1.0)
+        # Bilden är bara så stark som motståndaren är läsbar. Mot en som byter
+        # spel hela tiden hjälper ingen skicklighet, och då lutar bilden mot
+        # bordets genomsnitt i stället. Hur mycket spelaren sedan lyssnar på
+        # bilden är ``motståndarkoll``, och den vikten läggs i ``belief``.
+        stark = self.tracker.readable_weight(profile)
+        factor = 1.0 + stark * (factor - 1.0)
         return min(0.95, base * factor)
 
     # -- Bordet och oddsen ------------------------------------------------

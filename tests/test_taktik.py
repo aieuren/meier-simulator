@@ -63,11 +63,9 @@ def test_profilerna_kommer_ur_filerna():
         assert profil.description == spelare["beskrivning"]
         assert profil.profile_key == spelare["profil"]
         assert profil.params.försiktighet == tal["params"]["försiktighet"]
-        assert profil.params.statistiktilltro == tal["params"]["statistiktilltro"]
         assert profil.params.oförutsägbarhet == tal["params"]["oförutsägbarhet"]
         assert profil.params.motståndarkoll == tal["params"]["motståndarkoll"]
-        # Förmågorna hör också till profilen, och standard är "inget" och "allt".
-        assert profil.params.förutseende == tal["params"].get("förutseende", 0.0)
+        # Minnet hör också till profilen, och standard är "hela serien".
         assert profil.params.minne == tal["params"].get("minne")
         assert profil.taktik.namn == spelare["taktik"]
         assert profil.slump == spelare["slump"]
@@ -294,7 +292,6 @@ def test_taktikregel_som_slar_ar_lagligt(tmp_path):
 
 PROFILTAL = (
     "  försiktighet: 0.5\n"
-    "  statistiktilltro: 0.5\n"
     "  oförutsägbarhet: 0.2\n"
     "  motståndarkoll: 0.0\n"
 )
@@ -312,12 +309,11 @@ def _spelare(tmp_path, text: str):
     return ladda_spelarfil(path)
 
 
-def test_profilfilen_lases_som_namn_och_fyra_tal(tmp_path):
+def test_profilfilen_lases_som_namn_och_tre_tal(tmp_path):
     data = _profil(tmp_path, f"namn: X\ntalen:\n{PROFILTAL}")
     assert data["namn"] == "X"
     assert data["params"] == {
         "försiktighet": 0.5,
-        "statistiktilltro": 0.5,
         "oförutsägbarhet": 0.2,
         "motståndarkoll": 0.0,
     }
@@ -344,7 +340,7 @@ def test_profil_utan_namn_faller(tmp_path):
 
 
 def test_profil_utan_talen_faller(tmp_path):
-    """De fyra talen ska ligga under talen:, inte bredvid."""
+    """De tre talen ska ligga under talen:, inte bredvid."""
     text = "namn: X\nförsiktighet: 0.5\n"
     with pytest.raises(TaktikFel, match="talen"):
         _profil(tmp_path, text)
@@ -354,7 +350,6 @@ def test_profil_som_saknar_ett_tal_faller(tmp_path):
     text = (
         "namn: X\ntalen:\n"
         "  försiktighet: 0.5\n"
-        "  statistiktilltro: 0.5\n"
         "  oförutsägbarhet: 0.2\n"
     )
     with pytest.raises(TaktikFel, match="motståndarkoll"):
@@ -365,7 +360,6 @@ def test_profil_med_parameter_utanfor_skalan_faller(tmp_path):
     text = (
         "namn: X\ntalen:\n"
         "  försiktighet: 1.5\n"
-        "  statistiktilltro: 0.5\n"
         "  oförutsägbarhet: 0.2\n"
         "  motståndarkoll: 0.0\n"
     )
@@ -377,7 +371,6 @@ def test_profil_med_sant_som_tal_faller(tmp_path):
     text = (
         "namn: X\ntalen:\n"
         "  försiktighet: true\n"
-        "  statistiktilltro: 0.5\n"
         "  oförutsägbarhet: 0.2\n"
         "  motståndarkoll: 0.0\n"
     )
@@ -637,14 +630,14 @@ def test_dokumentets_namn_ar_kodens_underlag():
     assert not påhittade, f"dokumentet lovar namn koden inte har: {sorted(påhittade)}"
 
 
-@pytest.mark.parametrize("nyckel", ["minne", "förutseende"])
-def test_taktikfilen_ager_inte_formedlorna(tmp_path, nyckel):
-    """Minnet och förutseendet är förmågor: de står i profilen, inte i taktiken."""
+def test_taktikfilen_ager_inte_minnet(tmp_path):
+    """Minnet är en förmåga: det står i profilen, inte i taktiken."""
     with pytest.raises(TaktikFel, match="okända nycklar"):
-        _taktik(tmp_path, f"namn: prov\n{nyckel}: 1\n")
+        _taktik(tmp_path, "namn: prov\nminne: 1\n")
 
 
-def test_forutseende_utanfor_skalan_faller(tmp_path):
-    text = f"namn: X\ntalen:\n{PROFILTAL}  förutseende: 1.5\n"
-    with pytest.raises(TaktikFel, match="förutseende"):
+def test_okand_profilnyckel_faller(tmp_path):
+    """En gammal nyckel som statistiktilltro ska fällas, inte tigas bort."""
+    text = f"namn: X\ntalen:\n{PROFILTAL}  statistiktilltro: 0.5\n"
+    with pytest.raises(TaktikFel, match="statistiktilltro"):
         _profil(tmp_path, text)

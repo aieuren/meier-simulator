@@ -1,14 +1,14 @@
-# Bordsläsarens fyra tal plus en förmåga: minnet. Förmågan hör till profilen,
+# Bordsläsarens tal plus en förmåga: minnet. Förmågan hör till profilen,
 # inte till speltaktiken — den som minns kort tar det med sig vilken taktik
 # hen än spelar. Bilden av motståndarna byggs bara på de senaste
 # avslöjandena, i stället för hela serien.
 namn: Kort minne
 beskrivning: >
-  Bordsläsarens tal, med ett kort minne: bilden byggs bara på de senaste avslöjandena.
+  Bordsläsarens tal, med ett kort minne: bilden byggs bara på de senaste
+  avslöjandena.
 
 talen:
-  försiktighet:        0.5      # hur dyrt det känns att förlora ett liv
-  statistiktilltro:    0.2      # hur mycket jag litar på tärningarna framför bordet
-  oförutsägbarhet:     0.2      # hur ofta jag gör något annat än det bästa draget
-  motståndarkoll:      0.8      # hur mycket jag väger in vad jag lärt mig om de andra
-  minne:                  20        # hur många avslöjade påståenden bakåt bilden byggs på
+  försiktighet:      0.5     # hur dyrt det känns att förlora ett liv
+  oförutsägbarhet:   0.2     # hur ofta jag gör något annat än det bästa draget
+  motståndarkoll:    0.8     # hur mycket jag tänker på de andra
+  minne:             20      # hur många avslöjade påståenden bakåt bilden byggs på

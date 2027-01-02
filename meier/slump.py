@@ -1,7 +1,7 @@
 """Slumpspelarna: profilen dras, och taktiken dras med den.
 
 En slumpspelare är en plats vid bordet där varken profilen eller speltaktiken är
-bestämd i förväg. Vid spel dras profilens fyra tal jämnt mellan 0 och 1, och
+bestämd i förväg. Vid spel dras profilens tre tal jämnt mellan 0 och 1, och
 taktikens nio tal inom de rimliga intervallen i ``docs/styrfiler.md`` avsnitt 4.
 Fyra slumpspelare ger alltså fyra oberoende spelare, inte fyra varianter av
 samma.
@@ -31,8 +31,8 @@ from .agents.roster import ROSTER, Profile
 from .policy import AgentParams
 from .taktik import BLUFFKLIV, TAKTIKER, Taktik, Taktikregel, Tal, ladda_taktik
 
-#: De fyra talen som dras. Samma namn som i :class:`~meier.policy.AgentParams`.
-TAL = ("försiktighet", "statistiktilltro", "oförutsägbarhet", "motståndarkoll")
+#: De tre talen som dras. Samma namn som i :class:`~meier.policy.AgentParams`.
+TAL = ("försiktighet", "oförutsägbarhet", "motståndarkoll")
 
 #: Taktikens nio tal och de rimliga intervallen, ur ``docs/styrfiler.md``
 #: avsnitt 4. Dokumentet är källan: ändras taken där ska de ändras här.

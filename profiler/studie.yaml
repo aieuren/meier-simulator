@@ -1,11 +1,11 @@
-# Den talkropp simuleringsstudien pekade ut som beräknande: försiktighet och
-# statistiktilltro nära mitten, oförutsägbarhet och motståndarkoll lägre.
+# Den talkropp simuleringsstudien pekade ut som beräknande: försiktigheten
+# nära mitten, oförutsägbarheten lägre och motståndarkollen 0,4.
 namn: Studien
 beskrivning: >
-  Studiens beräknande tal: nära mitten på försiktighet och statistiktilltro, lägre motståndarkoll.
+  Studiens beräknande tal: försiktighet nära mitten, låg oförutsägbarhet
+  och motståndarkoll 0,4.
 
 talen:
-  försiktighet:        0.502    # hur dyrt det känns att förlora ett liv
-  statistiktilltro:    0.479    # hur mycket jag litar på tärningarna framför bordet
-  oförutsägbarhet:     0.318    # hur ofta jag gör något annat än det bästa draget
-  motståndarkoll:      0.42     # hur mycket jag väger in vad jag lärt mig om de andra
+  försiktighet:      0.502   # hur dyrt det känns att förlora ett liv
+  oförutsägbarhet:   0.318   # hur ofta jag gör något annat än det bästa draget
+  motståndarkoll:    0.4     # hur mycket jag tänker på de andra
