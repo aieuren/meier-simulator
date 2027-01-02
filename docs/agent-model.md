@@ -56,15 +56,15 @@ göra besluten tolkbara och körbara [Suspicion-Agent, 2023].
 ## 1. Grundmodell
 
 ```
-Agent = LLM som spelar en person (caution, statistics, unpredictability, reading)
+Agent = LLM som spelar en person (försiktighet, statistiktilltro, oförutsägbarhet, motståndarkoll)
 ```
 
 | Parameter | Intervall | Betydelse |
 |---|---:|---|
-| `caution` | 0–1 | Hur gärna agenten undviker risk. Den sätter hur tungt det egna livet väger (0,5 + försiktigheten), så hög försiktighet höjer tröskeln för alla tre svaren |
-| `statistics_trust` | 0–1 | Hur mycket tärningarna väger mot bordets bild. Ett ger bara tärningarna, noll bara bilden |
-| `unpredictability` | 0–1 | Hur mycket agenten varierar sitt spel för att vara svår att genomskåda |
-| `opponent_profiling` | 0–1 | Hur mycket motståndarnas tidigare beteende får styra |
+| `försiktighet` | 0–1 | Hur gärna agenten undviker risk. Den sätter hur tungt det egna livet väger (0,5 + försiktigheten), så hög försiktighet höjer tröskeln för alla tre svaren |
+| `statistiktilltro` | 0–1 | Hur mycket tärningarna väger mot bordets bild. Ett ger bara tärningarna, noll bara bilden |
+| `oförutsägbarhet` | 0–1 | Hur mycket agenten varierar sitt spel för att vara svår att genomskåda |
+| `motståndarkoll` | 0–1 | Hur mycket motståndarnas tidigare beteende får styra |
 
 Parametrarna är underlag för en profil, inte indata till en formel. De
 beskriver hur en människa brukar spela, och beskrivningen går in i prompten
@@ -141,7 +141,7 @@ värde(drag) = förväntade kvarvarande liv för agenten efter draget
 - `E[kvarvarande liv]` är beräkningsbart ur den exakta sannolikhetsmodellen
   (avsnitt 3) och ställningen.
 - `P(utslagning)` är sannolikheten att draget leder till att agenten förlorar
-  sina sista liv. Den viktas av `caution`: högre `caution` höjer tröskeln för att
+  sina sista liv. Den viktas av `försiktighet`: högre `försiktighet` höjer tröskeln för att
   ta en chans.
 
 `E[kvarvarande liv]` är en approximation av vinstsannolikhet. Att beräkna
@@ -286,7 +286,7 @@ måste vara strikt högre än det förra, vad tärningarna än visar.
 Att avstå från att titta är ett eget val och hör till fintaktiken. Spelaren vet
 då inte vad tärningarna visar, men påståendet går inte att genomskåda, och en syn
 går ändå hem om tärningarna visar påståendet eller högre. I den här maskinen är
-det `unpredictability` som får en profil att ibland välja bort titten, och
+det `oförutsägbarhet` som får en profil att ibland välja bort titten, och
 chansen är `avstå_titt_andel * oförutsägbarhet` — samma tal som vid ett fullt
 varv, se beslut 4. Att avstå är alltså inte förbehållet den som får bägaren
 tillbaka.
@@ -309,7 +309,7 @@ genomskåda: en motståndare som vet att påståendet alltid är det minsta kan
 planera efter det.
 
 ```python
-steps = rng.randint(1, len(higher) − 1)   # bara om rng.random() < unpredictability
+steps = rng.randint(1, len(higher) − 1)   # bara om rng.random() < oförutsägbarhet
 new_bid = higher[−(steps + 1)]            # 0 steg = minsta höjningen
 ```
 
@@ -371,7 +371,7 @@ q = klivvikt * klivkurva(kliv) + (1 - klivvikt) * q
 `klivkurva` har tre klasser: ett kliv, två till tre, och fyra eller fler.
 `klivvikt` 0 betyder att klivet inte används, och det är standardvärdet: tills
 talen sätts spelar bordet som förut. Kurvan är samma linjära blandning som
-`statistics_trust` redan gör mellan tärningar och bedömning, och av samma skäl:
+`statistiktilltro` redan gör mellan tärningar och bedömning, och av samma skäl:
 den går att räkna på för hand och den kan inte ge ett värde utanför 0–1.
 
 Ett kliv säger något om hur påståendet restes, inte om hur starkt det är. Därför
@@ -398,7 +398,7 @@ syna om   P(bluff | B) · L_win(B)  >  (1 − P(bluff | B)) · L_lose(B)
 
 Det vill säga: syna när spelvärdet är positivt. Med den fasta
 tron `P(bluff | B) = q` blir villkoret exakt `q > q*(B)` (tabellen i 3.1).
-`caution` höjer tröskeln (synar mer sällan); `opponent_profiling` ersätter `q` med den
+`försiktighet` höjer tröskeln (synar mer sällan); `motståndarkoll` ersätter `q` med den
 motståndarspecifika uppskattningen (avsnitt 6).
 
 ### Beslut 4 — Bägaren tillbaka efter ett helt varv
@@ -566,7 +566,7 @@ lägre slås, de mellan 51 och 63 skickas vidare, de på 64–66 synas eftersom 
 det minst dåliga draget, och Meier syns eftersom priset att bära det är så högt.
 Detta är starkare än både "syna allt" och "syna aldrig". Mätningen gav BASE ca
 32 % mot de fyra preseterna (baslinje 25 %, fyra spelare); den gjordes innan
-synförsprånget togs bort och är inte ommätt efter. En agent som väger in bilden (högre `opponent_profiling`) kan slå BASE genom att skjuta tron
+synförsprånget togs bort och är inte ommätt efter. En agent som väger in bilden (högre `motståndarkoll`) kan slå BASE genom att skjuta tron
 rätt per motståndare.
 
 BASE svarar alltså på ett påstående med tre lagliga val — syna, skicka vidare eller
@@ -620,7 +620,7 @@ profil som sätter talet över 0 slår på räkningen igen.
 
 ## 6. Motståndarprofil (bilden av motståndaren)
 
-`opponent_profiling` avgör hur mycket agenten låter en motståndarprofil styra sina
+`motståndarkoll` avgör hur mycket agenten låter en motståndarprofil styra sina
 beslut. Bilden **byggs åt alla**, även åt en spelare med vikten 0: att göra en
 bedömning och att använda den är två skilda saker. Vikten 0 stänger dörren —
 `opponent_profile` lämnar aldrig ut bilden — men bedömningen står kvar i bordets
@@ -754,7 +754,7 @@ tunt det är när den dömer.
 Profilen bär inte bara tal över vad motståndaren gjort. Den bär också
 bedömarens **gissning** om hennes fyra egenskaper — samma fyra som varje
 spelare själv har: försiktighet, statistiktilltro, oförutsägbarhet och
-motståndarprofilering. Det är en tro, inte en mätning, och den tas fram en
+motståndarkoll. Det är en tro, inte en mätning, och den tas fram en
 egenskap i taget, som en människa läser av en motståndare vid bordet.
 
 | Egenskap | Det spelaren ser | Gissningen |
@@ -762,7 +762,7 @@ egenskap i taget, som en människa läser av en motståndare vid bordet.
 | Försiktighet | hur ofta hon synar jämfört med bordet | `1/(1+kvoten)`: synar hon som bordet blir det 0,5 |
 | Statistiktilltro | hur ofta hon synar de **starka** påståendena | `synfrekvens/tärningarnas`, där tärningarna säger 82 % |
 | Oförutsägbarhet | om hon gör samma sak i samma läge | variationen i hennes svar |
-| Motståndarprofilering | om hon behandlar olika spelare olika | spridningen i synfrekvens mellan dem hon mött ofta |
+| Motståndarkoll | om hon behandlar olika spelare olika | spridningen i synfrekvens mellan dem hon mött ofta |
 
 Statistiktilltro syns bara i de starka påståendena. Tärningarna säger att ett
 starkt påstående är falskt i 82 fall av 100, så den som följer tärningarna synar
@@ -781,7 +781,7 @@ Tre saker gäller för alla fyra:
 
 - **En egenskap i taget.** Varje gissning bygger bara på det som hör till den
   egenskapen. Att hon synar mycket säger något om försiktigheten och inget om
-  profileringen.
+  motståndarkollen.
 - **Tomt är tomt.** Räcker inte underlaget lämnas egenskapen ogissad i stället
   för att fyllas med 0,5. Ett mittental skulle läsas som "medel", och det är en
   åsikt ingen har.
@@ -841,12 +841,12 @@ band   = påståendets band (se nedan)
 bordet = bordets bluff-frekvens i bandet            # band_bluff_rate
 hennes = (hennes bluffar + 6 · bordet) / (hennes facit + 6)   # partiell pooling
 kvot   = hennes / bordet
-signal = 1 + reading · (kvot − 1)                  # agentens egen ovilja
+signal = 1 + motståndarkoll · (kvot − 1)           # agentens egen ovilja
 P(vinst | B, spelare) = nivå(B) · signal
 ```
 
-- `reading = 0` ger exakt `nivå(B)` (ingen bedömning, oavsett motståndare).
-- `reading = 1` ger motståndarens frekvens fullt ut, uttryckt som en kvot.
+- `motståndarkoll = 0` ger exakt `nivå(B)` (ingen bedömning, oavsett motståndare).
+- `motståndarkoll = 1` ger motståndarens frekvens fullt ut, uttryckt som en kvot.
 - Har hon inga facit i bandet används hennes tal över **alla** nivåer i stället,
   dämpat av `bluff_confidence`: en benägenhet flyttar med mellan nivåer, men ett
   tal som vilar på andra nivåer väger lättare. Utan underlag alls blir kvoten 1,0
@@ -949,8 +949,8 @@ en profil vinner för att den är bra, eller för att den stör BASE specifikt.
 
 Skillnaden mellan en bedömande profil och BASE är exakt värdet av bedömning.
 
-BASE:s egna parametrar är `caution = 0,5, statistics = 0,5,
-unpredictability = 0,2, reading = 0,0`. Att `unpredictability` inte är noll gör
+BASE:s egna parametrar är `försiktighet = 0,5, statistiktilltro = 0,5,
+oförutsägbarhet = 0,2, motståndarkoll = 0,0`. Att `oförutsägbarhet` inte är noll gör
 att BASE också varierar sitt spel — en referens som spelar exakt samma drag varje
 gång vore för lätt att genomskåda.
 
@@ -982,7 +982,7 @@ konkret exempel på varför frysning + färsk kalibrering är ett krav.
 - Ingen höjning finns (påståendet är Meier): `slå` är omöjligt. Policyn väljer
   `syna` eller `skicka` — och synar alltid (avsnitt 5.2).
 - Saknad motståndardata: med för få observationer faller agenten
-  tillbaka på bordets nivåtro. `opponent_profiling` skalar hur snabbt profilen får genomslag.
+  tillbaka på bordets nivåtro. `motståndarkoll` skalar hur snabbt profilen får genomslag.
 - Tom historik (första omgången): alla agenter spelar som BASE tills data finns.
 - LLM otillgänglig: matchen **avbryts**. En LLM-spelare får tre försök per
   beslut. Ger modellen inget användbart svar, eller faller anropet, höjs
@@ -1003,7 +1003,7 @@ av spelets mekanik, och den gör terminering till en garanterad egenskap. Testet
 
 ### 8.2 Fall: bedömande agent blev för passiv
 
-Symptom: en agent med hög `opponent_profiling` skickade vidare allt och synade aldrig.
+Symptom: en agent med hög `motståndarkoll` skickade vidare allt och synade aldrig.
 Orsak: `effective_q` kollapsade nivåtron till ett enda tal. Mot en
 motståndare som bedömdes "ärlig" (låg absolut frekvens) blev `P(vinst)` djupt
 negativ för alla påstående — även höga, där en syn i själva verket går jämnt upp.
@@ -1014,7 +1014,7 @@ låser den.
 
 ### 8.3 Fall: kvarglömd absolut bedömning
 
-Symptom: `cecilia` och `david` (hög `opponent_profiling` + synbenägen
+Symptom: `cecilia` och `david` (hög `motståndarkoll` + synbenägen
 motståndarbild) förlorade nästan alltid.
 Orsak: samma absoluta bedömning som 8.2 gjorde att de synade låga påståenden, där
 nivåns bluff-frekvens är låg och en syn nästan alltid förlorar.
@@ -1060,10 +1060,10 @@ Johan har samma tal och samma taktik som David, med ett enda tillägg:
 profilens `minne: 20`. Minnet är en förmåga och inte ett sätt att spela, så det
 står i profilen. Bilden av motståndarna byggs då på de senaste avslöjandena i
 stället för hela serien. Paret David/Johan mäter vad det är värt att glömma, med
-allt annat lika. Paret ligger hos David med flit: hans profilering är 0,8 och
+allt annat lika. Paret ligger hos David med flit: hans motståndarkoll är 0,8 och
 statistiktilltron 0,2, så bilden väger tyngst hos honom och minnet har något att
 göra.
-Samma par på Helge (profilering 0,05) skulle mäta nästan ingenting.
+Samma par på Helge (motståndarkoll 0,05) skulle mäta nästan ingenting.
 
 Värdena är startpunkter. De kalibreras när vi utvärderar tillsammans.
 
@@ -1150,8 +1150,8 @@ ut, så paret är inte längre en ren motorjämförelse. Vill man ha den tillbak
 sätter man Berit på `default` för en serie; det är en konfiguration mellan
 serier.
 
-En formel använder inte alla parametrar. `caution` betyder bara något inne i
-`default`, och `statistics_trust` gör ingenting när `opponent_profiling` är noll: då blandas
+En formel använder inte alla parametrar. `försiktighet` betyder bara något inne i
+`default`, och `statistiktilltro` gör ingenting när `motståndarkoll` är noll: då blandas
 utgångsvärdet med sig självt. Analysen grupperar därför per (formel, parametrar)
 och slår aldrig ihop en parameter tvärs formler.
 

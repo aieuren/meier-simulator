@@ -11,7 +11,7 @@ Ett filter är ``{"col": "action", "op": "==", "value": "syna"}``. Ett mått är
 kolumner och ge högst :data:`MAX_LIMIT` rader.
 
 En gruppering är ett kolumnnamn, eller ett intervall:
-``{"col": "caution", "bin": 0.1}``. Intervallet ger en kolumn som heter
+``{"col": "försiktighet", "bin": 0.1}``. Intervallet ger en kolumn som heter
 ``caution_bin`` med etiketter som ``0.3–0.4``. Intervallen är halvöppna,
 ``[0.3, 0.4)``, utom det översta som sluter vid kolumnens största värde, och
 rader utan värde hamnar i ``saknas``.
@@ -114,7 +114,7 @@ def _groupers(
     """Grupperingen som kolumner och intervall.
 
     Ett namn är en kolumn. Ett objekt är ett intervall:
-    ``{"col": "caution", "bin": 0.1}``, som ger kolumnen ``caution_bin``.
+    ``{"col": "försiktighet", "bin": 0.1}``, som ger kolumnen ``caution_bin``.
     """
     columns = _columns(table, schema)
     out: list[dict[str, Any]] = []

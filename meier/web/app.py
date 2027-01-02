@@ -339,18 +339,18 @@ def list_roles() -> dict:
                 "slump": p.slump,
                 "active": p.key in active,
                 "params": {
-                    "caution": p.params.caution,
-                    "statistics_trust": p.params.statistics_trust,
-                    "unpredictability": p.params.unpredictability,
-                    "opponent_profiling": p.params.opponent_profiling,
+                    "försiktighet": p.params.försiktighet,
+                    "statistiktilltro": p.params.statistiktilltro,
+                    "oförutsägbarhet": p.params.oförutsägbarhet,
+                    "motståndarkoll": p.params.motståndarkoll,
                     "förutseende": p.params.förutseende,
                     "minne": p.params.minne,
                 },
                 "style_text": describe_params(
-                    p.params.caution,
-                    p.params.statistics_trust,
-                    p.params.unpredictability,
-                    p.params.opponent_profiling,
+                    p.params.försiktighet,
+                    p.params.statistiktilltro,
+                    p.params.oförutsägbarhet,
+                    p.params.motståndarkoll,
                 ),
             }
             for p in ROSTER.values()

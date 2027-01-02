@@ -63,10 +63,10 @@ def test_readme_parameters_match_the_roster():
         )
         shown = cells[4:8]
         expected = [
-            profile.params.caution,
-            profile.params.statistics_trust,
-            profile.params.unpredictability,
-            profile.params.opponent_profiling,
+            profile.params.försiktighet,
+            profile.params.statistiktilltro,
+            profile.params.oförutsägbarhet,
+            profile.params.motståndarkoll,
         ]
         tal = [float(c.replace(",", ".")) for c in shown]
         assert tal == pytest.approx(expected, abs=5e-4), (
@@ -80,10 +80,10 @@ def test_readme_plain_language_matches_generated_text():
     for profile in ROSTER.values():
         expected = _flat(
             describe_params(
-                profile.params.caution,
-                profile.params.statistics_trust,
-                profile.params.unpredictability,
-                profile.params.opponent_profiling,
+                profile.params.försiktighet,
+                profile.params.statistiktilltro,
+                profile.params.oförutsägbarhet,
+                profile.params.motståndarkoll,
             )
         )
         assert expected in text, (
@@ -600,7 +600,7 @@ def test_om_meier_does_not_claim_raises_are_always_one_step():
     """Dokumentet får inte påstå att *alla* höjningar är ett steg.
 
     ``decide_claim`` (sedda tärningar) höjer exakt ett steg, men ``decide_raise``
-    (utan att titta) skalar med ``unpredictability`` och kan hoppa ända till Meier. Ett
+    (utan att titta) skalar med ``oförutsägbarhet`` och kan hoppa ända till Meier. Ett
     påstående om att höjningen "alltid" är ett steg beskriver bara det första
     beslutet.
     """
@@ -613,7 +613,7 @@ def test_om_meier_does_not_claim_raises_are_always_one_step():
     ):
         assert claim not in flat, (
             f"Om meier-simulatorn påstår {claim!r}. Minsta höjning gäller bluffen över sedda "
-            "tärningar; den som valt bort titten styr höjningen med unpredictability."
+            "tärningar; den som valt bort titten styr höjningen med oförutsägbarhet."
         )
 
 
@@ -678,7 +678,7 @@ def _axel(**val) -> "policy.BasePolicy":
 
     tal = taktik.ladda_taktik(taktik.TAKTIKER / "default.yaml").tal
     params = policy.AgentParams(
-        caution=0.5, statistics_trust=0.5, unpredictability=0.0, opponent_profiling=0.0
+        försiktighet=0.5, statistiktilltro=0.5, oförutsägbarhet=0.0, motståndarkoll=0.0
     )
     return policy.BasePolicy(params, tal=tal)
 

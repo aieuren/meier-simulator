@@ -60,7 +60,7 @@ def test_shaking_is_a_real_choice_in_matches():
     En enskild match kan sakna ``slå`` beroende på vem som börjar, så svepet går
     över flera matcher.
     """
-    calm = AgentParams(unpredictability=0.0, opponent_profiling=0.0)
+    calm = AgentParams(oförutsägbarhet=0.0, motståndarkoll=0.0)
     actions: set[str] = set()
     for _ in range(10):
         tracker = OpponentTracker()
@@ -122,14 +122,14 @@ def test_base_model_uses_no_llm_and_no_reading():
     """Axel är referensen: ingen LLM, ingen bedömning.
 
     Däremot krävs inte att hans drag är reproducerbara ner på slumpnivå —
-    ``unpredictability`` får variera mellan körningar.
+    ``oförutsägbarhet`` får variera mellan körningar.
     """
     from meier.agents.roster import make_player
 
     axel = make_player("axel")
     assert axel.llm is None
     assert axel.tracker is None
-    assert axel.params.opponent_profiling == 0.0
+    assert axel.params.motståndarkoll == 0.0
 
 
 def test_reading_changes_the_prior():
@@ -142,8 +142,8 @@ def test_reading_changes_the_prior():
         tracker.observe_claim("ärlig", kind="looked")
         tracker.reveal("ärlig", was_bluff=False, kind="looked", claim=41)
 
-    reader = make("reader", AgentParams(opponent_profiling=1.0), tracker)
-    unseen = make("unseen", AgentParams(opponent_profiling=0.0), tracker)
+    reader = make("reader", AgentParams(motståndarkoll=1.0), tracker)
+    unseen = make("unseen", AgentParams(motståndarkoll=0.0), tracker)
     # Bilden görs vid ett matchslut, så här är det slutet på förra matchen.
     reader.assess_opponents(["bluffare", "ärlig"])
 
@@ -193,7 +193,7 @@ def test_a_played_match_ends_with_an_assessment():
 
     # Vikten 0 betyder att bilden byggs men aldrig lämnas till spelaren.
     for player in players:
-        if player.params.opponent_profiling == 0.0:
+        if player.params.motståndarkoll == 0.0:
             assert player.opponent_profile("cecilia") is None
 
 
@@ -217,7 +217,7 @@ def test_make_players_shares_one_tracker_among_readers():
     # Bilden byggs åt alla, så alla delar samma tracker.
     assert all(p.tracker is tracker for p in players)
     # Men bara den med vikt får se den: Axel har vikten 0.
-    assert by_key["axel"].params.opponent_profiling == 0.0
+    assert by_key["axel"].params.motståndarkoll == 0.0
     assert by_key["axel"].reader is not None
     # Axel får aldrig en LLM-klient.
     assert by_key["axel"].llm is None

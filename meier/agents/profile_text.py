@@ -1,6 +1,6 @@
 """Profilen som **prosa**, inte som formel.
 
-Parametrarna ``caution``, ``statistics_trust``, ``unpredictability`` och ``opponent_profiling``
+Parametrarna ``försiktighet``, ``statistiktilltro``, ``oförutsägbarhet`` och ``motståndarkoll``
 beskriver en människa. Tidigare matades de in i en formel som räknade fram
 draget, vilket gjorde varje spelare till samma algoritm med olika tal. Här
 översätts de i stället till en beskrivning som LLM:en får läsa, så att modellen
@@ -42,7 +42,7 @@ def _scale(value: float) -> str:
 
 
 #: Vad respektive nivå betyder i ord, per egenskap.
-_CAUTION = {
+_FÖRSIKTLIGHET = {
     "mycket låg": "Du tar stora risker och synar hellre än lägger dig.",
     "låg": "Du tar gärna chansen även när det kan kosta ett liv.",
     "medel": "Du väger chansen att vinna mot risken att förlora ett liv.",
@@ -50,7 +50,7 @@ _CAUTION = {
     "mycket hög": "Du synar nästan bara när du är säker, och lägger dig hellre än chansar.",
 }
 
-_STATISTICS_TRUST = {
+_STATISTIKTILLTRO = {
     "mycket låg": "Du litar på bordet och bryr dig inte om hur sannolikt något är.",
     "låg": "Du lutar åt bordet och räknar sällan på oddsen.",
     "medel": "Du väger in tärningarna när du tvekar.",
@@ -58,7 +58,7 @@ _STATISTICS_TRUST = {
     "mycket hög": "Du räknar hårt på tärningarna och följer dem även när bordet säger annat.",
 }
 
-_UNPREDICTABILITY = {
+_OFÖRUTSÄGBARHET = {
     "mycket låg": "Du spelar likadant varje gång och är lätt att läsa.",
     "låg": "Du varierar dig sällan och håller dig till ditt invanda mönster.",
     "medel": "Du varierar ditt spel då och då så att det inte blir förutsägbart.",
@@ -66,7 +66,7 @@ _UNPREDICTABILITY = {
     "mycket hög": "Du byter spel hela tiden; ingen ska kunna förutse vad du gör härnäst.",
 }
 
-_OPPONENT_PROFILING = {
+_MOTSTÅNDARKOLL = {
     "mycket låg": "Du spelar ditt eget spel och struntar i vad motståndarna gör.",
     "låg": "Du spelar ditt eget spel och bryr dig föga om motståndarnas mönster.",
     "medel": "Du lägger märke till hur motståndarna brukar påstå och syna.",
@@ -77,7 +77,7 @@ _OPPONENT_PROFILING = {
 #: Vad nivån betyder för själva draget. Adjektiven ovan säger hur spelaren är;
 #: den här tabellen säger vad hen gör. Utan den får modellen en stämning i
 #: stället för en instruktion, och då spelar 0,5 och 0,8 nästan likadant.
-_CAUTION_DO = {
+_FÖRSIKTLIGHET_DO = {
     "mycket låg": "Syna tidigt och ofta, även när det är jämnt.",
     "låg": "Syna när det ser ungefär jämnt ut.",
     "medel": "Syna när du tror att påståendet är falskt klart oftare än brytpunkten.",
@@ -85,7 +85,7 @@ _CAUTION_DO = {
     "mycket hög": "Syna nästan aldrig utan att vara säker. Skicka vidare eller slå hellre.",
 }
 
-_STATISTICS_TRUST_DO = {
+_STATISTIKTILLTRO_DO = {
     "mycket låg": "Bestäm efter vad bordet visat och strunta i siffrorna.",
     "låg": "Låt bordet väga tyngst och siffrorna vara ett stöd.",
     "medel": "Väg oddsen mot vad bordet visat.",
@@ -93,7 +93,7 @@ _STATISTICS_TRUST_DO = {
     "mycket hög": "Följ oddsen även när bordet säger något annat.",
 }
 
-_UNPREDICTABILITY_DO = {
+_OFÖRUTSÄGBARHET_DO = {
     "mycket låg": "Håll dig till samma mönster hela matchen.",
     "låg": "Byt sällan och upprepa det som fungerat.",
     "medel": "Byt då och då mellan att säga sanningen och att bluffa.",
@@ -124,25 +124,25 @@ def _lookahead_line(förutseende: float) -> str:
 
 def describe(params: AgentParams) -> str:
     """Beskriv spelarens sätt att spela: hur hen är, och vad hen gör."""
-    caution = _level(params.caution)
-    statistics_trust = _level(params.statistics_trust)
-    unpredictability = _level(params.unpredictability)
-    profiling = _level(params.opponent_profiling)
+    försiktighet = _level(params.försiktighet)
+    statistiktilltro = _level(params.statistiktilltro)
+    oförutsägbarhet = _level(params.oförutsägbarhet)
+    koll = _level(params.motståndarkoll)
     return (
-        f"- Försiktighet: {caution} ({_scale(params.caution)} av 100). {_CAUTION[caution]}\n"
-        f"- Statistiktilltro: {statistics_trust} ({_scale(params.statistics_trust)} av 100). "
-        f"{_STATISTICS_TRUST[statistics_trust]}\n"
-        f"- Oförutsägbarhet: {unpredictability} "
-        f"({_scale(params.unpredictability)} av 100). {_UNPREDICTABILITY[unpredictability]}\n"
-        f"- Motståndarprofilering: {profiling} ({_scale(params.opponent_profiling)} av 100). "
-        f"{_OPPONENT_PROFILING[profiling]}\n"
+        f"- Försiktighet: {försiktighet} ({_scale(params.försiktighet)} av 100). {_FÖRSIKTLIGHET[försiktighet]}\n"
+        f"- Statistiktilltro: {statistiktilltro} ({_scale(params.statistiktilltro)} av 100). "
+        f"{_STATISTIKTILLTRO[statistiktilltro]}\n"
+        f"- Oförutsägbarhet: {oförutsägbarhet} "
+        f"({_scale(params.oförutsägbarhet)} av 100). {_OFÖRUTSÄGBARHET[oförutsägbarhet]}\n"
+        f"- Motståndarkoll: {koll} ({_scale(params.motståndarkoll)} av 100). "
+        f"{_MOTSTÅNDARKOLL[koll]}\n"
         f"{_memory_line(params.minne)}"
         f"{_lookahead_line(params.förutseende)}"
         "\n"
         "SÅ SPELAR DU\n"
-        f"- Syna: {_CAUTION_DO[caution]}\n"
-        f"- Räkna: {_STATISTICS_TRUST_DO[statistics_trust]}\n"
-        f"- Variera dig: {_UNPREDICTABILITY_DO[unpredictability]}"
+        f"- Syna: {_FÖRSIKTLIGHET_DO[försiktighet]}\n"
+        f"- Räkna: {_STATISTIKTILLTRO_DO[statistiktilltro]}\n"
+        f"- Variera dig: {_OFÖRUTSÄGBARHET_DO[oförutsägbarhet]}"
     )
 
 

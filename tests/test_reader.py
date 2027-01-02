@@ -42,9 +42,9 @@ class FakeLLM:
         return (
             '{"estimated_call": 0.7, "estimated_bluff": 0.9, '
             '"estimated_predictability": 0.3, "type": "bluffbenägen", '
-            '"estimated_caution": 0.2, "estimated_statistics_trust": 0.8, '
-            '"estimated_unpredictability": 0.4, '
-            '"estimated_opponent_profiling": null, '
+            '"estimated_försiktighet": 0.2, "estimated_statistiktilltro": 0.8, '
+            '"estimated_oförutsägbarhet": 0.4, '
+            '"estimated_motståndarkoll": null, '
             f'"confidence": {self.confidence}}}'
         )
 
@@ -171,7 +171,7 @@ def test_evidence_is_public_only():
     assert ev["bluff_rate"] == 1.0
     assert ev["call_rate"] == 1.0
     # Inga fält läcker motståndarens interna parametrar eller bedömarens omdöme.
-    assert not {"caution", "statistics_trust", "unpredictability", "opponent_profiling"} & set(ev)
+    assert not {"försiktighet", "statistiktilltro", "oförutsägbarhet", "motståndarkoll"} & set(ev)
     assert not {"kind", "call_confidence", "predictability"} & set(ev)
 
 
@@ -253,11 +253,11 @@ def test_the_reader_guesses_the_four_traits_one_at_a_time():
     """Modellens gissningar ska hamna i profilen, och bara de som gavs."""
     tracker = _tracker_with_bluffer()
     profile = _assess(OpponentReader(llm=FakeLLM()), tracker, "bluffare")
-    assert profile.guessed["caution"] == pytest.approx(0.2)
-    assert profile.guessed["statistics_trust"] == pytest.approx(0.8)
-    assert profile.guessed["unpredictability"] == pytest.approx(0.4)
-    # Modellen svarade null om profileringen: då är den inte bedömd.
-    assert "opponent_profiling" not in profile.guessed
+    assert profile.guessed["försiktighet"] == pytest.approx(0.2)
+    assert profile.guessed["statistiktilltro"] == pytest.approx(0.8)
+    assert profile.guessed["oförutsägbarhet"] == pytest.approx(0.4)
+    # Modellen svarade null om motståndarkollen: då är den inte bedömd.
+    assert "motståndarkoll" not in profile.guessed
 
 
 def test_the_summary_shows_what_she_answered_and_whom_she_met():
@@ -425,7 +425,7 @@ def test_call_tendency_does_not_reach_the_claim():
     """
     from meier.policy import AgentParams, BasePolicy
 
-    policy = BasePolicy(AgentParams(unpredictability=0.0))
+    policy = BasePolicy(AgentParams(oförutsägbarhet=0.0))
     for shown in rules.RANKING:
         claim = policy.decide_claim(shown).claim
         assert claim == shown, f"påstod {rules.name(claim)} på {rules.name(shown)}"
@@ -465,7 +465,7 @@ def test_read_bluff_tendency_reaches_the_response():
     from meier.agents.strategic import StrategicAgent
     from meier.policy import AgentParams
 
-    def agent_for(bluff_was_true: bool, opponent_profiling: float = 1.0) -> StrategicAgent:
+    def agent_for(bluff_was_true: bool, motståndarkoll: float = 1.0) -> StrategicAgent:
         # X och Y ger bordet en motvikt: utan den är X själv bordets nivå, och
         # då finns ingen skillnad att läsa.
         tracker = OpponentTracker()
@@ -476,7 +476,7 @@ def test_read_bluff_tendency_reaches_the_response():
         role = Role(key="t", name="Test", description="", style="")
         agent = StrategicAgent(
             role,
-            AgentParams(caution=0.5, statistics_trust=0.5, unpredictability=0.0, opponent_profiling=opponent_profiling),
+            AgentParams(försiktighet=0.5, statistiktilltro=0.5, oförutsägbarhet=0.0, motståndarkoll=motståndarkoll),
             tracker=tracker,
         )
         # Bilden görs vid ett matchslut; här är det slutet på "förra matchen".
@@ -496,17 +496,17 @@ def test_read_bluff_tendency_reaches_the_response():
     assert svar(ärlig, 63) == "skicka", "läste den ärlige som bluffare"
 
     # Utan bedömning ska de båda svara likadant: bedömningen är det som skiljer.
-    utan_bluffare = agent_for(bluff_was_true=False, opponent_profiling=0.0)
-    utan_ärlig = agent_for(bluff_was_true=True, opponent_profiling=0.0)
+    utan_bluffare = agent_for(bluff_was_true=False, motståndarkoll=0.0)
+    utan_ärlig = agent_for(bluff_was_true=True, motståndarkoll=0.0)
     assert svar(utan_bluffare, 63) == svar(utan_ärlig, 63), (
-        "bedömning påverkade trots opponent_profiling=0.0"
+        "bedömning påverkade trots motståndarkoll=0.0"
     )
 
 
 def test_predictability_scales_how_much_reading_is_trusted():
     """Hur mycket en bedömning får styra beror på hur läsbar motståndaren är.
 
-    ``reading`` är spelarens skicklighet. ``predictability`` är motståndarens
+    ``motståndarkoll`` är spelarens skicklighet. ``predictability`` är motståndarens
     läsbarhet. De verkar tillsammans: en skicklig bedömare har ingen nytta av sin
     skicklighet mot en motståndare som byter spel hela tiden.
     """
@@ -514,9 +514,9 @@ def test_predictability_scales_how_much_reading_is_trusted():
 
     tracker = OpponentTracker()
 
-    def trust(reading: float, predictability: float | None) -> float:
+    def trust(motståndarkoll: float, predictability: float | None) -> float:
         p = OpponentProfile(predictability=predictability, source="llm")
-        return tracker.read_trust(p, reading)
+        return tracker.read_trust(p, motståndarkoll)
 
     # En svårgenomskådad motståndare ger lägre förtroende än en lätt, vid samma
     # skicklighet.
@@ -538,9 +538,9 @@ def test_an_unmeasured_predictability_leaves_the_old_behaviour_alone():
     profile = OpponentProfile(bluff_rate=0.9, predictability=None, bluff_confidence=0.8, source="llm")
     factor = tracker.bluff_factor(profile)
 
-    for reading in (0.2, 0.5, 0.9):
-        ny = START_BLUFF_LEVEL * (1.0 + tracker.read_trust(profile, reading) * (factor - 1.0))
-        gammal = START_BLUFF_LEVEL * (1.0 + reading * (factor - 1.0))
+    for motståndarkoll in (0.2, 0.5, 0.9):
+        ny = START_BLUFF_LEVEL * (1.0 + tracker.read_trust(profile, motståndarkoll) * (factor - 1.0))
+        gammal = START_BLUFF_LEVEL * (1.0 + motståndarkoll * (factor - 1.0))
         assert abs(ny - gammal) < 1e-12
 
 
@@ -569,7 +569,7 @@ def test_a_readable_opponent_moves_the_belief_more_than_an_unreadable_one():
 
     tracker = OpponentTracker()
     role = Role(key="t", name="Test", description="", style="")
-    params = AgentParams(caution=0.5, statistics_trust=0.5, unpredictability=0.0, opponent_profiling=0.9)
+    params = AgentParams(försiktighet=0.5, statistiktilltro=0.5, oförutsägbarhet=0.0, motståndarkoll=0.9)
 
     def prior_for(predictability):
         agent = StrategicAgent(role, params, tracker=tracker, reader=FixedReader(predictability))
@@ -732,7 +732,7 @@ def test_session_views_show_agents_picture_of_the_others():
     # når aldrig spelaren själv: dörren är stängd vid vikten 0.
     assert {v["agent"] for v in views} == {p.name for p in players}
     for player in players:
-        if player.params.opponent_profiling == 0.0:
+        if player.params.motståndarkoll == 0.0:
             assert player.opponent_profile("Cecilia") is None
     for v in views:
         assert v["profiles"], "en listad agent ska ha minst en bild"

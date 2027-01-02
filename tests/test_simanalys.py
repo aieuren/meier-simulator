@@ -13,7 +13,7 @@ def _spelare(namn, roll, *, vinster, matcher=3, taktik="default", slump=False, p
         "namn": namn,
         "slump": slump,
         "params": params
-        or {"caution": 0.5, "statistics_trust": 0.5, "unpredictability": 0.2, "opponent_profiling": 0.0},
+        or {"försiktighet": 0.5, "statistiktilltro": 0.5, "oförutsägbarhet": 0.2, "motståndarkoll": 0.0},
         "taktik": taktik,
         "matcher": matcher,
         "vinster": vinster,
@@ -78,7 +78,7 @@ def test_build_gives_one_simulation_row_and_one_row_per_player():
     axel = [p for p in tables["sim_player"] if p["player"] == "Axel"][0]
     assert axel["role"] == "axel"
     assert axel["is_random"] is False
-    assert axel["caution"] == 0.5
+    assert axel["försiktighet"] == 0.5
     assert axel["tactic"] == "default"
     assert axel["wins"] == 1
     assert axel["win_rate"] == 0.3333

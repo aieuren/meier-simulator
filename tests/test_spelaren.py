@@ -10,10 +10,10 @@ Glider de isär är det dokumentet som är fel, inte koden. Byts ett tal i koden
 med flit ska texten ändras medvetet, inte tyst.
 
 Två tabeller kan inte räknas om ur en enda kodväg: trösklarna för
-motståndarprofilering och statistiktilltro. ``belief`` har ett tal, och
-profileringen sitter i bedömaren, så tabellerna är skolboksexempel på hur de två
+motståndarkoll och statistiktilltro. ``belief`` har ett tal, och
+motståndarkollen sitter i bedömaren, så tabellerna är skolboksexempel på hur de två
 skulle kunna samverka. De låses därför bara i det som koden garanterar: att
-bilden faller bort vid ``statistics_trust = 1``, och att tärningarna gäller när
+bilden faller bort vid ``statistiktilltro = 1``, och att tärningarna gäller när
 ingen motståndare ges. Se ``docs/att-gora.md``.
 """
 
@@ -25,7 +25,7 @@ from pathlib import Path
 
 from meier import policy, rules
 from meier.policy import CALL_ODDS, AgentParams, BasePolicy, Tal
-from meier.taktik import ANTAGANDEN, BETEENDE, PROFIL_FÖRMÅGOR, PROFIL_NYCKLAR
+from meier.taktik import ANTAGANDEN, BETEENDE, PROFIL_ANDELAR, PROFIL_FÖRMÅGOR
 
 SPELAREN = Path(__file__).resolve().parent.parent / "docs" / "spelaren.md"
 
@@ -83,7 +83,7 @@ def _policy(**val) -> BasePolicy:
     params = {k: v for k, v in val.items() if k in AgentParams.__dataclass_fields__}
     tal = {k: v for k, v in val.items() if k in Tal.__dataclass_fields__}
     # Tabellerna är räknade utan marginal: slumpen hör till exemplet om marginalen.
-    params.setdefault("unpredictability", 0.0)
+    params.setdefault("oförutsägbarhet", 0.0)
     return BasePolicy(
         params=AgentParams(**params),
         tal=replace(Tal(), **tal),
@@ -148,7 +148,7 @@ def test_forsiktigheten_vager_eget_liv():
     text = _text()
     rader = _tabell("### Profil-värde: försiktighet")
     for försiktighet, vikt, synvärde, tröskel in rader:
-        p = _policy(caution=_andel(försiktighet))
+        p = _policy(försiktighet=_andel(försiktighet))
         assert round(p.egen_liv_vikt(), 2) == _tal(vikt), (
             f"försiktighet {försiktighet}: eget liv väger {p.egen_liv_vikt():.2f}"
         )
@@ -183,7 +183,7 @@ def test_slumpmarginalen_ger_fordelningen_i_tabellen():
     rader = _tabell("### Beteende-attribut: Slumpmarginal för spelvärde")
 
     def fördelning(oförutsägbarhet: float, claim: int = 63) -> dict[str, int]:
-        p = _policy(unpredictability=oförutsägbarhet, svaj_i_spelvärde=0.3)
+        p = _policy(oförutsägbarhet=oförutsägbarhet, svaj_i_spelvärde=0.3)
         drag = Counter(p.decide_response(claim).action for _ in range(20000))
         ut = {namn: round(100 * drag[namn] / 20000) for namn in ("syna", "skicka", "slå")}
         # "aldrig" är noll, men texten skiljer inte på 0 % och aldrig.
@@ -209,7 +209,7 @@ def test_slumpmarginalen_ger_fordelningen_i_tabellen():
 
     # "Vid 66 är synen klart bäst, och då synar alla tre varje gång."
     for oförutsägbarhet in (0.0, 0.2, 0.5):
-        p = _policy(unpredictability=oförutsägbarhet, svaj_i_spelvärde=0.3)
+        p = _policy(oförutsägbarhet=oförutsägbarhet, svaj_i_spelvärde=0.3)
         assert {p.decide_response(66).action for _ in range(200)} == {"syna"}
     assert "Vid 66 är synen klart bäst" in _text()
 
@@ -219,7 +219,7 @@ def test_avsta_titt_tabellen_ar_forutsagbarheten_ganger_andelen():
     rader = _tabell("### Beteende-attribut: avstå_titt_andel")
     förväntat = {"0": 0.0, "0,2": 0.10, "0,5": 0.25}
     for rad in rader:
-        p = _policy(unpredictability=_andel(rad[0]), avstå_titt_andel=0.5)
+        p = _policy(oförutsägbarhet=_andel(rad[0]), avstå_titt_andel=0.5)
         antal = sum(p.avstår_titten() for _ in range(20000))
         andel = antal / 20000
         assert abs(andel - förväntat[rad[0].strip()]) <= 0.015, (
@@ -334,11 +334,11 @@ def test_minnestabellen_ar_rakneexempel_som_stammer():
 def test_bilden_faller_bort_nar_statistiktilltron_ar_ett():
     """Dokumentets två bildtabeller bygger på samma axel. Det koden garanterar:
 
-    ``statistics_trust = 1`` ger tärningarna, oavsett vad spelaren tror om
+    ``statistiktilltro = 1`` ger tärningarna, oavsett vad spelaren tror om
     motståndaren, och utan en motståndare är tron alltid tärningarnas.
     """
     for trust in (1.0,):
-        p = _policy(statistics_trust=trust)
+        p = _policy(statistiktilltro=trust)
         for claim in rules.RANKING:
             assert p.belief(claim, 0.0) == p.belief(claim), (
                 f"med statistiktilltro {trust} ska bilden inte flytta tron på {rules.name(claim)}"
@@ -360,7 +360,7 @@ def test_varje_attribut_namnges_med_nyckelns_namn():
         *ANTAGANDEN,
         *BETEENDE,
         "bluffkliv",
-        *PROFIL_NYCKLAR,
+        *PROFIL_ANDELAR,
         *PROFIL_FÖRMÅGOR,
     ]
     saknas = [namn for namn in nycklar if f"`{namn}`" not in text]

@@ -58,10 +58,10 @@ def _profil_rader(spelare: list[dict[str, Any]]) -> list[list[str]]:
         rader.append(
             [
                 s["namn"],
-                tal(params.get("caution")),
-                tal(params.get("statistics_trust")),
-                tal(params.get("unpredictability")),
-                tal(params.get("opponent_profiling")),
+                tal(params.get("försiktighet")),
+                tal(params.get("statistiktilltro")),
+                tal(params.get("oförutsägbarhet")),
+                tal(params.get("motståndarkoll")),
                 s.get("taktik") or "–",
             ]
         )

@@ -7,9 +7,9 @@ from meier.policy import AgentParams
 def test_every_level_has_an_instruction():
     """Fem nivåer per egenskap, och alla ska ha en rad om vad spelaren gör."""
     for tabell in (
-        profile_text._CAUTION_DO,
-        profile_text._STATISTICS_TRUST_DO,
-        profile_text._UNPREDICTABILITY_DO,
+        profile_text._FÖRSIKTLIGHET_DO,
+        profile_text._STATISTIKTILLTRO_DO,
+        profile_text._OFÖRUTSÄGBARHET_DO,
     ):
         assert set(tabell) == set(profile_text._LEVELS)
         assert all(text.strip() for text in tabell.values())
@@ -17,8 +17,8 @@ def test_every_level_has_an_instruction():
 
 def test_two_levels_do_not_give_the_same_instruction():
     """0,5 och 0,8 försiktighet ska leda till olika drag, inte samma stämning."""
-    försiktig = profile_text.describe(AgentParams(caution=0.8))
-    orädd = profile_text.describe(AgentParams(caution=0.1))
+    försiktig = profile_text.describe(AgentParams(försiktighet=0.8))
+    orädd = profile_text.describe(AgentParams(försiktighet=0.1))
 
     assert "SÅ SPELAR DU" in försiktig
     assert "Syna nästan aldrig" in försiktig
@@ -27,7 +27,7 @@ def test_two_levels_do_not_give_the_same_instruction():
 
 
 def test_describe_still_names_the_level_and_the_number():
-    text = profile_text.describe(AgentParams(caution=0.5))
+    text = profile_text.describe(AgentParams(försiktighet=0.5))
     assert "Försiktighet: medel (50 av 100)" in text
 
 

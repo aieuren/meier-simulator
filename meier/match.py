@@ -290,7 +290,7 @@ def play_match(
     ``decide_with_llm`` styr vem som väljer draget, ``read_with_llm`` vem som
     bedömer motståndarna. Med ``decide_with_llm=False`` väljer spelaren enligt
     :class:`~meier.policy.BasePolicy`, och matchen går på millisekunder i
-    stället för minuter. En profil med ``unpredictability`` över noll varierar
+    stället för minuter. En profil med ``oförutsägbarhet`` över noll varierar
     sig ändå.
 
     ``tracker`` är bordets minne. Ges den utifrån fortsätter matchen på samma
@@ -385,10 +385,10 @@ def params_dict(agent: Any) -> dict[str, float] | None:
     if params is None:
         return None
     return {
-        "caution": round(params.caution, 3),
-        "statistics_trust": round(params.statistics_trust, 3),
-        "unpredictability": round(params.unpredictability, 3),
-        "opponent_profiling": round(params.opponent_profiling, 3),
+        "försiktighet": round(params.försiktighet, 3),
+        "statistiktilltro": round(params.statistiktilltro, 3),
+        "oförutsägbarhet": round(params.oförutsägbarhet, 3),
+        "motståndarkoll": round(params.motståndarkoll, 3),
         "förutseende": round(params.förutseende, 3),
         "minne": params.minne,
     }
@@ -984,7 +984,7 @@ def summarize(records: list[dict[str, Any]]) -> dict[str, Any]:
 
 
 #: Förmågorna som seriesammanställningen grupperar på.
-ABILITY_KEYS = ("caution", "statistics_trust", "unpredictability", "opponent_profiling")
+ABILITY_KEYS = ("försiktighet", "statistiktilltro", "oförutsägbarhet", "motståndarkoll")
 
 
 def _steps(higher: int | None, lower: int | None) -> int | None:

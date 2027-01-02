@@ -5,7 +5,7 @@ beskrivning: >
   Mallen för slumpspelarna. Talen läses aldrig; de dras om vid spel.
 
 talen:
-  försiktighet:           0.5       # hur dyrt det känns att förlora ett liv
-  statistiktilltro:       0.5       # hur mycket jag litar på tärningarna framför bordet
-  oförutsägbarhet:        0.5       # hur ofta jag gör något annat än det bästa draget
-  motståndarprofilering:  0.5       # hur mycket jag väger in vad jag lärt mig om de andra
+  försiktighet:        0.5      # hur dyrt det känns att förlora ett liv
+  statistiktilltro:    0.5      # hur mycket jag litar på tärningarna framför bordet
+  oförutsägbarhet:     0.5      # hur ofta jag gör något annat än det bästa draget
+  motståndarkoll:      0.5      # hur mycket jag väger in vad jag lärt mig om de andra

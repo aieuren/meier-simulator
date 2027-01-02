@@ -71,10 +71,10 @@ TABLES: dict[str, dict[str, Any]] = {
             ("position", "int", "plats i spelordningen från början"),
             ("uses_llm", "bool", "spelaren använder en LLM"),
             ("won", "bool", "spelaren vann matchen"),
-            ("caution", "float", "förmåga: försiktighet 0–1"),
-            ("statistics_trust", "float", "förmåga: hur mycket tärningarna vägs in framför bordets bild"),
-            ("unpredictability", "float", "förmåga: hur mycket dragen varieras"),
-            ("opponent_profiling", "float", "förmåga: hur mycket motståndarbilden får styra"),
+            ("försiktighet", "float", "förmåga: försiktighet 0–1"),
+            ("statistiktilltro", "float", "förmåga: hur mycket tärningarna vägs in framför bordets bild"),
+            ("oförutsägbarhet", "float", "förmåga: hur mycket dragen varieras"),
+            ("motståndarkoll", "float", "förmåga: hur mycket motståndarbilden får styra"),
             ("forutseende", "float", "profil: hur mycket av platsen som vägs in i passet"),
             ("lives_at_start", "int", "liv vid start"),
             ("lives_at_end", "int", "liv vid slutet"),
@@ -176,21 +176,21 @@ TABLES: dict[str, dict[str, Any]] = {
             ("call_rate", "float", "målets synfrekvens, andel av sina svar (0–1)"),
             ("bluff_rate", "float", "målets blufffrekvens, andel av avslöjade påståenden (0–1)"),
             ("bluff_by_band", "text", "blufffrekvens per påståendeband (0 = lägst)"),
-            ("guessed_caution", "float", "bedömarens gissning om målets försiktighet (0–1)"),
+            ("guessed_försiktighet", "float", "bedömarens gissning om målets försiktighet (0–1)"),
             (
-                "guessed_statistics_trust",
+                "guessed_statistiktilltro",
                 "float",
                 "bedömarens gissning om målets statistiktilltro (0–1)",
             ),
             (
-                "guessed_unpredictability",
+                "guessed_oförutsägbarhet",
                 "float",
                 "bedömarens gissning om målets oförutsägbarhet (0–1)",
             ),
             (
-                "guessed_opponent_profiling",
+                "guessed_motståndarkoll",
                 "float",
-                "bedömarens gissning om målets motståndarprofilering (0–1)",
+                "bedömarens gissning om målets motståndarkoll (0–1)",
             ),
             ("predictability", "float", "tror att målet går att läsa (0–1)"),
             ("label", "text", "bedömarens etikett på målet"),
@@ -208,17 +208,17 @@ TABLES: dict[str, dict[str, Any]] = {
             ("decisions_seen", "int", "beslut bedömaren har sett"),
             ("calls_seen", "int", "synar bedömaren har sett"),
             ("true_predictability", "float", "målets sanna läsbarhet (1 − oförutsägbarhet)"),
-            ("true_caution", "float", "målets försiktighet"),
-            ("true_statistics_trust", "float", "målets statistiktilltro"),
-            ("true_unpredictability", "float", "målets oförutsägbarhet"),
+            ("true_försiktighet", "float", "målets försiktighet"),
+            ("true_statistiktilltro", "float", "målets statistiktilltro"),
+            ("true_oförutsägbarhet", "float", "målets oförutsägbarhet"),
             ("predictability_error", "float", "skattning minus sanning"),
-            ("caution_error", "float", "gissad försiktighet minus sann (0–1)"),
-            ("statistics_trust_error", "float", "gissad statistiktilltro minus sann (0–1)"),
-            ("unpredictability_error", "float", "gissad oförutsägbarhet minus sann (0–1)"),
+            ("försiktighet_error", "float", "gissad försiktighet minus sann (0–1)"),
+            ("statistiktilltro_error", "float", "gissad statistiktilltro minus sann (0–1)"),
+            ("oförutsägbarhet_error", "float", "gissad oförutsägbarhet minus sann (0–1)"),
             (
-                "opponent_profiling_error",
+                "motståndarkoll_error",
                 "float",
-                "gissad motståndarprofilering minus sann (0–1)",
+                "gissad motståndarkoll minus sann (0–1)",
             ),
         ],
     },
@@ -336,10 +336,10 @@ def _player_rows(rec: dict[str, Any], source: str) -> list[dict[str, Any]]:
                 "position": order.index(name) if name in order else None,
                 "uses_llm": bool(player.get("uses_llm")),
                 "won": name == rec.get("winner"),
-                "caution": params.get("caution"),
-                "statistics_trust": params.get("statistics_trust"),
-                "unpredictability": params.get("unpredictability"),
-                "opponent_profiling": params.get("opponent_profiling"),
+                "försiktighet": params.get("försiktighet"),
+                "statistiktilltro": params.get("statistiktilltro"),
+                "oförutsägbarhet": params.get("oförutsägbarhet"),
+                "motståndarkoll": params.get("motståndarkoll"),
                 "forutseende": params.get("förutseende"),
                 "lives_at_start": player.get("lives_at_start"),
                 "lives_at_end": lives.get(name),
@@ -480,7 +480,7 @@ def _read_row(
     profile = data.get("profile") or {}
     evidence = data.get("evidence") or {}
     predictability = profile.get("predictability")
-    unpred = truth.get("unpredictability")
+    unpred = truth.get("oförutsägbarhet")
     true_pred = None if unpred is None else round(1.0 - float(unpred), 4)
     error = None
     if isinstance(predictability, (int, float)) and true_pred is not None:
@@ -505,10 +505,10 @@ def _read_row(
         "call_rate": profile.get("call_rate"),
         "bluff_rate": profile.get("bluff_rate"),
         "bluff_by_band": profile.get("bluff_by_band"),
-        "guessed_caution": gissa("caution"),
-        "guessed_statistics_trust": gissa("statistics_trust"),
-        "guessed_unpredictability": gissa("unpredictability"),
-        "guessed_opponent_profiling": gissa("opponent_profiling"),
+        "guessed_försiktighet": gissa("försiktighet"),
+        "guessed_statistiktilltro": gissa("statistiktilltro"),
+        "guessed_oförutsägbarhet": gissa("oförutsägbarhet"),
+        "guessed_motståndarkoll": gissa("motståndarkoll"),
         "predictability": predictability,
         "label": profile.get("kind"),
         "call_confidence": profile.get("call_confidence"),
@@ -525,17 +525,17 @@ def _read_row(
         "decisions_seen": evidence.get("decisions"),
         "calls_seen": evidence.get("calls"),
         "true_predictability": true_pred,
-        "true_caution": truth.get("caution"),
-        "true_statistics_trust": truth.get("statistics_trust"),
-        "true_unpredictability": unpred,
+        "true_försiktighet": truth.get("försiktighet"),
+        "true_statistiktilltro": truth.get("statistiktilltro"),
+        "true_oförutsägbarhet": unpred,
         "predictability_error": error,
-        "caution_error": fel("caution", truth.get("caution")),
-        "statistics_trust_error": fel("statistics_trust", truth.get("statistics_trust")),
-        "unpredictability_error": fel(
-            "unpredictability", truth.get("unpredictability")
+        "försiktighet_error": fel("försiktighet", truth.get("försiktighet")),
+        "statistiktilltro_error": fel("statistiktilltro", truth.get("statistiktilltro")),
+        "oförutsägbarhet_error": fel(
+            "oförutsägbarhet", truth.get("oförutsägbarhet")
         ),
-        "opponent_profiling_error": fel(
-            "opponent_profiling", truth.get("opponent_profiling")
+        "motståndarkoll_error": fel(
+            "motståndarkoll", truth.get("motståndarkoll")
         ),
     }
 

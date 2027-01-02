@@ -35,10 +35,10 @@ def _record(game: int = 1, **overrides) -> dict:
                 "uses_llm": False,
                 "lives_at_start": 1,
                 "params": {
-                    "caution": 0.5,
-                    "statistics_trust": 0.5,
-                    "unpredictability": 0.2,
-                    "opponent_profiling": 0.5,
+                    "försiktighet": 0.5,
+                    "statistiktilltro": 0.5,
+                    "oförutsägbarhet": 0.2,
+                    "motståndarkoll": 0.5,
                 },
             },
             {
@@ -48,10 +48,10 @@ def _record(game: int = 1, **overrides) -> dict:
                 "uses_llm": False,
                 "lives_at_start": 1,
                 "params": {
-                    "caution": 0.1,
-                    "statistics_trust": 0.9,
-                    "unpredictability": 0.8,
-                    "opponent_profiling": 0.0,
+                    "försiktighet": 0.1,
+                    "statistiktilltro": 0.9,
+                    "oförutsägbarhet": 0.8,
+                    "motståndarkoll": 0.0,
                 },
             },
         ],
@@ -118,8 +118,8 @@ def _record(game: int = 1, **overrides) -> dict:
                             "bluff_rate": 0.4,
                             "predictability": 0.9,
                             "guessed": {
-                                "caution": 0.8,
-                                "statistics_trust": 0.5,
+                                "försiktighet": 0.8,
+                                "statistiktilltro": 0.5,
                             },
                             "kind": "försiktig",
                             "call_confidence": 0.5,
@@ -237,7 +237,7 @@ def test_player_match_carries_truth_and_rates():
     assert rows["B"]["bluff_rate"] == 0.0
     assert rows["A"]["call_success_rate"] == 1.0
     # Förmågorna är det som gör att två serier kan jämföras.
-    assert rows["B"]["unpredictability"] == 0.8
+    assert rows["B"]["oförutsägbarhet"] == 0.8
     assert rows["B"]["position"] == 1
 
 
@@ -295,7 +295,7 @@ def test_read_rows_pair_the_profile_with_the_truth():
     [row] = tables.build([_record()])["read"]
     assert row["reader"] == "A" and row["target"] == "B"
     assert row["predictability"] == 0.9
-    assert row["true_unpredictability"] == 0.8
+    assert row["true_oförutsägbarhet"] == 0.8
     assert row["true_predictability"] == 0.2
     # Bedömaren trodde 0,9, sanningen var 0,2: felet är positivt.
     assert row["predictability_error"] == 0.7
@@ -305,13 +305,13 @@ def test_read_rows_pair_the_profile_with_the_truth():
 def test_read_rows_carry_the_guesses_as_numbers():
     """Gissningarna ska vara tal i tabellen, annars går de inte att korrelera."""
     [row] = tables.build([_record()])["read"]
-    assert row["guessed_caution"] == 0.8
-    assert row["guessed_statistics_trust"] == 0.5
+    assert row["guessed_försiktighet"] == 0.8
+    assert row["guessed_statistiktilltro"] == 0.5
     # En egenskap som inte gissades är tom, inte noll.
-    assert row["guessed_unpredictability"] is None
+    assert row["guessed_oförutsägbarhet"] is None
     # Felet räknas mot motståndarens sanna värde, som övriga skattningar.
-    assert row["caution_error"] == round(0.8 - row["true_caution"], 4)
-    assert row["unpredictability_error"] is None
+    assert row["försiktighet_error"] == round(0.8 - row["true_försiktighet"], 4)
+    assert row["oförutsägbarhet_error"] is None
 
 
 def test_a_guess_can_be_correlated_with_the_truth():
@@ -325,18 +325,18 @@ def test_a_guess_can_be_correlated_with_the_truth():
     data = tables.build([_record(i) for i in range(1, 6)])
     # Gissningen varierar rad för rad; sanningen är densamma (0,1) för alla.
     for i, row in enumerate(data["read"]):
-        row["guessed_caution"] = round(0.1 + 0.05 * i, 4)
-        row["true_caution"] = round(0.1 + 0.05 * i, 4)
+        row["guessed_försiktighet"] = round(0.1 + 0.05 * i, 4)
+        row["true_försiktighet"] = round(0.1 + 0.05 * i, 4)
     svar = query.run(
         data,
         {
             "table": "read",
             "metrics": [
-                {"fn": "correlate", "col": "guessed_caution", "col2": "true_caution"}
+                {"fn": "correlate", "col": "guessed_försiktighet", "col2": "true_försiktighet"}
             ],
         },
     )
-    assert svar["columns"] == ["corr_guessed_caution_true_caution"]
+    assert svar["columns"] == ["corr_guessed_försiktighet_true_försiktighet"]
     # Gissningen följer sanningen exakt, så korrelationen är 1.
     assert svar["rows"] == [[1.0]]
 

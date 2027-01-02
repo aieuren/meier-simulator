@@ -254,11 +254,11 @@ talen:
   försiktighet:          0.5   # hur dyrt det känns att förlora ett liv
   statistiktilltro:      0.5   # hur mycket jag litar på tärningarna framför bordet
   oförutsägbarhet:       0.2   # hur ofta jag gör något annat än det bästa draget
-  motståndarprofilering: 0.0   # hur mycket jag väger in vad jag lärt mig om de andra
+  motståndarkoll:        0.0   # hur mycket jag väger in vad jag lärt mig om de andra
 ```
 
 Några av profilerna, i ordningen försiktighet, statistiktilltro,
-oförutsägbarhet och motståndarprofilering: `grund` `(0,5, 0,5, 0,2, 0)`,
+oförutsägbarhet och motståndarkoll: `grund` `(0,5, 0,5, 0,2, 0)`,
 `försiktig` `(0,8, 0,5, 0,2, 0,5)`, `bordsläsare` `(0,5, 0,2, 0,2, 0,8)`,
 `oförutsägbar` `(0,5, 0,5, 0,8, 0,5)`. De övriga har egna skäl till sina tal och
 står i `profiler/`.
@@ -312,7 +312,7 @@ talen:
   försiktighet:          0.5
   statistiktilltro:      0.5
   oförutsägbarhet:       0.2
-  motståndarprofilering: 0.0
+  motståndarkoll:        0.0
   förutseende:           0.0   # hur mycket av platsen som vägs in i passet
   minne:                 20    # hur många avslöjade påståenden bakåt bilden byggs på
 ```
