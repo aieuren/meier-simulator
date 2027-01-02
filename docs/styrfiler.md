@@ -74,22 +74,16 @@ fil som utelämnar ett tal spelar som bastaktiken. Flaggan `bluffkliv` har ocks�
 ett standardvärde, och det är `minsta`. Förmågorna `minne` och `förutseende` står inte här: de hör till
 profilen, avsnitt 7, för de följer med personen och inte med sättet att spela.
 
-Talen och reglerna står i tre listor, och ordningen mellan dem säger vad de är:
-`antaganden:` är vad spelaren tror om bordet, `beteende:` är hur den väger,
-vinglar och lägger en tvingad bluff, och `taktikregler:` är de färdiga svar som
-går före formeln. `beteende:` är den enda listan som rymmer något annat än tal,
-och det är flaggan.
+Vad de tre listorna betyder står i [spelaren.md](spelaren.md). `beteende:` är
+den enda listan som rymmer något annat än tal, och det är flaggan `bluffkliv`.
 
 ## 4. Talen
 
-Talen står i två block, efter vad de säger. **Antagandena** är spelarens tro om
-bordet: hur ofta något händer där. **Beteendet** är rattarna i formeln: hur
-spelaren väger och hur mycket den vinglar. Skillnaden är inte kosmetisk. Ett
-antagande kan bli sant eller falskt och går att mäta mot facit; ett beteende är
-en smak och går bara att jämföra mot andra smaker.
-
-Vad ett tal betyder, vad det påverkar och hur det rör siffrorna står i
-[spelaren.md](spelaren.md). Här står bara det filen måste innehålla.
+Skillnaden mellan blocken är inte kosmetisk: ett antagande kan bli sant eller
+falskt och går att mäta mot facit, medan ett beteende är en smak och bara går att
+jämföra mot andra smaker. Vad varje tal betyder, vad det påverkar och hur det rör
+siffrorna står i [spelaren.md](spelaren.md). Här står bara det filen måste
+innehålla.
 
 | Tal | Block | Enhet | I dag | Koden | Rimligt |
 |---|---|---|---:|---|---|
@@ -103,12 +97,6 @@ Vad ett tal betyder, vad det påverkar och hur det rör siffrorna står i
 | `annans_liv_vikt` | beteende | andel | 0,5 | över 0, högst 1 | 0,2–1,0 |
 | `synförsprång` | beteende | liv | 0,26 | minst 0 | 0–2 |
 | `svaj_i_spelvärde` | beteende | liv | 0,15 | minst 0 | 0–1 |
-
-`kliv_ett`, `kliv_mellan` och `kliv_stort` är en kurva över höjningens storlek:
-den som svarar får veta hur många steg över det förra påståendet det står, och
-kurvan säger hur mycket det talar för bluff. De fyra klivtalen hör ihop men
-ligger i olika block: kurvan är ett antagande om bordet, vikten ett beteende. Är
-`klivvikt` noll används ingen av dem, och då spelar kurvan ingen roll.
 
 **Koden** är den spärr som finns i dag. **Rimligt** är en ledtråd för den som
 skriver en taktik, inte en spärr: taken följer av hur stora väntevärdena är och
@@ -125,7 +113,7 @@ påståendets plats i ordningen (Meier = 1,0, lägst = 0,0).
 ```
 försprång = synförsprång * (1 - försiktighet)   # hela talet vid 0, inget vid 1
 q        = statistik * nivå + (1 - statistik) * tärningarna   # utan bedömning: q = tärningarna
-f        = hur ofta påståendet är falskt enligt tärningarna   # 0 vid 31, 0,46 vid 62
+f        = hur ofta påståendet är falskt enligt tärningarna   # 0 vid 31, 0,54 vid 62
 p_nästa  = f * (1 + justering)                    # justering under 0: linjärt, 0 vid −1
          = f * (1 + justering * (1 - f))          # justering över 0: mot 1, aldrig förbi
 p_*      = (p_nästa, p_nästa)                     # falskt respektive sant, samma tal
@@ -144,7 +132,7 @@ skicka  = p_sant * (1 - vinstchans) * l_lose * annans_liv_vikt
 slå     = hållvärdet för den höjning som slå-valet avser       + slumpmarginal
 ```
 
-Fyra saker som är lätta att få fel, och som därför står uttryckligen:
+Två saker som är lätta att få fel, och som därför står uttryckligen:
 
 1. **Slumpmarginalen är en egen dragning per svar, och läggs alltid till.** Varje svar
    drar sitt eget tal ur samma fördelning. Ett gemensamt tal kan bara flytta
@@ -154,42 +142,13 @@ Fyra saker som är lätta att få fel, och som därför står uttryckligen:
    slå alltid mot den minsta lagliga höjningen, med `tärning` mot ett tärningslikt
    påstående. Det påverkar både värdet av att slå och påståendet spelaren sedan
    säger, för det är samma väg som :meth:`decide_raise` tar.
-3. **Att avstå titten följer samma flagga i båda lägena.** Chansen är
-   `avstå_titt_andel * oförutsägbarhet`, och den gäller både när bägaren gått
-   ett helt varv och när spelaren slår på någon annans påstående. Med
-   standardtaktikens 0,5 och profilen 0,2 blir det 0,1, ett fall av tio; Davids
-   `oberäknelig` har 0,9 och kommer med samma profil upp i 0,18. Det är
-   taktikens tal gånger profilens, inte profilen ensam. Påståendet läggs sedan
-   som `bluffkliv` säger. Den som öppnar en omgång har redan sett tärningarna
-   och väljer inget.
-4. **Bara nästa spelare kan fälla påståendet, och `förutseende` avgör hur mycket
-   spelaren tar in av vad hen vet.** Den som skickar vidare tar över ansvaret för
-   påståendet; synar någon längre fram är det bäraren som betalar, alltså den som
-   skickade vidare sist.
-   Antalet som sitter vid bordet räknas därför aldrig in. `synrisk_justering`
-   flyttar antagandet om hur ofta nästa spelare synar, och grunden i antagandet är
-   hur ofta påståendet är falskt enligt tärningarna. `förutseende` styr det som
-   inte är sannolikhet: att nästa spelare är den som satte påståendet och, om hen
-   tittat, synar ett falskt påstående alltid och höjer över ett sant. Ett pass från
-   sista platsen är därför ett vad, inte en gratis väg ut, i den mån spelaren hör
-   varningen. Höjningen som `slå` värderas mot sker utan titt, så där slår den
-   grenen aldrig till.
 
 ### Flaggan `bluffkliv`
 
 En tvingad bluffhöjning måste läggas någonstans. Flaggan väljer väg, och den är
 inte ett tal: den säger *vilken* fördelning påståendet dras ur, inte hur mycket.
-Den står därför i `beteende:` men har ingen rad i tabellerna.
-
-| Värde | Vad en tvingad bluff blir | Priset |
-|---|---|---|
-| `minsta` | Den minsta lagliga höjningen, alltså den billigaste lögnen | Klivet avslöjar bluffen |
-| `tärning` | Ett påstående ur tärningarnas egen fördelning över de lagliga påståendena, alltså samma fördelning som en ärlig höjning har | Ett högre falskt påstående synas oftare, så bluffen kostar fler liv |
-
-Flaggan styr också slaget utan titt: den som skakar och inte tittar lägger sitt
-påstående på samma sätt, så att ett slag utan titt inte går att skilja från ett
-med. Oförutsägbarheten rör den inte alls — den styr slumpmarginalen i värderingarna och
-chansen att avstå titten.
+Den står därför i `beteende:` men har ingen rad i tabellerna. Värdena är
+`minsta` och `tärning`, och standarden är `minsta`.
 
 De fyra `kliv`-talen är den svarandes tro, inte höjarens regel. En spelare som vet
 att motståndaren använder `tärning` har inget kliv att bedöma och ska sätta
@@ -199,7 +158,6 @@ Talens namn är tagna ur synarens perspektiv: `l_win` är vad synaren vinner och
 `l_lose` vad synaren förlorar. I `skicka` bär spelaren själv påståendet, och
 formeln vänder tecknet — därför är det viktigt att namnen säger vems liv det
 gäller.
-
 
 ## 6. Taktikregler
 
@@ -239,19 +197,8 @@ spelaren vet något om sitt eget påstående.
 
 **Formeln vet inget om det egna påståendet.** Det är avsiktligt: att syna sitt
 eget falska påstående kostar inget, så det är en karaktär och inte en kalkyl. En
-taktik som vill göra det måste säga det, och då säger den lika gärna båda fallen:
-
-```yaml
-taktikregler:
-  - om: jag sade påståendet och påståendet är falskt
-    gör: syna
-  - om: jag sade påståendet och påståendet är sant
-    gör: slå
-```
-
-Den andra raden ser onödig ut men är inte det. Utan den faller avgörandet
-tillbaka på formeln, som räknar med tärningarnas bild och därför gärna synar ett
-sant påstående — Meier är nästan alltid sant, men syns oftare än det håller.
+taktik som vill göra det måste säga det, och då säger den lika gärna båda fallen.
+`taktiker/default.yaml` gör det, se avsnitt 3.
 
 En regel som säger `gör: slå` måste annars binda påståendet med
 `påståendet är ...`, för slaget måste vara lagligt. Kravet faller bort när
@@ -367,10 +314,12 @@ talen:
   minne:                 20    # hur många avslöjade påståenden bakåt bilden byggs på
 ```
 
-| Förmåga | Enhet | I dag | Vad den betyder |
-|---|---|---|---|
-| `förutseende` | andel | 0,0 | Hur mycket av titten som vägs in i passet: att nästa spelare kan veta om påståendet håller. 0 = nästa spelare behandlas som alla andra. Hela spannet är meningsfullt |
-| `minne` | antal | hela serien | Hur många avslöjade påståenden bakåt motståndarbilden läses |
+| Förmåga | Enhet | I dag |
+|---|---|---|
+| `förutseende` | andel | 0,0 |
+| `minne` | antal | hela serien |
+
+Vad de betyder och vad de påverkar står i [spelaren.md](spelaren.md).
 
 `minne` är ett antal och inte en andel, för andelen skulle kräva en definition av
 andel av vad: bordets tak eller seriens längd.
@@ -390,10 +339,6 @@ profil efter fler får den allt som finns sparat. Noll och negativa tal avvisas:
 en bild utan minne är inte samma sak som ingen bild. Båda är valfria;
 utan dem gäller `förutseende` 0 och hela serien i minnet.
 
-`statistiktilltro` gör ingenting när `motståndarprofilering` är 0: då finns
-ingen `nivå` att blanda in, och `q` är tärningarna. Så spelar Axel och Berit,
-vars profiler har noll i profilering.
-
 ## 8. Promptfilen
 
 ```markdown
@@ -403,9 +348,8 @@ Du undviker att förlora liv och synar helst när du är ganska säker.
 ```
 
 `{spelstil}` renderas ur parametrarna, så siffrorna i texten inte kan säga emot
-siffrorna i profilen. Den fria texten kan fortfarande säga emot taktiken — den
-risken går inte att stänga maskinellt, och därför är **taktikens beskrivning
-rättelse**: står det olika, gäller taktiken. Regeltexten delas av alla promptar
+siffrorna i profilen. Den fria texten kan fortfarande säga emot taktiken, och den
+risken går inte att stänga maskinellt. Regeltexten delas av alla promptar
 och vaktas av ett test mot `legality.py`; de lagliga dragen genereras ur koden
 och skrivs aldrig för hand.
 

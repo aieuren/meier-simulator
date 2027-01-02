@@ -307,7 +307,7 @@ Vid 66 är synen klart bäst, och då synar alla tre varje gång.
 
 **Varför den finns:** Den som tittar vet vad hen har, och kan avslöja sig genom det hen säger. Den som låter bli att titta har inget att avslöja, men måste chansa. Vissa spelare gör det ibland för att vara svårare att genomskåda.
 
-**Vad den påverkar:** Varje gång spelaren ska höja slår hen om tärningarna, och slumpen avgör om hen tittar innan hen säger något. Chansen beror också på oförutsägbarheten i profilen: en helt förutsägbar spelare tittar alltid, en helt oförutsägbar avstår så ofta som avstå_titt_andel säger.
+**Vad den påverkar:** Varje gång spelaren ska höja slår hen om tärningarna, och slumpen avgör om hen tittar innan hen säger något. Chansen beror också på oförutsägbarheten i profilen: en helt förutsägbar spelare tittar alltid, en helt oförutsägbar avstår så ofta som avstå_titt_andel säger. Den som öppnar en omgång har redan sett tärningarna och väljer inget.
 
 **Exempel:** Tre spelare har avstå_titt_andel=0,5, men olika oförutsägbarhet.
 
