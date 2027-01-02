@@ -50,15 +50,15 @@ beskrivning: >
 
 antaganden:
   # Vad jag antar om bordet: hur ofta något händer där.
-  justering_av_risken_att_bli_synad:  -0.54
-  antagen_bluffrisk_i_öppningen:        0.0
-  misstro_mot_små_höjningar:            0.0
+  justering_av_risken_att_bli_synad:    -0.54
+  antagen_bluffrisk_i_öppningen:          0.0
+  misstro_mot_små_höjningar:              0.0
 
 beteende:
   # Hur jag väger andras liv och hur ofta jag avstår titten.
-  andel_slag_utan_titt:                 0.5
-  värdet_av_annans_liv:                 0.5
-  sätt_att_bluffa:                   minsta
+  andel_slag_utan_titt:                   0.5
+  värdet_av_annans_liv:                   0.5
+  sätt_att_bluffa:                     minsta
 
 taktikregler:
   # Bägaren tillbaka efter ett helt varv: jag vet om påståendet var sant.

@@ -12,13 +12,13 @@ beskrivning: >
 
 antaganden:
   # Vad jag antar om bordet: hur ofta något händer där.
-  justering_av_risken_att_bli_synad:  -0.54   # hur mycket risken att bli synad flyttas från tärningarna
-  antagen_bluffrisk_i_öppningen:        0.0     # så ofta en öppning är en bluff
+  justering_av_risken_att_bli_synad:   -0.54   # hur mycket risken att bli synad flyttas från tärningarna
+  antagen_bluffrisk_i_öppningen:         0.0   # så ofta en öppning är en bluff
 
 beteende:
   # Hur jag väger andras liv och hur ofta jag avstår titten.
-  andel_slag_utan_titt:  0.5     # tak för hur ofta spelaren höjer utan att titta
-  värdet_av_annans_liv:  0.5     # en motståndares liv väger så här mycket av ett eget
+  andel_slag_utan_titt:                  0.5   # tak för hur ofta spelaren höjer utan att titta
+  värdet_av_annans_liv:                  0.5   # en motståndares liv väger så här mycket av ett eget
 
 taktikregler:
   # Bägaren tillbaka efter ett helt varv: jag vet om påståendet var sant.
