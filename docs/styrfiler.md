@@ -51,7 +51,8 @@ beskrivning: >
 antaganden:
   # Vad jag antar om bordet: hur ofta något händer där.
   synrisk_justering:            -0.54
-  bluff_oppning:                 0.0
+  bluffrisk_öppning:             0.0
+  misstro_mot_små_höjningar:     0.0
 
 beteende:
   # Hur jag väger och hur mycket jag vinglar. Rattarna i formeln.
@@ -88,11 +89,8 @@ innehålla.
 | Tal | Block | Enhet | I dag | Koden | Rimligt |
 |---|---|---|---:|---|---|
 | `synrisk_justering` | antagande | andel | −0,54 | −1 till 1 | −0,8–1,0 |
-| `bluff_oppning` | antagande | andel | 0,0 | 0–1 | 0–0,5 |
-| `kliv_ett` | antagande | andel | 0,0 | 0–1 | 0,5–0,95 |
-| `kliv_mellan` | antagande | andel | 0,0 | 0–1 | 0–0,3 |
-| `kliv_stort` | antagande | andel | 0,0 | 0–1 | 0–0,2 |
-| `klivvikt` | beteende | andel | 0,0 | 0–1 | 0–0,5 |
+| `bluffrisk_öppning` | antagande | andel | 0,0 | 0–1 | 0–0,5 |
+| `misstro_mot_små_höjningar` | antagande | andel | 0,0 | 0–1 | 0–1 |
 | `avstå_titt_andel` | beteende | andel | 0,5 | 0–1 | 0–1 |
 | `annans_liv_vikt` | beteende | andel | 0,5 | över 0, högst 1 | 0,2–1,0 |
 | `svaj_i_spelvärde` | beteende | liv | 0,15 | minst 0 | 0–1 |
@@ -151,9 +149,10 @@ inte ett tal: den säger *vilken* fördelning påståendet dras ur, inte hur myc
 Den står därför i `beteende:` men har ingen rad i tabellerna. Värdena är
 `minsta` och `tärning`, och standarden är `minsta`.
 
-De fyra `kliv`-talen är den svarandes tro, inte höjarens regel. En spelare som vet
-att motståndaren använder `tärning` har inget kliv att bedöma och ska sätta
-`klivvikt` lågt; annars mäter spelaren en skillnad som flaggan har tagit bort.
+`misstro_mot_små_höjningar` är den svarandes tro, inte höjarens regel. En spelare
+som vet att motståndaren använder `tärning` har inget kliv att bedöma och ska
+sätta misstron lågt; annars mäter spelaren en skillnad som flaggan har tagit bort
+(se [bluffbilden.md](bluffbilden.md)).
 
 Talens namn är tagna ur synarens perspektiv: `l_win` är vad synaren vinner och
 `l_lose` vad synaren förlorar. I `skicka` bär spelaren själv påståendet, och

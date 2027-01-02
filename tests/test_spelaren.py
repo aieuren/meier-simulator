@@ -244,34 +244,41 @@ def test_bluffklivsexemplet_ger_fordelningen_i_tabellen():
     assert abs(andel({rules.MEIER}) - 6) <= 2
 
     # "minsta" är den billigaste lögnen, alltså alltid ett steg.
-    assert "Med minsta tar hen alltid minsta möjliga steg" in " ".join(_text().split())
+    assert "Med minsta tar spelaren alltid minsta möjliga steg" in " ".join(_text().split())
     minst = _policy(bluffkliv="minsta")
     for _ in range(200):
         assert minst.decide_claim(43, previous_claim=61).claim == 62
 
 
-def test_klivvikten_tabellen_foljer_kurvan():
-    """Klivet flyttar tron, och tabellens tre rader är tre klivstorlekar."""
-    rader = _tabell("### Beteende-attribut: klivvikt")
-    p = _policy(klivvikt=0.3, kliv_ett=0.8, kliv_mellan=0.5, kliv_stort=0.2)
-    for från, steg, tro, svar in rader:
-        kliv = int(_tal(steg))
-        q = p.belief(63, kliv=kliv)
-        assert round(100 * q) == _procent(tro), (
-            f"kliv {kliv} från {från}: koden tror {100 * q:.0f} %, tabellen {tro}"
-        )
-        beslut = p.decide_response(63, kliv=kliv)
-        assert beslut.action == _svar(svar), f"kliv {kliv}: koden väljer {beslut.action}"
+def test_misstrotabellen_foljer_formeln():
+    """Misstron höjer tron, och tabellens rader är höjningar av olika längd."""
+    rader = _tabell("### Antagande: misstro_mot_små_höjningar")
+    for rad in rader:
+        höjning = rad[0].split(",")[0]
+        förra, nya = (int(tal) for tal in höjning.split("→"))
+        kliv = rules.rank(förra) - rules.rank(nya)
+        for cell, misstro in zip(rad[1:], (0.0, 0.5, 1.0)):
+            q = _policy(misstro_mot_små_höjningar=misstro).belief(
+                nya, kliv=kliv, tittade=True
+            )
+            assert round(100 * q) == _procent(cell), (
+                f"{höjning} vid misstro {misstro}: koden tror {100 * q:.0f} %, "
+                f"tabellen {cell}"
+            )
 
-    # "Med klivvikt=0 tror spelaren 58 % oavsett höjningens storlek."
-    utan = _policy(klivvikt=0.0)
-    assert round(100 * utan.belief(63)) == 58
-    assert "tror spelaren 58 %" in " ".join(_text().split())
+    # "Vid m = 0,5 synar en misstänksam spelare höjningen 61 → 62, som annars
+    # skickas vidare."
+    from meier.agents.roster import make_rule_player
+
+    misstänksam = make_rule_player("cecilia").policy
+    assert misstänksam.decide_response(62, kliv=1, tittade=True).action == "syna"
+    assert _policy().decide_response(62, kliv=1, tittade=True).action == "skicka"
+    assert "Stora hopp rör sig inte alls." in " ".join(_text().split())
 
 
 def test_synrisktabellen_visar_vad_skicka_och_syna_ar_värda():
     """Två justeringar, samma påstående: värdet av att skicka flyttar sig, inte synens."""
-    rader = _tabell("### Antagande: Justering av risken att bli synad")
+    rader = _tabell("### Antagande: Justerad risk att bli synad")
     for justering, skicka, syna, svar in rader:
         p = _policy(synrisk_justering=_andel(justering))
         q = p.belief(63)
@@ -287,16 +294,16 @@ def test_synrisktabellen_visar_vad_skicka_och_syna_ar_värda():
 
 def test_bluffoppningstabellen_visar_oppningens_tro():
     """En öppning kan vara frivilligt falsk, så tärningarna säger inget om den."""
-    rader = _tabell("### Antagande: bluff_oppning")
+    rader = _tabell("### Antagande: bluffrisk_öppning")
     for andel, skicka, syna, svar in rader:
-        p = _policy(bluff_oppning=_andel(andel))
+        p = _policy(bluffrisk_öppning=_andel(andel))
         q = p.belief(66, situation=policy.OPENING)
         assert round(q, 2) == _andel(andel), "tron på en öppning ska vara talet självt"
         assert round(p._hold_value(66, q), 2) == _tal(skicka), (
-            f"bluff_oppning {andel}: skicka är värt {p._hold_value(66, q):.2f}"
+            f"bluffrisk_öppning {andel}: skicka är värt {p._hold_value(66, q):.2f}"
         )
         assert round(_synvärde(66, q, eget_liv=p.egen_liv_vikt()), 2) == _tal(syna), (
-            f"bluff_oppning {andel}: syna är värt "
+            f"bluffrisk_öppning {andel}: syna är värt "
             f"{_synvärde(66, q, eget_liv=p.egen_liv_vikt()):.2f}"
         )
         assert p.decide_response(66, situation=policy.OPENING).action == _svar(svar)

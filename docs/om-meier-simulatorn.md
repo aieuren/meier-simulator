@@ -256,8 +256,8 @@ hem. Den som tar minsta klivet betalar i stället med att bli genomskådad.
 Klivet syns, och det är hela poängen: bordet ser både påståendet och vad som
 stod innan. En förutsägbar spelare bjuder därför in de andra att genomskåda
 handen på klivet, medan en oförutsägbar gör det svårare. Om spelarna får använda
-det de ser styrs det av fyra tal i taktiken. Står de på noll spelar bordet som
-förut.
+det de ser styrs det av ett tal i taktiken, `misstro_mot_små_höjningar`. Står det
+på noll spelar bordet som förut.
 
 ### Vad ett påstående kostar
 

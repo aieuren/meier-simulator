@@ -351,7 +351,7 @@ undantag för Meier vore en tröskel som flaggan inte kan uttrycka.
 
 Öppningen ligger utanför regeln. Den har inget kliv att utgå från, och den som
 öppnar kan alltid säga sanningen, så där finns ingen tvingad bluff. Öppningens
-bluffrekvens styrs av `bluff_oppning`.
+bluffrekvens styrs av `bluffrisk_öppning`.
 
 ### Klivet når den som svarar
 
@@ -361,23 +361,28 @@ bordet ser både påståendet och vad som stod innan. Motorn räknar därför ut
 sidan av påståendet, livläget och vem som bär påståendet. Vid en öppning är
 klivet `None`, för där finns inget att bedöma.
 
-Spelaren väger klivet enligt fyra tal i taktiken:
+Spelaren väger klivet med ett enda tal, `misstro_mot_små_höjningar` (m):
 
 ```
-q = (1 - koll) * tärningarna + koll * motståndarbild
-q = klivvikt * klivkurva(kliv) + (1 - klivvikt) * q
+B = P(tärningarna når inte påståendet)      # tärningarnas odds, samma som förut
+P = P(tärningarna visar exakt påståendet)
+andel(kliv) = ½, ¼, ⅛ …                    # omräknat över de möjliga kliven
+
+bluff = B * (m * andel(kliv) + (1 - m) * P / (1 - B))
+tro   = max(bluff / (bluff + P), B)
+
+q = (1 - koll) * tro + koll * motståndarbild
 ```
 
-`klivkurva` har tre klasser: ett kliv, två till tre, och fyra eller fler.
-`klivvikt` 0 betyder att klivet inte används, och det är standardvärdet: tills
-talen sätts spelar bordet som förut. Kurvan är samma linjära blandning som
-`motståndarkoll` redan gör mellan tärningar och bedömning, och av samma skäl:
-den går att räkna på för hand och den kan inte ge ett värde utanför 0–1.
+Fyra tal sade samma sak om alla höjningar. Det stämmer inte: att höja ett steg är
+den billigaste lögnen, medan ett stort hopp kostar, så bara det lilla klivet talar
+för bluff. `andel` är därför en geometrisk kurva som halveras för varje steg, och
+`m` är hur stor del av bluffarna som antas tas med små kliv.
 
-Ett kliv säger något om hur påståendet restes, inte om hur starkt det är. Därför
-ska `klivvikt` vara klart under 1. Vid 1 lyssnar spelaren bara på klivet och
-glömmer tärningarna, och då synar hen ett kliv på 31 lika gärna som ett kliv på
-66.
+Resultatet kan bara höja tron, aldrig sänka den: det är `max` mot tärningarnas
+eget odds. Vid `m = 0` blir de två lika, alltså exakt spelet utan talet, och det
+är standardvärdet. Talet gäller bara höjningar där den som höjde har tittat: utan
+titt vet spelaren inte vad den kan säga, och då säger klivet ingenting.
 
 ### Beslut 3 — Syna eller skicka (ser dem inte)
 
@@ -490,7 +495,7 @@ Därför är tron tärningarna från början, och lär sig formen vid bordet:
   vikter per sort, och `PRIOR_STRENGTH` (fyra) avslöjanden som motvikt.
 - Undantaget är omgångens första påstående. Reglerna låter den som öppnar påstå
   det sanna, ett högre eller ett lägre värde, så nivån säger ingenting om
-  påståendet är sant. `belief` svarar då talet `bluff_oppning` — bastaktiken har
+  påståendet är sant. `belief` svarar då talet `bluffrisk_öppning` — bastaktiken har
   det på noll och tror alltså på öppningen, så svaret blir att skicka vidare.
   Statistiken flyttar inte den bilden, för den räknas per nivå och inte per
   situation.
@@ -1090,7 +1095,7 @@ Speltaktiken är tre saker:
 
 - **Formeln** — hur draget räknas fram. Den bor i koden. Dagens `BasePolicy` är
   bastaktiken `default`: den väger syna, skicka och slå mot varandra.
-- **Talen** — nio tal som styr formeln, i `taktiker/<namn>.yaml`. Sju är
+- **Talen** — sex tal som styr formeln, i `taktiker/<namn>.yaml`. Fyra är
   andelar, ett mäts i liv och ett är en justering mellan −1 och 1. Ändra ett tal
   och spelet ändras, utan kodändring. Ett uttrycksspråk i filen sköts upp: det finns
   bara en formel, och en parser för en formel kostar mer än den ger.

@@ -155,7 +155,7 @@ function playerCard(r) {
   const kind = r.uses_llm ? "" : " · basmodell utan LLM";
   // En slumpspelare har ingen fast profil: talen nedan är mallen, inte profilen.
   const style2 = r.slump
-    ? "Slumpspelare · tre profiltal och taktikens elva tal dras om för varje match · en serie drar en gång i början"
+    ? "Slumpspelare · tre profiltal och taktikens sex tal dras om för varje match · en serie drar en gång i början"
     : style;
   div.innerHTML = `
     <div class="player-head">
