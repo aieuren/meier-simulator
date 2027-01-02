@@ -7,6 +7,7 @@ import pytest
 from meier import match, rules
 from meier.agents.base import Role
 from meier.agents.player import ActionDecision, MeierPlayerAgent
+from meier.opponents import OpponentTracker
 from meier.session import LogEntry, Session, describe_entry
 
 
@@ -941,6 +942,31 @@ def test_caller_loses_when_dice_are_high_enough():
     assert result.loser == players[3].name
     assert session.lives[3] == 2
     assert session.lives[1] == 3
+
+
+def test_true_claim_under_the_dice_is_not_booked_as_bluff():
+    """Ett sant påstående som ligger under tärningarna är ingen bluff.
+
+    Reglerna dömer på om påståendet ligger över tärningarna, inte på om det är
+    lika med dem: 31 mot 52 är sant, och synaren förlorar. Bilden av spelaren
+    måste räkna det som en sanning, annars ser den som underspelar eller höjer
+    utan att titta ut som en bluffare.
+    """
+    session, players = _session_with_state([0, 1, 2, 3])
+    tracker = OpponentTracker()
+    session.tracker = tracker
+    session.pending_claim = 31
+    session.pending_dice = (5, 2)  # visar 52, högre än 31
+    session.claimer = 1
+    session.holder = 1
+    session.actor = 3
+
+    session._resolve_call(players[3])
+
+    assert session.result.caller_loses is True
+    ev = tracker.evidence(session.name_of(1))
+    assert ev["revealed_looked"] == 1
+    assert ev["bluffs_looked"] == 0
 
 
 def test_life_loss_is_logged_as_its_own_row():

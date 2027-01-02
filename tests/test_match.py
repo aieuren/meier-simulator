@@ -583,6 +583,27 @@ def test_call_precision_uses_dice_not_truth_flag():
     assert t_honest["a"]["claims_upheld"] == 1.0
 
 
+def test_a_call_on_a_true_claim_under_the_dice_is_not_a_bluff():
+    """31 är sant mot tärningarna 52, alltså förlorade synaren.
+
+    Reglerna dömer på om påståendet ligger över tärningarna, inte på likhet.
+    Den som underspelar, eller höjer utan att titta och råkar säga för lågt,
+    ska inte räknas som bluffare när påståendet stod sig.
+    """
+    rec = _rec(
+        [
+            {"action": "påstå", "player_name": "A", "claim": 31,
+             "shown": 52, "truth": True},
+            {"action": "syna", "player_name": "B", "accepted_claim": 31,
+             "claim": 31, "shown": 52, "truth": False, "holder_name": "A"},
+        ]
+    )
+    t = match.summarize([rec])["tactics"]
+    assert t["b"]["call_precision"] == 0.0
+    assert t["a"]["bluffs_revealed"] == 0
+    assert t["a"]["claims_upheld"] == 1.0
+
+
 def test_tactics_split_by_match_outcome():
     """Spelsättet ska gå att jämföra mellan vunna och förlorade matcher."""
     won = _rec(
